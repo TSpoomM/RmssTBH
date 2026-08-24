@@ -1,0 +1,18 @@
+"use client";
+
+import { Component } from "react";
+import { Button } from "@heroui/react";
+import { application } from "@/src/core/application";
+
+class HomePage extends Component {
+  render() {
+    const page = application.pages.getRequired("home");
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Button variant="tertiary">{page.title}</Button>
+      </div>
+    );
+  }
+}
+
+export default HomePage;
