@@ -1,8 +1,9 @@
 import { FC, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import clsx from "clsx";
+import { Moon, Sun } from "lucide-react";
 
-import { SunFilledIcon, MoonFilledIcon } from "@/src/components/icons";
+// import { SunFilledIcon, MoonFilledIcon } from "@/src/components/icons";
 
 export interface ThemeSwitchProps {
   className?: string;
@@ -36,7 +37,7 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({ className }) => {
       )}
       onClick={handleToggle}
     >
-      {isLight ? <SunFilledIcon size={22} /> : <MoonFilledIcon size={22} />}
+      {isLight ? <Sun size={22} /> : <Moon size={22} />}
     </button>
   );
 };

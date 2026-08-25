@@ -16,9 +16,22 @@ class Application {
     const pages = [
       new PageModel({
         key: "home",
-        title: "Home",
+        title: "หน้าหลัก",
         href: "/",
       }),
+      new PageModel({
+        key: "analysis",
+        title: "Analysis",
+        href: "/analysis",
+      }),
+      new PageModel({
+        key: "sandbox",
+        title: "Sandbox",
+        href: "/sandbox",
+      }),
+    ];
+    const registeredPages = [
+      ...pages,
       new PageModel({
         key: "docs",
         title: "Docs",
@@ -41,7 +54,7 @@ class Application {
       }),
     ];
 
-    this.pages = new PageRegistryService(pages);
+    this.pages = new PageRegistryService(registeredPages);
     this.siteConfig = new SiteConfigModel({
       name: "RmssTBH",
       description: "Make beautiful websites regardless of your design experience.",

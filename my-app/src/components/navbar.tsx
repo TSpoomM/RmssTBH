@@ -1,171 +1,131 @@
 "use client";
 
-import { useState } from "react";
-import { Button, Kbd, Link, TextField, InputGroup } from "@heroui/react";
+import { Component } from "react";
 import NextLink from "next/link";
+import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { ChartLine, FlaskConical, House, Menu, X } from "lucide-react";
 
+import { Button } from "@/src/components/button";
 import { siteConfig } from "@/src/config/site";
 import { ThemeSwitch } from "@/src/components/theme-switch";
-import {
-  TwitterIcon,
-  GithubIcon,
-  DiscordIcon,
-  HeartFilledIcon,
-  SearchIcon,
-  Logo,
-} from "@/src/components/icons";
 
-export const Navbar = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+const navIcons = {
+  "/": House,
+  "/analysis": ChartLine,
+  "/sandbox": FlaskConical,
+};
 
-  const searchInput = (
-    <TextField aria-label="Search" type="search">
-      <InputGroup>
-        <InputGroup.Prefix>
-          <SearchIcon className="text-base text-muted pointer-events-none flex-shrink-0" />
-        </InputGroup.Prefix>
-        <InputGroup.Input className="text-sm" placeholder="Search..." />
-        <InputGroup.Suffix>
-          <Kbd className="hidden lg:inline-flex">
-            <Kbd.Abbr keyValue="command" />
-            <Kbd.Content>K</Kbd.Content>
-          </Kbd>
-        </InputGroup.Suffix>
-      </InputGroup>
-    </TextField>
-  );
+type NavbarProps = {
+  pathname: string;
+};
 
-  return (
-    <nav className="sticky top-0 z-40 w-full border-b border-separator bg-background/70 backdrop-blur-lg">
-      <header className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-6">
-        <div className="flex items-center gap-4">
-          <NextLink className="flex items-center gap-1" href="/">
-            <Logo />
-            <p className="font-bold text-inherit">ACME</p>
+type NavbarState = {
+  isMenuOpen: boolean;
+};
+
+class NavbarComponent extends Component<NavbarProps, NavbarState> {
+  state: NavbarState = {
+    isMenuOpen: false,
+  };
+
+  private toggleMenu = () => {
+    this.setState((state) => ({ isMenuOpen: !state.isMenuOpen }));
+  };
+
+  private closeMenu = () => {
+    this.setState({ isMenuOpen: false });
+  };
+
+  private isActive(href: string) {
+    if (href === "/") {
+      return this.props.pathname === "/";
+    }
+
+    return this.props.pathname.startsWith(href);
+  }
+
+  private renderNavItems(className?: string) {
+    return (
+      <ul className={className}>
+        {siteConfig.navItems.map((item) => {
+          const Icon = navIcons[item.href as keyof typeof navIcons];
+          const isActive = this.isActive(item.href);
+
+          return (
+            <li key={item.href}>
+              <NextLink
+                className={clsx(
+                  "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-accent text-accent-foreground shadow-sm"
+                    : "text-muted hover:bg-accent-soft hover:text-accent",
+                )}
+                href={item.href}
+                onClick={this.closeMenu}
+              >
+                {Icon ? <Icon size={17} strokeWidth={2.2} /> : null}
+                {item.label}
+              </NextLink>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
+  render() {
+    const { isMenuOpen } = this.state;
+
+    return (
+      <nav className="sticky top-0 z-40 w-full border-b border-separator bg-background/85 backdrop-blur-xl">
+        <header className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <NextLink
+            className="inline-flex items-center gap-3 rounded-full pr-3 text-foreground no-underline"
+            href="/"
+            onClick={this.closeMenu}
+          >
+            <span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-black text-accent-foreground shadow-sm">
+              TBH
+            </span>
+            <span className="hidden text-sm font-bold sm:inline">
+              {siteConfig.name}
+            </span>
           </NextLink>
-          <ul className="hidden lg:flex gap-4 ml-2">
-            {siteConfig.navItems.map((item) => (
-              <li key={item.href}>
-                <NextLink
-                  className={clsx(
-                    "text-foreground hover:text-accent transition-colors",
-                    "data-[active=true]:text-accent data-[active=true]:font-medium",
-                  )}
-                  href={item.href}
-                >
-                  {item.label}
-                </NextLink>
-              </li>
-            ))}
-          </ul>
-        </div>
 
-        <div className="hidden sm:flex items-center gap-2">
-          <Link
-            aria-label="Twitter"
-            href={siteConfig.links.twitter}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <TwitterIcon className="text-muted" />
-          </Link>
-          <Link
-            aria-label="Discord"
-            href={siteConfig.links.discord}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <DiscordIcon className="text-muted" />
-          </Link>
-          <Link
-            aria-label="Github"
-            href={siteConfig.links.github}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <GithubIcon className="text-muted" />
-          </Link>
-          <ThemeSwitch />
-          <div className="hidden lg:flex">{searchInput}</div>
-          <div className="hidden md:flex">
+          {this.renderNavItems(
+            "hidden items-center gap-1 rounded-full border border-separator bg-surface/80 p-1 lg:flex",
+          )}
+
+          <div className="flex items-center gap-2">
+            <ThemeSwitch className="size-10 rounded-full border border-separator bg-surface/80" />
             <Button
-              className="text-sm font-normal"
+              aria-expanded={isMenuOpen}
+              aria-label="Toggle navigation"
+              bordered
+              borderColor="separator"
+              className="size-10 p-0 lg:hidden"
+              isIconOnly
+              onPress={this.toggleMenu}
               variant="tertiary"
-              onPress={() => window.open(siteConfig.links.sponsor, "_blank")}
             >
-              <HeartFilledIcon className="text-danger" />
-              Sponsor
+              {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </Button>
           </div>
-        </div>
+        </header>
 
-        <div className="flex sm:hidden items-center gap-2">
-          <Link
-            aria-label="Github"
-            href={siteConfig.links.github}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <GithubIcon className="text-muted" />
-          </Link>
-          <ThemeSwitch />
-          <button
-            aria-expanded={isMenuOpen}
-            aria-label="Toggle menu"
-            className="p-2"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-          >
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              {isMenuOpen ? (
-                <path
-                  d="M6 18L18 6M6 6l12 12"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                />
-              ) : (
-                <path
-                  d="M4 6h16M4 12h16M4 18h16"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                />
-              )}
-            </svg>
-          </button>
-        </div>
-      </header>
+        {isMenuOpen ? (
+          <div className="border-t border-separator bg-background/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+            {this.renderNavItems("mx-auto flex max-w-7xl flex-col gap-2")}
+          </div>
+        ) : null}
+      </nav>
+    );
+  }
+}
 
-      {isMenuOpen && (
-        <div className="border-t border-separator sm:hidden">
-          <div className="p-4">{searchInput}</div>
-          <ul className="flex flex-col gap-2 px-4 pb-4">
-            {siteConfig.navMenuItems.map((item, index) => (
-              <li key={`${item.label}-${index}`}>
-                <Link
-                  className={clsx(
-                    "block py-2 text-lg no-underline",
-                    index === 2
-                      ? "text-accent"
-                      : index === siteConfig.navMenuItems.length - 1
-                        ? "text-danger"
-                        : "text-foreground",
-                  )}
-                  href="#"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </nav>
-  );
-};
+export function Navbar() {
+  const pathname = usePathname();
+
+  return <NavbarComponent pathname={pathname} />;
+}

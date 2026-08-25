@@ -7,3 +7,102 @@
 	--font-sans: "font", sans-serif;
 	--font-mono: "monospace", monospace;
 }
+
+html {
+	scrollbar-gutter: stable;
+}
+
+body {
+	overflow-y: scroll;
+}
+
+:root,
+.light,
+.default,
+[data-theme="light"],
+[data-theme="default"] {
+	--background: #fbfdf9;
+	--foreground: #102016;
+	--surface: #ffffff;
+	--surface-foreground: #102016;
+	--surface-secondary: #eef6e9;
+	--surface-secondary-foreground: #102016;
+	--surface-tertiary: #dbead3;
+	--surface-tertiary-foreground: #102016;
+	--overlay: #ffffff;
+	--overlay-foreground: #102016;
+	--muted: #54685a;
+	--default: #e7eee2;
+	--default-foreground: #17331f;
+	--default-hover: #d8e4d0;
+	--accent: #006b35;
+	--accent-foreground: #ffffff;
+	--accent-hover: #004f27;
+	--accent-soft: #cfe9d9;
+	--success: #128044;
+	--success-foreground: #ffffff;
+	--success-hover: #096934;
+	--success-soft: #d8f0df;
+	--warning: #b86b00;
+	--warning-foreground: #ffffff;
+	--warning-hover: #925400;
+	--warning-soft: #ffe8b8;
+	--danger: #c7352d;
+	--danger-foreground: #ffffff;
+	--danger-hover: #9e2822;
+	--danger-soft: #ffd9d5;
+	--field-background: #fdfefb;
+	--field-foreground: #102016;
+	--field-placeholder: #6a7a6e;
+	--field-border: #a9c5a3;
+	--field-border-hover: #6e9d76;
+	--field-border-focus: #006b35;
+	--field-border-width: 1px;
+	--separator: #c4d8bd;
+	--focus: #006b35;
+	--link: #005a2c;
+}
+
+.dark,
+[data-theme="dark"] {
+	--background: #07110a;
+	--foreground: #eef7ed;
+	--surface: #101d14;
+	--surface-foreground: #eef7ed;
+	--surface-secondary: #18291d;
+	--surface-secondary-foreground: #eef7ed;
+	--surface-tertiary: #213927;
+	--surface-tertiary-foreground: #eef7ed;
+	--overlay: #111d15;
+	--overlay-foreground: #eef7ed;
+	--muted: #9db2a2;
+	--default: #203326;
+	--default-foreground: #eef7ed;
+	--default-hover: #2b4432;
+	--accent: #69d98e;
+	--accent-foreground: #06110a;
+	--accent-hover: #8de9aa;
+	--accent-soft: #1a4a2a;
+	--success: #46c978;
+	--success-foreground: #06110a;
+	--success-hover: #72dda0;
+	--success-soft: #193f27;
+	--warning: #f0b23a;
+	--warning-foreground: #1d1200;
+	--warning-hover: #ffca66;
+	--warning-soft: #49310b;
+	--danger: #ff766d;
+	--danger-foreground: #210605;
+	--danger-hover: #ff948d;
+	--danger-soft: #4b1d1a;
+	--field-background: #0f1a13;
+	--field-foreground: #eef7ed;
+	--field-placeholder: #98ab9d;
+	--field-border: #3b5a42;
+	--field-border-hover: #70a77a;
+	--field-border-focus: #69d98e;
+	--field-border-width: 1px;
+	--separator: #34513b;
+	--focus: #69d98e;
+	--link: #9aefb4;
+}

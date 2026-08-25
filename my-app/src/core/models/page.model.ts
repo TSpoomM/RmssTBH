@@ -1,4 +1,11 @@
-export type PageKey = "home" | "about" | "blog" | "docs" | "pricing";
+export type PageKey =
+  | "home"
+  | "analysis"
+  | "about"
+  | "blog"
+  | "docs"
+  | "pricing"
+  | "sandbox";
 
 type PageModelProps = {
   key: PageKey;

@@ -1,18 +1,15 @@
-// app/provider.tsx
 "use client";
 
-import type { ReactNode } from 'react';
-import { I18nProvider } from '@heroui/react';
+import type { ThemeProviderProps } from "next-themes";
 
-type ClientProvidersProps = {
-  lang: string;
-  children: ReactNode;
-};
+import * as React from "react";
+import { ThemeProvider as NextThemesProvider } from "next-themes";
 
-export function ClientProviders({ lang, children }: ClientProvidersProps) {
-  return (
-    <I18nProvider locale={lang}>
-      {children}
-    </I18nProvider>
-  );
+export interface ProvidersProps {
+  children: React.ReactNode;
+  themeProps?: ThemeProviderProps;
+}
+
+export function Providers({ children, themeProps }: ProvidersProps) {
+  return <NextThemesProvider {...themeProps}>{children}</NextThemesProvider>;
 }

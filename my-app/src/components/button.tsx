@@ -1,0 +1,47 @@
+import { Component, type ReactNode } from "react";
+import { Button as HeroButton, ButtonRoot } from "@heroui/react";
+import type { ButtonProps as HeroButtonProps, ButtonRootProps } from "@heroui/react";
+import clsx from "clsx";
+import { borderClassNames, type BorderProps } from "@/src/components/border";
+
+export type ButtonProps = Omit<HeroButtonProps, "title"> &
+  BorderProps & {
+  title?: ReactNode;
+};
+
+export class Button extends Component<ButtonProps> {
+  static readonly Root = ButtonRoot;
+
+  render() {
+    const {
+      bordered,
+      borderColor,
+      borderRadius,
+      borderWidth,
+      children,
+      className,
+      title,
+      variant = "secondary",
+      ...props
+    } = this.props;
+
+    return (
+      <HeroButton
+        className={clsx(
+          "font-medium transition-transform",
+          bordered || borderColor || borderWidth || borderRadius
+            ? borderClassNames({ bordered, borderColor, borderRadius, borderWidth })
+            : null,
+          className,
+        )}
+        variant={variant}
+        {...props}
+      >
+        {children ?? title}
+      </HeroButton>
+    );
+  }
+}
+
+export { ButtonRoot };
+export type { ButtonRootProps };
