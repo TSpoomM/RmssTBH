@@ -69,7 +69,7 @@ export class Input extends Component<InputProps> {
           )}
           variant={variant}
         >
-          {prefix ? <InputGroupPrefix>{prefix}</InputGroupPrefix> : null}
+          {prefix ? <InputGroupPrefix className="mr-3">{prefix}</InputGroupPrefix> : null}
           {isMultiline ? (
             <InputGroupTextArea
               {...textAreaProps}
@@ -84,7 +84,7 @@ export class Input extends Component<InputProps> {
               placeholder={placeholder}
             />
           )}
-          {suffix ? <InputGroupSuffix>{suffix}</InputGroupSuffix> : null}
+          {suffix ? <InputGroupSuffix className="ml-3">{suffix}</InputGroupSuffix> : null}
         </HeroInputGroup>
         {description ? (
           <Description className="text-base text-muted">{description}</Description>

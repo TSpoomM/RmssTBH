@@ -4,8 +4,11 @@ import type { ButtonProps as HeroButtonProps, ButtonRootProps } from "@heroui/re
 import clsx from "clsx";
 import { borderClassNames, type BorderProps } from "@/src/components/border";
 
-export type ButtonProps = Omit<HeroButtonProps, "title"> &
+export type ButtonProps = Omit<HeroButtonProps, "children" | "title"> &
   BorderProps & {
+  children?: ReactNode;
+  endContent?: ReactNode;
+  startContent?: ReactNode;
   title?: ReactNode;
 };
 
@@ -20,6 +23,8 @@ export class Button extends Component<ButtonProps> {
       borderWidth,
       children,
       className,
+      endContent,
+      startContent,
       title,
       variant = "secondary",
       ...props
@@ -37,7 +42,9 @@ export class Button extends Component<ButtonProps> {
         variant={variant}
         {...props}
       >
+        {startContent}
         {children ?? title}
+        {endContent}
       </HeroButton>
     );
   }
