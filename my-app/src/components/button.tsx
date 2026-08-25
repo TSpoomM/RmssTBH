@@ -28,7 +28,7 @@ export class Button extends Component<ButtonProps> {
     return (
       <HeroButton
         className={clsx(
-          "font-medium transition-transform",
+          "text-base font-medium transition-transform",
           bordered || borderColor || borderWidth || borderRadius
             ? borderClassNames({ bordered, borderColor, borderRadius, borderWidth })
             : null,

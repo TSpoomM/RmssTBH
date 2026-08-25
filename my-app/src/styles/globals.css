@@ -9,6 +9,7 @@
 }
 
 html {
+	font-size: 17px;
 	scrollbar-gutter: stable;
 }
 
@@ -16,51 +17,57 @@ body {
 	overflow-y: scroll;
 }
 
+@media (min-width: 768px) {
+	html {
+		font-size: 18px;
+	}
+}
+
 :root,
 .light,
 .default,
 [data-theme="light"],
 [data-theme="default"] {
-	--background: #fbfdf9;
-	--foreground: #102016;
-	--surface: #ffffff;
-	--surface-foreground: #102016;
-	--surface-secondary: #eef6e9;
-	--surface-secondary-foreground: #102016;
-	--surface-tertiary: #dbead3;
-	--surface-tertiary-foreground: #102016;
-	--overlay: #ffffff;
-	--overlay-foreground: #102016;
-	--muted: #54685a;
-	--default: #e7eee2;
-	--default-foreground: #17331f;
-	--default-hover: #d8e4d0;
-	--accent: #006b35;
+	--background: #f3f0e2;
+	--foreground: #0f2417;
+	--surface: #fbfaf1;
+	--surface-foreground: #0f2417;
+	--surface-secondary: #e7ead8;
+	--surface-secondary-foreground: #16351f;
+	--surface-tertiary: #d6dfc5;
+	--surface-tertiary-foreground: #16351f;
+	--overlay: #fffdf4;
+	--overlay-foreground: #0f2417;
+	--muted: #4f6a55;
+	--default: #e1e7d2;
+	--default-foreground: #17351f;
+	--default-hover: #d2ddbd;
+	--accent: #0a5f34;
 	--accent-foreground: #ffffff;
-	--accent-hover: #004f27;
-	--accent-soft: #cfe9d9;
-	--success: #128044;
+	--accent-hover: #084d2a;
+	--accent-soft: #c8dfc4;
+	--success: #1d7f46;
 	--success-foreground: #ffffff;
-	--success-hover: #096934;
-	--success-soft: #d8f0df;
+	--success-hover: #116637;
+	--success-soft: #cde7ce;
 	--warning: #b86b00;
 	--warning-foreground: #ffffff;
 	--warning-hover: #925400;
-	--warning-soft: #ffe8b8;
+	--warning-soft: #f4dfaa;
 	--danger: #c7352d;
 	--danger-foreground: #ffffff;
 	--danger-hover: #9e2822;
-	--danger-soft: #ffd9d5;
-	--field-background: #fdfefb;
-	--field-foreground: #102016;
-	--field-placeholder: #6a7a6e;
-	--field-border: #a9c5a3;
-	--field-border-hover: #6e9d76;
-	--field-border-focus: #006b35;
+	--danger-soft: #f4ccc4;
+	--field-background: #fffdf4;
+	--field-foreground: #0f2417;
+	--field-placeholder: #66785f;
+	--field-border: #aac49d;
+	--field-border-hover: #6e9b68;
+	--field-border-focus: #0a5f34;
 	--field-border-width: 1px;
-	--separator: #c4d8bd;
-	--focus: #006b35;
-	--link: #005a2c;
+	--separator: #b8cda8;
+	--focus: #0a5f34;
+	--link: #07592f;
 }
 
 .dark,

@@ -76,7 +76,7 @@ export class Card extends Component<CardProps> {
     return (
       <HeroCard
         className={clsx(
-          "bg-surface shadow-sm",
+          "bg-surface shadow-[0_10px_30px_rgba(15,36,23,0.08)]",
           borderClassNames({ bordered, borderColor, borderRadius, borderWidth }),
           className,
         )}
@@ -87,10 +87,10 @@ export class Card extends Component<CardProps> {
             className={clsx("flex-col items-start gap-1", headerClassName)}
           >
             {title ? (
-              <CardTitle className="text-3xl font-bold">{title}</CardTitle>
+              <CardTitle className="text-3xl font-bold leading-tight">{title}</CardTitle>
             ) : null}
             {description ? (
-              <CardDescription className="text-sm text-muted">
+              <CardDescription className="text-base text-muted">
                 {description}
               </CardDescription>
             ) : null}

@@ -60,7 +60,7 @@ export class Input extends Component<InputProps> {
 
     return (
       <TextField className={clsx("flex flex-col gap-2", className)} {...props}>
-        {label ? <Label className="text-sm font-medium">{label}</Label> : null}
+        {label ? <Label className="text-base font-medium">{label}</Label> : null}
         <HeroInputGroup
           {...wrapperProps}
           className={clsx(
@@ -73,24 +73,24 @@ export class Input extends Component<InputProps> {
           {isMultiline ? (
             <InputGroupTextArea
               {...textAreaProps}
-              className={clsx("text-sm", inputClassName, textAreaProps?.className)}
+              className={clsx("text-base", inputClassName, textAreaProps?.className)}
               placeholder={placeholder}
               rows={rows}
             />
           ) : (
             <InputGroupInput
               {...inputProps}
-              className={clsx("text-sm", inputClassName, inputProps?.className)}
+              className={clsx("text-base", inputClassName, inputProps?.className)}
               placeholder={placeholder}
             />
           )}
           {suffix ? <InputGroupSuffix>{suffix}</InputGroupSuffix> : null}
         </HeroInputGroup>
         {description ? (
-          <Description className="text-sm text-muted">{description}</Description>
+          <Description className="text-base text-muted">{description}</Description>
         ) : null}
         {errorMessage ? (
-          <FieldError className="text-sm text-danger">{errorMessage}</FieldError>
+          <FieldError className="text-base text-danger">{errorMessage}</FieldError>
         ) : null}
       </TextField>
     );

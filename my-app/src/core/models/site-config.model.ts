@@ -5,20 +5,11 @@ type MenuItem = {
   href: string;
 };
 
-type SiteLinks = {
-  github: string;
-  twitter: string;
-  docs: string;
-  discord: string;
-  sponsor: string;
-};
-
 type SiteConfigModelProps = {
   name: string;
   description: string;
   pages: PageModel[];
   navMenuItems: MenuItem[];
-  links: SiteLinks;
 };
 
 export class SiteConfigModel {
@@ -26,14 +17,12 @@ export class SiteConfigModel {
   readonly description: string;
   readonly pages: PageModel[];
   readonly navMenuItems: MenuItem[];
-  readonly links: SiteLinks;
 
   constructor(props: SiteConfigModelProps) {
     this.name = props.name;
     this.description = props.description;
     this.pages = props.pages;
     this.navMenuItems = props.navMenuItems;
-    this.links = props.links;
   }
 
   get navItems() {
@@ -46,7 +35,6 @@ export class SiteConfigModel {
       description: this.description,
       navItems: this.navItems,
       navMenuItems: this.navMenuItems,
-      links: this.links,
     };
   }
 }

@@ -37,7 +37,7 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({ className }) => {
       )}
       onClick={handleToggle}
     >
-      {isLight ? <Sun size={22} /> : <Moon size={22} />}
+      {isLight ? <Sun size={40} /> : <Moon size={40} />}
     </button>
   );
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { Component } from "react";
+import Image from "next/image";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
@@ -56,7 +57,7 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
             <li key={item.href}>
               <NextLink
                 className={clsx(
-                  "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
+                  "inline-flex h-11 items-center gap-2 rounded-full px-5 text-base font-medium transition-colors",
                   isActive
                     ? "bg-accent text-accent-foreground shadow-sm"
                     : "text-muted hover:bg-accent-soft hover:text-accent",
@@ -64,7 +65,7 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
                 href={item.href}
                 onClick={this.closeMenu}
               >
-                {Icon ? <Icon size={17} strokeWidth={2.2} /> : null}
+                {Icon ? <Icon size={18} strokeWidth={2.2} /> : null}
                 {item.label}
               </NextLink>
             </li>
@@ -78,33 +79,45 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
     const { isMenuOpen } = this.state;
 
     return (
-      <nav className="sticky top-0 z-40 w-full border-b border-separator bg-background/85 backdrop-blur-xl">
-        <header className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <NextLink
-            className="inline-flex items-center gap-3 rounded-full pr-3 text-foreground no-underline"
-            href="/"
-            onClick={this.closeMenu}
-          >
-            <span className="grid size-9 place-items-center rounded-full bg-accent text-sm font-black text-accent-foreground shadow-sm">
-              TBH
-            </span>
-            <span className="hidden text-sm font-bold sm:inline">
-              {siteConfig.name}
-            </span>
-          </NextLink>
+      <nav className="sticky top-0 z-40 w-full border-b border-separator bg-surface/88 backdrop-blur-xl">
+        {/* <header className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6"> */}
+        <header className="grid grid-cols-[1fr_auto_1fr] items-center mx-20 my-3">
+          <div className="justify-self-start items-center mt-3">
+            <NextLink
+              className="inline-flex items-center gap-3 rounded-full pr-3 text-foreground no-underline"
+              href="/"
+              onClick={this.closeMenu}
+            >
+              {/* <span className="grid size-10 place-items-center overflow-hidden rounded-full border border-separator bg-white shadow-sm"> */}
+              <Image
+                alt={`${siteConfig.name} logo`}
+                className="h-10 w-10 object-contain"
+                height={100}
+                width={100}
+                priority
+                src="/Logo.png"
+              />
+              {/* </span> */}
+              <span className="hidden text-2xl font-bold sm:inline">
+                {siteConfig.name}
+              </span>
+            </NextLink>
+          </div>
 
-          {this.renderNavItems(
-            "hidden items-center gap-1 rounded-full border border-separator bg-surface/80 p-1 lg:flex",
-          )}
+          <div className="justify-self-center">
+            {this.renderNavItems(
+              "hidden items-center gap-1 rounded-full border border-separator bg-surface-secondary/80 p-1 shadow-sm lg:flex",
+            )}
+          </div>
 
-          <div className="flex items-center gap-2">
-            <ThemeSwitch className="size-10 rounded-full border border-separator bg-surface/80" />
+          <div className="justify-self-end mt-2">
+            <ThemeSwitch className="size-60 bg-surface-secondary/80" />
             <Button
               aria-expanded={isMenuOpen}
               aria-label="Toggle navigation"
               bordered
               borderColor="separator"
-              className="size-10 p-0 lg:hidden"
+              className="size-11 p-0 lg:hidden"
               isIconOnly
               onPress={this.toggleMenu}
               variant="tertiary"
@@ -115,7 +128,7 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
         </header>
 
         {isMenuOpen ? (
-          <div className="border-t border-separator bg-background/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+          <div className="border-t border-separator bg-surface/95 px-4 py-3 backdrop-blur-xl lg:hidden">
             {this.renderNavItems("mx-auto flex max-w-7xl flex-col gap-2")}
           </div>
         ) : null}
