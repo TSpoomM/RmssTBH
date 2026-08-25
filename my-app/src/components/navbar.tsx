@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { ChartLine, FlaskConical, House, Menu, X } from "lucide-react";
 
-import { Button } from "@/src/components/button";
+import { Button } from "@/src/components/ui/button";
 import { siteConfig } from "@/src/config/site";
 import { ThemeSwitch } from "@/src/components/theme-switch";
 

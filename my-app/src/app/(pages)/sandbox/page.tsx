@@ -1,14 +1,14 @@
 "use client";
 
 import { Component } from "react";
-import { Alert } from "@/src/components/alert";
-import { Autocomplete } from "@/src/components/autocomplete";
-import { Button } from "@/src/components/button";
-import { Card } from "@/src/components/card";
-import { Input } from "@/src/components/input";
+import { Alert } from "@/src/components/ui/alert";
+import { Autocomplete } from "@/src/components/ui/autocomplete";
+import { Button } from "@/src/components/ui/button";
+import { Card } from "@/src/components/ui/card";
+import { Input } from "@/src/components/ui/input";
 import { PageHeading } from "@/src/components/page-heading";
-import { Select } from "@/src/components/select";
-import { Toast } from "@/src/components/toast";
+import { Select } from "@/src/components/ui/select";
+import { Toast } from "@/src/components/ui/toast";
 import { application } from "@/src/core/application";
 import {
   Bell,

@@ -1,7 +1,7 @@
 "use client";
 
 import { Component } from "react";
-import { Card } from "@/src/components/card";
+import { Card } from "@/src/components/ui/card";
 import { PageHeading } from "@/src/components/page-heading";
 import { application } from "@/src/core/application";
 

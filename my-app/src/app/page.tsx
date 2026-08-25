@@ -1,7 +1,7 @@
 "use client";
 
 import { Component } from "react";
-import { Button } from "@/src/components/button";
+import { Button } from "@/src/components/ui/button";
 import { application } from "@/src/core/application";
 
 class HomePage extends Component {
