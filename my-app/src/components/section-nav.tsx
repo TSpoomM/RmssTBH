@@ -1,0 +1,115 @@
+"use client";
+
+import { Component, type MouseEvent } from "react";
+import clsx from "clsx";
+import type { DashboardSectionModel } from "@/src/core/models/dashboard-section.model";
+
+export type SectionNavProps = {
+  sections: DashboardSectionModel[];
+  className?: string;
+};
+
+type SectionNavState = {
+  activeId: string | null;
+  navbarHeight: number;
+};
+
+export class SectionNav extends Component<SectionNavProps, SectionNavState> {
+  state: SectionNavState = {
+    activeId: this.props.sections[0]?.id ?? null,
+    navbarHeight: 0,
+  };
+
+  private observer: IntersectionObserver | null = null;
+
+  componentDidMount() {
+    const navbarEl = document.querySelector("nav");
+    const navbarHeight = navbarEl?.getBoundingClientRect().height ?? 0;
+
+    this.setState({ navbarHeight });
+
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting);
+
+        if (visible.length === 0) {
+          return;
+        }
+
+        const topMost = visible.reduce((a, b) =>
+          a.boundingClientRect.top < b.boundingClientRect.top ? a : b,
+        );
+
+        this.setState({ activeId: topMost.target.id });
+      },
+      {
+        rootMargin: `-${navbarHeight + 56}px 0px -60% 0px`,
+        threshold: [0, 0.25, 0.5, 1],
+      },
+    );
+
+    this.props.sections.forEach((section) => {
+      const el = document.getElementById(section.id);
+
+      if (el) {
+        this.observer?.observe(el);
+      }
+    });
+  }
+
+  componentWillUnmount() {
+    this.observer?.disconnect();
+  }
+
+  private handleClick =
+    (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault();
+      document.getElementById(id)?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      this.setState({ activeId: id });
+      window.history.replaceState(null, "", `#${id}`);
+    };
+
+  render() {
+    const { sections, className } = this.props;
+    const { activeId, navbarHeight } = this.state;
+
+    return (
+      <div
+        className={clsx(
+          "sticky top-16 z-30 -mx-4 border-b border-separator bg-surface/92 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6",
+          className,
+        )}
+        style={navbarHeight ? { top: navbarHeight } : undefined}
+      >
+        <nav
+          aria-label="ส่วนต่าง ๆ ของแดชบอร์ด"
+          className="scrollbar-hide flex gap-2 overflow-x-auto py-3"
+        >
+          {sections.map((section) => {
+            const isActive = section.id === activeId;
+
+            return (
+              <a
+                key={section.id}
+                aria-current={isActive ? "true" : undefined}
+                className={clsx(
+                  "shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+                  isActive
+                    ? "bg-accent text-accent-foreground shadow-sm"
+                    : "text-muted hover:bg-accent-soft hover:text-accent",
+                )}
+                href={`#${section.id}`}
+                onClick={this.handleClick(section.id)}
+              >
+                {section.navLabel}
+              </a>
+            );
+          })}
+        </nav>
+      </div>
+    );
+  }
+}

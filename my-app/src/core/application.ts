@@ -1,5 +1,7 @@
 import { PageModel } from "./models/page.model";
 import { SiteConfigModel } from "./models/site-config.model";
+import { DashboardConfigModel } from "./models/dashboard-config.model";
+import { DashboardSectionModel } from "./models/dashboard-section.model";
 import { HealthService } from "./services/health.service";
 import { LanguageService } from "./services/language.service";
 import { PageRegistryService } from "./services/page-registry.service";
@@ -8,6 +10,7 @@ import { UserService } from "./services/user.service";
 class Application {
   readonly pages: PageRegistryService;
   readonly siteConfig: SiteConfigModel;
+  readonly dashboard: DashboardConfigModel;
   readonly healthService = new HealthService();
   readonly languageService = new LanguageService();
   readonly userService = new UserService();
@@ -15,8 +18,8 @@ class Application {
   constructor() {
     const pages = [
       new PageModel({
-        key: "home",
-        title: "หน้าหลัก",
+        key: "Dashboard",
+        title: "Dashboard",
         href: "/",
       }),
       new PageModel({
@@ -30,31 +33,42 @@ class Application {
         href: "/sandbox",
       }),
     ];
-    const registeredPages = [
-      ...pages,
-      new PageModel({
-        key: "docs",
-        title: "Docs",
-        href: "/docs",
-      }),
-      new PageModel({
-        key: "pricing",
-        title: "Pricing",
-        href: "/pricing",
-      }),
-      new PageModel({
-        key: "blog",
-        title: "Blog",
-        href: "/blog",
-      }),
-      new PageModel({
-        key: "about",
-        title: "About",
-        href: "/about",
-      }),
-    ];
 
-    this.pages = new PageRegistryService(registeredPages);
+    this.pages = new PageRegistryService(pages);
+    this.dashboard = new DashboardConfigModel({
+      sections: [
+        new DashboardSectionModel({
+          id: "overview",
+          navLabel: "ภาพรวม",
+          title: "ภาพรวม",
+          description: "พื้นที่สำหรับวางสรุปภาพรวมข้อมูลรับซื้อทั้งหมด",
+        }),
+        new DashboardSectionModel({
+          id: "trends",
+          navLabel: "แนวโน้ม",
+          title: "แนวโน้มการรับซื้อ",
+          description: "พื้นที่สำหรับวางกราฟแนวโน้มปริมาณรับซื้อตามช่วงเวลา",
+        }),
+        new DashboardSectionModel({
+          id: "vendors",
+          navLabel: "ผู้ขาย",
+          title: "ผู้ขาย (Vendors)",
+          description: "พื้นที่สำหรับวางตาราง/กราฟข้อมูลผู้ขายวัตถุดิบ",
+        }),
+        new DashboardSectionModel({
+          id: "sources",
+          navLabel: "แหล่งที่มา",
+          title: "แหล่งที่มาวัตถุดิบ",
+          description: "พื้นที่สำหรับวางแผนที่หรือข้อมูลจังหวัดแหล่งที่มาวัตถุดิบ",
+        }),
+        new DashboardSectionModel({
+          id: "factories",
+          navLabel: "โรงงาน",
+          title: "พื้นที่ดำเนินงาน (โรงงาน)",
+          description: "พื้นที่สำหรับวางข้อมูลเปรียบเทียบระหว่างโรงงาน",
+        }),
+      ],
+    });
     this.siteConfig = new SiteConfigModel({
       name: "RmssTBH",
       description: "Make beautiful websites regardless of your design experience.",

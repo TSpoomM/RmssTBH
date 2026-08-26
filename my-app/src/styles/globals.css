@@ -17,6 +17,63 @@ body {
 	overflow-y: scroll;
 }
 
+.toast {
+	border-width: 1px;
+	box-shadow: 0 18px 45px rgba(15, 36, 23, 0.16);
+}
+
+.toast__title {
+	font-weight: 700;
+}
+
+.toast__description {
+	color: currentColor;
+	opacity: 0.78;
+}
+
+.toast__indicator,
+.toast__close-button {
+	color: currentColor;
+}
+
+.scrollbar-hide {
+	scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+	display: none;
+}
+
+.toast--default {
+	border-color: var(--separator);
+	background: var(--surface);
+	color: var(--surface-foreground);
+}
+
+.toast--accent {
+	border-color: var(--accent);
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+
+.toast--success {
+	border-color: var(--success);
+	background: var(--success-soft);
+	color: var(--success);
+}
+
+.toast--warning {
+	border-color: var(--warning);
+	background: var(--warning-soft);
+	color: var(--warning);
+}
+
+.toast--danger {
+	border-color: var(--danger);
+	background: var(--danger-soft);
+	color: var(--danger);
+}
+
 @media (min-width: 768px) {
 	html {
 		font-size: 18px;
@@ -32,16 +89,16 @@ body {
 	--foreground: #0f2417;
 	--surface: #fbfaf1;
 	--surface-foreground: #0f2417;
-	--surface-secondary: #e7ead8;
+	--surface-secondary: #f0f1e6;
 	--surface-secondary-foreground: #16351f;
-	--surface-tertiary: #d6dfc5;
+	--surface-tertiary: #e4e8d6;
 	--surface-tertiary-foreground: #16351f;
 	--overlay: #fffdf4;
 	--overlay-foreground: #0f2417;
 	--muted: #4f6a55;
-	--default: #e1e7d2;
+	--default: #edf0e3;
 	--default-foreground: #17351f;
-	--default-hover: #d2ddbd;
+	--default-hover: #e2e8d2;
 	--accent: #0a5f34;
 	--accent-foreground: #ffffff;
 	--accent-hover: #084d2a;
@@ -76,16 +133,16 @@ body {
 	--foreground: #eef8f1;
 	--surface: #0d211b;
 	--surface-foreground: #eef8f1;
-	--surface-secondary: #123025;
+	--surface-secondary: #10271f;
 	--surface-secondary-foreground: #eef8f1;
-	--surface-tertiary: #184130;
+	--surface-tertiary: #15372a;
 	--surface-tertiary-foreground: #eef8f1;
 	--overlay: #102820;
 	--overlay-foreground: #eef8f1;
 	--muted: #a7c5b0;
-	--default: #18362b;
+	--default: #132c23;
 	--default-foreground: #eef8f1;
-	--default-hover: #214838;
+	--default-hover: #1a3a2d;
 	--accent: #63d68a;
 	--accent-foreground: #06140e;
 	--accent-hover: #82e8a5;

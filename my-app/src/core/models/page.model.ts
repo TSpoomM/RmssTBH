@@ -1,10 +1,6 @@
 export type PageKey =
-  | "home"
+  | "Dashboard"
   | "analysis"
-  | "about"
-  | "blog"
-  | "docs"
-  | "pricing"
   | "sandbox";
 
 type PageModelProps = {

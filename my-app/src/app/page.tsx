@@ -1,18 +1,17 @@
-"use client";
-
-import { Component } from "react";
-import { Button } from "@/src/components/ui/button";
+import { DashboardView } from "@/src/components/dashboard-view";
 import { application } from "@/src/core/application";
+import { dashboardStatsService } from "@/src/core/services/dashboard-stats.service";
 
-class HomePage extends Component {
-  render() {
-    const page = application.pages.getRequired("home");
-    return (
-      <div className="flex min-h-[calc(100vh-8rem)] w-full items-center justify-center">
-        <Button variant="tertiary">{page.title}</Button>
-      </div>
-    );
-  }
+export default async function DashboardPage() {
+  const page = application.pages.getRequired("Dashboard");
+  const { sections } = application.dashboard;
+  const summaryStats = await dashboardStatsService.getSummaryStats();
+
+  return (
+    <DashboardView
+      page={{ ...page }}
+      sections={sections.map((section) => ({ ...section }))}
+      summaryStats={summaryStats.map((stat) => ({ ...stat }))}
+    />
+  );
 }
-
-export default HomePage;

@@ -59,6 +59,7 @@ type AutocompleteFilterContentProps = {
   itemClassName?: string;
   listBoxClassName?: string;
   options: AutocompleteOption[];
+  searchLabel: string;
   searchPlaceholder: string;
 };
 
@@ -67,17 +68,23 @@ function AutocompleteFilterContent({
   itemClassName,
   listBoxClassName,
   options,
+  searchLabel,
   searchPlaceholder,
 }: AutocompleteFilterContentProps) {
   const { contains } = useFilter({ sensitivity: "base" });
 
   return (
     <HeroAutocomplete.Filter filter={contains}>
-      <SearchField autoFocus name="search" variant="secondary">
+      <SearchField
+        aria-label={searchLabel}
+        autoFocus
+        name="search"
+        variant="secondary"
+      >
         <SearchField.Group>
           <SearchField.SearchIcon />
           <SearchField.Input placeholder={searchPlaceholder} />
-          <SearchField.ClearButton />
+          <SearchField.ClearButton aria-label="Clear search" />
         </SearchField.Group>
       </SearchField>
       <ListBox
@@ -233,9 +240,16 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
       ...props
     } = this.props;
     const items = options as Iterable<AutocompleteOption, AutocompleteSelectionMode>;
+    const accessibleLabel =
+      typeof label === "string"
+        ? label
+        : typeof placeholder === "string"
+          ? placeholder
+          : "Autocomplete";
 
     return (
       <HeroAutocomplete<AutocompleteOption, AutocompleteSelectionMode>
+        aria-label={accessibleLabel}
         className={clsx("flex flex-col gap-2", className)}
         items={items}
         placeholder={placeholder}
@@ -264,6 +278,7 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
                 itemClassName={itemClassName}
                 listBoxClassName={listBoxClassName}
                 options={options}
+                searchLabel={`${accessibleLabel} search`}
                 searchPlaceholder={searchPlaceholder}
               />
             </HeroAutocomplete.Popover>

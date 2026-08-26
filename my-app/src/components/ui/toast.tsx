@@ -41,7 +41,7 @@ export class Toast extends Component<AppToastProps> {
   }
 
   render() {
-    const { className, placement = "bottom end", ...props } = this.props;
+    const { className, placement = "top end", ...props } = this.props;
 
     return (
       <HeroToastProvider
