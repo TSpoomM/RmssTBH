@@ -1,3 +1,5 @@
+"use client";
+
 import { Component, type ReactNode } from "react";
 import {
   Alert as HeroAlert,
@@ -8,7 +10,7 @@ import {
 } from "@heroui/react";
 import type { AlertProps as HeroAlertProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/components/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/border";
 
 export type AlertProps = Omit<HeroAlertProps, "children"> & {
   children?: ReactNode;

@@ -1,3 +1,5 @@
+"use client";
+
 import {
   ToastProvider as HeroToastProvider,
   toast,

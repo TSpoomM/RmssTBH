@@ -1,3 +1,5 @@
+"use client";
+
 import { Component, type ReactNode } from "react";
 import {
   Card as HeroCard,
@@ -9,7 +11,7 @@ import {
 } from "@heroui/react";
 import type { CardProps as HeroCardProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/components/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/border";
 
 type ContentAlign = "start" | "center" | "end" | "stretch";
 type ContentDirection = "row" | "column";

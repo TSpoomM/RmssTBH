@@ -10,7 +10,7 @@ import {
 } from "@heroui/react";
 import type { SelectProps as HeroSelectProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/components/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/border";
 
 export type SelectOption = {
   id: string;

@@ -1,3 +1,5 @@
+"use client";
+
 import { Component, type ReactNode } from "react";
 import {
   Description,
@@ -17,7 +19,7 @@ import type {
   TextFieldProps,
 } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/components/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/border";
 
 export type InputProps = Omit<TextFieldProps, "children"> & {
   description?: ReactNode;

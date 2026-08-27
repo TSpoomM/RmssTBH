@@ -2,10 +2,13 @@
 
 import { Component, type MouseEvent } from "react";
 import clsx from "clsx";
-import type { DashboardSectionModel } from "@/src/core/models/dashboard-section.model";
+import type { DashboardSectionId } from "@/src/core/models/dashboard/dashboard-section.model";
 
 export type SectionNavProps = {
-  sections: DashboardSectionModel[];
+  sections: {
+    id: DashboardSectionId;
+    navLabel: string;
+  }[];
   className?: string;
 };
 

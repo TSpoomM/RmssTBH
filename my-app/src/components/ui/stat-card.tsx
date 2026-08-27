@@ -1,10 +1,12 @@
+"use client";
+
 import { Component } from "react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/components/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/border";
 import type {
   DashboardStatId,
   DashboardStatTone,
-} from "@/src/core/models/dashboard-stat.model";
+} from "@/src/core/models/dashboard/dashboard-stat.model";
 
 export type StatCardProps = BorderProps & {
   id: DashboardStatId;

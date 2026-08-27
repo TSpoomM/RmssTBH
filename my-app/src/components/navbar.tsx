@@ -5,63 +5,29 @@ import Image from "next/image";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { ChartLine, FlaskConical, House, Languages, Menu, X } from "lucide-react";
+import { Languages, Menu, X } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
-import { siteConfig } from "@/src/config/site";
 import { ThemeSwitch } from "@/src/components/theme-switch";
+import { siteConfig } from "@/src/config/site";
+import { useLanguagePreference } from "@/src/hooks/use-language-preference";
+import { navIcons, navLabels, type LanguageMode } from "@/src/lib/navigation";
 import { MenuItem } from "../core/models/site-config.model";
 
-const navIcons = {
-  "/": House,
-  "/analysis": ChartLine,
-  "/sandbox": FlaskConical,
-};
-
-type LanguageMode = "th" | "en";
-
-const languageStorageKey = "rmss-language";
-
-const navLabels: Record<string, Record<LanguageMode, string>> = {
-  "/": {
-    th: "แดชบอร์ด",
-    en: "Dashboard",
-  },
-  "/analysis": {
-    th: "วิเคราะห์",
-    en: "Analysis",
-  },
-  "/sandbox": {
-    th: "ทดลอง",
-    en: "Sandbox",
-  },
-};
-
 type NavbarProps = {
+  language: LanguageMode;
   pathname: string;
+  setLanguage: (language: LanguageMode) => void;
 };
 
 type NavbarState = {
   isMenuOpen: boolean;
-  language: LanguageMode;
 };
 
 class NavbarComponent extends Component<NavbarProps, NavbarState> {
   state: NavbarState = {
     isMenuOpen: false,
-    language: "th",
   };
-
-  componentDidMount() {
-    const savedLanguage = window.localStorage.getItem(languageStorageKey);
-
-    if (savedLanguage === "th" || savedLanguage === "en") {
-      this.setLanguage(savedLanguage);
-      return;
-    }
-
-    document.documentElement.lang = this.state.language;
-  }
 
   private toggleMenu = () => {
     this.setState((state) => ({ isMenuOpen: !state.isMenuOpen }));
@@ -69,12 +35,6 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
 
   private closeMenu = () => {
     this.setState({ isMenuOpen: false });
-  };
-
-  private setLanguage = (language: LanguageMode) => {
-    document.documentElement.lang = language;
-    window.localStorage.setItem(languageStorageKey, language);
-    this.setState({ language });
   };
 
   private isActive(href: string) {
@@ -86,11 +46,11 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
   }
 
   private getNavLabel(item: { href: string; label: string }) {
-    return navLabels[item.href]?.[this.state.language] ?? item.label;
+    return navLabels[item.href]?.[this.props.language] ?? item.label;
   }
 
   private renderLanguageSwitch(className?: string) {
-    const { language } = this.state;
+    const { language, setLanguage } = this.props;
 
     return (
       <div
@@ -121,7 +81,7 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
                   : "text-muted hover:bg-accent-soft hover:text-accent",
               )}
               type="button"
-              onClick={() => this.setLanguage(option.key)}
+              onClick={() => setLanguage(option.key)}
             >
               {option.label}
             </button>
@@ -165,7 +125,6 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
 
     return (
       <nav className="sticky top-0 z-40 w-full border-b border-separator bg-surface/88 backdrop-blur-xl">
-        {/* <header className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6"> */}
         <header className="mx-auto grid min-h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6">
           <div className="justify-self-start items-center mt-3">
             <NextLink
@@ -173,7 +132,6 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
               href="/"
               onClick={this.closeMenu}
             >
-              {/* <span className="grid size-10 place-items-center overflow-hidden rounded-full border border-separator bg-white shadow-sm"> */}
               <Image
                 alt={`${siteConfig.name} logo`}
                 className="h-10 w-10 object-contain"
@@ -182,7 +140,6 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
                 priority
                 src="/Logo.png"
               />
-              {/* </span> */}
               <span className="hidden text-xl font-bold sm:inline lg:text-2xl">
                 {siteConfig.name}
               </span>
@@ -228,6 +185,13 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
 
 export function Navbar() {
   const pathname = usePathname();
+  const { language, setLanguage } = useLanguagePreference();
 
-  return <NavbarComponent pathname={pathname} />;
+  return (
+    <NavbarComponent
+      language={language}
+      pathname={pathname}
+      setLanguage={setLanguage}
+    />
+  );
 }

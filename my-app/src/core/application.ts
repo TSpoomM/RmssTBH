@@ -1,7 +1,8 @@
 import { PageModel } from "./models/page.model";
 import { SiteConfigModel } from "./models/site-config.model";
-import { DashboardConfigModel } from "./models/dashboard-config.model";
-import { DashboardSectionModel } from "./models/dashboard-section.model";
+import { DashboardConfigModel } from "./models/dashboard/dashboard-config.model";
+import { DashboardSectionModel } from "./models/dashboard/dashboard-section.model";
+import { DashboardStatModel } from "./models/dashboard/dashboard-stat.model";
 import { HealthService } from "./services/health.service";
 import { LanguageService } from "./services/language.service";
 import { PageRegistryService } from "./services/page-registry.service";
@@ -36,6 +37,36 @@ class Application {
 
     this.pages = new PageRegistryService(pages);
     this.dashboard = new DashboardConfigModel({
+      summaryStats: [
+        new DashboardStatModel({
+          id: "total-volume",
+          value: "0",
+          unit: "ตัน",
+          label: "ปริมาณตัน",
+          description: "รวมจาก Qty in Un. of Entry และแปลง kg เป็น ton",
+        }),
+        new DashboardStatModel({
+          id: "vendor-count",
+          value: "0",
+          unit: "ราย",
+          label: "ผู้ขาย",
+          description: "นับจำนวน Vendor แบบไม่ซ้ำ",
+        }),
+        new DashboardStatModel({
+          id: "province-count",
+          value: "0",
+          unit: "จังหวัด",
+          label: "จังหวัด",
+          description: "นับจำนวน Province Name แบบไม่ซ้ำ",
+        }),
+        new DashboardStatModel({
+          id: "factory-count",
+          value: "0",
+          unit: "โรงงาน",
+          label: "โรงงาน",
+          description: "นับจำนวน Storage Location แบบไม่ซ้ำ",
+        }),
+      ],
       sections: [
         new DashboardSectionModel({
           id: "overview",

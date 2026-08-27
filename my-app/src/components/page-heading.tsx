@@ -1,4 +1,4 @@
-import { title } from "@/src/components/primitives";
+import { title } from "@/src/lib/primitives";
 import type { PageModel } from "@/src/core/models/page.model";
 
 type PageHeadingProps = {
