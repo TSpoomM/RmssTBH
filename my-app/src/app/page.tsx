@@ -1,7 +1,12 @@
-import { Card } from "@/src/components/ui/card";
-import { StatCard } from "@/src/components/ui/stat-card";
+import { MonthlyPurchaseTrendChart } from "@/src/components/dashboard/monthly-purchase-trend-chart";
+import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/province-source-volume-chart";
+import { PurchaseVolumeBarChart } from "@/src/components/dashboard/purchase-volume-bar-chart";
+import { SectionNav } from "@/src/components/dashboard/section-nav";
+import { StatCard } from "@/src/components/dashboard/stat-card";
+import { TopVendorsChart } from "@/src/components/dashboard/top-vendors-chart";
+import { VendorDependencyRiskTable } from "@/src/components/dashboard/vendor-dependency-risk-table";
 import { PageHeading } from "@/src/components/page-heading";
-import { SectionNav } from "@/src/components/section-nav";
+import { Card } from "@/src/components/ui/card";
 import { application } from "@/src/core/application";
 import { MaterialSummaryService } from "@/src/core/services/material-summary.service";
 
@@ -10,7 +15,17 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const page = application.pages.getRequired("Dashboard");
   const { sections } = application.dashboard;
-  const summaryStats = await new MaterialSummaryService().getSummaryStats();
+  const materialSummaryService = new MaterialSummaryService();
+  const summaryStats = await materialSummaryService.getSummaryStats();
+  const purchaseVolumeByFactory =
+    await materialSummaryService.getPurchaseVolumeByFactory();
+  const monthlyPurchaseVolume =
+    await materialSummaryService.getMonthlyPurchaseVolume();
+  const topVendors = await materialSummaryService.getTopVendors();
+  const provinceSourceVolumes =
+    await materialSummaryService.getProvinceSourceVolumes();
+  const vendorDependencyRisk =
+    await materialSummaryService.getVendorDependencyRisk();
   const sectionNavItems = sections.map((section) => ({
     id: section.id,
     navLabel: section.navLabel,
@@ -43,11 +58,43 @@ export default async function DashboardPage() {
           <section key={section.id} className="scroll-mt-36" id={section.id}>
             <Card
               borderColor="accent"
-              contentAlign="center"
-              description={section.description}
-              title={section.title}
+              contentAlign="stretch"
+              description={
+                section.id === "overview" ||
+                section.id === "trends" ||
+                section.id === "vendors" ||
+                section.id === "sources" ||
+                section.id === "factories"
+                  ? undefined
+                  : section.description
+              }
+              title={
+                section.id === "overview" ||
+                section.id === "trends" ||
+                section.id === "vendors" ||
+                section.id === "sources" ||
+                section.id === "factories"
+                  ? undefined
+                  : section.title
+              }
               variant="secondary"
-            />
+            >
+              {section.id === "overview" ? (
+                <PurchaseVolumeBarChart data={purchaseVolumeByFactory} />
+              ) : null}
+              {section.id === "trends" ? (
+                <MonthlyPurchaseTrendChart data={monthlyPurchaseVolume} />
+              ) : null}
+              {section.id === "vendors" ? (
+                <TopVendorsChart data={topVendors} />
+              ) : null}
+              {section.id === "sources" ? (
+                <ProvinceSourceVolumeChart data={provinceSourceVolumes} />
+              ) : null}
+              {section.id === "factories" ? (
+                <VendorDependencyRiskTable data={vendorDependencyRisk} />
+              ) : null}
+            </Card>
           </section>
         ))}
       </div>

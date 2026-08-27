@@ -1,4 +1,8 @@
-import mysql from "mysql2/promise";
+import mysql, { type Pool } from "mysql2/promise";
+
+declare global {
+  var dbPool: Pool | undefined;
+}
 
 const requiredEnv = (name: string) => {
   const value = process.env[name];
@@ -10,12 +14,19 @@ const requiredEnv = (name: string) => {
   return value;
 };
 
-export const dbPool = mysql.createPool({
-  host: requiredEnv("DB_HOST"),
-  user: requiredEnv("DB_USER"),
-  password: requiredEnv("DB_PASSWORD"),
-  database: requiredEnv("DB_NAME"),
-  port: Number(process.env.DB_PORT ?? 3306),
-  waitForConnections: true,
-  connectionLimit: 10,
-});
+const createDbPool = () =>
+  mysql.createPool({
+    host: requiredEnv("DB_HOST"),
+    user: requiredEnv("DB_USER"),
+    password: requiredEnv("DB_PASSWORD"),
+    database: requiredEnv("DB_NAME"),
+    port: Number(process.env.DB_PORT ?? 3306),
+    waitForConnections: true,
+    connectionLimit: 3,
+  });
+
+export const dbPool = globalThis.dbPool ?? createDbPool();
+
+if (process.env.NODE_ENV !== "production") {
+  globalThis.dbPool = dbPool;
+}

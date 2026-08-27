@@ -56,7 +56,7 @@ export class StatCard extends Component<StatCardProps> {
       >
         <div
           className={clsx(
-            "flex min-w-0 flex-col items-baseline gap-x-1 gap-y-1 items-center",
+            "flex min-w-0 flex-col items-baseline gap-x-1 gap-y-1 items-center ",
             toneTextClass[tone],
           )}
         >

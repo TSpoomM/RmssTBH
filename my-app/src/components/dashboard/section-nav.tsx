@@ -82,7 +82,7 @@ export class SectionNav extends Component<SectionNavProps, SectionNavState> {
     return (
       <div
         className={clsx(
-          "sticky top-16 z-30 max-w-full overflow-hidden rounded-full border border-separator bg-surface/92 px-3 backdrop-blur-xl",
+          "sticky top-16 z-30 max-w-full overflow-hidden rounded-full border border-black bg-surface/92 px-3 backdrop-blur-xl",
           className,
         )}
         style={navbarHeight ? { top: navbarHeight } : undefined}
