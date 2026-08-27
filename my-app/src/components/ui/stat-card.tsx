@@ -12,7 +12,6 @@ export type StatCardProps = BorderProps & {
   id: DashboardStatId;
   value: string;
   unit?: string;
-  label: string;
   description?: string;
   tone?: DashboardStatTone;
   className?: string;
@@ -37,7 +36,6 @@ export class StatCard extends Component<StatCardProps> {
     const {
       value,
       unit,
-      label,
       description,
       tone = "accent",
       bordered,
@@ -50,26 +48,27 @@ export class StatCard extends Component<StatCardProps> {
     return (
       <div
         className={clsx(
-          "flex flex-col gap-2 p-6 shadow-[0_10px_30px_rgba(15,36,23,0.06)] transition-transform hover:-translate-y-0.5",
+          "flex min-w-0 flex-col gap-2 p-5 shadow-[0_10px_30px_rgba(15,36,23,0.06)] transition-transform hover:-translate-y-0.5 sm:p-6 justify-center items-center",
           toneBgClass[tone],
           borderClassNames({ bordered, borderColor, borderRadius, borderWidth }),
           className,
         )}
       >
-        <p
+        <div
           className={clsx(
-            "text-4xl font-extrabold tabular-nums leading-none sm:text-5xl",
+            "flex min-w-0 flex-col items-baseline gap-x-1 gap-y-1 items-center",
             toneTextClass[tone],
           )}
         >
-          {value}
+          <span className="min-w-0 break-words text-[clamp(2.5rem,3.7vw,4.25rem)] font-extrabold leading-none tabular-nums">
+            {value}
+          </span>
           {unit ? (
-            <span className="ml-1 text-xl font-bold sm:text-2xl">{unit}</span>
+            <span className="shrink-0 text-xl font-bold leading-none sm:text-2xl">
+              {unit}
+            </span>
           ) : null}
-        </p>
-        <p className={clsx("text-base font-semibold", toneTextClass[tone])}>
-          {label}
-        </p>
+        </div>
         {description ? (
           <p className="text-sm text-muted">{description}</p>
         ) : null}

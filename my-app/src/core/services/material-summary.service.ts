@@ -17,7 +17,7 @@ export class MaterialSummaryService {
         COALESCE(SUM(\`Qty in Un. of Entry\`), 0) / 1000 AS totalVolumeTon,
         COUNT(DISTINCT NULLIF(TRIM(\`Vendor\`), '')) AS vendorCount,
         COUNT(DISTINCT NULLIF(TRIM(\`Province Name\`), '')) AS provinceCount,
-        COUNT(DISTINCT NULLIF(TRIM(\`Storage Location\`), '')) AS factoryCount
+        COUNT(DISTINCT NULLIF(RIGHT(\`Name 1\`, 2), '')) AS factoryCount
       FROM \`tb_materials\`
     `);
 
@@ -29,7 +29,7 @@ export class MaterialSummaryService {
         value: decimalFormatter.format(toNumber(summary?.totalVolumeTon)),
         unit: "ตัน",
         label: "ปริมาณตัน",
-        description: "รวมจาก Qty in Un. of Entry และแปลง kg เป็น ton",
+        description: "ปริมาณรับซื้อรวม",
         tone: "accent",
       }),
       new DashboardStatModel({
@@ -37,7 +37,7 @@ export class MaterialSummaryService {
         value: integerFormatter.format(toNumber(summary?.vendorCount)),
         unit: "ราย",
         label: "ผู้ขาย",
-        description: "นับจำนวน Vendor แบบไม่ซ้ำ",
+        description: "ผู้ขาย (Vendors)",
         tone: "success",
       }),
       new DashboardStatModel({
@@ -45,7 +45,7 @@ export class MaterialSummaryService {
         value: integerFormatter.format(toNumber(summary?.provinceCount)),
         unit: "จังหวัด",
         label: "จังหวัด",
-        description: "นับจำนวน Province Name แบบไม่ซ้ำ",
+        description: "แหล่งที่มาวัตถุดิบ",
         tone: "warning",
       }),
       new DashboardStatModel({
@@ -53,7 +53,7 @@ export class MaterialSummaryService {
         value: integerFormatter.format(toNumber(summary?.factoryCount)),
         unit: "โรงงาน",
         label: "โรงงาน",
-        description: "นับจำนวน Storage Location แบบไม่ซ้ำ",
+        description: "นับจำนวน District Name แบบไม่ซ้ำ",
         tone: "danger",
       }),
     ];

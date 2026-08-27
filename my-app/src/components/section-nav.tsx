@@ -82,14 +82,14 @@ export class SectionNav extends Component<SectionNavProps, SectionNavState> {
     return (
       <div
         className={clsx(
-          "sticky top-16 z-30 -mx-4 border-b border-separator bg-surface/92 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6",
+          "sticky top-16 z-30 max-w-full overflow-hidden rounded-full border border-separator bg-surface/92 px-3 backdrop-blur-xl",
           className,
         )}
         style={navbarHeight ? { top: navbarHeight } : undefined}
       >
         <nav
           aria-label="ส่วนต่าง ๆ ของแดชบอร์ด"
-          className="scrollbar-hide flex gap-2 overflow-x-auto py-3"
+          className="scrollbar-hide flex max-w-full gap-2 overflow-x-auto py-3"
         >
           {sections.map((section) => {
             const isActive = section.id === activeId;
@@ -99,7 +99,7 @@ export class SectionNav extends Component<SectionNavProps, SectionNavState> {
                 key={section.id}
                 aria-current={isActive ? "true" : undefined}
                 className={clsx(
-                  "shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+                  "min-w-fit flex-1 shrink whitespace-nowrap rounded-full px-4 py-2 text-center text-sm font-semibold transition-colors",
                   isActive
                     ? "bg-accent text-accent-foreground shadow-sm"
                     : "text-muted hover:bg-accent-soft hover:text-accent",

@@ -29,7 +29,6 @@ export default async function DashboardPage() {
             key={stat.id}
             description={stat.description}
             id={stat.id}
-            label={stat.label}
             tone={stat.tone}
             unit={stat.unit}
             value={stat.value}
