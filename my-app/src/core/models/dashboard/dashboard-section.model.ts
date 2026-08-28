@@ -3,7 +3,9 @@ export type DashboardSectionId =
   | "trends"
   | "vendors"
   | "sources"
-  | "factories";
+  | "quality"
+  | "factories"
+  | "risks";
 
 type DashboardSectionModelProps = {
   id: DashboardSectionId;

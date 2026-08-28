@@ -1,13 +1,13 @@
 "use client";
 
 import { Component } from "react";
+import { ThemedRankedBarChart } from "@/src/components/charts/themed-ranked-bar-chart";
 import {
   allFactoriesKey,
   FactoryFilterSelect,
   type FactoryFilterOption,
 } from "@/src/components/dashboard/factory-filter-select";
 import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/province-source-volume.model";
-import { decimalFormatter } from "@/src/lib/formatters";
 
 type ProvinceSourceVolumeChartProps = {
   data: ProvinceSourceVolumeModel[];
@@ -69,10 +69,6 @@ export class ProvinceSourceVolumeChart extends Component<
   render() {
     const factories = this.getFactories();
     const provinceTotals = this.getProvinceTotals();
-    const maxValue = Math.max(
-      ...provinceTotals.map((item) => item.totalVolumeTon),
-      0,
-    );
 
     return (
       <div className="flex w-full min-w-0 flex-col gap-6">
@@ -93,39 +89,17 @@ export class ProvinceSourceVolumeChart extends Component<
           />
         </div>
 
-        <div className="flex max-h-[560px] min-w-0 flex-col gap-3 overflow-y-auto pr-1">
-          {provinceTotals.map((item) => {
-            const width = maxValue
-              ? Math.max((item.totalVolumeTon / maxValue) * 100, 3)
-              : 0;
-
-            return (
-              <div
-                key={item.provinceName}
-                className="grid min-w-0 grid-cols-[minmax(6rem,12rem)_1fr] items-center gap-3 sm:grid-cols-[minmax(8rem,14rem)_1fr]"
-              >
-                <span className="min-w-0 truncate text-sm font-semibold text-foreground sm:text-base">
-                  {item.provinceName}
-                </span>
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="h-8 min-w-0 flex-1 rounded-sm bg-surface-tertiary">
-                    <div
-                      aria-label={`${item.provinceName}: ${decimalFormatter.format(
-                        item.totalVolumeTon,
-                      )} ตัน`}
-                      className="h-full rounded-sm bg-[#6fa55d]"
-                      role="img"
-                      style={{ width: `${width}%` }}
-                    />
-                  </div>
-                  <span className="w-24 shrink-0 text-right text-sm font-semibold tabular-nums text-foreground">
-                    {decimalFormatter.format(item.totalVolumeTon)}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <ThemedRankedBarChart
+          height={680}
+          items={provinceTotals.map((item) => ({
+            name: item.provinceName,
+            value: item.totalVolumeTon,
+          }))}
+          labelWidth={220}
+          maxItems={14}
+          valueSuffix=" ตัน"
+          xAxisTitle="ตัน"
+        />
       </div>
     );
   }

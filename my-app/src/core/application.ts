@@ -59,19 +59,27 @@ class Application {
           id: "sources",
           navLabel: "แหล่งที่มา",
           title: "แหล่งที่มาวัตถุดิบ",
-          description: "พื้นที่สำหรับวางแผนที่หรือข้อมูลจังหวัดแหล่งที่มาวัตถุดิบ",
+          description:
+            "พื้นที่สำหรับวางแผนที่หรือข้อมูลจังหวัดแหล่งที่มาวัตถุดิบ",
         }),
         new DashboardSectionModel({
-          id: "factories",
-          navLabel: "โรงงาน",
-          title: "พื้นที่ดำเนินงาน (โรงงาน)",
-          description: "พื้นที่สำหรับวางข้อมูลเปรียบเทียบระหว่างโรงงาน",
+          id: "quality",
+          navLabel: "คุณภาพ",
+          title: "คุณภาพวัตถุดิบ",
+          description: "คุณภาพวัตถุดิบแยกตามจังหวัดและอำเภอ",
+        }),
+        new DashboardSectionModel({
+          id: "risks",
+          navLabel: "ความเสี่ยง",
+          title: "ความเสี่ยงการพึ่งพาผู้ค้าขายรายใหญ่ระดับโรงงาน",
+          description: "วัดจากสัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 และผู้ขาย Top-2",
         }),
       ],
     });
     this.siteConfig = new SiteConfigModel({
       name: "RmssTBH",
-      description: "Make beautiful websites regardless of your design experience.",
+      description:
+        "Make beautiful websites regardless of your design experience.",
       pages,
       navMenuItems: [
         {

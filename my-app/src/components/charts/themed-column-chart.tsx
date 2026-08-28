@@ -23,6 +23,8 @@ export type ThemedColumnChartProps = {
   categories: string[];
   height?: number;
   legendEnabled?: boolean;
+  maxValue?: number;
+  minValue?: number;
   series: ThemedColumnChartSeries[];
   showStackLabels?: boolean;
   stackLabelMinValue?: number;

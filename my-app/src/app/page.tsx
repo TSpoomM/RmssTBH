@@ -1,4 +1,5 @@
 import { MonthlyPurchaseTrendChart } from "@/src/components/dashboard/monthly-purchase-trend-chart";
+import { MaterialQualityRiskTable } from "@/src/components/dashboard/material-quality-risk-table";
 import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/province-source-volume-chart";
 import { PurchaseVolumeBarChart } from "@/src/components/dashboard/purchase-volume-bar-chart";
 import { SectionNav } from "@/src/components/dashboard/section-nav";
@@ -26,6 +27,12 @@ export default async function DashboardPage() {
     await materialSummaryService.getProvinceSourceVolumes();
   const vendorDependencyRisk =
     await materialSummaryService.getVendorDependencyRisk();
+  const materialQualityRisk =
+    await materialSummaryService.getMaterialQualityRisk();
+  const materialDrcByVendor =
+    await materialSummaryService.getMaterialDrcByVendor();
+  const materialDrcByFactory =
+    await materialSummaryService.getMaterialDrcByFactory();
   const sectionNavItems = sections.map((section) => ({
     id: section.id,
     navLabel: section.navLabel,
@@ -64,7 +71,8 @@ export default async function DashboardPage() {
                 section.id === "trends" ||
                 section.id === "vendors" ||
                 section.id === "sources" ||
-                section.id === "factories"
+                section.id === "quality" ||
+                section.id === "risks"
                   ? undefined
                   : section.description
               }
@@ -73,7 +81,8 @@ export default async function DashboardPage() {
                 section.id === "trends" ||
                 section.id === "vendors" ||
                 section.id === "sources" ||
-                section.id === "factories"
+                section.id === "quality" ||
+                section.id === "risks"
                   ? undefined
                   : section.title
               }
@@ -91,8 +100,20 @@ export default async function DashboardPage() {
               {section.id === "sources" ? (
                 <ProvinceSourceVolumeChart data={provinceSourceVolumes} />
               ) : null}
-              {section.id === "factories" ? (
-                <VendorDependencyRiskTable data={vendorDependencyRisk} />
+              {section.id === "quality" ? (
+                <MaterialQualityRiskTable
+                  drcFactoryData={materialDrcByFactory}
+                  drcVendorData={materialDrcByVendor}
+                  districtData={materialQualityRisk.district}
+                  provinceData={materialQualityRisk.province}
+                />
+              ) : null}
+              {section.id === "risks" ? (
+                <VendorDependencyRiskTable
+                  data={vendorDependencyRisk}
+                  description={section.description}
+                  title={section.title}
+                />
               ) : null}
             </Card>
           </section>

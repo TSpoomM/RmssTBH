@@ -106,6 +106,8 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
       categories,
       height = 480,
       legendEnabled,
+      maxValue,
+      minValue,
       series,
       showStackLabels = false,
       stackLabelMinValue = 1200,
@@ -180,7 +182,8 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
               fontSize: "13px",
             },
           }}
-          min={stacked ? 0 : undefined}
+          min={stacked ? 0 : minValue}
+          max={maxValue}
           maxPadding={stacked ? 0.1 : 0.16}
           title={{
             style: {

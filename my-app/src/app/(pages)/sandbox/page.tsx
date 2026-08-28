@@ -6,6 +6,7 @@ import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Button } from "@/src/components/ui/button";
 import { Card } from "@/src/components/ui/card";
 import { ThemedColumnChart } from "@/src/components/charts/themed-column-chart";
+import { ThemedRankedBarChart } from "@/src/components/charts/themed-ranked-bar-chart";
 import { Input } from "@/src/components/ui/input";
 import { PageHeading } from "@/src/components/page-heading";
 import { Select } from "@/src/components/ui/select";
@@ -64,9 +65,77 @@ const statusOptions = [
   },
 ];
 
-class SandboxPage extends Component {
+const timeline = [
+  {
+    year: 2020,
+    data: [
+      ["Thailand", 28],
+      ["Vietnam", 24],
+      ["Malaysia", 20],
+      ["Indonesia", 18],
+      ["Singapore", 12],
+    ],
+  },
+  {
+    year: 2021,
+    data: [
+      ["Thailand", 30],
+      ["Vietnam", 26],
+      ["Malaysia", 22],
+      ["Indonesia", 21],
+      ["Singapore", 14],
+    ],
+  },
+  {
+    year: 2022,
+    data: [
+      ["Thailand", 34],
+      ["Vietnam", 29],
+      ["Malaysia", 25],
+      ["Indonesia", 23],
+      ["Singapore", 16],
+    ],
+  },
+  {
+    year: 2023,
+    data: [
+      ["Thailand", 38],
+      ["Vietnam", 33],
+      ["Malaysia", 28],
+      ["Indonesia", 26],
+      ["Singapore", 18],
+    ],
+  },
+];
+
+type SandboxPageState = {
+  raceIndex: number;
+};
+
+class SandboxPage extends Component<object, SandboxPageState> {
+  private raceInterval?: number;
+
+  state: SandboxPageState = {
+    raceIndex: 0,
+  };
+
+  componentDidMount() {
+    this.raceInterval = window.setInterval(() => {
+      this.setState((state) => ({
+        raceIndex: (state.raceIndex + 1) % timeline.length,
+      }));
+    }, 1500);
+  }
+
+  componentWillUnmount() {
+    if (this.raceInterval) {
+      window.clearInterval(this.raceInterval);
+    }
+  }
+
   render() {
     const page = application.pages.getRequired("sandbox");
+    const current = timeline[this.state.raceIndex];
 
     return (
       <div className="mx-auto flex w-full flex-col gap-8 py-10">
@@ -420,6 +489,24 @@ class SandboxPage extends Component {
               valueSuffix=" units"
               xAxisTitle="Quarter"
               yAxisTitle="Units sold"
+            />
+          </Card>
+          <Card
+            bordered
+            borderColor="accent"
+            className="lg:col-span-2"
+            contentAlign="stretch"
+            description="Ranked bar preview with animated data changes."
+            title={`Bar Race ${current.year}`}
+            variant="secondary"
+          >
+            <ThemedRankedBarChart
+              height={440}
+              items={current.data.map(([name, value]) => ({
+                name: String(name),
+                value: Number(value),
+              }))}
+              valueSuffix=" units"
             />
           </Card>
         </section>

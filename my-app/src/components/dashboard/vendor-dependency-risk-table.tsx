@@ -9,6 +9,8 @@ import type {
 
 type VendorDependencyRiskTableProps = {
   data: VendorDependencyRiskModel[];
+  description?: string;
+  title?: string;
 };
 
 const riskLabel: Record<VendorDependencyRiskLevel, string> = {
@@ -34,10 +36,12 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
       <div className="flex w-full min-w-0 flex-col gap-6">
         <div>
           <h2 className="text-2xl font-bold text-foreground">
-            ความเสี่ยงการพึ่งพาผู้ค้าขายรายใหญ่ระดับโรงงาน
+            {this.props.title ??
+              "ความเสี่ยงการพึ่งพาผู้ค้าขายรายใหญ่ระดับโรงงาน"}
           </h2>
           <p className="text-sm text-muted">
-            วัดจากสัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 และผู้ขาย Top-2
+            {this.props.description ??
+              "วัดจากสัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 และผู้ขาย Top-2"}
           </p>
         </div>
 
@@ -66,7 +70,9 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
               {this.props.data.map((item, index) => (
                 <tr
                   key={item.factoryCode}
-                  className={index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"}
+                  className={
+                    index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
+                  }
                 >
                   <td className="border border-separator px-4 py-3 font-bold text-[#1f4b23]">
                     {item.factoryLabel}
