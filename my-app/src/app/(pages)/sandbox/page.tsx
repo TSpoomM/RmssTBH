@@ -5,6 +5,7 @@ import { Alert } from "@/src/components/ui/alert";
 import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Button } from "@/src/components/ui/button";
 import { Card } from "@/src/components/ui/card";
+import { ThemedColumnChart } from "@/src/components/charts/themed-column-chart";
 import { Input } from "@/src/components/ui/input";
 import { PageHeading } from "@/src/components/page-heading";
 import { Select } from "@/src/components/ui/select";
@@ -21,9 +22,6 @@ import {
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
-import { Chart, Title, XAxis, YAxis, Tooltip, Legend } from '@highcharts/react';
-import { ColumnSeries } from '@highcharts/react/series/Column';
-import { Accessibility } from '@highcharts/react/modules/Accessibility';
 
 const productOptions = [
   {
@@ -67,7 +65,6 @@ const statusOptions = [
 ];
 
 class SandboxPage extends Component {
-
   render() {
     const page = application.pages.getRequired("sandbox");
 
@@ -120,7 +117,11 @@ class SandboxPage extends Component {
             description="Try content alignment, footer, and action props."
             footer="Footer text"
             actions={
-              <Button size="sm" startContent={<Send size={16} />} variant="primary">
+              <Button
+                size="sm"
+                startContent={<Send size={16} />}
+                variant="primary"
+              >
                 Save
               </Button>
             }
@@ -219,7 +220,11 @@ class SandboxPage extends Component {
                 Toast.alert({
                   description: option?.description,
                   status:
-                    key === "pass" ? "success" : key === "fail" ? "danger" : "warning",
+                    key === "pass"
+                      ? "success"
+                      : key === "fail"
+                        ? "danger"
+                        : "warning",
                   title: `Selected ${option?.label ?? key}`,
                 })
               }
@@ -361,17 +366,61 @@ class SandboxPage extends Component {
               Danger
             </Button>
           </Card>
-          <Card>
-            <Chart height={600} options={{ chart: { inverted: true } }}>
-              <Title>Sales by Product</Title>
-              <Accessibility />
-              <XAxis categories={['Apples', 'Oranges', 'Pears', 'Bananas', 'Grapes']} />
-              <XAxis title={{ text: 'Units sold' }} />
-              <YAxis title={{ text: 'Units sold' }} />
-              <Tooltip valueSuffix=" units" />
-              <Legend enabled={false} />
-              <ColumnSeries name="Sales" data={[5, 3, 4, 7, 2]} />
-            </Chart>
+          <Card
+            bordered
+            borderColor="accent"
+            className="lg:col-span-2"
+            contentAlign="stretch"
+            description="Highcharts preview with app theme colors and vertical columns."
+            title="Highcharts"
+            variant="secondary"
+          >
+            <ThemedColumnChart
+              categories={["Apples", "Oranges", "Pears", "Bananas", "Grapes"]}
+              legendEnabled={false}
+              series={[{ name: "Sales", data: [5, 3, 4, 7, 2] }]}
+              title="Sales by Product"
+              valueSuffix=" units"
+              xAxisTitle="Product"
+              yAxisTitle="Units sold"
+            />
+          </Card>
+          <Card
+            bordered
+            borderColor="separator"
+            className="lg:col-span-2"
+            contentAlign="stretch"
+            description="Stacked column preview using the same chart theme treatment."
+            title="Stacked Column"
+            variant="secondary"
+          >
+            <ThemedColumnChart
+              categories={["Q1", "Q2", "Q3", "Q4"]}
+              height={500}
+              series={[
+                {
+                  name: "Product A",
+                  data: [3, 2, 1, 3],
+                  color: "var(--accent)",
+                },
+                {
+                  name: "Product B",
+                  data: [2, 3, 5, 1],
+                  color: "var(--success)",
+                },
+                {
+                  name: "Product C",
+                  data: [1, 1, 2, 2],
+                  color: "var(--warning)",
+                },
+              ]}
+              showStackLabels
+              stacked
+              title="Quarterly Sales Mix"
+              valueSuffix=" units"
+              xAxisTitle="Quarter"
+              yAxisTitle="Units sold"
+            />
           </Card>
         </section>
       </div>

@@ -97,7 +97,7 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
         </div>
 
         <p className="max-w-5xl text-base italic leading-8 text-foreground">
-          โรงงานที่มีสัดส่วนรวมผู้ขาย Top-2 ตั้งแต่ 50% ขึ้นไป มีความเสี่ยงสูง
+          โรงงานที่มีสัดส่วนผู้ขาย Top-1 ตั้งแต่ 50% ขึ้นไป มีความเสี่ยงสูง
           เพราะพึ่งพาผู้ขายรายใหญ่เกินครึ่งหนึ่งของปริมาณรับซื้อโรงงาน
         </p>
       </div>
