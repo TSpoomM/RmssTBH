@@ -38,6 +38,8 @@ export class PurchaseVolumeBarChart extends Component<
 
   private handleFactoryChange = (factoryCode: string) => {
     this.setState({ selectedFactoryCode: factoryCode });
+    console.log("second code", this.state.selectedFactoryCode);
+
   };
 
   private getVisibleData() {

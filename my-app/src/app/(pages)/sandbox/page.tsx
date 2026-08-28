@@ -21,6 +21,9 @@ import {
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
+import { Chart, Title, XAxis, YAxis, Tooltip, Legend } from '@highcharts/react';
+import { ColumnSeries } from '@highcharts/react/series/Column';
+import { Accessibility } from '@highcharts/react/modules/Accessibility';
 
 const productOptions = [
   {
@@ -357,6 +360,18 @@ class SandboxPage extends Component {
             >
               Danger
             </Button>
+          </Card>
+          <Card>
+            <Chart height={600} options={{ chart: { inverted: true } }}>
+              <Title>Sales by Product</Title>
+              <Accessibility />
+              <XAxis categories={['Apples', 'Oranges', 'Pears', 'Bananas', 'Grapes']} />
+              <XAxis title={{ text: 'Units sold' }} />
+              <YAxis title={{ text: 'Units sold' }} />
+              <Tooltip valueSuffix=" units" />
+              <Legend enabled={false} />
+              <ColumnSeries name="Sales" data={[5, 3, 4, 7, 2]} />
+            </Chart>
           </Card>
         </section>
       </div>
