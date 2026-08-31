@@ -2,7 +2,10 @@ import type { RowDataPacket } from "mysql2";
 import { DashboardStatModel } from "@/src/core/models/dashboard/dashboard-stat.model";
 import type {
   MaterialDrcSummaryModel,
+  MaterialQualityOverviewModel,
   MaterialQualityRiskModel,
+  MaterialTestingFactoryOverviewModel,
+  MaterialTestingVendorOverviewModel,
 } from "@/src/core/models/dashboard/material-quality-risk.model";
 import type { MonthlyPurchaseVolumeModel } from "@/src/core/models/dashboard/monthly-purchase-volume.model";
 import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/province-source-volume.model";
@@ -30,6 +33,18 @@ const factoryNameExpression =
 // const plantNameExpression = "MIN(NULLIF(TRIM(`Plant`), ''))";
 const vendorKeyExpression = "NULLIF(TRIM(`Vendor`), '')";
 const vendorNameExpression = "MIN(NULLIF(TRIM(`Vendor Name`), ''))";
+const testedDocumentExpression = `
+  CASE
+    WHEN NULLIF(\`N2\`, 0) IS NOT NULL
+      OR NULLIF(\`P0\`, 0) IS NOT NULL
+      OR NULLIF(\`P30\`, 0) IS NOT NULL
+      OR NULLIF(\`PRI\`, 0) IS NOT NULL
+      OR NULLIF(\`MV\`, 0) IS NOT NULL
+      OR NULLIF(\`Dirt\`, 0) IS NOT NULL
+      OR NULLIF(\`Ash\`, 0) IS NOT NULL
+    THEN NULLIF(TRIM(\`Material Document\`), '')
+  END
+`;
 
 type MaterialSummaryRow = RowDataPacket & {
   totalVolumeTon: number | string | null;
@@ -74,6 +89,8 @@ type ProvinceSourceVolumeRow = RowDataPacket & {
 type MaterialQualityRiskRow = RowDataPacket & {
   provinceName: string | null;
   districtName?: string | null;
+  vendorName?: string | null;
+  documentCount: number | string | null;
   totalVolumeTon: number | string | null;
   sampleCount: number | string | null;
   drc: number | string | null;
@@ -92,6 +109,42 @@ type MaterialDrcSummaryRow = RowDataPacket & {
   name: string | null;
   totalVolumeTon: number | string | null;
   averageDrc: number | string | null;
+};
+
+type MaterialQualityOverviewRow = RowDataPacket & {
+  testName: string;
+  coveragePercent: number | string | null;
+  inspectedCount: number | string | null;
+  averageValue: number | string | null;
+};
+
+type MaterialTestingFactoryOverviewRow = RowDataPacket & {
+  factoryCode: string | null;
+  factoryName: string | null;
+  testedDocumentCount: number | string | null;
+  totalCount: number | string | null;
+  drcInspectedCount: number | string | null;
+  drcAverageValue: number | string | null;
+  dirtInspectedCount: number | string | null;
+  dirtAverageValue: number | string | null;
+  n2InspectedCount: number | string | null;
+  n2AverageValue: number | string | null;
+  p0InspectedCount: number | string | null;
+  p0AverageValue: number | string | null;
+  p30InspectedCount: number | string | null;
+  p30AverageValue: number | string | null;
+  priInspectedCount: number | string | null;
+  priAverageValue: number | string | null;
+  mvInspectedCount: number | string | null;
+  mvAverageValue: number | string | null;
+  ashInspectedCount: number | string | null;
+  ashAverageValue: number | string | null;
+};
+
+type MaterialTestingVendorOverviewRow = MaterialTestingFactoryOverviewRow & {
+  vendorKey: string | null;
+  vendorName: string | null;
+  totalVolumeTon: number | string | null;
 };
 
 export class MaterialSummaryService {
@@ -322,9 +375,11 @@ export class MaterialSummaryService {
   async getMaterialQualityRisk(limit = 10): Promise<{
     province: MaterialQualityRiskModel[];
     district: MaterialQualityRiskModel[];
+    vendor: MaterialQualityRiskModel[];
   }> {
     const provinceRows = await this.getMaterialQualityRows("province", limit);
     const districtRows = await this.getMaterialQualityRows("district", limit);
+    const vendorRows = await this.getMaterialQualityRows("vendor", 15);
 
     return {
       province: provinceRows.map((row) =>
@@ -332,6 +387,9 @@ export class MaterialSummaryService {
       ),
       district: districtRows.map((row) =>
         this.mapMaterialQualityRow(row, "district"),
+      ),
+      vendor: vendorRows.map((row) =>
+        this.mapMaterialQualityRow(row, "vendor"),
       ),
     };
   }
@@ -385,6 +443,206 @@ export class MaterialSummaryService {
     );
   }
 
+  async getMaterialQualityOverview(): Promise<MaterialQualityOverviewModel[]> {
+    const [rows] = await dbPool.query<MaterialQualityOverviewRow[]>(`
+      WITH document_quality AS (
+        SELECT
+          NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
+          AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc,
+          AVG(NULLIF(\`Dirt\`, 0)) AS dirt,
+          AVG(NULLIF(\`N2\`, 0)) AS n2,
+          AVG(NULLIF(\`P0\`, 0)) AS p0,
+          AVG(NULLIF(\`P30\`, 0)) AS p30,
+          AVG(NULLIF(\`PRI\`, 0)) AS pri,
+          AVG(NULLIF(\`MV\`, 0)) AS mv,
+          AVG(NULLIF(\`Ash\`, 0)) AS ash
+        FROM \`${materialTableName}\`
+        GROUP BY NULLIF(TRIM(\`Material Document\`), '')
+        HAVING materialDocument IS NOT NULL
+      ),
+      total_documents AS (
+        SELECT COUNT(*) AS totalCount
+        FROM document_quality
+      )
+      SELECT
+        'DRC' AS testName,
+        COUNT(drc) / NULLIF(MAX(total_documents.totalCount), 0) * 100 AS coveragePercent,
+        COUNT(drc) AS inspectedCount,
+        AVG(drc) AS averageValue
+      FROM document_quality
+      CROSS JOIN total_documents
+      UNION ALL
+      SELECT
+        'Dirt',
+        COUNT(dirt) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
+        COUNT(dirt),
+        AVG(dirt)
+      FROM document_quality
+      CROSS JOIN total_documents
+      UNION ALL
+      SELECT
+        'N2',
+        COUNT(n2) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
+        COUNT(n2),
+        AVG(n2)
+      FROM document_quality
+      CROSS JOIN total_documents
+      UNION ALL
+      SELECT
+        'P0',
+        COUNT(p0) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
+        COUNT(p0),
+        AVG(p0)
+      FROM document_quality
+      CROSS JOIN total_documents
+      UNION ALL
+      SELECT
+        'P30',
+        COUNT(p30) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
+        COUNT(p30),
+        AVG(p30)
+      FROM document_quality
+      CROSS JOIN total_documents
+      UNION ALL
+      SELECT
+        'PRI',
+        COUNT(pri) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
+        COUNT(pri),
+        AVG(pri)
+      FROM document_quality
+      CROSS JOIN total_documents
+      UNION ALL
+      SELECT
+        'MV',
+        COUNT(mv) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
+        COUNT(mv),
+        AVG(mv)
+      FROM document_quality
+      CROSS JOIN total_documents
+      UNION ALL
+      SELECT
+        'Ash',
+        COUNT(ash) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
+        COUNT(ash),
+        AVG(ash)
+      FROM document_quality
+      CROSS JOIN total_documents
+    `);
+
+    return rows.map((row) => ({
+      testName: row.testName,
+      coveragePercent: toNumber(row.coveragePercent),
+      inspectedCount: toNumber(row.inspectedCount),
+      averageValue: toNumber(row.averageValue),
+    }));
+  }
+
+  async getMaterialTestingOverviewByFactory(): Promise<
+    MaterialTestingFactoryOverviewModel[]
+  > {
+    const [rows] = await dbPool.query<MaterialTestingFactoryOverviewRow[]>(`
+      WITH document_quality AS (
+        SELECT
+          ${factoryCodeExpression} AS factoryCode,
+          ${factoryNameExpression} AS factoryName,
+          NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
+          AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc,
+          AVG(NULLIF(\`Dirt\`, 0)) AS dirt,
+          AVG(NULLIF(\`N2\`, 0)) AS n2,
+          AVG(NULLIF(\`P0\`, 0)) AS p0,
+          AVG(NULLIF(\`P30\`, 0)) AS p30,
+          AVG(NULLIF(\`PRI\`, 0)) AS pri,
+          AVG(NULLIF(\`MV\`, 0)) AS mv,
+          AVG(NULLIF(\`Ash\`, 0)) AS ash
+        FROM \`${materialTableName}\`
+        GROUP BY ${factoryCodeExpression}, NULLIF(TRIM(\`Material Document\`), '')
+        HAVING factoryCode IS NOT NULL AND materialDocument IS NOT NULL
+      )
+      SELECT
+        factoryCode,
+        MIN(factoryName) AS factoryName,
+        SUM(CASE WHEN n2 IS NOT NULL OR p0 IS NOT NULL OR p30 IS NOT NULL OR pri IS NOT NULL OR mv IS NOT NULL OR dirt IS NOT NULL OR ash IS NOT NULL THEN 1 ELSE 0 END) AS testedDocumentCount,
+        COUNT(*) AS totalCount,
+        COUNT(drc) AS drcInspectedCount,
+        AVG(drc) AS drcAverageValue,
+        COUNT(dirt) AS dirtInspectedCount,
+        AVG(dirt) AS dirtAverageValue,
+        COUNT(n2) AS n2InspectedCount,
+        AVG(n2) AS n2AverageValue,
+        COUNT(p0) AS p0InspectedCount,
+        AVG(p0) AS p0AverageValue,
+        COUNT(p30) AS p30InspectedCount,
+        AVG(p30) AS p30AverageValue,
+        COUNT(pri) AS priInspectedCount,
+        AVG(pri) AS priAverageValue,
+        COUNT(mv) AS mvInspectedCount,
+        AVG(mv) AS mvAverageValue,
+        COUNT(ash) AS ashInspectedCount,
+        AVG(ash) AS ashAverageValue
+      FROM document_quality
+      GROUP BY factoryCode
+      ORDER BY factoryCode ASC
+    `);
+
+    return rows.map((row) => this.mapMaterialTestingFactoryOverviewRow(row));
+  }
+
+  async getMaterialTestingOverviewByVendor(
+    limit = 15,
+  ): Promise<MaterialTestingVendorOverviewModel[]> {
+    const [rows] = await dbPool.query<MaterialTestingVendorOverviewRow[]>(
+      `
+        WITH document_quality AS (
+          SELECT
+            ${vendorKeyExpression} AS vendorKey,
+            COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendorName,
+            NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
+            COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
+            AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc,
+            AVG(NULLIF(\`Dirt\`, 0)) AS dirt,
+            AVG(NULLIF(\`N2\`, 0)) AS n2,
+            AVG(NULLIF(\`P0\`, 0)) AS p0,
+            AVG(NULLIF(\`P30\`, 0)) AS p30,
+            AVG(NULLIF(\`PRI\`, 0)) AS pri,
+            AVG(NULLIF(\`MV\`, 0)) AS mv,
+            AVG(NULLIF(\`Ash\`, 0)) AS ash
+          FROM \`${materialTableName}\`
+          GROUP BY ${vendorKeyExpression}, NULLIF(TRIM(\`Material Document\`), '')
+          HAVING vendorKey IS NOT NULL AND materialDocument IS NOT NULL
+        )
+        SELECT
+          vendorKey,
+          MIN(vendorName) AS vendorName,
+          COALESCE(SUM(totalVolumeTon), 0) AS totalVolumeTon,
+          SUM(CASE WHEN n2 IS NOT NULL OR p0 IS NOT NULL OR p30 IS NOT NULL OR pri IS NOT NULL OR mv IS NOT NULL OR dirt IS NOT NULL OR ash IS NOT NULL THEN 1 ELSE 0 END) AS testedDocumentCount,
+          COUNT(*) AS totalCount,
+          COUNT(drc) AS drcInspectedCount,
+          AVG(drc) AS drcAverageValue,
+          COUNT(dirt) AS dirtInspectedCount,
+          AVG(dirt) AS dirtAverageValue,
+          COUNT(n2) AS n2InspectedCount,
+          AVG(n2) AS n2AverageValue,
+          COUNT(p0) AS p0InspectedCount,
+          AVG(p0) AS p0AverageValue,
+          COUNT(p30) AS p30InspectedCount,
+          AVG(p30) AS p30AverageValue,
+          COUNT(pri) AS priInspectedCount,
+          AVG(pri) AS priAverageValue,
+          COUNT(mv) AS mvInspectedCount,
+          AVG(mv) AS mvAverageValue,
+          COUNT(ash) AS ashInspectedCount,
+          AVG(ash) AS ashAverageValue
+        FROM document_quality
+        GROUP BY vendorKey
+        ORDER BY totalVolumeTon DESC, vendorName ASC
+        LIMIT ?
+      `,
+      [limit],
+    );
+
+    return rows.map((row) => this.mapMaterialTestingVendorOverviewRow(row));
+  }
+
   private mapFactoryVolumeRow(
     row: PurchaseVolumeByFactoryRow | MonthlyPurchaseVolumeRow,
   ) {
@@ -419,43 +677,84 @@ export class MaterialSummaryService {
   }
 
   private async getMaterialQualityRows(
-    areaType: "province" | "district",
-    limit: number,
+    areaType: "province" | "district" | "vendor",
+    limit?: number,
   ) {
     const provinceExpression = "NULLIF(TRIM(`Province Name`), '')";
     const districtExpression = "NULLIF(TRIM(`District Name`), '')";
-    const groupFields =
-      areaType === "province"
-        ? `${provinceExpression}`
-        : `${provinceExpression}, ${districtExpression}`;
-    const districtSelect =
-      areaType === "province"
-        ? "NULL AS districtName"
-        : `${districtExpression} AS districtName`;
+    const areaConfig = {
+      district: {
+        districtSelect: `${districtExpression} AS districtName`,
+        groupFields: `${provinceExpression}, ${districtExpression}`,
+        having: "provinceName IS NOT NULL AND districtName IS NOT NULL",
+        orderBy: "totalVolumeTon DESC",
+        outerGroupFields: "provinceName, districtName",
+        provinceSelect: `${provinceExpression} AS provinceName`,
+        vendorSelect: "NULL AS vendorName",
+      },
+      province: {
+        districtSelect: "NULL AS districtName",
+        groupFields: `${provinceExpression}`,
+        having: "provinceName IS NOT NULL",
+        orderBy: "totalVolumeTon DESC",
+        outerGroupFields: "provinceName",
+        provinceSelect: `${provinceExpression} AS provinceName`,
+        vendorSelect: "NULL AS vendorName",
+      },
+      vendor: {
+        districtSelect: "NULL AS districtName",
+        groupFields: `${vendorKeyExpression}`,
+        having: "vendorName IS NOT NULL",
+        orderBy: "totalVolumeTon DESC, vendorName ASC",
+        outerGroupFields: "vendorName",
+        provinceSelect: "NULL AS provinceName",
+        vendorSelect: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendorName`,
+      },
+    }[areaType];
 
     const [rows] = await dbPool.query<MaterialQualityRiskRow[]>(
       `
+        WITH document_quality AS (
+          SELECT
+            ${areaConfig.provinceSelect},
+            ${areaConfig.districtSelect},
+            ${areaConfig.vendorSelect},
+            NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
+            COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
+            COUNT(*) AS sampleCount,
+            AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc,
+            AVG(NULLIF(\`Dirt\`, 0)) AS dirt,
+            AVG(NULLIF(\`N2\`, 0)) AS n2,
+            AVG(NULLIF(\`P0\`, 0)) AS p0,
+            AVG(NULLIF(\`P30\`, 0)) AS p30,
+            AVG(NULLIF(\`PRI\`, 0)) AS pri,
+            AVG(NULLIF(\`MV\`, 0)) AS mv,
+            AVG(NULLIF(\`Ash\`, 0)) AS ash
+          FROM \`${materialTableName}\`
+          GROUP BY ${areaConfig.groupFields}, NULLIF(TRIM(\`Material Document\`), '')
+          HAVING ${areaConfig.having} AND materialDocument IS NOT NULL
+        )
         SELECT
-          ${provinceExpression} AS provinceName,
-          ${districtSelect},
-          COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
-          COUNT(*) AS sampleCount,
-          AVG(\`DRC\`) AS drc,
-          AVG(\`Dirt\`) AS dirt,
-          AVG(\`N2\`) AS n2,
-          AVG(\`P0\`) AS p0,
-          AVG(\`P30\`) AS p30,
-          AVG(\`PRI\`) AS pri,
-          AVG(\`MV\`) AS mv,
-          AVG(\`Ash\`) AS ash
-        FROM \`${materialTableName}\`
-        GROUP BY ${groupFields}
-        HAVING provinceName IS NOT NULL
-          ${areaType === "district" ? "AND districtName IS NOT NULL" : ""}
-        ORDER BY totalVolumeTon DESC
-        LIMIT ?
+          MIN(provinceName) AS provinceName,
+          MIN(districtName) AS districtName,
+          MIN(vendorName) AS vendorName,
+          COUNT(*) AS documentCount,
+          COALESCE(SUM(totalVolumeTon), 0) AS totalVolumeTon,
+          SUM(sampleCount) AS sampleCount,
+          AVG(drc) AS drc,
+          AVG(dirt) AS dirt,
+          AVG(n2) AS n2,
+          AVG(p0) AS p0,
+          AVG(p30) AS p30,
+          AVG(pri) AS pri,
+          AVG(mv) AS mv,
+          AVG(ash) AS ash
+        FROM document_quality
+        GROUP BY ${areaConfig.outerGroupFields}
+        ORDER BY ${areaConfig.orderBy}
+        ${limit ? "LIMIT ?" : ""}
       `,
-      [limit],
+      limit ? [limit] : [],
     );
 
     return rows;
@@ -463,12 +762,14 @@ export class MaterialSummaryService {
 
   private mapMaterialQualityRow(
     row: MaterialQualityRiskRow,
-    areaType: "province" | "district",
+    areaType: "province" | "district" | "vendor",
   ): MaterialQualityRiskModel {
     return {
       areaType,
       provinceName: row.provinceName ?? "-",
       districtName: row.districtName ?? undefined,
+      vendorName: row.vendorName ?? undefined,
+      documentCount: toNumber(row.documentCount),
       totalVolumeTon: toNumber(row.totalVolumeTon),
       sampleCount: toNumber(row.sampleCount),
       drc: toNumber(row.drc),
@@ -489,6 +790,84 @@ export class MaterialSummaryService {
       name: row.name ?? "-",
       totalVolumeTon: toNumber(row.totalVolumeTon),
       averageDrc: toNumber(row.averageDrc),
+    };
+  }
+
+  private mapMaterialTestingFactoryOverviewRow(
+    row: MaterialTestingFactoryOverviewRow,
+  ): MaterialTestingFactoryOverviewModel {
+    const totalCount = toNumber(row.totalCount);
+    const toTest = (
+      testName: string,
+      inspectedCount: number | string | null,
+      averageValue: number | string | null,
+    ) => {
+      const normalizedInspectedCount = toNumber(inspectedCount);
+
+      return {
+        testName,
+        coveragePercent:
+          totalCount > 0 ? (normalizedInspectedCount / totalCount) * 100 : 0,
+        inspectedCount: normalizedInspectedCount,
+        averageValue: toNumber(averageValue),
+      };
+    };
+    const factoryCode = row.factoryCode ?? "N/A";
+
+    return {
+      factoryCode,
+      factoryLabel: this.formatFactoryLabel(factoryCode, row.factoryName),
+      testedDocumentCount: toNumber(row.testedDocumentCount),
+      totalCount,
+      tests: [
+        toTest("DRC", row.drcInspectedCount, row.drcAverageValue),
+        toTest("Dirt", row.dirtInspectedCount, row.dirtAverageValue),
+        toTest("N2", row.n2InspectedCount, row.n2AverageValue),
+        toTest("P0", row.p0InspectedCount, row.p0AverageValue),
+        toTest("P30", row.p30InspectedCount, row.p30AverageValue),
+        toTest("PRI", row.priInspectedCount, row.priAverageValue),
+        toTest("MV", row.mvInspectedCount, row.mvAverageValue),
+        toTest("Ash", row.ashInspectedCount, row.ashAverageValue),
+      ],
+    };
+  }
+
+  private mapMaterialTestingVendorOverviewRow(
+    row: MaterialTestingVendorOverviewRow,
+  ): MaterialTestingVendorOverviewModel {
+    const totalCount = toNumber(row.totalCount);
+    const toTest = (
+      testName: string,
+      inspectedCount: number | string | null,
+      averageValue: number | string | null,
+    ) => {
+      const normalizedInspectedCount = toNumber(inspectedCount);
+
+      return {
+        testName,
+        coveragePercent:
+          totalCount > 0 ? (normalizedInspectedCount / totalCount) * 100 : 0,
+        inspectedCount: normalizedInspectedCount,
+        averageValue: toNumber(averageValue),
+      };
+    };
+
+    return {
+      vendorKey: row.vendorKey ?? "N/A",
+      vendorName: row.vendorName ?? "-",
+      testedDocumentCount: toNumber(row.testedDocumentCount),
+      totalVolumeTon: toNumber(row.totalVolumeTon),
+      totalCount,
+      tests: [
+        toTest("DRC", row.drcInspectedCount, row.drcAverageValue),
+        toTest("Dirt", row.dirtInspectedCount, row.dirtAverageValue),
+        toTest("N2", row.n2InspectedCount, row.n2AverageValue),
+        toTest("P0", row.p0InspectedCount, row.p0AverageValue),
+        toTest("P30", row.p30InspectedCount, row.p30AverageValue),
+        toTest("PRI", row.priInspectedCount, row.priAverageValue),
+        toTest("MV", row.mvInspectedCount, row.mvAverageValue),
+        toTest("Ash", row.ashInspectedCount, row.ashAverageValue),
+      ],
     };
   }
 }

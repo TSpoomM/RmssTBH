@@ -1,9 +1,11 @@
-export type MaterialQualityAreaType = "province" | "district";
+export type MaterialQualityAreaType = "province" | "district" | "vendor";
 
 export type MaterialQualityRiskModel = {
   areaType: MaterialQualityAreaType;
   provinceName: string;
   districtName?: string;
+  vendorName?: string;
+  documentCount: number;
   totalVolumeTon: number;
   sampleCount: number;
   drc: number;
@@ -20,4 +22,28 @@ export type MaterialDrcSummaryModel = {
   name: string;
   totalVolumeTon: number;
   averageDrc: number;
+};
+
+export type MaterialQualityOverviewModel = {
+  testName: string;
+  coveragePercent: number;
+  inspectedCount: number;
+  averageValue: number;
+};
+
+export type MaterialTestingFactoryOverviewModel = {
+  factoryCode: string;
+  factoryLabel: string;
+  testedDocumentCount: number;
+  totalCount: number;
+  tests: MaterialQualityOverviewModel[];
+};
+
+export type MaterialTestingVendorOverviewModel = {
+  vendorKey: string;
+  vendorName: string;
+  testedDocumentCount: number;
+  totalVolumeTon: number;
+  totalCount: number;
+  tests: MaterialQualityOverviewModel[];
 };

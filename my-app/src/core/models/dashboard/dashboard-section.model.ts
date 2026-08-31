@@ -4,6 +4,7 @@ export type DashboardSectionId =
   | "vendors"
   | "sources"
   | "quality"
+  | "testing"
   | "factories"
   | "risks";
 

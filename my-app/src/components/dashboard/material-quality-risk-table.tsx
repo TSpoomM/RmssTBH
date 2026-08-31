@@ -11,10 +11,13 @@ import type {
 } from "@/src/core/models/dashboard/material-quality-risk.model";
 
 type MaterialQualityRiskTableProps = {
+  description?: string;
   drcFactoryData: MaterialDrcSummaryModel[];
   drcVendorData: MaterialDrcSummaryModel[];
   districtData: MaterialQualityRiskModel[];
   provinceData: MaterialQualityRiskModel[];
+  title?: string;
+  vendorData: MaterialQualityRiskModel[];
 };
 
 type MaterialQualityMode =
@@ -125,9 +128,15 @@ export class MaterialQualityRiskTable extends Component<
   };
 
   private getVisibleRows() {
-    return this.state.mode === "province"
-      ? this.props.provinceData
-      : this.props.districtData;
+    if (this.state.mode === "province") {
+      return this.props.provinceData;
+    }
+
+    if (this.state.mode === "district") {
+      return this.props.districtData;
+    }
+
+    return this.props.vendorData;
   }
 
   private formatMetricValue(
@@ -314,7 +323,14 @@ export class MaterialQualityRiskTable extends Component<
 
   private renderTableMode() {
     const rows = this.getVisibleRows();
-    const isProvinceMode = this.state.mode === "province";
+    const mode = this.state.mode;
+    const getRowKey = (item: MaterialQualityRiskModel, index: number) => {
+      if (item.areaType === "vendor") {
+        return `${item.areaType}-${item.vendorName ?? "unknown"}-${index}`;
+      }
+
+      return `${item.areaType}-${item.provinceName}-${item.districtName ?? "all"}`;
+    };
 
     return (
       <>
@@ -322,11 +338,12 @@ export class MaterialQualityRiskTable extends Component<
           <table className="w-full min-w-[1180px] border-collapse text-left text-sm">
             <thead>
               <tr className="bg-[#1f4b23] text-white">
-                {isProvinceMode ? (
+                {mode === "province" ? (
                   <th className="border border-separator px-4 py-3 font-bold">
                     จังหวัด
                   </th>
-                ) : (
+                ) : null}
+                {mode === "district" ? (
                   <>
                     <th className="border border-separator px-4 py-3 font-bold">
                       อำเภอ
@@ -335,9 +352,14 @@ export class MaterialQualityRiskTable extends Component<
                       จังหวัด
                     </th>
                   </>
-                )}
+                ) : null}
+                {mode === "vendor" ? (
+                  <th className="border border-separator px-4 py-3 font-bold">
+                    ผู้ขาย
+                  </th>
+                ) : null}
                 <th className="border border-separator px-4 py-3 text-right font-bold">
-                  ปริมาณ (กก.)
+                  เอกสาร
                 </th>
                 {metrics.map((metric) => (
                   <th
@@ -352,16 +374,17 @@ export class MaterialQualityRiskTable extends Component<
             <tbody>
               {rows.map((item, index) => (
                 <tr
-                  key={`${item.areaType}-${item.provinceName}-${item.districtName ?? "all"}`}
+                  key={getRowKey(item, index)}
                   className={
                     index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
                   }
                 >
-                  {isProvinceMode ? (
+                  {mode === "province" ? (
                     <td className="border border-separator px-4 py-3 font-bold text-[#1f4b23]">
                       {item.provinceName}
                     </td>
-                  ) : (
+                  ) : null}
+                  {mode === "district" ? (
                     <>
                       <td className="border border-separator px-4 py-3 font-bold text-[#1f4b23]">
                         {item.districtName ?? "-"}
@@ -370,9 +393,16 @@ export class MaterialQualityRiskTable extends Component<
                         {item.provinceName}
                       </td>
                     </>
-                  )}
+                  ) : null}
+                  {mode === "vendor" ? (
+                    <td className="border border-separator px-4 py-3 font-bold text-[#1f4b23]">
+                      <span className="block max-w-[28rem] truncate">
+                        {item.vendorName ?? "-"}
+                      </span>
+                    </td>
+                  ) : null}
                   <td className="border border-separator px-4 py-3 text-right tabular-nums">
-                    {numberFormatter.format(item.totalVolumeTon * 1000)}
+                    {numberFormatter.format(item.documentCount)}
                   </td>
                   {metrics.map((metric) => {
                     const metricRisk = this.getMetricRisk(
@@ -403,7 +433,9 @@ export class MaterialQualityRiskTable extends Component<
         </div>
 
         <p className="text-sm italic leading-7 text-muted">
-          แสดง 10 พื้นที่ที่มีปริมาณรับซื้อสูงสุดในแต่ละมุมมอง
+          {mode === "vendor"
+            ? "แสดงผู้ขาย Top 15 ตามปริมาณรับซื้อสูงสุด"
+            : "แสดง 10 พื้นที่ที่มีปริมาณรับซื้อสูงสุดในแต่ละมุมมอง"}
           สีในตารางเป็นเกณฑ์เฝ้าระวังเบื้องต้นของค่าเฉลี่ยแต่ละตัวชี้วัด
         </p>
       </>
@@ -416,16 +448,18 @@ export class MaterialQualityRiskTable extends Component<
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <h2 className="text-3xl font-bold leading-tight text-foreground">
-              คุณภาพวัตถุดิบ
+              {this.props.title ?? "คุณภาพวัตถุดิบ"}
             </h2>
             <p className="text-base text-muted">
-              ตารางความเสี่ยงคุณภาพเฉลี่ย แยกตามจังหวัดและอำเภอ
+              {this.props.description ??
+                "ตารางความเสี่ยงคุณภาพเฉลี่ย แยกตามจังหวัดและอำเภอ"}
             </p>
           </div>
 
           <div className="inline-flex w-fit flex-wrap rounded-lg border border-accent/35 bg-surface-secondary p-1">
             {this.renderModeButton("จังหวัด", "province")}
             {this.renderModeButton("อำเภอ", "district")}
+            {this.renderModeButton("ผู้ขาย", "vendor")}
             {this.renderModeButton("%DRC ผู้ขาย", "drc-vendor")}
             {this.renderModeButton("%DRC สาขา", "drc-factory")}
           </div>
@@ -433,7 +467,9 @@ export class MaterialQualityRiskTable extends Component<
 
         {this.state.mode === "drc-vendor" ? this.renderDrcVendorMode() : null}
         {this.state.mode === "drc-factory" ? this.renderDrcFactoryMode() : null}
-        {this.state.mode === "province" || this.state.mode === "district"
+        {this.state.mode === "province" ||
+        this.state.mode === "district" ||
+        this.state.mode === "vendor"
           ? this.renderTableMode()
           : null}
       </div>

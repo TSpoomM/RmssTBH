@@ -1,5 +1,6 @@
 import { MonthlyPurchaseTrendChart } from "@/src/components/dashboard/monthly-purchase-trend-chart";
 import { MaterialQualityRiskTable } from "@/src/components/dashboard/material-quality-risk-table";
+import { MaterialTestingOverview } from "@/src/components/dashboard/material-testing-overview";
 import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/province-source-volume-chart";
 import { PurchaseVolumeBarChart } from "@/src/components/dashboard/purchase-volume-bar-chart";
 import { SectionNav } from "@/src/components/dashboard/section-nav";
@@ -29,6 +30,12 @@ export default async function DashboardPage() {
     await materialSummaryService.getVendorDependencyRisk();
   const materialQualityRisk =
     await materialSummaryService.getMaterialQualityRisk();
+  const materialQualityOverview =
+    await materialSummaryService.getMaterialQualityOverview();
+  const materialTestingByFactory =
+    await materialSummaryService.getMaterialTestingOverviewByFactory();
+  const materialTestingByVendor =
+    await materialSummaryService.getMaterialTestingOverviewByVendor();
   const materialDrcByVendor =
     await materialSummaryService.getMaterialDrcByVendor();
   const materialDrcByFactory =
@@ -72,6 +79,7 @@ export default async function DashboardPage() {
                 section.id === "vendors" ||
                 section.id === "sources" ||
                 section.id === "quality" ||
+                section.id === "testing" ||
                 section.id === "risks"
                   ? undefined
                   : section.description
@@ -82,6 +90,7 @@ export default async function DashboardPage() {
                 section.id === "vendors" ||
                 section.id === "sources" ||
                 section.id === "quality" ||
+                section.id === "testing" ||
                 section.id === "risks"
                   ? undefined
                   : section.title
@@ -102,10 +111,22 @@ export default async function DashboardPage() {
               ) : null}
               {section.id === "quality" ? (
                 <MaterialQualityRiskTable
+                  description={section.description}
                   drcFactoryData={materialDrcByFactory}
                   drcVendorData={materialDrcByVendor}
                   districtData={materialQualityRisk.district}
                   provinceData={materialQualityRisk.province}
+                  title={section.title}
+                  vendorData={materialQualityRisk.vendor}
+                />
+              ) : null}
+              {section.id === "testing" ? (
+                <MaterialTestingOverview
+                  description={section.description}
+                  factoryData={materialTestingByFactory}
+                  overviewData={materialQualityOverview}
+                  title={section.title}
+                  vendorData={materialTestingByVendor}
                 />
               ) : null}
               {section.id === "risks" ? (

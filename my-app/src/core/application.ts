@@ -69,10 +69,17 @@ class Application {
           description: "คุณภาพวัตถุดิบแยกตามจังหวัดและอำเภอ",
         }),
         new DashboardSectionModel({
+          id: "testing",
+          navLabel: "การทดสอบ",
+          title: "การทดสอบ",
+          description: "ภาพรวมความครอบคลุมและค่าเฉลี่ยของรายการทดสอบวัตถุดิบ",
+        }),
+        new DashboardSectionModel({
           id: "risks",
           navLabel: "ความเสี่ยง",
           title: "ความเสี่ยงการพึ่งพาผู้ค้าขายรายใหญ่ระดับโรงงาน",
-          description: "วัดจากสัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 และผู้ขาย Top-2",
+          description:
+            "วัดจากสัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 และผู้ขาย Top-2",
         }),
       ],
     });
