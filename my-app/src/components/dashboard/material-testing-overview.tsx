@@ -295,21 +295,25 @@ export class MaterialTestingOverview extends Component<
                     (test) => test.testName === testName,
                   );
                   const inspectedCount = item?.inspectedCount ?? 0;
+                  const coveragePercent = item?.coveragePercent ?? 0;
+                  const coverageRisk = this.getCoverageRisk(coveragePercent);
 
                   return (
                     <td
                       key={`${vendor.vendorKey}-${testName}`}
                       className="border border-separator px-4 py-3 text-center"
-                      title={`${item?.testName ?? testName}: ${numberFormatter.format(
+                      title={`${item?.testName ?? testName}: ตรวจ ${numberFormatter.format(
                         inspectedCount,
-                      )}/${numberFormatter.format(vendor.totalCount)} รายการ`}
+                      )}/${numberFormatter.format(vendor.totalCount)} เอกสาร`}
                     >
                       {inspectedCount > 0 ? (
-                        <span className="inline-flex min-w-20 justify-center rounded-md bg-surface-secondary px-3 py-1 text-sm font-bold text-foreground tabular-nums ring-1 ring-separator">
-                          {this.formatTestAverageValue(
-                            testName,
-                            item?.averageValue ?? 0,
+                        <span
+                          className={clsx(
+                            "inline-flex min-w-20 justify-center rounded-md px-3 py-1 text-sm font-bold tabular-nums ring-1",
+                            riskBadgeClassName[coverageRisk],
                           )}
+                        >
+                          {this.formatCoverageValue(coveragePercent)}%
                         </span>
                       ) : (
                         <span className="text-sm font-semibold text-muted">
