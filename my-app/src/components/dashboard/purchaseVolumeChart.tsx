@@ -1,12 +1,12 @@
 "use client";
 
 import { Component } from "react";
-import { ThemedColumnChart } from "@/src/components/charts/themed-column-chart";
+import { ThemedColumnChart } from "@/src/components/charts/columnChart";
 import {
   allFactoriesKey,
   FactoryFilterSelect,
-} from "@/src/components/dashboard/factory-filter-select";
-import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/purchase-volume-by-factory.model";
+} from "@/src/components/dashboard/factorySelect";
+import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/factoryVolume.model";
 
 type PurchaseVolumeBarChartProps = {
   data: PurchaseVolumeByFactoryModel[];

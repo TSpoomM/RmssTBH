@@ -5,7 +5,7 @@ import Highcharts from "highcharts";
 import {
   highchartsChartColors,
   type ThemedRankedBarChartProps,
-} from "@/src/components/charts/themed-ranked-bar-chart";
+} from "@/src/components/charts/rankedBarChart";
 
 export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChartProps> {
   private chart?: Highcharts.Chart;

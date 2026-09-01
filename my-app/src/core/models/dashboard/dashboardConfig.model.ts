@@ -1,4 +1,4 @@
-import type { DashboardSectionModel } from "./dashboard-section.model";
+import type { DashboardSectionModel } from "./dashboardSection.model";
 
 type DashboardConfigModelProps = {
   sections: DashboardSectionModel[];

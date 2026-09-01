@@ -2,13 +2,13 @@
 
 import { Component } from "react";
 import clsx from "clsx";
-import { ThemedColumnChart } from "@/src/components/charts/themed-column-chart";
-import { ThemedRankedBarChart } from "@/src/components/charts/themed-ranked-bar-chart";
+import { ThemedColumnChart } from "@/src/components/charts/columnChart";
+import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import type {
   MaterialDrcSummaryModel,
   MaterialQualityAreaType,
   MaterialQualityRiskModel,
-} from "@/src/core/models/dashboard/material-quality-risk.model";
+} from "@/src/core/models/dashboard/qualityRisk.model";
 
 type MaterialQualityRiskTableProps = {
   description?: string;

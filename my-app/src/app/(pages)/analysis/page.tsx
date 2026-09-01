@@ -2,7 +2,7 @@
 
 import { Component } from "react";
 import { Card } from "@/src/components/ui/card";
-import { PageHeading } from "@/src/components/page-heading";
+import { PageHeading } from "@/src/components/pageHeading";
 import { application } from "@/src/core/application";
 
 class AnalysisPage extends Component {

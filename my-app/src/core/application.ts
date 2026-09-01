@@ -1,10 +1,10 @@
 import { PageModel } from "./models/page.model";
-import { SiteConfigModel } from "./models/site-config.model";
-import { DashboardConfigModel } from "./models/dashboard/dashboard-config.model";
-import { DashboardSectionModel } from "./models/dashboard/dashboard-section.model";
+import { SiteConfigModel } from "./models/siteConfig.model";
+import { DashboardConfigModel } from "./models/dashboard/dashboardConfig.model";
+import { DashboardSectionModel } from "./models/dashboard/dashboardSection.model";
 import { HealthService } from "./services/health.service";
 import { LanguageService } from "./services/language.service";
-import { PageRegistryService } from "./services/page-registry.service";
+import { PageRegistryService } from "./services/registry.service";
 import { UserService } from "./services/user.service";
 
 class Application {

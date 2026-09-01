@@ -5,7 +5,7 @@ import clsx from "clsx";
 import type {
   VendorDependencyRiskLevel,
   VendorDependencyRiskModel,
-} from "@/src/core/models/dashboard/vendor-dependency-risk.model";
+} from "@/src/core/models/dashboard/vendorRisk.model";
 
 type VendorDependencyRiskTableProps = {
   data: VendorDependencyRiskModel[];

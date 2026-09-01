@@ -2,7 +2,7 @@
 
 import { Component } from "react";
 import dynamic from "next/dynamic";
-import { highchartsChartColors } from "@/src/components/charts/themed-column-chart";
+import { highchartsChartColors } from "@/src/components/charts/columnChart";
 
 export { highchartsChartColors };
 
@@ -25,7 +25,7 @@ export type ThemedRankedBarChartProps = {
 
 const ThemedRankedBarChartRenderer = dynamic(
   () =>
-    import("@/src/components/charts/themed-ranked-bar-chart-renderer").then(
+    import("@/src/components/charts/rankedBarRenderer").then(
       (module) => module.ThemedRankedBarChartRenderer,
     ),
   {

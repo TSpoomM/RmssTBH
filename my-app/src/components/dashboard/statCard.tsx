@@ -6,7 +6,7 @@ import { borderClassNames, type BorderProps } from "@/src/lib/border";
 import type {
   DashboardStatId,
   DashboardStatTone,
-} from "@/src/core/models/dashboard/dashboard-stat.model";
+} from "@/src/core/models/dashboard/dashboardStat.model";
 
 export type StatCardProps = BorderProps & {
   id: DashboardStatId;

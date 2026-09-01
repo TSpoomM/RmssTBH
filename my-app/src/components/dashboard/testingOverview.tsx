@@ -6,7 +6,7 @@ import type {
   MaterialQualityOverviewModel,
   MaterialTestingFactoryOverviewModel,
   MaterialTestingVendorOverviewModel,
-} from "@/src/core/models/dashboard/material-quality-risk.model";
+} from "@/src/core/models/dashboard/qualityRisk.model";
 
 type MaterialTestingOverviewProps = {
   description?: string;

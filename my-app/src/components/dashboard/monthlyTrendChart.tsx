@@ -5,13 +5,13 @@ import {
   highchartsChartColors,
   ThemedColumnChart,
   type ThemedColumnChartSeries,
-} from "@/src/components/charts/themed-column-chart";
+} from "@/src/components/charts/columnChart";
 import {
   allFactoriesKey,
   FactoryFilterSelect,
   type FactoryFilterOption,
-} from "@/src/components/dashboard/factory-filter-select";
-import type { MonthlyPurchaseVolumeModel } from "@/src/core/models/dashboard/monthly-purchase-volume.model";
+} from "@/src/components/dashboard/factorySelect";
+import type { MonthlyPurchaseVolumeModel } from "@/src/core/models/dashboard/monthlyVolume.model";
 
 type MonthlyPurchaseTrendChartProps = {
   data: MonthlyPurchaseVolumeModel[];

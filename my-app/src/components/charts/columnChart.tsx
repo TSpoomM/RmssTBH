@@ -37,7 +37,7 @@ export type ThemedColumnChartProps = {
 
 const ThemedColumnChartRenderer = dynamic(
   () =>
-    import("@/src/components/charts/themed-column-chart-renderer").then(
+    import("@/src/components/charts/columnRenderer").then(
       (module) => module.ThemedColumnChartRenderer,
     ),
   {

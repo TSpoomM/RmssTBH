@@ -1,16 +1,16 @@
-import { MonthlyPurchaseTrendChart } from "@/src/components/dashboard/monthly-purchase-trend-chart";
-import { MaterialQualityRiskTable } from "@/src/components/dashboard/material-quality-risk-table";
-import { MaterialTestingOverview } from "@/src/components/dashboard/material-testing-overview";
-import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/province-source-volume-chart";
-import { PurchaseVolumeBarChart } from "@/src/components/dashboard/purchase-volume-bar-chart";
-import { SectionNav } from "@/src/components/dashboard/section-nav";
-import { StatCard } from "@/src/components/dashboard/stat-card";
-import { TopVendorsChart } from "@/src/components/dashboard/top-vendors-chart";
-import { VendorDependencyRiskTable } from "@/src/components/dashboard/vendor-dependency-risk-table";
-import { PageHeading } from "@/src/components/page-heading";
+import { MonthlyPurchaseTrendChart } from "@/src/components/dashboard/monthlyTrendChart";
+import { MaterialQualityRiskTable } from "@/src/components/dashboard/qualityRiskTable";
+import { MaterialTestingOverview } from "@/src/components/dashboard/testingOverview";
+import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/provinceVolumeChart";
+import { PurchaseVolumeBarChart } from "@/src/components/dashboard/purchaseVolumeChart";
+import { SectionNav } from "@/src/components/dashboard/sectionNav";
+import { StatCard } from "@/src/components/dashboard/statCard";
+import { TopVendorsChart } from "@/src/components/dashboard/topVendorsChart";
+import { VendorDependencyRiskTable } from "@/src/components/dashboard/vendorRiskTable";
+import { PageHeading } from "@/src/components/pageHeading";
 import { Card } from "@/src/components/ui/card";
 import { application } from "@/src/core/application";
-import { MaterialSummaryService } from "@/src/core/services/material-summary.service";
+import { MaterialSummaryService } from "@/src/core/services/summary.service";
 
 export const dynamic = "force-dynamic";
 
@@ -75,23 +75,23 @@ export default async function DashboardPage() {
               contentAlign="stretch"
               description={
                 section.id === "overview" ||
-                section.id === "trends" ||
-                section.id === "vendors" ||
-                section.id === "sources" ||
-                section.id === "quality" ||
-                section.id === "testing" ||
-                section.id === "risks"
+                  section.id === "trends" ||
+                  section.id === "vendors" ||
+                  section.id === "sources" ||
+                  section.id === "quality" ||
+                  section.id === "testing" ||
+                  section.id === "risks"
                   ? undefined
                   : section.description
               }
               title={
                 section.id === "overview" ||
-                section.id === "trends" ||
-                section.id === "vendors" ||
-                section.id === "sources" ||
-                section.id === "quality" ||
-                section.id === "testing" ||
-                section.id === "risks"
+                  section.id === "trends" ||
+                  section.id === "vendors" ||
+                  section.id === "sources" ||
+                  section.id === "quality" ||
+                  section.id === "testing" ||
+                  section.id === "risks"
                   ? undefined
                   : section.title
               }

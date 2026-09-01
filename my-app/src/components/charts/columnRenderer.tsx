@@ -8,7 +8,7 @@ import { ColumnSeries } from "@highcharts/react/series/Column";
 import {
   highchartsChartColors,
   type ThemedColumnChartProps,
-} from "@/src/components/charts/themed-column-chart";
+} from "@/src/components/charts/columnChart";
 
 const baseColumnChartOptions: ChartOptions = {
   chart: {

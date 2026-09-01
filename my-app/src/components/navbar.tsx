@@ -8,11 +8,11 @@ import clsx from "clsx";
 import { Languages, Menu, X } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
-import { ThemeSwitch } from "@/src/components/theme-switch";
+import { ThemeSwitch } from "@/src/components/themeSwitch";
 import { siteConfig } from "@/src/config/site";
-import { useLanguagePreference } from "@/src/hooks/use-language-preference";
+import { useLanguagePreference } from "@/src/hooks/language";
 import { navIcons, navLabels, type LanguageMode } from "@/src/lib/navigation";
-import { MenuItem } from "../core/models/site-config.model";
+import { MenuItem } from "../core/models/siteConfig.model";
 
 type NavbarProps = {
   language: LanguageMode;

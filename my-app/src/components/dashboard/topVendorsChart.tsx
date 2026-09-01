@@ -1,8 +1,8 @@
 "use client";
 
 import { Component } from "react";
-import { ThemedRankedBarChart } from "@/src/components/charts/themed-ranked-bar-chart";
-import type { TopVendorModel } from "@/src/core/models/dashboard/top-vendor.model";
+import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
+import type { TopVendorModel } from "@/src/core/models/dashboard/topVendor.model";
 
 type TopVendorsChartProps = {
   data: TopVendorModel[];

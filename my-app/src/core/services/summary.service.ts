@@ -1,20 +1,20 @@
 import type { RowDataPacket } from "mysql2";
-import { DashboardStatModel } from "@/src/core/models/dashboard/dashboard-stat.model";
+import { DashboardStatModel } from "@/src/core/models/dashboard/dashboardStat.model";
 import type {
   MaterialDrcSummaryModel,
   MaterialQualityOverviewModel,
   MaterialQualityRiskModel,
   MaterialTestingFactoryOverviewModel,
   MaterialTestingVendorOverviewModel,
-} from "@/src/core/models/dashboard/material-quality-risk.model";
-import type { MonthlyPurchaseVolumeModel } from "@/src/core/models/dashboard/monthly-purchase-volume.model";
-import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/province-source-volume.model";
-import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/purchase-volume-by-factory.model";
-import type { TopVendorModel } from "@/src/core/models/dashboard/top-vendor.model";
+} from "@/src/core/models/dashboard/qualityRisk.model";
+import type { MonthlyPurchaseVolumeModel } from "@/src/core/models/dashboard/monthlyVolume.model";
+import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/provinceVolume.model";
+import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/factoryVolume.model";
+import type { TopVendorModel } from "@/src/core/models/dashboard/topVendor.model";
 import type {
   VendorDependencyRiskLevel,
   VendorDependencyRiskModel,
-} from "@/src/core/models/dashboard/vendor-dependency-risk.model";
+} from "@/src/core/models/dashboard/vendorRisk.model";
 import { dbPool } from "@/src/lib/db";
 import {
   decimalFormatter,

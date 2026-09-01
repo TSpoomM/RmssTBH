@@ -1,13 +1,13 @@
 "use client";
 
 import { Component } from "react";
-import { ThemedRankedBarChart } from "@/src/components/charts/themed-ranked-bar-chart";
+import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import {
   allFactoriesKey,
   FactoryFilterSelect,
   type FactoryFilterOption,
-} from "@/src/components/dashboard/factory-filter-select";
-import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/province-source-volume.model";
+} from "@/src/components/dashboard/factorySelect";
+import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/provinceVolume.model";
 
 type ProvinceSourceVolumeChartProps = {
   data: ProvinceSourceVolumeModel[];
