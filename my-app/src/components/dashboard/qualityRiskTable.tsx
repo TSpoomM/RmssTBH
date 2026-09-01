@@ -228,7 +228,7 @@ export class MaterialQualityRiskTable extends Component<
     return (
       <button
         className={clsx(
-          "rounded-md px-4 py-2 text-sm font-bold transition-colors",
+          "rounded-md px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm",
           isActive
             ? "bg-accent text-accent-foreground shadow-sm"
             : "text-muted hover:text-foreground",
@@ -249,7 +249,7 @@ export class MaterialQualityRiskTable extends Component<
     return (
       <div
         className={clsx(
-          "flex min-h-44 flex-col justify-between rounded-lg p-6 ring-1",
+          "flex min-h-36 flex-col justify-between rounded-md p-4 ring-1",
           tone === "accent"
             ? "bg-[#1f4b23] text-white ring-[#1f4b23]"
             : "bg-warning/10 text-[#8a5a1f] ring-warning/20",
@@ -276,12 +276,12 @@ export class MaterialQualityRiskTable extends Component<
     return (
       <div className="w-full min-w-0">
         <ThemedRankedBarChart
-          height={620}
+          height={420}
           items={drcVendorData.map((item) => ({
             name: item.name,
             value: item.averageDrc,
           }))}
-          labelWidth={310}
+          labelWidth={260}
           maxValue={Math.min(100, Math.ceil(maxDrc / 5) * 5 + 5)}
           maxItems={15}
           title="%DRC แยกตามผู้ขาย (Top-15 ตามปริมาณ)"
@@ -302,7 +302,7 @@ export class MaterialQualityRiskTable extends Component<
       <div className="w-full min-w-0">
         <ThemedColumnChart
           categories={drcFactoryData.map((item) => item.name)}
-          height={520}
+          height={360}
           legendEnabled={false}
           maxValue={Math.min(100, Math.ceil(maxDrc / 5) * 5 + 5)}
           minValue={Math.max(0, Math.floor(minDrc / 5) * 5 - 5)}
@@ -335,36 +335,36 @@ export class MaterialQualityRiskTable extends Component<
     return (
       <>
         <div className="min-w-0 overflow-x-auto">
-          <table className="w-full min-w-[1180px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[1080px] border-collapse text-left text-xs sm:text-sm">
             <thead>
               <tr className="bg-[#1f4b23] text-white">
                 {mode === "province" ? (
-                  <th className="border border-separator px-4 py-3 font-bold">
+                  <th className="border border-separator px-3 py-2 font-bold">
                     จังหวัด
                   </th>
                 ) : null}
                 {mode === "district" ? (
                   <>
-                    <th className="border border-separator px-4 py-3 font-bold">
+                    <th className="border border-separator px-3 py-2 font-bold">
                       อำเภอ
                     </th>
-                    <th className="border border-separator px-4 py-3 font-bold">
+                    <th className="border border-separator px-3 py-2 font-bold">
                       จังหวัด
                     </th>
                   </>
                 ) : null}
                 {mode === "vendor" ? (
-                  <th className="border border-separator px-4 py-3 font-bold">
+                  <th className="border border-separator px-3 py-2 font-bold">
                     ผู้ขาย
                   </th>
                 ) : null}
-                <th className="border border-separator px-4 py-3 text-right font-bold">
+                <th className="border border-separator px-3 py-2 text-right font-bold">
                   เอกสาร
                 </th>
                 {metrics.map((metric) => (
                   <th
                     key={metric.key}
-                    className="border border-separator px-4 py-3 text-center font-bold"
+                    className="border border-separator px-3 py-2 text-center font-bold"
                   >
                     {metric.label}
                   </th>
@@ -380,28 +380,28 @@ export class MaterialQualityRiskTable extends Component<
                   }
                 >
                   {mode === "province" ? (
-                    <td className="border border-separator px-4 py-3 font-bold text-[#1f4b23]">
+                    <td className="border border-separator px-3 py-2 font-bold text-[#1f4b23]">
                       {item.provinceName}
                     </td>
                   ) : null}
                   {mode === "district" ? (
                     <>
-                      <td className="border border-separator px-4 py-3 font-bold text-[#1f4b23]">
+                      <td className="border border-separator px-3 py-2 font-bold text-[#1f4b23]">
                         {item.districtName ?? "-"}
                       </td>
-                      <td className="border border-separator px-4 py-3 text-muted">
+                      <td className="border border-separator px-3 py-2 text-muted">
                         {item.provinceName}
                       </td>
                     </>
                   ) : null}
                   {mode === "vendor" ? (
-                    <td className="border border-separator px-4 py-3 font-bold text-[#1f4b23]">
+                    <td className="border border-separator px-3 py-2 font-bold text-[#1f4b23]">
                       <span className="block max-w-[28rem] truncate">
                         {item.vendorName ?? "-"}
                       </span>
                     </td>
                   ) : null}
-                  <td className="border border-separator px-4 py-3 text-right tabular-nums">
+                  <td className="border border-separator px-3 py-2 text-right tabular-nums">
                     {numberFormatter.format(item.documentCount)}
                   </td>
                   {metrics.map((metric) => {
@@ -413,11 +413,11 @@ export class MaterialQualityRiskTable extends Component<
                     return (
                       <td
                         key={metric.key}
-                        className="border border-separator px-3 py-3 text-center"
+                        className="border border-separator px-2 py-2 text-center"
                       >
                         <span
                           className={clsx(
-                            "inline-flex min-w-16 justify-center rounded-md px-2.5 py-1 text-sm font-bold tabular-nums ring-1",
+                            "inline-flex min-w-14 justify-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ring-1 sm:text-sm",
                             riskBadgeClassName[metricRisk],
                           )}
                         >
@@ -432,7 +432,7 @@ export class MaterialQualityRiskTable extends Component<
           </table>
         </div>
 
-        <p className="text-sm italic leading-7 text-muted">
+        <p className="text-xs italic leading-6 text-muted sm:text-sm">
           {mode === "vendor"
             ? "แสดงผู้ขาย Top 15 ตามปริมาณรับซื้อสูงสุด"
             : "แสดง 10 พื้นที่ที่มีปริมาณรับซื้อสูงสุดในแต่ละมุมมอง"}
@@ -444,13 +444,13 @@ export class MaterialQualityRiskTable extends Component<
 
   render() {
     return (
-      <div className="flex w-full min-w-0 flex-col gap-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex w-full min-w-0 flex-col gap-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h2 className="text-3xl font-bold leading-tight text-foreground">
+            <h2 className="text-xl font-bold leading-tight text-foreground">
               {this.props.title ?? "คุณภาพวัตถุดิบ"}
             </h2>
-            <p className="text-base text-muted">
+            <p className="text-sm text-muted">
               {this.props.description ??
                 "ตารางความเสี่ยงคุณภาพเฉลี่ย แยกตามจังหวัดและอำเภอ"}
             </p>

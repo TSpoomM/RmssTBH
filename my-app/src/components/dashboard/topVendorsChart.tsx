@@ -11,9 +11,9 @@ type TopVendorsChartProps = {
 export class TopVendorsChart extends Component<TopVendorsChartProps> {
   render() {
     return (
-      <div className="flex w-full min-w-0 flex-col gap-6">
+      <div className="flex w-full min-w-0 flex-col gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">
+          <h2 className="text-xl font-bold leading-tight text-foreground">
             10 อันดับผู้ขายสูงสุด
           </h2>
           <p className="text-sm text-muted">
@@ -22,12 +22,12 @@ export class TopVendorsChart extends Component<TopVendorsChartProps> {
         </div>
 
         <ThemedRankedBarChart
-          height={620}
+          height={390}
           items={this.props.data.map((item) => ({
             name: `${item.rank}. ${item.vendor}`,
             value: item.totalVolumeTon,
           }))}
-          labelWidth={320}
+          labelWidth={240}
           maxItems={10}
           valueSuffix=" ตัน"
           xAxisTitle="ตัน"

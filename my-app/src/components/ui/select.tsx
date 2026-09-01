@@ -38,7 +38,21 @@ export type SelectProps = Omit<
     triggerClassName?: string;
   };
 
-export class Select extends Component<SelectProps> {
+type SelectState = {
+  portalContainer: Element | null;
+};
+
+export class Select extends Component<SelectProps, SelectState> {
+  state: SelectState = {
+    portalContainer: null,
+  };
+
+  componentDidMount() {
+    this.setState({
+      portalContainer: document.getElementById("app-popover-root"),
+    });
+  }
+
   private getOptionText(option: SelectOption) {
     return option.textValue ?? String(option.label);
   }
@@ -49,7 +63,9 @@ export class Select extends Component<SelectProps> {
     }
 
     const selectedKey = String(key);
-    const selectedOption = this.props.options?.find((option) => option.id === selectedKey);
+    const selectedOption = this.props.options?.find(
+      (option) => option.id === selectedKey,
+    );
 
     this.props.onSelectionChange?.(selectedKey, selectedOption);
   };
@@ -89,10 +105,17 @@ export class Select extends Component<SelectProps> {
       >
         {children ?? (
           <>
-            {label ? <Label className="text-base font-medium">{label}</Label> : null}
+            {label ? (
+              <Label className="text-base font-medium">{label}</Label>
+            ) : null}
             <HeroSelect.Trigger
               className={clsx(
-                borderClassNames({ bordered, borderColor, borderRadius, borderWidth }),
+                borderClassNames({
+                  bordered,
+                  borderColor,
+                  borderRadius,
+                  borderWidth,
+                }),
                 triggerClassName,
               )}
             >
@@ -100,35 +123,48 @@ export class Select extends Component<SelectProps> {
               <HeroSelect.Indicator />
             </HeroSelect.Trigger>
             {description ? (
-              <Description className="text-base text-muted">{description}</Description>
+              <Description className="text-base text-muted">
+                {description}
+              </Description>
             ) : null}
             {errorMessage ? (
-              <FieldError className="text-base text-danger">{errorMessage}</FieldError>
+              <FieldError className="text-base text-danger">
+                {errorMessage}
+              </FieldError>
             ) : null}
-            <HeroSelect.Popover className={popoverClassName}>
-              <ListBox
-                className={listBoxClassName}
-                items={options}
-                renderEmptyState={() => emptyContent}
-              >
-                {(item) => (
-                  <ListBox.Item
-                    className={clsx("items-center justify-between", itemClassName)}
-                    id={item.id}
-                    isDisabled={item.isDisabled}
-                    textValue={this.getOptionText(item)}
-                  >
-                    <span className="flex flex-col gap-1">
-                      <span className="font-medium">{item.label}</span>
-                      {item.description ? (
-                        <span className="text-sm text-muted">{item.description}</span>
-                      ) : null}
-                    </span>
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                )}
-              </ListBox>
-            </HeroSelect.Popover>
+            <HeroSelect.Popover
+              className={popoverClassName}
+              UNSTABLE_portalContainer={this.state.portalContainer ?? undefined}
+              children={
+                <ListBox
+                  className={listBoxClassName}
+                  items={options}
+                  renderEmptyState={() => emptyContent}
+                >
+                  {(item) => (
+                    <ListBox.Item
+                      className={clsx(
+                        "items-center justify-between",
+                        itemClassName,
+                      )}
+                      id={item.id}
+                      isDisabled={item.isDisabled}
+                      textValue={this.getOptionText(item)}
+                    >
+                      <span className="flex flex-col gap-1">
+                        <span className="font-medium">{item.label}</span>
+                        {item.description ? (
+                          <span className="text-sm text-muted">
+                            {item.description}
+                          </span>
+                        ) : null}
+                      </span>
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  )}
+                </ListBox>
+              }
+            />
           </>
         )}
       </HeroSelect>

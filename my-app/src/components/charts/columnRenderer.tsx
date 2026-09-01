@@ -77,10 +77,10 @@ const getChartOptions = (
         enabled: stacked ? showStackLabels : true,
         filter: stacked
           ? {
-              operator: ">",
-              property: "y",
-              value: stackLabelMinValue,
-            }
+            operator: ">",
+            property: "y",
+            value: stackLabelMinValue,
+          }
           : undefined,
         format: stacked ? "{series.name}" : undefined,
         inside: stacked,

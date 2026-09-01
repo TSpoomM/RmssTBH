@@ -7,6 +7,7 @@ import { Providers } from "./providers";
 import { siteConfig } from "@/src/config/site";
 import { fontSans } from "@/src/config/fonts";
 import { Navbar } from "@/src/components/navbar";
+import { SelectScrollLockGuard } from "@/src/components/ui/selectScrollLockGuard";
 
 export const metadata: Metadata = {
   title: {
@@ -36,16 +37,18 @@ export default function RootLayout({
       <head />
       <body
         className={clsx(
-          "min-h-screen overflow-x-hidden text-foreground bg-background font-sans antialiased",
+          "min-h-screen text-foreground bg-background font-sans antialiased",
           fontSans.variable,
         )}
       >
         <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>
           <div className="relative flex min-h-screen flex-col">
+            <SelectScrollLockGuard />
             <Navbar />
-            <main className="mx-auto flex w-full max-w-7xl flex-1 px-4 sm:px-6">
+            <main className="mx-auto flex w-full flex-1 px-4 sm:px-6">
               {children}
             </main>
+            <div id="app-popover-root" className="relative z-40" />
           </div>
         </Providers>
       </body>

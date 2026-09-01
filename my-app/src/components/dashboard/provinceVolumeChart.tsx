@@ -71,10 +71,10 @@ export class ProvinceSourceVolumeChart extends Component<
     const provinceTotals = this.getProvinceTotals();
 
     return (
-      <div className="flex w-full min-w-0 flex-col gap-6">
+      <div className="flex w-full min-w-0 flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-foreground">
+            <h2 className="text-xl font-bold leading-tight text-foreground">
               แหล่งที่มาวัตถุดิบตามจังหวัด
             </h2>
             <p className="text-sm text-muted">
@@ -90,13 +90,13 @@ export class ProvinceSourceVolumeChart extends Component<
         </div>
 
         <ThemedRankedBarChart
-          height={680}
+          height={390}
           items={provinceTotals.map((item) => ({
             name: item.provinceName,
             value: item.totalVolumeTon,
           }))}
-          labelWidth={220}
-          maxItems={14}
+          labelWidth={180}
+          maxItems={10}
           valueSuffix=" ตัน"
           xAxisTitle="ตัน"
         />

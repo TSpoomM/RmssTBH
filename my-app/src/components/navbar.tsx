@@ -124,7 +124,7 @@ class NavbarComponent extends Component<NavbarProps, NavbarState> {
     const { isMenuOpen } = this.state;
 
     return (
-      <nav className="sticky top-0 z-40 w-full border-b border-separator bg-surface/88 backdrop-blur-xl">
+      <nav className="sticky top-0 z-50 w-full border-b border-separator bg-surface/88 backdrop-blur-xl">
         <header className="mx-auto grid min-h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6">
           <div className="justify-self-start items-center mt-3">
             <NextLink

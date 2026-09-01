@@ -44,17 +44,20 @@ export default async function DashboardPage() {
     id: section.id,
     navLabel: section.navLabel,
   }));
+  const compactCardClassName = "min-w-0 overflow-hidden";
+  const compactCardContentClassName = "p-4 sm:p-5";
 
   return (
-    <div className="flex w-full flex-col gap-8 py-10">
+    <div className="flex w-full flex-col gap-5 py-6">
       <PageHeading page={page} />
 
       <section
         aria-label="สรุปภาพรวม"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-3 xl:grid-cols-4"
       >
         {summaryStats.map((stat) => (
           <StatCard
+            className="min-h-32"
             key={stat.id}
             description={stat.description}
             id={stat.id}
@@ -67,31 +70,43 @@ export default async function DashboardPage() {
 
       <SectionNav sections={sectionNavItems} />
 
-      <div className="flex flex-col gap-10">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12">
         {sections.map((section) => (
-          <section key={section.id} className="scroll-mt-36" id={section.id}>
+          <section
+            key={section.id}
+            className={
+              section.id === "quality" ||
+              section.id === "testing" ||
+              section.id === "risks"
+                ? "scroll-mt-32 xl:col-span-12"
+                : "scroll-mt-32 xl:col-span-6"
+            }
+            id={section.id}
+          >
             <Card
               borderColor="accent"
+              className={compactCardClassName}
               contentAlign="stretch"
+              contentClassName={compactCardContentClassName}
               description={
                 section.id === "overview" ||
-                  section.id === "trends" ||
-                  section.id === "vendors" ||
-                  section.id === "sources" ||
-                  section.id === "quality" ||
-                  section.id === "testing" ||
-                  section.id === "risks"
+                section.id === "trends" ||
+                section.id === "vendors" ||
+                section.id === "sources" ||
+                section.id === "quality" ||
+                section.id === "testing" ||
+                section.id === "risks"
                   ? undefined
                   : section.description
               }
               title={
                 section.id === "overview" ||
-                  section.id === "trends" ||
-                  section.id === "vendors" ||
-                  section.id === "sources" ||
-                  section.id === "quality" ||
-                  section.id === "testing" ||
-                  section.id === "risks"
+                section.id === "trends" ||
+                section.id === "vendors" ||
+                section.id === "sources" ||
+                section.id === "quality" ||
+                section.id === "testing" ||
+                section.id === "risks"
                   ? undefined
                   : section.title
               }

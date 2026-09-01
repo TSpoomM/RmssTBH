@@ -48,29 +48,36 @@ export class StatCard extends Component<StatCardProps> {
     return (
       <div
         className={clsx(
-          "flex min-w-0 flex-col gap-2 p-5 shadow-[0_10px_30px_rgba(15,36,23,0.06)] transition-transform hover:-translate-y-0.5 sm:p-6 justify-center items-center",
+          "flex min-w-0 flex-col items-center justify-center gap-1.5 p-4 text-center shadow-[0_10px_30px_rgba(15,36,23,0.06)] transition-transform hover:-translate-y-0.5",
           toneBgClass[tone],
-          borderClassNames({ bordered, borderColor, borderRadius, borderWidth }),
+          borderClassNames({
+            bordered,
+            borderColor,
+            borderRadius,
+            borderWidth,
+          }),
           className,
         )}
       >
         <div
           className={clsx(
-            "flex min-w-0 flex-col items-baseline gap-x-1 gap-y-1 items-center ",
+            "flex min-w-0 flex-col items-center gap-x-1 gap-y-1",
             toneTextClass[tone],
           )}
         >
-          <span className="min-w-0 break-words text-[clamp(2.5rem,3.7vw,4.25rem)] font-extrabold leading-none tabular-nums">
+          <span className="min-w-0 break-words text-[clamp(1.9rem,2.8vw,3.2rem)] font-extrabold leading-none tabular-nums">
             {value}
           </span>
           {unit ? (
-            <span className="shrink-0 text-xl font-bold leading-none sm:text-2xl">
+            <span className="shrink-0 text-base font-bold leading-none sm:text-lg">
               {unit}
             </span>
           ) : null}
         </div>
         {description ? (
-          <p className="text-sm text-muted">{description}</p>
+          <p className="text-xs leading-snug text-muted sm:text-sm">
+            {description}
+          </p>
         ) : null}
       </div>
     );

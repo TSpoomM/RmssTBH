@@ -44,10 +44,10 @@ export class PurchaseVolumeBarChart extends Component<
     const visibleData = this.getVisibleData();
 
     return (
-      <div className="flex w-full min-w-0 flex-col gap-6">
+      <div className="flex w-full min-w-0 flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-foreground">
+            <h2 className="text-xl font-bold leading-tight text-foreground">
               ปริมาณรับซื้อ
             </h2>
             <p className="text-sm text-muted">หน่วย: ตัน</p>
@@ -63,11 +63,11 @@ export class PurchaseVolumeBarChart extends Component<
           />
         </div>
 
-        <div className="min-w-0 overflow-x-auto">
-          <div className="min-w-[860px]">
+        <div className="min-w-0">
+          <div className="w-full">
             <ThemedColumnChart
               categories={visibleData.map((item) => item.factoryLabel)}
-              height={500}
+              height={340}
               legendEnabled={false}
               series={[
                 {
