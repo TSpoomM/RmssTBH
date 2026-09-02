@@ -19,6 +19,7 @@ export type MaterialQualityRiskModel = {
 };
 
 export type MaterialDrcSummaryModel = {
+  materialDescription: string;
   name: string;
   totalVolumeTon: number;
   averageDrc: number;

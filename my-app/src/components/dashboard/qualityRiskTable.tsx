@@ -2,28 +2,20 @@
 
 import { Component } from "react";
 import clsx from "clsx";
-import { ThemedColumnChart } from "@/src/components/charts/columnChart";
-import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import type {
-  MaterialDrcSummaryModel,
   MaterialQualityAreaType,
   MaterialQualityRiskModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
 
 type MaterialQualityRiskTableProps = {
   description?: string;
-  drcFactoryData: MaterialDrcSummaryModel[];
-  drcVendorData: MaterialDrcSummaryModel[];
   districtData: MaterialQualityRiskModel[];
   provinceData: MaterialQualityRiskModel[];
   title?: string;
   vendorData: MaterialQualityRiskModel[];
 };
 
-type MaterialQualityMode =
-  | MaterialQualityAreaType
-  | "drc-vendor"
-  | "drc-factory";
+type MaterialQualityMode = MaterialQualityAreaType;
 
 type MaterialQualityRiskTableState = {
   mode: MaterialQualityMode;
@@ -196,32 +188,6 @@ export class MaterialQualityRiskTable extends Component<
     return "low";
   }
 
-  private getDrcHighlight(
-    data: MaterialDrcSummaryModel[],
-    direction: "max" | "min",
-  ) {
-    if (data.length === 0) {
-      return undefined;
-    }
-
-    return data.reduce((selected, item) =>
-      direction === "max"
-        ? item.averageDrc > selected.averageDrc
-          ? item
-          : selected
-        : item.averageDrc < selected.averageDrc
-          ? item
-          : selected,
-    );
-  }
-
-  private formatDrcValue(value: number) {
-    return new Intl.NumberFormat("th-TH", {
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 2,
-    }).format(value);
-  }
-
   private renderModeButton(label: string, mode: MaterialQualityMode) {
     const isActive = this.state.mode === mode;
 
@@ -238,86 +204,6 @@ export class MaterialQualityRiskTable extends Component<
       >
         {label}
       </button>
-    );
-  }
-
-  private renderDrcHighlightCard(
-    title: string,
-    item: MaterialDrcSummaryModel | undefined,
-    tone: "accent" | "warning",
-  ) {
-    return (
-      <div
-        className={clsx(
-          "flex min-h-36 flex-col justify-between rounded-md p-4 ring-1",
-          tone === "accent"
-            ? "bg-[#1f4b23] text-white ring-[#1f4b23]"
-            : "bg-warning/10 text-[#8a5a1f] ring-warning/20",
-        )}
-      >
-        <p className="text-sm font-bold opacity-80">{title}</p>
-        <div className="flex flex-col gap-4">
-          <h3 className="line-clamp-2 text-xl font-extrabold leading-snug">
-            {item?.name ?? "-"}
-          </h3>
-          <p className="text-base font-bold opacity-85">
-            {item ? this.formatDrcValue(item.averageDrc) : "0.00"}% ·{" "}
-            {numberFormatter.format((item?.totalVolumeTon ?? 0) * 1000)} กก.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  private renderDrcVendorMode() {
-    const { drcVendorData } = this.props;
-    const maxDrc = Math.max(...drcVendorData.map((item) => item.averageDrc), 0);
-
-    return (
-      <div className="w-full min-w-0">
-        <ThemedRankedBarChart
-          height={420}
-          items={drcVendorData.map((item) => ({
-            name: item.name,
-            value: item.averageDrc,
-          }))}
-          labelWidth={260}
-          maxValue={Math.min(100, Math.ceil(maxDrc / 5) * 5 + 5)}
-          maxItems={15}
-          title="%DRC แยกตามผู้ขาย (Top-15 ตามปริมาณ)"
-          valueSuffix="%"
-          xAxisTitle="%DRC"
-        />
-      </div>
-    );
-  }
-
-  private renderDrcFactoryMode() {
-    const { drcFactoryData } = this.props;
-    const drcValues = drcFactoryData.map((item) => item.averageDrc);
-    const minDrc = drcValues.length > 0 ? Math.min(...drcValues) : 0;
-    const maxDrc = drcValues.length > 0 ? Math.max(...drcValues) : 100;
-
-    return (
-      <div className="w-full min-w-0">
-        <ThemedColumnChart
-          categories={drcFactoryData.map((item) => item.name)}
-          height={360}
-          legendEnabled={false}
-          maxValue={Math.min(100, Math.ceil(maxDrc / 5) * 5 + 5)}
-          minValue={Math.max(0, Math.floor(minDrc / 5) * 5 - 5)}
-          series={[
-            {
-              name: "%DRC",
-              data: drcFactoryData.map((item) => item.averageDrc),
-            },
-          ]}
-          title="%DRC เฉลี่ยถ่วงน้ำหนักรายสาขา"
-          valueSuffix="%"
-          xAxisTitle="สาขา"
-          yAxisTitle="%DRC"
-        />
-      </div>
     );
   }
 
@@ -460,18 +346,10 @@ export class MaterialQualityRiskTable extends Component<
             {this.renderModeButton("จังหวัด", "province")}
             {this.renderModeButton("อำเภอ", "district")}
             {this.renderModeButton("ผู้ขาย", "vendor")}
-            {this.renderModeButton("%DRC ผู้ขาย", "drc-vendor")}
-            {this.renderModeButton("%DRC สาขา", "drc-factory")}
           </div>
         </div>
 
-        {this.state.mode === "drc-vendor" ? this.renderDrcVendorMode() : null}
-        {this.state.mode === "drc-factory" ? this.renderDrcFactoryMode() : null}
-        {this.state.mode === "province" ||
-        this.state.mode === "district" ||
-        this.state.mode === "vendor"
-          ? this.renderTableMode()
-          : null}
+        {this.renderTableMode()}
       </div>
     );
   }

@@ -1,4 +1,5 @@
 import { MonthlyPurchaseTrendChart } from "@/src/components/dashboard/monthlyTrendChart";
+import { MaterialDrcColumnChart } from "@/src/components/dashboard/materialDrcColumnChart";
 import { MaterialQualityRiskTable } from "@/src/components/dashboard/qualityRiskTable";
 import { MaterialTestingOverview } from "@/src/components/dashboard/testingOverview";
 import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/provinceVolumeChart";
@@ -93,6 +94,8 @@ export default async function DashboardPage() {
                 section.id === "trends" ||
                 section.id === "vendors" ||
                 section.id === "sources" ||
+                section.id === "drc-vendor" ||
+                section.id === "drc-factory" ||
                 section.id === "quality" ||
                 section.id === "testing" ||
                 section.id === "risks"
@@ -104,6 +107,8 @@ export default async function DashboardPage() {
                 section.id === "trends" ||
                 section.id === "vendors" ||
                 section.id === "sources" ||
+                section.id === "drc-vendor" ||
+                section.id === "drc-factory" ||
                 section.id === "quality" ||
                 section.id === "testing" ||
                 section.id === "risks"
@@ -124,11 +129,26 @@ export default async function DashboardPage() {
               {section.id === "sources" ? (
                 <ProvinceSourceVolumeChart data={provinceSourceVolumes} />
               ) : null}
+              {section.id === "drc-vendor" ? (
+                <MaterialDrcColumnChart
+                  data={materialDrcByVendor}
+                  sortCategoriesByTotalVolume
+                  subtitle={section.description}
+                  title={section.title}
+                  xAxisTitle="ผู้ขาย"
+                />
+              ) : null}
+              {section.id === "drc-factory" ? (
+                <MaterialDrcColumnChart
+                  data={materialDrcByFactory}
+                  subtitle={section.description}
+                  title={section.title}
+                  xAxisTitle="สาขา"
+                />
+              ) : null}
               {section.id === "quality" ? (
                 <MaterialQualityRiskTable
                   description={section.description}
-                  drcFactoryData={materialDrcByFactory}
-                  drcVendorData={materialDrcByVendor}
                   districtData={materialQualityRisk.district}
                   provinceData={materialQualityRisk.province}
                   title={section.title}

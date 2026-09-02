@@ -106,7 +106,7 @@ export class MonthlyPurchaseTrendChart extends Component<
           <div className="w-full">
             <ThemedColumnChart
               categories={months}
-              height={340}
+              height={500}
               series={series}
               showStackLabels
               stackLabelMinValue={1500}

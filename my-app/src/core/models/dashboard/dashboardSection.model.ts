@@ -3,6 +3,8 @@ export type DashboardSectionId =
   | "trends"
   | "vendors"
   | "sources"
+  | "drc-vendor"
+  | "drc-factory"
   | "quality"
   | "testing"
   | "factories"

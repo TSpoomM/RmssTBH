@@ -63,6 +63,20 @@ class Application {
             "พื้นที่สำหรับวางแผนที่หรือข้อมูลจังหวัดแหล่งที่มาวัตถุดิบ",
         }),
         new DashboardSectionModel({
+          id: "drc-vendor",
+          navLabel: "%DRC ผู้ขาย",
+          title: "%DRC ผู้ขาย",
+          description:
+            "%DRC เฉลี่ยถ่วงน้ำหนักของผู้ขาย Top 10 แยกตาม Material Description",
+        }),
+        new DashboardSectionModel({
+          id: "drc-factory",
+          navLabel: "%DRC สาขา",
+          title: "%DRC สาขา",
+          description:
+            "%DRC เฉลี่ยถ่วงน้ำหนักรายสาขา แยกตาม Material Description",
+        }),
+        new DashboardSectionModel({
           id: "quality",
           navLabel: "คุณภาพ",
           title: "คุณภาพวัตถุดิบ",

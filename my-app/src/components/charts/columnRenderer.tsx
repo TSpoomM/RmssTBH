@@ -61,6 +61,7 @@ const baseColumnChartOptions: ChartOptions = {
 };
 
 const getChartOptions = (
+  dataLabelsEnabled: boolean,
   stacked: boolean,
   showStackLabels: boolean,
   stackLabelMinValue: number,
@@ -74,7 +75,7 @@ const getChartOptions = (
       dataLabels: {
         ...baseColumnChartOptions.plotOptions?.column?.dataLabels,
         align: "center",
-        enabled: stacked ? showStackLabels : true,
+        enabled: stacked ? showStackLabels : dataLabelsEnabled,
         filter: stacked
           ? {
             operator: ">",
@@ -104,6 +105,7 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
   render() {
     const {
       categories,
+      dataLabelsEnabled = true,
       height = 480,
       legendEnabled,
       maxValue,
@@ -122,7 +124,12 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
     return (
       <Chart
         height={height}
-        options={getChartOptions(stacked, showStackLabels, stackLabelMinValue)}
+        options={getChartOptions(
+          dataLabelsEnabled,
+          stacked,
+          showStackLabels,
+          stackLabelMinValue,
+        )}
       >
         {title ? (
           <Title

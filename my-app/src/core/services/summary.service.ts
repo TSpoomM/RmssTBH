@@ -106,6 +106,7 @@ type MaterialQualityRiskRow = RowDataPacket & {
 type MaterialDrcSummaryRow = RowDataPacket & {
   factoryCode?: string | null;
   factoryName?: string | null;
+  materialDescription: string | null;
   name: string | null;
   totalVolumeTon: number | string | null;
   averageDrc: number | string | null;
@@ -394,21 +395,34 @@ export class MaterialSummaryService {
     };
   }
 
-  async getMaterialDrcByVendor(limit = 15): Promise<MaterialDrcSummaryModel[]> {
+  async getMaterialDrcByVendor(limit = 10): Promise<MaterialDrcSummaryModel[]> {
     const [rows] = await dbPool.query<MaterialDrcSummaryRow[]>(
       `
+        WITH vendor_totals AS (
+          SELECT
+            ${vendorKeyExpression} AS vendorKey,
+            COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+          FROM \`${materialTableName}\`
+          WHERE \`DRC\` BETWEEN 1 AND 100
+            AND \`${quantityColumnName}\` > 0
+          GROUP BY ${vendorKeyExpression}
+          HAVING vendorKey IS NOT NULL
+          ORDER BY totalVolumeTon DESC
+          LIMIT ?
+        )
         SELECT
           COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS name,
+          COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
           COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
           SUM(\`DRC\` * \`${quantityColumnName}\`) /
             NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
         FROM \`${materialTableName}\`
+        INNER JOIN vendor_totals
+          ON vendor_totals.vendorKey = ${vendorKeyExpression}
         WHERE \`DRC\` BETWEEN 1 AND 100
           AND \`${quantityColumnName}\` > 0
-        GROUP BY ${vendorKeyExpression}
-        HAVING name IS NOT NULL
-        ORDER BY totalVolumeTon DESC
-        LIMIT ?
+        GROUP BY ${vendorKeyExpression}, COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
+        ORDER BY MAX(vendor_totals.totalVolumeTon) DESC, name ASC, totalVolumeTon DESC
       `,
       [limit],
     );
@@ -421,15 +435,16 @@ export class MaterialSummaryService {
       SELECT
         ${factoryCodeExpression} AS factoryCode,
         ${factoryNameExpression} AS factoryName,
+        COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
         SUM(\`DRC\` * \`${quantityColumnName}\`) /
           NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
       FROM \`${materialTableName}\`
       WHERE \`DRC\` BETWEEN 1 AND 100
         AND \`${quantityColumnName}\` > 0
-      GROUP BY ${factoryCodeExpression}
+      GROUP BY ${factoryCodeExpression}, COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
       HAVING factoryCode IS NOT NULL
-      ORDER BY factoryCode ASC
+      ORDER BY factoryCode ASC, totalVolumeTon DESC
     `);
 
     return rows.map((row) =>
@@ -787,6 +802,7 @@ export class MaterialSummaryService {
     row: MaterialDrcSummaryRow,
   ): MaterialDrcSummaryModel {
     return {
+      materialDescription: row.materialDescription ?? "N/A",
       name: row.name ?? "-",
       totalVolumeTon: toNumber(row.totalVolumeTon),
       averageDrc: toNumber(row.averageDrc),

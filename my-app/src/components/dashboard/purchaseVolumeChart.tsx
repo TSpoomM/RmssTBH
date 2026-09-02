@@ -67,7 +67,7 @@ export class PurchaseVolumeBarChart extends Component<
           <div className="w-full">
             <ThemedColumnChart
               categories={visibleData.map((item) => item.factoryLabel)}
-              height={340}
+              height={500}
               legendEnabled={false}
               series={[
                 {

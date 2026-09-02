@@ -21,6 +21,7 @@ export type ThemedColumnChartSeries = {
 
 export type ThemedColumnChartProps = {
   categories: string[];
+  dataLabelsEnabled?: boolean;
   height?: number;
   legendEnabled?: boolean;
   maxValue?: number;
