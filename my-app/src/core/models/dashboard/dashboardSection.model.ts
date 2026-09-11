@@ -1,6 +1,5 @@
 export type DashboardSectionId =
   | "overview"
-  | "trends"
   | "vendors"
   | "sources"
   | "drc-vendor"

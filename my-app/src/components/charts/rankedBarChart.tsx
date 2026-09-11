@@ -10,9 +10,17 @@ export type ThemedRankedBarChartItem = {
   name: string;
   value: number;
   color?: string;
+  drilldownId?: string;
+};
+
+export type ThemedRankedBarChartDrilldownSeries = {
+  id: string;
+  name?: string;
+  items: ThemedRankedBarChartItem[];
 };
 
 export type ThemedRankedBarChartProps = {
+  drilldownSeries?: ThemedRankedBarChartDrilldownSeries[];
   height?: number;
   items: ThemedRankedBarChartItem[];
   labelWidth?: number;

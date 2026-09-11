@@ -1,9 +1,8 @@
-import { MonthlyPurchaseTrendChart } from "@/src/components/dashboard/monthlyTrendChart";
 import { MaterialDrcColumnChart } from "@/src/components/dashboard/materialDrcColumnChart";
 import { MaterialQualityRiskTable } from "@/src/components/dashboard/qualityRiskTable";
 import { MaterialTestingOverview } from "@/src/components/dashboard/testingOverview";
+import { DashboardOverviewPanel } from "@/src/components/dashboard/overviewPanel";
 import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/provinceVolumeChart";
-import { PurchaseVolumeBarChart } from "@/src/components/dashboard/purchaseVolumeChart";
 import { SectionNav } from "@/src/components/dashboard/sectionNav";
 import { StatCard } from "@/src/components/dashboard/statCard";
 import { TopVendorsChart } from "@/src/components/dashboard/topVendorsChart";
@@ -25,8 +24,16 @@ export default async function DashboardPage() {
   const monthlyPurchaseVolume =
     await materialSummaryService.getMonthlyPurchaseVolume();
   const topVendors = await materialSummaryService.getTopVendors();
+  const topVendorsByFactory =
+    await materialSummaryService.getTopVendorsByFactory(5);
+  const materialVolumeByVendor =
+    await materialSummaryService.getMaterialVolumeByVendor();
+  const materialVolumeByVendorAndFactory =
+    await materialSummaryService.getMaterialVolumeByVendorAndFactory();
   const provinceSourceVolumes =
     await materialSummaryService.getProvinceSourceVolumes();
+  const materialVolumeByProvinceAndFactory =
+    await materialSummaryService.getMaterialVolumeByProvinceAndFactory();
   const vendorDependencyRisk =
     await materialSummaryService.getVendorDependencyRisk();
   const materialQualityRisk =
@@ -76,6 +83,7 @@ export default async function DashboardPage() {
           <section
             key={section.id}
             className={
+              section.id === "overview" ||
               section.id === "quality" ||
               section.id === "testing" ||
               section.id === "risks"
@@ -91,7 +99,6 @@ export default async function DashboardPage() {
               contentClassName={compactCardContentClassName}
               description={
                 section.id === "overview" ||
-                section.id === "trends" ||
                 section.id === "vendors" ||
                 section.id === "sources" ||
                 section.id === "drc-vendor" ||
@@ -104,7 +111,6 @@ export default async function DashboardPage() {
               }
               title={
                 section.id === "overview" ||
-                section.id === "trends" ||
                 section.id === "vendors" ||
                 section.id === "sources" ||
                 section.id === "drc-vendor" ||
@@ -118,16 +124,30 @@ export default async function DashboardPage() {
               variant="secondary"
             >
               {section.id === "overview" ? (
-                <PurchaseVolumeBarChart data={purchaseVolumeByFactory} />
-              ) : null}
-              {section.id === "trends" ? (
-                <MonthlyPurchaseTrendChart data={monthlyPurchaseVolume} />
+                <DashboardOverviewPanel
+                  materialVolumeByVendor={materialVolumeByVendor}
+                  materialVolumeByVendorAndFactory={
+                    materialVolumeByVendorAndFactory
+                  }
+                  monthlyVolume={monthlyPurchaseVolume}
+                  topVendors={topVendors}
+                  topVendorsByFactory={topVendorsByFactory}
+                  volumeByFactory={purchaseVolumeByFactory}
+                />
               ) : null}
               {section.id === "vendors" ? (
-                <TopVendorsChart data={topVendors} />
+                <TopVendorsChart
+                  data={topVendors}
+                  materialVolumeByVendor={materialVolumeByVendor}
+                />
               ) : null}
               {section.id === "sources" ? (
-                <ProvinceSourceVolumeChart data={provinceSourceVolumes} />
+                <ProvinceSourceVolumeChart
+                  data={provinceSourceVolumes}
+                  materialVolumeByProvinceAndFactory={
+                    materialVolumeByProvinceAndFactory
+                  }
+                />
               ) : null}
               {section.id === "drc-vendor" ? (
                 <MaterialDrcColumnChart

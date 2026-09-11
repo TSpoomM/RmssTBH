@@ -44,12 +44,6 @@ class Application {
           description: "พื้นที่สำหรับวางสรุปภาพรวมข้อมูลรับซื้อทั้งหมด",
         }),
         new DashboardSectionModel({
-          id: "trends",
-          navLabel: "แนวโน้ม",
-          title: "แนวโน้มการรับซื้อ",
-          description: "พื้นที่สำหรับวางกราฟแนวโน้มปริมาณรับซื้อตามช่วงเวลา",
-        }),
-        new DashboardSectionModel({
           id: "vendors",
           navLabel: "ผู้ขาย",
           title: "ผู้ขาย (Vendors)",
@@ -98,7 +92,7 @@ class Application {
       ],
     });
     this.siteConfig = new SiteConfigModel({
-      name: "RmssTBH",
+      name: "RMSS-TBH",
       description:
         "Make beautiful websites regardless of your design experience.",
       pages,

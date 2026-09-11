@@ -11,6 +11,10 @@ import type { MonthlyPurchaseVolumeModel } from "@/src/core/models/dashboard/mon
 import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/provinceVolume.model";
 import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/factoryVolume.model";
 import type { TopVendorModel } from "@/src/core/models/dashboard/topVendor.model";
+import type { TopVendorByFactoryModel } from "@/src/core/models/dashboard/topVendorByFactory.model";
+import type { VendorMaterialVolumeModel } from "@/src/core/models/dashboard/vendorMaterialVolume.model";
+import type { VendorMaterialVolumeByFactoryModel } from "@/src/core/models/dashboard/vendorMaterialVolumeByFactory.model";
+import type { ProvinceMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import type {
   VendorDependencyRiskLevel,
   VendorDependencyRiskModel,
@@ -77,6 +81,34 @@ type VendorDependencyRiskRow = RowDataPacket & {
   topVendor: string | null;
   topVendorShare: number | string | null;
   topTwoShare: number | string | null;
+};
+
+type TopVendorByFactoryRow = RowDataPacket & {
+  factoryCode: string | null;
+  factoryName: string | null;
+  vendor: string | null;
+  totalVolumeTon: number | string | null;
+  vendorRank: number | string | null;
+};
+
+type VendorMaterialVolumeRow = RowDataPacket & {
+  vendor: string | null;
+  materialDescription: string | null;
+  totalVolumeTon: number | string | null;
+};
+
+type VendorMaterialVolumeByFactoryRow = RowDataPacket & {
+  factoryCode: string | null;
+  vendor: string | null;
+  materialDescription: string | null;
+  totalVolumeTon: number | string | null;
+};
+
+type ProvinceMaterialVolumeRow = RowDataPacket & {
+  factoryCode: string | null;
+  provinceName: string | null;
+  materialDescription: string | null;
+  totalVolumeTon: number | string | null;
 };
 
 type ProvinceSourceVolumeRow = RowDataPacket & {
@@ -346,6 +378,130 @@ export class MaterialSummaryService {
         riskLevel: this.getRiskLevel(topTwoShare),
       };
     });
+  }
+
+  async getTopVendorsByFactory(
+    limit = 3,
+  ): Promise<TopVendorByFactoryModel[]> {
+    const [rows] = await dbPool.query<TopVendorByFactoryRow[]>(
+      `
+        WITH vendor_volume AS (
+          SELECT
+            ${factoryCodeExpression} AS factoryCode,
+            ${factoryNameExpression} AS factoryName,
+            ${vendorKeyExpression} AS vendorKey,
+            ${vendorNameExpression} AS vendorName,
+            COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+          FROM \`${materialTableName}\`
+          GROUP BY ${factoryCodeExpression}, ${vendorKeyExpression}
+          HAVING factoryCode IS NOT NULL AND vendorKey IS NOT NULL
+        ),
+        ranked_vendor AS (
+          SELECT
+            factoryCode,
+            factoryName,
+            COALESCE(vendorName, vendorKey) AS vendor,
+            totalVolumeTon,
+            ROW_NUMBER() OVER (
+              PARTITION BY factoryCode
+              ORDER BY totalVolumeTon DESC
+            ) AS vendorRank
+          FROM vendor_volume
+        )
+        SELECT
+          factoryCode,
+          factoryName,
+          vendor,
+          totalVolumeTon,
+          vendorRank
+        FROM ranked_vendor
+        WHERE vendorRank <= ?
+        ORDER BY factoryCode ASC, vendorRank ASC
+      `,
+      [limit],
+    );
+
+    return rows.map((row) => ({
+      factoryCode: row.factoryCode ?? "N/A",
+      factoryLabel: this.formatFactoryLabel(
+        row.factoryCode ?? "N/A",
+        row.factoryName,
+      ),
+      vendor: row.vendor ?? "-",
+      totalVolumeTon: toNumber(row.totalVolumeTon),
+      rank: toNumber(row.vendorRank),
+    }));
+  }
+
+  async getMaterialVolumeByVendor(): Promise<VendorMaterialVolumeModel[]> {
+    const [rows] = await dbPool.query<VendorMaterialVolumeRow[]>(`
+      SELECT
+        COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendor,
+        COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
+        COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+      FROM \`${materialTableName}\`
+      GROUP BY ${vendorKeyExpression}, COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
+      HAVING vendor IS NOT NULL
+      ORDER BY vendor ASC, totalVolumeTon DESC
+    `);
+
+    return rows.map((row) => ({
+      vendor: row.vendor ?? "-",
+      materialDescription: row.materialDescription ?? "N/A",
+      totalVolumeTon: toNumber(row.totalVolumeTon),
+    }));
+  }
+
+  async getMaterialVolumeByVendorAndFactory(): Promise<
+    VendorMaterialVolumeByFactoryModel[]
+  > {
+    const [rows] = await dbPool.query<VendorMaterialVolumeByFactoryRow[]>(`
+      SELECT
+        ${factoryCodeExpression} AS factoryCode,
+        COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendor,
+        COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
+        COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+      FROM \`${materialTableName}\`
+      GROUP BY
+        ${factoryCodeExpression},
+        ${vendorKeyExpression},
+        COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
+      HAVING factoryCode IS NOT NULL AND vendor IS NOT NULL
+      ORDER BY factoryCode ASC, vendor ASC, totalVolumeTon DESC
+    `);
+
+    return rows.map((row) => ({
+      factoryCode: row.factoryCode ?? "N/A",
+      vendor: row.vendor ?? "-",
+      materialDescription: row.materialDescription ?? "N/A",
+      totalVolumeTon: toNumber(row.totalVolumeTon),
+    }));
+  }
+
+  async getMaterialVolumeByProvinceAndFactory(): Promise<
+    ProvinceMaterialVolumeModel[]
+  > {
+    const [rows] = await dbPool.query<ProvinceMaterialVolumeRow[]>(`
+      SELECT
+        ${factoryCodeExpression} AS factoryCode,
+        NULLIF(TRIM(\`Province Name\`), '') AS provinceName,
+        COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
+        COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+      FROM \`${materialTableName}\`
+      GROUP BY
+        ${factoryCodeExpression},
+        NULLIF(TRIM(\`Province Name\`), ''),
+        COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
+      HAVING factoryCode IS NOT NULL AND provinceName IS NOT NULL
+      ORDER BY factoryCode ASC, provinceName ASC, totalVolumeTon DESC
+    `);
+
+    return rows.map((row) => ({
+      factoryCode: row.factoryCode ?? "N/A",
+      provinceName: row.provinceName ?? "-",
+      materialDescription: row.materialDescription ?? "N/A",
+      totalVolumeTon: toNumber(row.totalVolumeTon),
+    }));
   }
 
   async getProvinceSourceVolumes(): Promise<ProvinceSourceVolumeModel[]> {
