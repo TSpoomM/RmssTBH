@@ -6,7 +6,7 @@ import { Providers } from "./providers";
 
 import { siteConfig } from "@/src/config/site";
 import { fontSans } from "@/src/config/fonts";
-import { Navbar } from "@/src/components/navbar";
+import { Sidebar } from "@/src/components/sidebar";
 import { SelectScrollLockGuard } from "@/src/components/ui/selectScrollLockGuard";
 
 export const metadata: Metadata = {
@@ -42,14 +42,17 @@ export default function RootLayout({
         )}
       >
         <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>
-          <div className="relative flex min-h-screen flex-col">
+          <div className="relative flex min-h-screen flex-col lg:flex-row">
             <SelectScrollLockGuard />
-            <Navbar />
-            <main className="mx-auto flex w-full flex-1 px-4 sm:px-6">
-              {children}
+            <Sidebar />
+            <main className="flex min-w-0 flex-1">
+              <div className="mx-auto flex w-full max-w-[1600px] px-4 sm:px-6 lg:px-8">
+                {children}
+              </div>
             </main>
-            <div id="app-popover-root" className="relative z-40" />
           </div>
+          {/* Outside the flex row so popovers are not laid out as a zero-width column. */}
+          <div id="app-popover-root" className="relative z-50" />
         </Providers>
       </body>
     </html>

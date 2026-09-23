@@ -1,0 +1,111 @@
+"use client";
+
+import { Component } from "react";
+import { highchartsChartColors } from "@/src/components/charts/columnChart";
+import { ThemedLineChart } from "@/src/components/charts/lineChart";
+import { Panel, PanelHeader } from "@/src/components/layout/panel";
+import { Select } from "@/src/components/ui/select";
+import { formatMonthLabel, type TrendView } from "@/src/lib/chartData";
+
+type TrendChartCardProps = {
+  title: string;
+  description?: string;
+  months: string[];
+  views: TrendView[];
+  height?: number;
+};
+
+type TrendChartCardState = {
+  viewId: string;
+};
+
+// Data filtering (factory, material, date range) happens page-wide in
+// DashboardFilterShell; this card only switches between metric views.
+export class TrendChartCard extends Component<
+  TrendChartCardProps,
+  TrendChartCardState
+> {
+  state: TrendChartCardState = {
+    viewId: this.props.views[0]?.id ?? "",
+  };
+
+  private handleViewChange = (viewId: string) => {
+    this.setState({ viewId });
+  };
+
+  private getView() {
+    return (
+      this.props.views.find((view) => view.id === this.state.viewId) ??
+      this.props.views[0]
+    );
+  }
+
+  render() {
+    const { description, height = 360, months, title, views } = this.props;
+    const view = this.getView();
+
+    if (!view) {
+      return null;
+    }
+
+    const series = view.series.map((item, index) => ({
+      color:
+        item.color ?? highchartsChartColors[index % highchartsChartColors.length],
+      dashed: item.dashed,
+      data: item.data,
+      name: item.name,
+    }));
+    const hasData = series.some((item) =>
+      item.data.some((value) => value !== null),
+    );
+
+    return (
+      <Panel>
+        <PanelHeader
+          actions={
+            views.length > 1 ? (
+              <Select
+                bordered
+                borderColor="separator"
+                borderRadius="lg"
+                className="min-w-0 sm:w-48"
+                label="ตัวชี้วัด"
+                options={views.map((item) => ({
+                  id: item.id,
+                  label: item.label,
+                }))}
+                selectedKey={view.id}
+                triggerClassName="bg-field-background"
+                onSelectionChange={this.handleViewChange}
+              />
+            ) : null
+          }
+          description={description}
+          title={title}
+        />
+
+        {months.length > 0 && hasData ? (
+          // Remount per view/data so Highcharts never diffs series in place.
+          <div key={`${view.id}|${months.join(",")}`} className="min-w-0">
+            <ThemedLineChart
+              categories={months.map(formatMonthLabel)}
+              height={height}
+              legendEnabled={series.length > 1}
+              plotLines={view.plotLines}
+              series={series}
+              valueDecimals={view.valueDecimals}
+              valueSuffix={view.valueSuffix}
+              yAxisTitle={view.yAxisTitle}
+              yMax={view.yMax}
+              yMin={view.yMin}
+            />
+          </div>
+        ) : (
+          <div className="grid min-h-[240px] place-items-center rounded-xl border border-dashed border-separator text-sm font-semibold text-muted">
+            ไม่มีข้อมูลรายเดือนตามตัวกรองนี้
+          </div>
+        )}
+      </Panel>
+    );
+  }
+}

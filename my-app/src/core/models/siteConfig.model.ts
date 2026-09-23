@@ -1,8 +1,9 @@
-import type { PageModel } from "./page.model";
+import type { PageGroup, PageModel } from "./page.model";
 
 export type MenuItem = {
   label: string;
   href: string;
+  group?: PageGroup;
 };
 
 type SiteConfigModelProps = {

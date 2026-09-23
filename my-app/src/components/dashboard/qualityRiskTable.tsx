@@ -2,6 +2,12 @@
 
 import { Component } from "react";
 import clsx from "clsx";
+import {
+  getQualityRisk,
+  type QualityMetricKey,
+  type QualityRiskLevel,
+} from "@/src/lib/qualityThresholds";
+import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type {
   MaterialQualityAreaType,
   MaterialQualityRiskModel,
@@ -21,17 +27,7 @@ type MaterialQualityRiskTableState = {
   mode: MaterialQualityMode;
 };
 
-type QualityMetricKey =
-  | "drc"
-  | "dirt"
-  | "n2"
-  | "p0"
-  | "p30"
-  | "pri"
-  | "mv"
-  | "ash";
-
-type RiskLevel = "low" | "medium" | "high";
+type RiskLevel = QualityRiskLevel;
 
 type QualityMetricConfig = {
   key: QualityMetricKey;
@@ -142,34 +138,7 @@ export class MaterialQualityRiskTable extends Component<
   }
 
   private getMetricRisk(key: QualityMetricKey, value: number): RiskLevel {
-    if (key === "drc") {
-      if (value < 55) return "high";
-      if (value < 60) return "medium";
-      return "low";
-    }
-
-    if (key === "pri") {
-      if (value < 40) return "high";
-      if (value < 50) return "medium";
-      return "low";
-    }
-
-    const thresholds: Record<
-      Exclude<QualityMetricKey, "drc" | "pri">,
-      [number, number]
-    > = {
-      ash: [0.5, 0.7],
-      dirt: [0.03, 0.05],
-      mv: [25, 35],
-      n2: [0.5, 0.7],
-      p0: [10, 20],
-      p30: [5, 10],
-    };
-    const [medium, high] = thresholds[key];
-
-    if (value > high) return "high";
-    if (value > medium) return "medium";
-    return "low";
+    return getQualityRisk(key, value);
   }
 
   private getRowRisk(item: MaterialQualityRiskModel): RiskLevel {
@@ -330,27 +299,24 @@ export class MaterialQualityRiskTable extends Component<
 
   render() {
     return (
-      <div className="flex w-full min-w-0 flex-col gap-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <h2 className="text-xl font-bold leading-tight text-foreground">
-              {this.props.title ?? "คุณภาพวัตถุดิบ"}
-            </h2>
-            <p className="text-sm text-muted">
-              {this.props.description ??
-                "ตารางความเสี่ยงคุณภาพเฉลี่ย แยกตามจังหวัดและอำเภอ"}
-            </p>
-          </div>
-
-          <div className="inline-flex w-fit flex-wrap rounded-lg border border-accent/35 bg-surface-secondary p-1">
-            {this.renderModeButton("จังหวัด", "province")}
-            {this.renderModeButton("อำเภอ", "district")}
-            {this.renderModeButton("ผู้ขาย", "vendor")}
-          </div>
-        </div>
+      <Panel>
+        <PanelHeader
+          actions={
+            <div className="inline-flex w-fit flex-wrap rounded-lg border border-separator bg-surface-secondary p-1">
+              {this.renderModeButton("จังหวัด", "province")}
+              {this.renderModeButton("อำเภอ", "district")}
+              {this.renderModeButton("ผู้ขาย", "vendor")}
+            </div>
+          }
+          description={
+            this.props.description ??
+            "ตารางความเสี่ยงคุณภาพเฉลี่ย แยกตามจังหวัดและอำเภอ"
+          }
+          title={this.props.title ?? "คุณภาพวัตถุดิบ"}
+        />
 
         {this.renderTableMode()}
-      </div>
+      </Panel>
     );
   }
 }

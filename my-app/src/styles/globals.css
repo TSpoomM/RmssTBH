@@ -135,6 +135,14 @@ body {
   --separator: #b8cda8;
   --focus: #0a5f34;
   --link: #07592f;
+  /* Sidebar stays dark green in light mode for contrast with the page. */
+  --sidebar: #0f3b24;
+  --sidebar-foreground: #f3f7ef;
+  --sidebar-muted: #a9c4ad;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active: #f3f0e2;
+  --sidebar-active-foreground: #0a5f34;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
 }
 
 .dark,
@@ -179,4 +187,20 @@ body {
   --separator: #285940;
   --focus: #63d68a;
   --link: #8eecad;
+  --sidebar: #0a1c16;
+  --sidebar-foreground: #eef8f1;
+  --sidebar-muted: #8fb09a;
+  --sidebar-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-active: #63d68a;
+  --sidebar-active-foreground: #06140e;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+}
+
+@keyframes filter-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
 }

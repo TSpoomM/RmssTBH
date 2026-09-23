@@ -2,6 +2,7 @@
 
 import { Component } from "react";
 import clsx from "clsx";
+import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type {
   VendorDependencyRiskLevel,
   VendorDependencyRiskModel,
@@ -33,17 +34,16 @@ const percentFormatter = new Intl.NumberFormat("th-TH", {
 export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTableProps> {
   render() {
     return (
-      <div className="flex w-full min-w-0 flex-col gap-6">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">
-            {this.props.title ??
-              "ความเสี่ยงการพึ่งพาผู้ค้าขายรายใหญ่ระดับโรงงาน"}
-          </h2>
-          <p className="text-sm text-muted">
-            {this.props.description ??
-              "วัดจากสัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 และผู้ขาย Top-2"}
-          </p>
-        </div>
+      <Panel>
+        <PanelHeader
+          description={
+            this.props.description ??
+            "วัดจากสัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 และผู้ขาย Top-2"
+          }
+          title={
+            this.props.title ?? "ความเสี่ยงการพึ่งพาผู้ค้าขายรายใหญ่ระดับโรงงาน"
+          }
+        />
 
         <div className="min-w-0 overflow-x-auto">
           <table className="w-full min-w-[900px] border-collapse text-left text-sm">
@@ -102,11 +102,11 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
           </table>
         </div>
 
-        <p className="max-w-5xl text-base italic leading-8 text-foreground">
+        <p className="text-xs italic leading-6 text-muted sm:text-sm">
           โรงงานที่มีสัดส่วนผู้ขาย Top-1 ตั้งแต่ 50% ขึ้นไป มีความเสี่ยงสูง
           เพราะพึ่งพาผู้ขายรายใหญ่เกินครึ่งหนึ่งของปริมาณรับซื้อโรงงาน
         </p>
-      </div>
+      </Panel>
     );
   }
 }

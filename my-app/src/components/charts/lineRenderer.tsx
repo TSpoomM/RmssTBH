@@ -1,7 +1,7 @@
 "use client";
 
 import { Component } from "react";
-import { Chart, Legend, Title, Tooltip, XAxis, YAxis } from "@highcharts/react";
+import { Chart, Legend, Tooltip, XAxis, YAxis } from "@highcharts/react";
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
 import type { ChartOptions } from "@highcharts/react";
 import { LineSeries } from "@highcharts/react/series/Line";
@@ -25,6 +25,7 @@ const baseLineChartOptions: ChartOptions = {
   },
   plotOptions: {
     line: {
+      connectNulls: false,
       lineWidth: 3,
       marker: {
         enabled: true,
@@ -56,10 +57,14 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
       categories,
       height = 420,
       legendEnabled,
+      plotLines = [],
       series,
+      valueDecimals,
       valueSuffix = "",
       xAxisTitle,
       yAxisTitle,
+      yMax,
+      yMin,
     } = this.props;
     const shouldShowLegend = legendEnabled ?? series.length > 1;
 
@@ -101,7 +106,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
           }}
         />
         <YAxis
-          allowDecimals={false}
+          allowDecimals={valueDecimals !== undefined && valueDecimals > 0}
           gridLineColor="var(--separator)"
           gridLineDashStyle="Dash"
           labels={{
@@ -110,7 +115,26 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
               fontSize: "13px",
             },
           }}
+          max={yMax}
           maxPadding={0.16}
+          min={yMin}
+          plotLines={plotLines.map((line) => ({
+            color: line.color,
+            dashStyle: "LongDash",
+            label: {
+              align: "right",
+              style: {
+                color: line.color,
+                fontSize: "12px",
+                fontWeight: "700",
+              },
+              text: line.label,
+              x: -4,
+            },
+            value: line.value,
+            width: 1.5,
+            zIndex: 3,
+          }))}
           title={{
             style: {
               color: "var(--muted)",
@@ -130,6 +154,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
             color: "var(--overlay-foreground)",
             fontSize: "13px",
           }}
+          valueDecimals={valueDecimals}
           valueSuffix={valueSuffix}
         />
         {series.map((item, index) => (
@@ -141,6 +166,10 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
             }
             name={item.name}
             data={item.data}
+            options={{
+              dashStyle: item.dashed ? "ShortDash" : "Solid",
+              lineWidth: item.dashed ? 2.5 : 3,
+            }}
           />
         ))}
       </Chart>

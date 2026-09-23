@@ -3,7 +3,6 @@
 import { Component } from "react";
 import { Chart, Legend, Title, Tooltip } from "@highcharts/react";
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
-import { Drilldown } from "@highcharts/react/modules/Drilldown";
 import type { ChartOptions } from "@highcharts/react";
 import { PieSeries } from "@highcharts/react/series/Pie";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
@@ -23,39 +22,6 @@ const basePieChartOptions: ChartOptions = {
   },
   title: {
     text: "",
-  },
-  drilldown: {
-    breadcrumbs: {
-      buttonTheme: {
-        fill: "var(--surface-secondary)",
-        r: 6,
-        states: {
-          hover: {
-            fill: "var(--accent-soft)",
-          },
-          select: {
-            fill: "var(--accent-soft)",
-          },
-        },
-        stroke: "var(--separator)",
-        style: {
-          color: "var(--foreground)",
-          fontSize: "12px",
-          fontWeight: "700",
-        },
-      },
-      floating: false,
-      showFullPath: false,
-      position: {
-        align: "left",
-        verticalAlign: "top",
-      },
-      separator: {
-        style: {
-          color: "var(--muted)",
-        },
-      },
-    },
   },
   plotOptions: {
     pie: {
@@ -90,7 +56,6 @@ const basePieChartOptions: ChartOptions = {
 export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
   render() {
     const {
-      drilldownSeries,
       height = 340,
       innerSizePercent = 55,
       legendEnabled = true,
@@ -115,26 +80,6 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
           </Title>
         ) : null}
         <Accessibility />
-        {drilldownSeries?.length ? (
-          <Drilldown
-            activeDataLabelStyle={{
-              color: "var(--accent)",
-              textDecoration: "none",
-            }}
-            series={drilldownSeries.map((series) => ({
-              id: series.id,
-              type: "pie",
-              data: series.slices.map((slice, index) => ({
-                color:
-                  slice.color ??
-                  highchartsChartColors[index % highchartsChartColors.length],
-                drilldown: slice.drilldownId,
-                name: slice.name,
-                y: slice.value,
-              })),
-            }))}
-          />
-        ) : null}
         <Legend
           align="center"
           enabled={legendEnabled}
@@ -169,7 +114,6 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
             color:
               slice.color ??
               highchartsChartColors[index % highchartsChartColors.length],
-            drilldown: slice.drilldownId,
             name: slice.name,
             y: slice.value,
           }))}

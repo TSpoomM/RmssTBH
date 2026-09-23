@@ -2,7 +2,6 @@
 
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
-import "highcharts/modules/drilldown";
 import {
   highchartsChartColors,
   type ThemedRankedBarChartProps,
@@ -37,7 +36,6 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
 
   private getOptions(): Highcharts.Options {
     const {
-      drilldownSeries,
       height,
       labelWidth = 220,
       maxValue,
@@ -69,73 +67,6 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
       credits: {
         enabled: false,
       },
-      drilldown: drilldownSeries?.length
-        ? {
-            allowPointDrilldown: false,
-            animation: false,
-            activeAxisLabelStyle: {
-              color: "var(--accent)",
-              fontWeight: "700",
-              textDecoration: "none",
-            },
-            activeDataLabelStyle: {
-              color: "var(--accent)",
-              fontWeight: "700",
-              textDecoration: "none",
-            },
-            breadcrumbs: {
-              buttonTheme: {
-                fill: "var(--surface-secondary)",
-                r: 6,
-                states: {
-                  hover: {
-                    fill: "var(--accent-soft)",
-                  },
-                  select: {
-                    fill: "var(--accent-soft)",
-                  },
-                },
-                stroke: "var(--separator)",
-                style: {
-                  color: "var(--foreground)",
-                  fontSize: "12px",
-                  fontWeight: "700",
-                },
-              },
-              floating: false,
-              showFullPath: false,
-              position: {
-                align: "left",
-                verticalAlign: "top",
-              },
-              separator: {
-                style: {
-                  color: "var(--muted)",
-                },
-              },
-            },
-            series: drilldownSeries.map((series) => ({
-              data: series.items.map((item, index) => ({
-                color:
-                  item.color ??
-                  highchartsChartColors[index % highchartsChartColors.length],
-                drilldown: item.drilldownId,
-                name: item.name,
-                y: item.value,
-              })),
-              dataLabels: {
-                formatter: function () {
-                  return `${this.y?.toLocaleString("th-TH", {
-                    maximumFractionDigits: 2,
-                  })}${valueSuffix}`;
-                },
-              },
-              id: series.id,
-              name: series.name ?? xAxisTitle,
-              type: "bar",
-            })),
-          }
-        : undefined,
       legend: {
         enabled: false,
       },
@@ -180,7 +111,6 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
             color:
               item.color ??
               highchartsChartColors[index % highchartsChartColors.length],
-            drilldown: item.drilldownId,
             name: item.name,
             y: item.value,
           })),

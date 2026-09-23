@@ -8,6 +8,10 @@ import type {
   MaterialTestingVendorOverviewModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
 import type { MonthlyPurchaseVolumeModel } from "@/src/core/models/dashboard/monthlyVolume.model";
+import type {
+  MonthlyFactoryDrcModel,
+  MonthlyVendorShareModel,
+} from "@/src/core/models/dashboard/monthlyTrend.model";
 import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/provinceVolume.model";
 import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/factoryVolume.model";
 import type { TopVendorModel } from "@/src/core/models/dashboard/topVendor.model";
@@ -19,6 +23,11 @@ import type {
   VendorDependencyRiskLevel,
   VendorDependencyRiskModel,
 } from "@/src/core/models/dashboard/vendorRisk.model";
+import type {
+  DashboardFilter,
+  DashboardFilterOptions,
+  MaterialVolumeModel,
+} from "@/src/core/models/dashboard/dashboardFilter.model";
 import { dbPool } from "@/src/lib/db";
 import {
   decimalFormatter,
@@ -27,14 +36,19 @@ import {
 } from "@/src/lib/formatters";
 
 const materialTableName = "tb_materials";
+// Placeholder for the (optionally filtered) material table; see `query()`.
+const sourceToken = "{{material_source}}";
 const quantityColumnName = "Qty in Un. of Entry";
 const postingDateColumnName = "Posting Date";
+const monthExpression = `DATE_FORMAT(\`${postingDateColumnName}\`, '%Y-%m')`;
 const factoryCodeExpression = "NULLIF(TRIM(RIGHT(`Name 1`, 2)), '')";
 // const factoryNameExpression = "MIN(NULLIF(TRIM(`District Name`), ''))";
 // const factoryNameExpression = "MIN(NULLIF(TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(`Name 1`, ' – ', 1), 'TBH ', -1)), ''))";
 const factoryNameExpression =
   "SUBSTRING_INDEX(SUBSTRING_INDEX(`Name 1`, ' ', 2), ' ', -1)";
 // const plantNameExpression = "MIN(NULLIF(TRIM(`Plant`), ''))";
+const materialExpression =
+  "COALESCE(NULLIF(TRIM(`Material Description`), ''), 'N/A')";
 const vendorKeyExpression = "NULLIF(TRIM(`Vendor`), '')";
 const vendorNameExpression = "MIN(NULLIF(TRIM(`Vendor Name`), ''))";
 const testedDocumentExpression = `
@@ -180,15 +194,161 @@ type MaterialTestingVendorOverviewRow = MaterialTestingFactoryOverviewRow & {
   totalVolumeTon: number | string | null;
 };
 
+type MonthlyFactoryDrcRow = RowDataPacket & {
+  month: string | null;
+  factoryCode: string | null;
+  factoryName: string | null;
+  totalVolumeTon: number | string | null;
+  averageDrc: number | string | null;
+};
+
+type MonthlyFactoryTestingRow = MaterialTestingFactoryOverviewRow & {
+  month: string | null;
+};
+
+type MonthlyVendorShareRow = RowDataPacket & {
+  month: string | null;
+  factoryCode: string | null;
+  factoryName: string | null;
+  topVendorShare: number | string | null;
+};
+
+type FilterOptionRow = RowDataPacket & {
+  value: string | null;
+  label: string | null;
+};
+
+type MaterialVolumeRow = RowDataPacket & {
+  materialDescription: string | null;
+  totalVolumeTon: number | string | null;
+};
+
 export class MaterialSummaryService {
+  constructor(private readonly filter: DashboardFilter = {}) {}
+
+  // Runs a query where every `sourceToken` is replaced by the material table
+  // narrowed to the active filter. Filter params are spliced in at each
+  // token's position so they line up with the query's own `?` params.
+  private async query<T extends RowDataPacket[]>(
+    sql: string,
+    params: unknown[] = [],
+  ) {
+    const { source, sourceParams } = this.getFilteredSource();
+    const segments = sql.split(sourceToken);
+    const orderedParams: unknown[] = [];
+    let paramIndex = 0;
+
+    segments.forEach((segment, index) => {
+      const placeholderCount = (segment.match(/\?/g) ?? []).length;
+
+      orderedParams.push(
+        ...params.slice(paramIndex, paramIndex + placeholderCount),
+      );
+      paramIndex += placeholderCount;
+
+      if (index < segments.length - 1) {
+        orderedParams.push(...sourceParams);
+      }
+    });
+
+    return dbPool.query<T>(segments.join(source), orderedParams);
+  }
+
+  private getFilteredSource() {
+    const conditions: string[] = [];
+    const sourceParams: string[] = [];
+    const { factoryCode, materialDescription, fromMonth, toMonth } =
+      this.filter;
+
+    if (factoryCode) {
+      conditions.push(`${factoryCodeExpression} = ?`);
+      sourceParams.push(factoryCode);
+    }
+
+    if (materialDescription) {
+      conditions.push(`${materialExpression} = ?`);
+      sourceParams.push(materialDescription);
+    }
+
+    if (fromMonth) {
+      conditions.push(`\`${postingDateColumnName}\` >= ?`);
+      sourceParams.push(`${fromMonth}-01`);
+    }
+
+    if (toMonth) {
+      conditions.push(
+        `\`${postingDateColumnName}\` < DATE_ADD(?, INTERVAL 1 MONTH)`,
+      );
+      sourceParams.push(`${toMonth}-01`);
+    }
+
+    if (conditions.length === 0) {
+      return { source: `\`${materialTableName}\``, sourceParams };
+    }
+
+    return {
+      source: `(SELECT * FROM \`${materialTableName}\` WHERE ${conditions.join(" AND ")}) AS \`${materialTableName}\``,
+      sourceParams,
+    };
+  }
+
+  async getFilterOptions(): Promise<DashboardFilterOptions> {
+    const [factoryRows] = await dbPool.query<FilterOptionRow[]>(`
+      SELECT
+        ${factoryCodeExpression} AS value,
+        MIN(${factoryNameExpression}) AS label
+      FROM \`${materialTableName}\`
+      GROUP BY ${factoryCodeExpression}
+      HAVING value IS NOT NULL
+      ORDER BY value ASC
+    `);
+    const [materialRows] = await dbPool.query<FilterOptionRow[]>(`
+      SELECT ${materialExpression} AS value, NULL AS label
+      FROM \`${materialTableName}\`
+      GROUP BY ${materialExpression}
+      ORDER BY SUM(\`${quantityColumnName}\`) DESC
+    `);
+    const [monthRows] = await dbPool.query<FilterOptionRow[]>(`
+      SELECT DISTINCT ${monthExpression} AS value, NULL AS label
+      FROM \`${materialTableName}\`
+      WHERE \`${postingDateColumnName}\` IS NOT NULL
+      ORDER BY value ASC
+    `);
+
+    return {
+      factories: factoryRows.map((row) => ({
+        value: row.value ?? "",
+        label: this.formatFactoryLabel(row.value ?? "", row.label),
+      })),
+      materials: materialRows.map((row) => row.value ?? "N/A"),
+      months: monthRows.map((row) => row.value ?? "").filter(Boolean),
+    };
+  }
+
+  async getVolumeByMaterial(): Promise<MaterialVolumeModel[]> {
+    const [rows] = await this.query<MaterialVolumeRow[]>(`
+      SELECT
+        ${materialExpression} AS materialDescription,
+        COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+      FROM ${sourceToken}
+      GROUP BY ${materialExpression}
+      ORDER BY totalVolumeTon DESC
+    `);
+
+    return rows.map((row) => ({
+      materialDescription: row.materialDescription ?? "N/A",
+      totalVolumeTon: toNumber(row.totalVolumeTon),
+    }));
+  }
+
   async getSummaryStats() {
-    const [rows] = await dbPool.query<MaterialSummaryRow[]>(`
+    const [rows] = await this.query<MaterialSummaryRow[]>(`
       SELECT
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
         COUNT(DISTINCT NULLIF(TRIM(\`Vendor\`), '')) AS vendorCount,
         COUNT(DISTINCT NULLIF(TRIM(\`Province Name\`), '')) AS provinceCount,
         COUNT(DISTINCT ${factoryCodeExpression}) AS factoryCount
-      FROM \`${materialTableName}\`
+      FROM ${sourceToken}
     `);
 
     const summary = rows[0];
@@ -230,12 +390,12 @@ export class MaterialSummaryService {
   }
 
   async getPurchaseVolumeByFactory(): Promise<PurchaseVolumeByFactoryModel[]> {
-    const [rows] = await dbPool.query<PurchaseVolumeByFactoryRow[]>(`
+    const [rows] = await this.query<PurchaseVolumeByFactoryRow[]>(`
       SELECT
         ${factoryCodeExpression} AS factoryCode,
         ${factoryNameExpression} AS factoryName,
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-      FROM \`${materialTableName}\`
+      FROM ${sourceToken}
       GROUP BY ${factoryCodeExpression}
       HAVING factoryCode IS NOT NULL
       ORDER BY totalVolumeTon DESC
@@ -245,14 +405,13 @@ export class MaterialSummaryService {
   }
 
   async getMonthlyPurchaseVolume(): Promise<MonthlyPurchaseVolumeModel[]> {
-    const monthExpression = `DATE_FORMAT(\`${postingDateColumnName}\`, '%Y-%m')`;
-    const [rows] = await dbPool.query<MonthlyPurchaseVolumeRow[]>(`
+    const [rows] = await this.query<MonthlyPurchaseVolumeRow[]>(`
       SELECT
         ${monthExpression} AS month,
         ${factoryCodeExpression} AS factoryCode,
         ${factoryNameExpression} AS factoryName,
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-      FROM \`${materialTableName}\`
+      FROM ${sourceToken}
       WHERE \`${postingDateColumnName}\` IS NOT NULL
       GROUP BY ${monthExpression}, ${factoryCodeExpression}
       HAVING month IS NOT NULL AND factoryCode IS NOT NULL
@@ -266,12 +425,12 @@ export class MaterialSummaryService {
   }
 
   async getTopVendors(limit = 10): Promise<TopVendorModel[]> {
-    const [rows] = await dbPool.query<TopVendorRow[]>(
+    const [rows] = await this.query<TopVendorRow[]>(
       `
         SELECT
           COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendor,
           COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-        FROM \`${materialTableName}\`
+        FROM ${sourceToken}
         GROUP BY ${vendorKeyExpression}
         HAVING vendor IS NOT NULL
         ORDER BY totalVolumeTon DESC
@@ -288,7 +447,7 @@ export class MaterialSummaryService {
   }
 
   async getVendorDependencyRisk(): Promise<VendorDependencyRiskModel[]> {
-    const [rows] = await dbPool.query<VendorDependencyRiskRow[]>(`
+    const [rows] = await this.query<VendorDependencyRiskRow[]>(`
       WITH vendor_volume AS (
         SELECT
           ${factoryCodeExpression} AS factoryCode,
@@ -296,7 +455,7 @@ export class MaterialSummaryService {
           ${vendorKeyExpression} AS vendorKey,
           ${vendorNameExpression} AS vendorName,
           COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-        FROM \`${materialTableName}\`
+        FROM ${sourceToken}
         GROUP BY ${factoryCodeExpression}, ${vendorKeyExpression}
         HAVING factoryCode IS NOT NULL AND vendorKey IS NOT NULL
       ),
@@ -325,7 +484,7 @@ export class MaterialSummaryService {
       GROUP BY factoryCode
       ORDER BY factoryCode ASC
     `);
-    // const [rows] = await dbPool.query<VendorDependencyRiskRow[]>(`
+    // const [rows] = await this.query<VendorDependencyRiskRow[]>(`
     //   WITH vendor_volume AS (
     //     SELECT
     //       ${factoryCodeExpression} AS factoryCode,
@@ -333,7 +492,7 @@ export class MaterialSummaryService {
     //       ${vendorKeyExpression} AS vendorKey,
     //       ${vendorNameExpression} AS vendorName,
     //       COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-    //     FROM \`${materialTableName}\`
+    //     FROM ${sourceToken}
     //     GROUP BY ${factoryCodeExpression}, ${vendorKeyExpression}
     //     HAVING factoryCode IS NOT NULL AND vendorKey IS NOT NULL
     //   ),
@@ -383,7 +542,7 @@ export class MaterialSummaryService {
   async getTopVendorsByFactory(
     limit = 3,
   ): Promise<TopVendorByFactoryModel[]> {
-    const [rows] = await dbPool.query<TopVendorByFactoryRow[]>(
+    const [rows] = await this.query<TopVendorByFactoryRow[]>(
       `
         WITH vendor_volume AS (
           SELECT
@@ -392,7 +551,7 @@ export class MaterialSummaryService {
             ${vendorKeyExpression} AS vendorKey,
             ${vendorNameExpression} AS vendorName,
             COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-          FROM \`${materialTableName}\`
+          FROM ${sourceToken}
           GROUP BY ${factoryCodeExpression}, ${vendorKeyExpression}
           HAVING factoryCode IS NOT NULL AND vendorKey IS NOT NULL
         ),
@@ -434,12 +593,12 @@ export class MaterialSummaryService {
   }
 
   async getMaterialVolumeByVendor(): Promise<VendorMaterialVolumeModel[]> {
-    const [rows] = await dbPool.query<VendorMaterialVolumeRow[]>(`
+    const [rows] = await this.query<VendorMaterialVolumeRow[]>(`
       SELECT
         COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendor,
         COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-      FROM \`${materialTableName}\`
+      FROM ${sourceToken}
       GROUP BY ${vendorKeyExpression}, COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
       HAVING vendor IS NOT NULL
       ORDER BY vendor ASC, totalVolumeTon DESC
@@ -455,13 +614,13 @@ export class MaterialSummaryService {
   async getMaterialVolumeByVendorAndFactory(): Promise<
     VendorMaterialVolumeByFactoryModel[]
   > {
-    const [rows] = await dbPool.query<VendorMaterialVolumeByFactoryRow[]>(`
+    const [rows] = await this.query<VendorMaterialVolumeByFactoryRow[]>(`
       SELECT
         ${factoryCodeExpression} AS factoryCode,
         COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendor,
         COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-      FROM \`${materialTableName}\`
+      FROM ${sourceToken}
       GROUP BY
         ${factoryCodeExpression},
         ${vendorKeyExpression},
@@ -481,13 +640,13 @@ export class MaterialSummaryService {
   async getMaterialVolumeByProvinceAndFactory(): Promise<
     ProvinceMaterialVolumeModel[]
   > {
-    const [rows] = await dbPool.query<ProvinceMaterialVolumeRow[]>(`
+    const [rows] = await this.query<ProvinceMaterialVolumeRow[]>(`
       SELECT
         ${factoryCodeExpression} AS factoryCode,
         NULLIF(TRIM(\`Province Name\`), '') AS provinceName,
         COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-      FROM \`${materialTableName}\`
+      FROM ${sourceToken}
       GROUP BY
         ${factoryCodeExpression},
         NULLIF(TRIM(\`Province Name\`), ''),
@@ -505,13 +664,13 @@ export class MaterialSummaryService {
   }
 
   async getProvinceSourceVolumes(): Promise<ProvinceSourceVolumeModel[]> {
-    const [rows] = await dbPool.query<ProvinceSourceVolumeRow[]>(`
+    const [rows] = await this.query<ProvinceSourceVolumeRow[]>(`
       SELECT
         ${factoryCodeExpression} AS factoryCode,
         ${factoryNameExpression} AS factoryName,
         NULLIF(TRIM(\`Province Name\`), '') AS provinceName,
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-      FROM \`${materialTableName}\`
+      FROM ${sourceToken}
       GROUP BY ${factoryCodeExpression}, NULLIF(TRIM(\`Province Name\`), '')
       HAVING factoryCode IS NOT NULL AND provinceName IS NOT NULL
       ORDER BY factoryCode ASC, totalVolumeTon DESC
@@ -552,13 +711,13 @@ export class MaterialSummaryService {
   }
 
   async getMaterialDrcByVendor(limit = 10): Promise<MaterialDrcSummaryModel[]> {
-    const [rows] = await dbPool.query<MaterialDrcSummaryRow[]>(
+    const [rows] = await this.query<MaterialDrcSummaryRow[]>(
       `
         WITH vendor_totals AS (
           SELECT
             ${vendorKeyExpression} AS vendorKey,
             COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-          FROM \`${materialTableName}\`
+          FROM ${sourceToken}
           WHERE \`DRC\` BETWEEN 1 AND 100
             AND \`${quantityColumnName}\` > 0
           GROUP BY ${vendorKeyExpression}
@@ -572,7 +731,7 @@ export class MaterialSummaryService {
           COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
           SUM(\`DRC\` * \`${quantityColumnName}\`) /
             NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
-        FROM \`${materialTableName}\`
+        FROM ${sourceToken}
         INNER JOIN vendor_totals
           ON vendor_totals.vendorKey = ${vendorKeyExpression}
         WHERE \`DRC\` BETWEEN 1 AND 100
@@ -587,7 +746,7 @@ export class MaterialSummaryService {
   }
 
   async getMaterialDrcByFactory(): Promise<MaterialDrcSummaryModel[]> {
-    const [rows] = await dbPool.query<MaterialDrcSummaryRow[]>(`
+    const [rows] = await this.query<MaterialDrcSummaryRow[]>(`
       SELECT
         ${factoryCodeExpression} AS factoryCode,
         ${factoryNameExpression} AS factoryName,
@@ -595,7 +754,7 @@ export class MaterialSummaryService {
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
         SUM(\`DRC\` * \`${quantityColumnName}\`) /
           NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
-      FROM \`${materialTableName}\`
+      FROM ${sourceToken}
       WHERE \`DRC\` BETWEEN 1 AND 100
         AND \`${quantityColumnName}\` > 0
       GROUP BY ${factoryCodeExpression}, COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
@@ -615,7 +774,7 @@ export class MaterialSummaryService {
   }
 
   async getMaterialQualityOverview(): Promise<MaterialQualityOverviewModel[]> {
-    const [rows] = await dbPool.query<MaterialQualityOverviewRow[]>(`
+    const [rows] = await this.query<MaterialQualityOverviewRow[]>(`
       WITH document_quality AS (
         SELECT
           NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
@@ -627,7 +786,7 @@ export class MaterialSummaryService {
           AVG(NULLIF(\`PRI\`, 0)) AS pri,
           AVG(NULLIF(\`MV\`, 0)) AS mv,
           AVG(NULLIF(\`Ash\`, 0)) AS ash
-        FROM \`${materialTableName}\`
+        FROM ${sourceToken}
         GROUP BY NULLIF(TRIM(\`Material Document\`), '')
         HAVING materialDocument IS NOT NULL
       ),
@@ -711,7 +870,7 @@ export class MaterialSummaryService {
   async getMaterialTestingOverviewByFactory(): Promise<
     MaterialTestingFactoryOverviewModel[]
   > {
-    const [rows] = await dbPool.query<MaterialTestingFactoryOverviewRow[]>(`
+    const [rows] = await this.query<MaterialTestingFactoryOverviewRow[]>(`
       WITH document_quality AS (
         SELECT
           ${factoryCodeExpression} AS factoryCode,
@@ -725,7 +884,7 @@ export class MaterialSummaryService {
           AVG(NULLIF(\`PRI\`, 0)) AS pri,
           AVG(NULLIF(\`MV\`, 0)) AS mv,
           AVG(NULLIF(\`Ash\`, 0)) AS ash
-        FROM \`${materialTableName}\`
+        FROM ${sourceToken}
         GROUP BY ${factoryCodeExpression}, NULLIF(TRIM(\`Material Document\`), '')
         HAVING factoryCode IS NOT NULL AND materialDocument IS NOT NULL
       )
@@ -761,7 +920,7 @@ export class MaterialSummaryService {
   async getMaterialTestingOverviewByVendor(
     limit = 15,
   ): Promise<MaterialTestingVendorOverviewModel[]> {
-    const [rows] = await dbPool.query<MaterialTestingVendorOverviewRow[]>(
+    const [rows] = await this.query<MaterialTestingVendorOverviewRow[]>(
       `
         WITH document_quality AS (
           SELECT
@@ -777,7 +936,7 @@ export class MaterialSummaryService {
             AVG(NULLIF(\`PRI\`, 0)) AS pri,
             AVG(NULLIF(\`MV\`, 0)) AS mv,
             AVG(NULLIF(\`Ash\`, 0)) AS ash
-          FROM \`${materialTableName}\`
+          FROM ${sourceToken}
           GROUP BY ${vendorKeyExpression}, NULLIF(TRIM(\`Material Document\`), '')
           HAVING vendorKey IS NOT NULL AND materialDocument IS NOT NULL
         )
@@ -812,6 +971,87 @@ export class MaterialSummaryService {
     );
 
     return rows.map((row) => this.mapMaterialTestingVendorOverviewRow(row));
+  }
+
+  async getMonthlyDrcByFactory(): Promise<MonthlyFactoryDrcModel[]> {
+    const [rows] = await this.query<MonthlyFactoryDrcRow[]>(`
+      SELECT
+        ${monthExpression} AS month,
+        ${factoryCodeExpression} AS factoryCode,
+        ${factoryNameExpression} AS factoryName,
+        COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
+        SUM(\`DRC\` * \`${quantityColumnName}\`) /
+          NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
+      FROM ${sourceToken}
+      WHERE \`DRC\` BETWEEN 1 AND 100
+        AND \`${quantityColumnName}\` > 0
+        AND \`${postingDateColumnName}\` IS NOT NULL
+      GROUP BY ${monthExpression}, ${factoryCodeExpression}
+      HAVING month IS NOT NULL AND factoryCode IS NOT NULL
+      ORDER BY month ASC, factoryCode ASC
+    `);
+
+    return rows.map((row) => {
+      const factoryCode = row.factoryCode ?? "N/A";
+
+      return {
+        month: row.month ?? "",
+        factoryCode,
+        factoryLabel: this.formatFactoryLabel(factoryCode, row.factoryName),
+        totalVolumeTon: toNumber(row.totalVolumeTon),
+        averageDrc: toNumber(row.averageDrc),
+      };
+    });
+  }
+
+  async getMonthlyVendorDependency(): Promise<MonthlyVendorShareModel[]> {
+    const [rows] = await this.query<MonthlyVendorShareRow[]>(`
+      WITH vendor_volume AS (
+        SELECT
+          ${monthExpression} AS month,
+          ${factoryCodeExpression} AS factoryCode,
+          ${factoryNameExpression} AS factoryName,
+          ${vendorKeyExpression} AS vendorKey,
+          COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+        FROM ${sourceToken}
+        WHERE \`${postingDateColumnName}\` IS NOT NULL
+        GROUP BY ${monthExpression}, ${factoryCodeExpression}, ${vendorKeyExpression}
+        HAVING month IS NOT NULL AND factoryCode IS NOT NULL AND vendorKey IS NOT NULL
+      ),
+      ranked_vendor AS (
+        SELECT
+          month,
+          factoryCode,
+          factoryName,
+          totalVolumeTon,
+          ROW_NUMBER() OVER (
+            PARTITION BY month, factoryCode
+            ORDER BY totalVolumeTon DESC
+          ) AS vendorRank,
+          SUM(totalVolumeTon) OVER (PARTITION BY month, factoryCode) AS factoryTotalVolumeTon
+        FROM vendor_volume
+      )
+      SELECT
+        month,
+        factoryCode,
+        MIN(factoryName) AS factoryName,
+        MAX(CASE WHEN vendorRank = 1 THEN totalVolumeTon END) /
+          NULLIF(MAX(factoryTotalVolumeTon), 0) * 100 AS topVendorShare
+      FROM ranked_vendor
+      GROUP BY month, factoryCode
+      ORDER BY month ASC, factoryCode ASC
+    `);
+
+    return rows.map((row) => {
+      const factoryCode = row.factoryCode ?? "N/A";
+
+      return {
+        month: row.month ?? "",
+        factoryCode,
+        factoryLabel: this.formatFactoryLabel(factoryCode, row.factoryName),
+        topVendorShare: toNumber(row.topVendorShare),
+      };
+    });
   }
 
   private mapFactoryVolumeRow(
@@ -883,7 +1123,7 @@ export class MaterialSummaryService {
       },
     }[areaType];
 
-    const [rows] = await dbPool.query<MaterialQualityRiskRow[]>(
+    const [rows] = await this.query<MaterialQualityRiskRow[]>(
       `
         WITH document_quality AS (
           SELECT
@@ -901,7 +1141,7 @@ export class MaterialSummaryService {
             AVG(NULLIF(\`PRI\`, 0)) AS pri,
             AVG(NULLIF(\`MV\`, 0)) AS mv,
             AVG(NULLIF(\`Ash\`, 0)) AS ash
-          FROM \`${materialTableName}\`
+          FROM ${sourceToken}
           GROUP BY ${areaConfig.groupFields}, NULLIF(TRIM(\`Material Document\`), '')
           HAVING ${areaConfig.having} AND materialDocument IS NOT NULL
         )

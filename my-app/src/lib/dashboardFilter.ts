@@ -1,0 +1,68 @@
+import type { DashboardFilter } from "@/src/core/models/dashboard/dashboardFilter.model";
+
+export type DashboardSearchParams = Promise<
+  Record<string, string | string[] | undefined>
+>;
+
+export const filterParamKeys = {
+  factoryCode: "factory",
+  materialDescription: "material",
+  fromMonth: "from",
+  toMonth: "to",
+} as const satisfies Record<keyof DashboardFilter, string>;
+
+const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+const readParam = (value: string | string[] | undefined) => {
+  const text = Array.isArray(value) ? value[0] : value;
+  const trimmed = text?.trim();
+
+  return trimmed ? trimmed : undefined;
+};
+
+export const parseDashboardFilter = async (
+  searchParams: DashboardSearchParams,
+): Promise<DashboardFilter> => {
+  const params = await searchParams;
+  const fromMonth = readParam(params[filterParamKeys.fromMonth]);
+  const toMonth = readParam(params[filterParamKeys.toMonth]);
+  const filter: DashboardFilter = {
+    factoryCode: readParam(params[filterParamKeys.factoryCode]),
+    materialDescription: readParam(params[filterParamKeys.materialDescription]),
+    fromMonth: fromMonth && monthPattern.test(fromMonth) ? fromMonth : undefined,
+    toMonth: toMonth && monthPattern.test(toMonth) ? toMonth : undefined,
+  };
+
+  // A reversed range is almost certainly a mis-click; swap instead of
+  // returning an empty dashboard.
+  if (filter.fromMonth && filter.toMonth && filter.fromMonth > filter.toMonth) {
+    [filter.fromMonth, filter.toMonth] = [filter.toMonth, filter.fromMonth];
+  }
+
+  return filter;
+};
+
+// `baseParams` carries non-filter params (e.g. a page's view mode) so they
+// survive applying a new filter.
+export const buildFilterQuery = (
+  filter: DashboardFilter,
+  baseParams?: URLSearchParams,
+) => {
+  const params = new URLSearchParams(baseParams);
+
+  Object.values(filterParamKeys).forEach((key) => params.delete(key));
+
+  (Object.keys(filterParamKeys) as (keyof DashboardFilter)[]).forEach(
+    (key) => {
+      const value = filter[key];
+
+      if (value) {
+        params.set(filterParamKeys[key], value);
+      }
+    },
+  );
+
+  const query = params.toString();
+
+  return query ? `?${query}` : "";
+};

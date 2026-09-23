@@ -7,16 +7,9 @@ export type ThemedPieChartSlice = {
   name: string;
   value: number;
   color?: string;
-  drilldownId?: string;
-};
-
-export type ThemedPieChartDrilldownSeries = {
-  id: string;
-  slices: ThemedPieChartSlice[];
 };
 
 export type ThemedPieChartProps = {
-  drilldownSeries?: ThemedPieChartDrilldownSeries[];
   height?: number;
   innerSizePercent?: number;
   legendEnabled?: boolean;

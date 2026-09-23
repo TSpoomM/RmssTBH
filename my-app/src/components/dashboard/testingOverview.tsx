@@ -2,6 +2,7 @@
 
 import { Component } from "react";
 import clsx from "clsx";
+import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type {
   MaterialQualityOverviewModel,
   MaterialTestingFactoryOverviewModel,
@@ -84,7 +85,7 @@ export class MaterialTestingOverview extends Component<
     return (
       <button
         className={clsx(
-          "rounded-md px-4 py-2 text-sm font-bold transition-colors",
+          "rounded-md px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm",
           isActive
             ? "bg-accent text-accent-foreground shadow-sm"
             : "text-muted hover:text-foreground",
@@ -333,29 +334,26 @@ export class MaterialTestingOverview extends Component<
 
   render() {
     return (
-      <div className="flex w-full min-w-0 flex-col gap-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <h2 className="text-3xl font-bold leading-tight text-foreground">
-              {this.props.title ?? "การทดสอบ"}
-            </h2>
-            <p className="text-base text-muted">
-              {this.props.description ??
-                "ภาพรวมความครอบคลุมและค่าเฉลี่ยของรายการทดสอบวัตถุดิบ"}
-            </p>
-          </div>
-
-          <div className="inline-flex w-fit flex-wrap rounded-lg border border-accent/35 bg-surface-secondary p-1">
-            {this.renderModeButton("ภาพรวมทุกรายการ", "overview")}
-            {this.renderModeButton("แยกตามโรงงาน", "factory")}
-            {this.renderModeButton("ผู้ขาย", "vendor")}
-          </div>
-        </div>
+      <Panel>
+        <PanelHeader
+          actions={
+            <div className="inline-flex w-fit flex-wrap rounded-lg border border-separator bg-surface-secondary p-1">
+              {this.renderModeButton("ภาพรวมทุกรายการ", "overview")}
+              {this.renderModeButton("แยกตามโรงงาน", "factory")}
+              {this.renderModeButton("ผู้ขาย", "vendor")}
+            </div>
+          }
+          description={
+            this.props.description ??
+            "ภาพรวมความครอบคลุมและค่าเฉลี่ยของรายการทดสอบวัตถุดิบ"
+          }
+          title={this.props.title ?? "การทดสอบ"}
+        />
 
         {this.state.mode === "overview" ? this.renderOverviewMode() : null}
         {this.state.mode === "factory" ? this.renderFactoryMode() : null}
         {this.state.mode === "vendor" ? this.renderVendorMode() : null}
-      </div>
+      </Panel>
     );
   }
 }

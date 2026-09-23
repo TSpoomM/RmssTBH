@@ -7,9 +7,10 @@ import { Moon, Sun } from "lucide-react";
 
 export interface ThemeSwitchProps {
   className?: string;
+  size?: number;
 }
 
-export const ThemeSwitch: FC<ThemeSwitchProps> = ({ className }) => {
+export const ThemeSwitch: FC<ThemeSwitchProps> = ({ className, size = 40 }) => {
   const [isMounted, setIsMounted] = useState(false);
   const { setTheme, resolvedTheme } = useTheme();
 
@@ -24,7 +25,7 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({ className }) => {
   }, []);
 
 
-  if (!isMounted) return <div aria-hidden className="w-6 h-6" />;
+  if (!isMounted) return <div aria-hidden className={clsx("w-6 h-6", className)} />;
 
   return (
     <button
@@ -37,7 +38,7 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({ className }) => {
       )}
       onClick={handleToggle}
     >
-      {isLight ? <Sun size={40} /> : <Moon size={40} />}
+      {isLight ? <Sun size={size} /> : <Moon size={size} />}
     </button>
   );
 };
