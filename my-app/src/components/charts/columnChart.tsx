@@ -3,14 +3,26 @@
 import { Component } from "react";
 import dynamic from "next/dynamic";
 
+// A cool-toned, hue-alternating categorical palette for chart series/slices
+// (separate from the site's green theme, which made adjacent series hard to
+// tell apart). Most charts here sort largest-first and color by index (see
+// rankedBarRenderer, buildStackedBarData), so index 0 is green — the biggest
+// bar/slice/stack reads as green instead of blue. No other entry is green or
+// teal, so that "biggest value" signal stays unambiguous. The rest alternate
+// hue family (blue, violet, sky, purple, indigo, cyan, fuchsia, slate,
+// periwinkle) so items next to each other in a pie or stacked bar stay
+// visually distinct even as the palette repeats.
 export const highchartsChartColors = [
-  "var(--accent)",
-  "var(--success)",
-  "var(--warning)",
-  "var(--muted)",
-  "#1f4b23",
-  "#6fa55d",
-  "#ca8328",
+  "#059669", // green (largest value)
+  "#2563eb", // blue
+  "#7c3aed", // violet
+  "#0284c7", // sky
+  "#9333ea", // purple
+  "#4f46e5", // indigo
+  "#0891b2", // cyan
+  "#a21caf", // fuchsia
+  "#475569", // slate
+  "#6366f1", // periwinkle
 ];
 
 export type ThemedColumnChartSeries = {
