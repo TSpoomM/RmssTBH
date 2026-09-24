@@ -5,7 +5,7 @@ import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { application } from "@/src/core/application";
 import type { VendorDependencyRiskLevel } from "@/src/core/models/dashboard/vendorRisk.model";
-import { MaterialSummaryService } from "@/src/core/services/summary.service";
+import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
@@ -26,7 +26,7 @@ export default async function RiskPage({
 }) {
   const page = application.pages.getRequired("risk");
   const filter = await parseDashboardFilter(searchParams);
-  const service = new MaterialSummaryService(filter);
+  const service = new VendorSummaryService(filter);
   const [filterOptions, monthlyShare, vendorDependencyRisk] = await Promise.all(
     [
       service.getFilterOptions(),

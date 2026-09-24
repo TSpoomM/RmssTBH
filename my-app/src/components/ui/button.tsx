@@ -4,7 +4,7 @@ import { Component, type ReactNode } from "react";
 import { Button as HeroButton, ButtonRoot } from "@heroui/react";
 import type { ButtonProps as HeroButtonProps, ButtonRootProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
 
 export type ButtonProps = Omit<HeroButtonProps, "children" | "title"> &
   BorderProps & {

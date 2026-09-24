@@ -7,7 +7,7 @@ import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { application } from "@/src/core/application";
-import { MaterialSummaryService } from "@/src/core/services/summary.service";
+import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import {
   collectMonths,
   overallSeriesId,
@@ -27,7 +27,7 @@ export default async function PurchasingPage({
 }) {
   const page = application.pages.getRequired("purchasing");
   const filter = await parseDashboardFilter(searchParams);
-  const service = new MaterialSummaryService(filter);
+  const service = new PurchasingSummaryService(filter);
   const [
     filterOptions,
     summaryStats,

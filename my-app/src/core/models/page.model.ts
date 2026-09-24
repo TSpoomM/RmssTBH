@@ -15,6 +15,7 @@ type PageModelProps = {
   href: string;
   description?: string;
   group?: PageGroup;
+  devOnly?: boolean;
 };
 
 export class PageModel {
@@ -23,6 +24,8 @@ export class PageModel {
   readonly href: string;
   readonly description?: string;
   readonly group: PageGroup;
+  /** Hidden from navigation and returns 404 in production builds. */
+  readonly devOnly: boolean;
 
   constructor(props: PageModelProps) {
     this.key = props.key;
@@ -30,6 +33,7 @@ export class PageModel {
     this.href = props.href;
     this.description = props.description;
     this.group = props.group ?? "dashboard";
+    this.devOnly = props.devOnly ?? false;
   }
 
   toNavItem() {

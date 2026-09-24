@@ -3,7 +3,7 @@ import { DrcBreakdownExplorer } from "@/src/components/dashboard/drcBreakdownExp
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { application } from "@/src/core/application";
-import { MaterialSummaryService } from "@/src/core/services/summary.service";
+import { DrcSummaryService } from "@/src/core/services/summary/drc.service";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
@@ -34,7 +34,7 @@ export default async function DrcPage({
 }) {
   const page = application.pages.getRequired("drc");
   const filter = await parseDashboardFilter(searchParams);
-  const service = new MaterialSummaryService(filter);
+  const service = new DrcSummaryService(filter);
   const [filterOptions, monthlyDrc, drcByVendor, drcByFactory] =
     await Promise.all([
       service.getFilterOptions(),

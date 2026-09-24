@@ -10,20 +10,17 @@ type SiteConfigModelProps = {
   name: string;
   description: string;
   pages: PageModel[];
-  navMenuItems: MenuItem[];
 };
 
 export class SiteConfigModel {
   readonly name: string;
   readonly description: string;
   readonly pages: PageModel[];
-  readonly navMenuItems: MenuItem[];
 
   constructor(props: SiteConfigModelProps) {
     this.name = props.name;
     this.description = props.description;
     this.pages = props.pages;
-    this.navMenuItems = props.navMenuItems;
   }
 
   get navItems() {
@@ -35,7 +32,6 @@ export class SiteConfigModel {
       name: this.name,
       description: this.description,
       navItems: this.navItems,
-      navMenuItems: this.navMenuItems,
     };
   }
 }

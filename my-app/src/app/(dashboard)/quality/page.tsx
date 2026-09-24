@@ -4,7 +4,7 @@ import { MaterialTestingOverview } from "@/src/components/dashboard/testingOverv
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { application } from "@/src/core/application";
-import { MaterialSummaryService } from "@/src/core/services/summary.service";
+import { QualitySummaryService } from "@/src/core/services/summary/quality.service";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
@@ -25,7 +25,7 @@ export default async function QualityPage({
 }) {
   const page = application.pages.getRequired("quality");
   const filter = await parseDashboardFilter(searchParams);
-  const service = new MaterialSummaryService(filter);
+  const service = new QualitySummaryService(filter);
   const [
     filterOptions,
     overviewData,
