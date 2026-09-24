@@ -10,7 +10,7 @@ import {
 } from "@heroui/react";
 import type { AlertProps as HeroAlertProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
 
 export type AlertProps = Omit<HeroAlertProps, "children"> & {
   children?: ReactNode;

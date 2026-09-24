@@ -6,7 +6,8 @@ import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { application } from "@/src/core/application";
-import { MaterialSummaryService } from "@/src/core/services/summary.service";
+import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
+import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
 import { buildStackedBarData } from "@/src/lib/chartData";
 import {
   parseDashboardFilter,
@@ -58,7 +59,8 @@ export default async function TopVendorsPage({
   const page = application.pages.getRequired("topVendors");
   const params = await searchParams;
   const filter = await parseDashboardFilter(searchParams);
-  const service = new MaterialSummaryService(filter);
+  const purchasing = new PurchasingSummaryService(filter);
+  const vendors = new VendorSummaryService(filter);
   const [
     filterOptions,
     topVendors,
@@ -68,13 +70,13 @@ export default async function TopVendorsPage({
     provinceVolumes,
     materialVolumeByProvince,
   ] = await Promise.all([
-    service.getFilterOptions(),
-    service.getTopVendors(topLimit),
-    service.getMaterialVolumeByVendor(),
-    service.getTopVendorsByFactory(perFactoryLimit),
-    service.getPurchaseVolumeByFactory(),
-    service.getProvinceSourceVolumes(),
-    service.getMaterialVolumeByProvinceAndFactory(),
+    vendors.getFilterOptions(),
+    vendors.getTopVendors(topLimit),
+    vendors.getMaterialVolumeByVendor(),
+    vendors.getTopVendorsByFactory(perFactoryLimit),
+    purchasing.getPurchaseVolumeByFactory(),
+    purchasing.getProvinceSourceVolumes(),
+    purchasing.getMaterialVolumeByProvinceAndFactory(),
   ]);
   const totalVolumeTon = sumVolume(volumeByFactory);
 

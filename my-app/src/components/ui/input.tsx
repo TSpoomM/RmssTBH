@@ -19,7 +19,7 @@ import type {
   TextFieldProps,
 } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
 
 export type InputProps = Omit<TextFieldProps, "children"> & {
   description?: ReactNode;

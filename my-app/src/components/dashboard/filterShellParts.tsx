@@ -1,0 +1,121 @@
+import clsx from "clsx";
+import {
+  Check,
+  LoaderCircle,
+  RotateCcw,
+  SlidersHorizontal,
+  Undo2,
+} from "lucide-react";
+
+export function FilterHeader({
+  activeCount,
+  isResetDisabled,
+  onReset,
+}: {
+  activeCount: number;
+  isResetDisabled: boolean;
+  onReset: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
+          <SlidersHorizontal size={20} strokeWidth={2.2} />
+        </span>
+        <div>
+          <p className="text-base font-bold leading-tight text-foreground">
+            ตัวกรองข้อมูล
+          </p>
+          <p className="text-xs text-muted sm:text-sm">
+            {activeCount > 0
+              ? `ใช้ตัวกรอง ${activeCount} รายการ ทุกกราฟในหน้านี้โหลดตามตัวกรอง`
+              : "แสดงข้อมูลทั้งหมด เลือกตัวกรองแล้วกด “ตกลง” เพื่อโหลดทุกกราฟในหน้านี้"}
+          </p>
+        </div>
+      </div>
+      <button
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-separator px-3 text-sm font-semibold text-muted transition-colors hover:border-danger hover:text-danger disabled:opacity-40"
+        disabled={isResetDisabled}
+        type="button"
+        onClick={onReset}
+      >
+        <RotateCcw size={15} />
+        <span className="hidden sm:inline">ล้างตัวกรอง</span>
+      </button>
+    </div>
+  );
+}
+
+export function FilterActions({
+  isDirty,
+  isPending,
+  onApply,
+  onDiscard,
+}: {
+  isDirty: boolean;
+  isPending: boolean;
+  onApply: () => void;
+  onDiscard: () => void;
+}) {
+  return (
+    <div className="ml-auto flex w-full items-center justify-end gap-2 pt-1 sm:w-auto sm:pt-0">
+      {isDirty ? (
+        <span className="mr-1 hidden text-xs font-semibold text-warning md:inline">
+          มีตัวกรองที่ยังไม่ได้กดตกลง
+        </span>
+      ) : null}
+      <button
+        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-separator px-4 text-sm font-semibold text-muted transition-colors hover:text-foreground disabled:opacity-40"
+        disabled={isPending || !isDirty}
+        type="button"
+        onClick={onDiscard}
+      >
+        <Undo2 size={16} />
+        ยกเลิก
+      </button>
+      <button
+        className={clsx(
+          "inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-sm font-bold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+          isDirty
+            ? "bg-accent text-accent-foreground hover:bg-accent-hover"
+            : "bg-surface-tertiary text-muted",
+        )}
+        disabled={isPending || !isDirty}
+        type="button"
+        onClick={onApply}
+      >
+        {isPending ? (
+          <LoaderCircle className="animate-spin" size={16} />
+        ) : (
+          <Check size={16} strokeWidth={2.6} />
+        )}
+        ตกลง
+      </button>
+    </div>
+  );
+}
+
+export function FilterProgressBar() {
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-x-0 bottom-0 h-1 overflow-hidden bg-accent-soft"
+    >
+      <span className="block h-full w-1/3 animate-[filter-progress_1.1s_ease-in-out_infinite] rounded-full bg-accent" />
+    </span>
+  );
+}
+
+export function FilterLoadingToast() {
+  return (
+    <div
+      className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
+      role="status"
+    >
+      <span className="inline-flex items-center gap-2.5 rounded-full bg-[var(--sidebar)] px-5 py-3 text-sm font-semibold text-[var(--sidebar-foreground)] shadow-xl">
+        <LoaderCircle className="animate-spin" size={18} />
+        กำลังโหลดข้อมูลตามตัวกรอง…
+      </span>
+    </div>
+  );
+}

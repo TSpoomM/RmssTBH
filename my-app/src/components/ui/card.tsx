@@ -11,7 +11,7 @@ import {
 } from "@heroui/react";
 import type { CardProps as HeroCardProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
 
 type ContentAlign = "start" | "center" | "end" | "stretch";
 type ContentDirection = "row" | "column";

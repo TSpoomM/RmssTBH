@@ -2,7 +2,7 @@
 
 import { Component } from "react";
 import { Card } from "@/src/components/ui/card";
-import { PageHeading } from "@/src/components/pageHeading";
+import { PageHeader } from "@/src/components/layout/pageHeader";
 import { application } from "@/src/core/application";
 
 class AnalysisPage extends Component {
@@ -11,7 +11,7 @@ class AnalysisPage extends Component {
 
     return (
       <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-center gap-8 px-6 py-10">
-        <PageHeading page={page} />
+        <PageHeader page={page} />
         <Card
           borderColor="accent"
           contentAlign="center"

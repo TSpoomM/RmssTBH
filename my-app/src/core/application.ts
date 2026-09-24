@@ -1,16 +1,12 @@
 import { PageModel } from "./models/page.model";
 import { SiteConfigModel } from "./models/siteConfig.model";
-import { HealthService } from "./services/health.service";
-import { LanguageService } from "./services/language.service";
 import { PageRegistryService } from "./services/registry.service";
-import { UserService } from "./services/user.service";
+
+const isProduction = process.env.NODE_ENV === "production";
 
 class Application {
   readonly pages: PageRegistryService;
   readonly siteConfig: SiteConfigModel;
-  readonly healthService = new HealthService();
-  readonly languageService = new LanguageService();
-  readonly userService = new UserService();
 
   constructor() {
     const pages = [
@@ -55,6 +51,7 @@ class Application {
         title: "Sandbox",
         href: "/sandbox",
         group: "tools",
+        devOnly: true,
       }),
     ];
 
@@ -62,42 +59,8 @@ class Application {
     this.siteConfig = new SiteConfigModel({
       name: "RMSS-TBH",
       description:
-        "Make beautiful websites regardless of your design experience.",
-      pages,
-      navMenuItems: [
-        {
-          label: "Profile",
-          href: "/profile",
-        },
-        {
-          label: "Dashboard",
-          href: "/dashboard",
-        },
-        {
-          label: "Projects",
-          href: "/projects",
-        },
-        {
-          label: "Team",
-          href: "/team",
-        },
-        {
-          label: "Calendar",
-          href: "/calendar",
-        },
-        {
-          label: "Settings",
-          href: "/settings",
-        },
-        {
-          label: "Help & Feedback",
-          href: "/help-feedback",
-        },
-        {
-          label: "Logout",
-          href: "/logout",
-        },
-      ],
+        "Dashboard วิเคราะห์การรับซื้อวัตถุดิบยาง คุณภาพ และความเสี่ยงการพึ่งพาผู้ขาย",
+      pages: pages.filter((page) => !page.devOnly || !isProduction),
     });
   }
 }

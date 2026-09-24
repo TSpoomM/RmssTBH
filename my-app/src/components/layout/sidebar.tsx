@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
-import { ThemeSwitch } from "@/src/components/themeSwitch";
+import { ThemeSwitch } from "@/src/components/layout/themeSwitch";
 import { siteConfig } from "@/src/config/site";
 import { useLanguagePreference } from "@/src/hooks/language";
 import {

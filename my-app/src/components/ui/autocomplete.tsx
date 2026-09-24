@@ -13,7 +13,7 @@ import {
 } from "@heroui/react";
 import type { AutocompleteProps as HeroAutocompleteProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/border";
+import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
 
 export type AutocompleteOption = {
   id: string;

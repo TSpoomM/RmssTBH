@@ -22,7 +22,7 @@ const createDbPool = () =>
     database: requiredEnv("DB_NAME"),
     port: Number(process.env.DB_PORT ?? 3306),
     waitForConnections: true,
-    connectionLimit: 3,
+    connectionLimit: Number(process.env.DB_CONNECTION_LIMIT ?? 10),
   });
 
 export const dbPool = globalThis.dbPool ?? createDbPool();

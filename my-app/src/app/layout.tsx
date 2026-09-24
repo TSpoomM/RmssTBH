@@ -6,7 +6,7 @@ import { Providers } from "./providers";
 
 import { siteConfig } from "@/src/config/site";
 import { fontSans } from "@/src/config/fonts";
-import { Sidebar } from "@/src/components/sidebar";
+import { Sidebar } from "@/src/components/layout/sidebar";
 import { SelectScrollLockGuard } from "@/src/components/ui/selectScrollLockGuard";
 
 export const metadata: Metadata = {
