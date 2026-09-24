@@ -1,4 +1,4 @@
-import type Highcharts from "highcharts";
+import Highcharts from "highcharts";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
 
@@ -21,13 +21,15 @@ export const formatDrc = (value: number) =>
     minimumFractionDigits: 1,
   })}%`;
 
+const fadedSliceOpacity = 0.3;
+
 // Long names crowd a pie's data labels, so the label itself is shortened;
 // the tooltip and the side panel still show the full name.
 const truncateName = (name: string, maxLength = 20) =>
   name.length > maxLength ? `${name.slice(0, maxLength - 1)}…` : name;
 
-// Rows arrive grouped by entity (query orders by volume desc), so a Map
-// preserves that rank order while we fold in each entity's materials.
+// Folds each entity's material rows together and ranks entities by their
+// volume-weighted average %DRC, highest first.
 export function summarizeByEntity(
   data: MaterialDrcSummaryModel[],
 ): EntitySummary[] {
@@ -56,7 +58,7 @@ export function summarizeByEntity(
     });
   });
 
-  return order.map((name) => {
+  const summaries = order.map((name) => {
     const summary = byName.get(name);
 
     if (!summary) {
@@ -73,6 +75,10 @@ export function summarizeByEntity(
 
     return summary;
   });
+
+  return summaries.sort(
+    (first, second) => second.averageDrc - first.averageDrc,
+  );
 }
 
 export function buildDrcPieOptions(
@@ -80,7 +86,6 @@ export function buildDrcPieOptions(
   selectedName: string | undefined,
   onSelect: (name: string) => void,
 ): Highcharts.Options {
-
   return {
     accessibility: {
       enabled: false,
@@ -110,21 +115,38 @@ export function buildDrcPieOptions(
         borderRadius: 4,
         borderWidth: 2,
         cursor: "pointer",
-        dataLabels: {
-          connectorPadding: 4,
-          distance: 14,
-          enabled: true,
-          formatter: function () {
-            return `<b>${truncateName(this.name)}</b>: ${formatDrc(this.y ?? 0)}`;
+        dataLabels: [
+          // Name outside the slice.
+          {
+            connectorPadding: 4,
+            distance: 14,
+            enabled: true,
+            formatter: function () {
+              return `<b>${truncateName(this.name)}</b>`;
+            },
+            style: {
+              color: "var(--foreground)",
+              fontSize: "11px",
+              fontWeight: "700",
+              textOutline: "none",
+            },
+            useHTML: true,
           },
-          style: {
-            color: "var(--foreground)",
-            fontSize: "11px",
-            fontWeight: "700",
-            textOutline: "none",
+          // %DRC inside its slice so it can never be clipped.
+          {
+            distance: "-28%",
+            enabled: true,
+            formatter: function () {
+              return formatDrc(this.y ?? 0);
+            },
+            style: {
+              color: "var(--foreground)",
+              fontSize: "13px",
+              fontWeight: "800",
+              textOutline: "2px var(--surface)",
+            },
           },
-          useHTML: true,
-        },
+        ],
         innerSize: "40%",
         size: "78%",
         point: {
@@ -138,6 +160,10 @@ export function buildDrcPieOptions(
           hover: {
             brightness: 0.06,
           },
+          // Fading is done per slice; skip Highcharts' own dimming on hover.
+          inactive: {
+            opacity: 1,
+          },
         },
       },
       series: {
@@ -148,13 +174,23 @@ export function buildDrcPieOptions(
     },
     series: [
       {
-        data: summaries.map((item, index) => ({
-          color: highchartsChartColors[index % highchartsChartColors.length],
-          name: item.name,
-          selected: item.name === selectedName,
-          sliced: item.name === selectedName,
-          y: item.averageDrc,
-        })),
+        data: summaries.map((item, index) => {
+          const color =
+            highchartsChartColors[index % highchartsChartColors.length];
+          const isSelected = item.name === selectedName;
+
+          // Only the selected slice keeps its full colour; the rest are
+          // faded so the one being broken down stands out.
+          return {
+            color: isSelected
+              ? color
+              : Highcharts.color(color).setOpacity(fadedSliceOpacity).get(),
+            name: item.name,
+            sliced: isSelected,
+            states: { hover: { color } },
+            y: item.averageDrc,
+          };
+        }),
         name: "%DRC เฉลี่ย",
         type: "pie",
       },

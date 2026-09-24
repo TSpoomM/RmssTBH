@@ -42,6 +42,13 @@ export default async function DrcPage({
       service.getMaterialDrcByVendor(),
       service.getMaterialDrcByFactory(),
     ]);
+  // Same rows as the factory view, pivoted: one slice per rubber type and one
+  // bar per factory.
+  const drcByMaterial = drcByFactory.map((row) => ({
+    ...row,
+    name: row.materialDescription,
+    materialDescription: row.name,
+  }));
   const months = collectMonths(monthlyDrc);
   const overall = weightedMonthlySeries(
     monthlyDrc,
@@ -119,6 +126,14 @@ export default async function DrcPage({
           description="%DRC เฉลี่ยถ่วงน้ำหนักรายสาขา คลิกที่สาขาเพื่อดู %DRC แยกตามประเภทยาง"
           selectHint="คลิกที่สาขาในกราฟเพื่อดูรายละเอียดตามประเภทยาง"
           title="%DRC สาขา"
+        />
+
+        <DrcBreakdownExplorer
+          breakdownLabel="%DRC เฉลี่ยแยกตามสาขา"
+          data={drcByMaterial}
+          description="%DRC เฉลี่ยถ่วงน้ำหนักรายประเภทยาง คลิกที่ประเภทยางเพื่อดู %DRC ของแต่ละสาขา"
+          selectHint="คลิกที่ประเภทยางในกราฟเพื่อดู %DRC แยกตามสาขา"
+          title="%DRC ประเภทยาง"
         />
       </DashboardFilterShell>
     </>

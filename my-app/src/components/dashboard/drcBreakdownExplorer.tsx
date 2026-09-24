@@ -18,6 +18,8 @@ type DrcBreakdownExplorerProps = {
   description?: string;
   // e.g. "คลิกที่ผู้ขายในกราฟเพื่อดู %DRC แยกตามประเภทยาง"
   selectHint: string;
+  // Caption above the bar chart, e.g. "%DRC เฉลี่ยตามประเภทยาง"
+  breakdownLabel?: string;
 };
 
 type DrcBreakdownExplorerState = {
@@ -144,7 +146,9 @@ export class DrcBreakdownExplorer extends Component<
                 {selected ? formatDrc(selected.averageDrc) : "-"}
               </span>
             </div>
-            <p className="text-sm text-muted">%DRC เฉลี่ยตามประเภทยาง</p>
+            <p className="text-sm text-muted">
+              {this.props.breakdownLabel ?? "%DRC เฉลี่ยตามประเภทยาง"}
+            </p>
             <ThemedRankedBarChart
               key={selected?.name}
               height={Math.max(220, materials.length * 46 + 100)}
