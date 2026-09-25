@@ -4,6 +4,7 @@ import type {
   DashboardFilterOptions,
 } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { dbPool } from "@/src/lib/db";
+import { cached } from "@/src/lib/queryCache";
 import {
   materialTableName,
   sourceToken,
@@ -45,7 +46,11 @@ export class MaterialQueryService {
       }
     });
 
-    return dbPool.query<T>(segments.join(source), orderedParams);
+    const finalSql = segments.join(source);
+
+    return cached(JSON.stringify([finalSql, orderedParams]), () =>
+      dbPool.query<T>(finalSql, orderedParams),
+    );
   }
 
   protected getFilteredSource() {
@@ -86,8 +91,14 @@ export class MaterialQueryService {
     };
   }
 
-  async getFilterOptions(): Promise<DashboardFilterOptions> {
-    const [factoryRows] = await dbPool.query<FilterOptionRow[]>(`
+  // Options ignore the active filter, so they are shared by every page and
+  // request instead of re-scanning the table on each filter change.
+  getFilterOptions(): Promise<DashboardFilterOptions> {
+    return cached("filter-options", () => this.loadFilterOptions());
+  }
+
+  private async loadFilterOptions(): Promise<DashboardFilterOptions> {
+    const factoryQuery = dbPool.query<FilterOptionRow[]>(`
       SELECT
         ${factoryCodeExpression} AS value,
         MIN(${factoryNameExpression}) AS label
@@ -96,18 +107,23 @@ export class MaterialQueryService {
       HAVING value IS NOT NULL
       ORDER BY value ASC
     `);
-    const [materialRows] = await dbPool.query<FilterOptionRow[]>(`
+    const materialQuery = dbPool.query<FilterOptionRow[]>(`
       SELECT ${materialExpression} AS value, NULL AS label
       FROM \`${materialTableName}\`
       GROUP BY ${materialExpression}
       ORDER BY SUM(\`${quantityColumnName}\`) DESC
     `);
-    const [monthRows] = await dbPool.query<FilterOptionRow[]>(`
+    const monthQuery = dbPool.query<FilterOptionRow[]>(`
       SELECT DISTINCT ${monthExpression} AS value, NULL AS label
       FROM \`${materialTableName}\`
       WHERE \`${postingDateColumnName}\` IS NOT NULL
       ORDER BY value ASC
     `);
+    const [[factoryRows], [materialRows], [monthRows]] = await Promise.all([
+      factoryQuery,
+      materialQuery,
+      monthQuery,
+    ]);
 
     return {
       factories: factoryRows.map((row) => ({
