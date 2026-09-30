@@ -47,7 +47,7 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
         <div className="min-w-0 overflow-x-auto">
           <table className="w-full min-w-[900px] border-collapse text-left text-sm">
             <thead>
-              <tr className="bg-[#1f4b23] text-white">
+              <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
                 <th className="border border-separator px-4 py-3 font-bold">
                   {t.tableFactory}
                 </th>
@@ -70,7 +70,7 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
                     index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
                   }
                 >
-                  <td className="border border-separator px-4 py-3 font-bold text-[#1f4b23]">
+                  <td className="border border-separator px-4 py-3 font-bold text-[var(--table-header)]">
                     {item.factoryLabel}
                   </td>
                   <td className="border border-separator px-4 py-3">

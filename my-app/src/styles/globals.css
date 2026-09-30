@@ -143,6 +143,21 @@ body {
   --sidebar-active: #f3f0e2;
   --sidebar-active-foreground: #0a5f34;
   --sidebar-border: rgba(255, 255, 255, 0.12);
+  /* Table header bar (e.g. data tables' <thead>), tuned for contrast against
+     a light row background. */
+  --table-header: #1f4b23;
+  --table-header-foreground: #ffffff;
+  /* Chart categorical palette — see columnChart.tsx for how these are used. */
+  --chart-1: #1f6b4a;
+  --chart-2: #e0a526;
+  --chart-3: #1e3a8a;
+  --chart-4: #d9642b;
+  --chart-5: #4fb3d9;
+  --chart-6: #8b3a62;
+  --chart-7: #a3b18a;
+  --chart-8: #e4577a;
+  --chart-9: #7c5a3a;
+  --chart-10: #8b7fd6;
 }
 
 .dark,
@@ -194,6 +209,22 @@ body {
   --sidebar-active: #63d68a;
   --sidebar-active-foreground: #06140e;
   --sidebar-border: rgba(255, 255, 255, 0.1);
+  /* A dark-green header bar reads as almost-invisible against this theme's
+     near-black surfaces, so dark mode uses the bright accent instead. */
+  --table-header: var(--accent);
+  --table-header-foreground: var(--accent-foreground);
+  /* Chart categorical palette, brightened from the light-theme hues so each
+     stays legible against a near-black background. */
+  --chart-1: #45c088;
+  --chart-2: #f0c04a;
+  --chart-3: #6b9ce8;
+  --chart-4: #f08a52;
+  --chart-5: #6fc8e8;
+  --chart-6: #c97fb0;
+  --chart-7: #b9caa0;
+  --chart-8: #f0819e;
+  --chart-9: #b98a5c;
+  --chart-10: #a89ce8;
 }
 
 @keyframes filter-progress {

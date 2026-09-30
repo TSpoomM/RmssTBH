@@ -60,7 +60,7 @@ export function OverviewTable({
     <div className="min-w-0 overflow-x-auto">
       <table className="w-full min-w-[760px] border-collapse text-left text-sm">
         <thead>
-          <tr className="bg-[#1f4b23] text-white">
+          <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
             <th className="border border-separator px-4 py-3 font-bold">
               {t.testName}
             </th>
@@ -86,7 +86,7 @@ export function OverviewTable({
                   index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
                 }
               >
-                <td className="border border-separator px-4 py-3 text-lg font-bold text-[#1f4b23]">
+                <td className="border border-separator px-4 py-3 text-lg font-bold text-[var(--table-header)]">
                   {item.testName}
                 </td>
                 <td className="border border-separator px-4 py-3 text-center">
@@ -133,8 +133,8 @@ export function FactoryTable({
     <div className="min-w-0 overflow-x-auto">
       <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
         <thead>
-          <tr className="bg-[#1f4b23] text-white">
-            <th className="sticky left-0 z-10 border border-separator bg-[#1f4b23] px-4 py-3 font-bold">
+          <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
+            <th className="sticky left-0 z-10 border border-separator bg-[var(--table-header)] px-4 py-3 font-bold">
               {t.testName}
             </th>
             {factoryData.map((factory) => (
@@ -164,7 +164,7 @@ export function FactoryTable({
             >
               <td
                 className={clsx(
-                  "sticky left-0 z-10 border border-separator px-4 py-3 text-lg font-bold text-[#1f4b23]",
+                  "sticky left-0 z-10 border border-separator px-4 py-3 text-lg font-bold text-[var(--table-header)]",
                   index % 2 === 0 ? "bg-surface-secondary" : "bg-surface",
                 )}
               >
@@ -226,8 +226,8 @@ export function VendorTable({
     <div className="min-w-0 overflow-x-auto">
       <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
         <thead>
-          <tr className="bg-[#1f4b23] text-white">
-            <th className="sticky left-0 z-10 border border-separator bg-[#1f4b23] px-4 py-3 font-bold">
+          <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
+            <th className="sticky left-0 z-10 border border-separator bg-[var(--table-header)] px-4 py-3 font-bold">
               {getDictionary(language).qualityMetrics.vendor}
             </th>
             <th className="border border-separator px-4 py-3 text-right font-bold">
@@ -253,7 +253,7 @@ export function VendorTable({
             >
               <td
                 className={clsx(
-                  "sticky left-0 z-10 border border-separator px-4 py-3 font-bold text-[#1f4b23]",
+                  "sticky left-0 z-10 border border-separator px-4 py-3 font-bold text-[var(--table-header)]",
                   index % 2 === 0 ? "bg-surface-secondary" : "bg-surface",
                 )}
               >

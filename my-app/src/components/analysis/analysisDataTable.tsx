@@ -17,7 +17,7 @@ type AnalysisDataTableProps = {
 };
 
 const headerClassName =
-  "border border-separator bg-[#1f4b23] px-3 py-2.5 text-left font-bold text-white";
+  "border border-separator bg-[var(--table-header)] px-3 py-2.5 text-left font-bold text-[var(--table-header-foreground)]";
 const cellClassName = "border border-separator px-3 py-2.5";
 
 export class AnalysisDataTable extends Component<AnalysisDataTableProps> {

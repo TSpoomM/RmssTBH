@@ -116,7 +116,7 @@ export function QualityRiskTableView({
       <div className="min-w-0 overflow-x-auto">
         <table className="w-full min-w-[1080px] border-collapse text-left text-xs sm:text-sm">
           <thead>
-            <tr className="bg-[#1f4b23] text-white">
+            <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
               {mode === "province" ? (
                 <th className="border border-separator px-3 py-2 font-bold">
                   {t.province}
@@ -159,13 +159,13 @@ export function QualityRiskTableView({
                 }
               >
                 {mode === "province" ? (
-                  <td className="border border-separator px-3 py-2 font-bold text-[#1f4b23]">
+                  <td className="border border-separator px-3 py-2 font-bold text-[var(--table-header)]">
                     {item.provinceName}
                   </td>
                 ) : null}
                 {mode === "district" ? (
                   <>
-                    <td className="border border-separator px-3 py-2 font-bold text-[#1f4b23]">
+                    <td className="border border-separator px-3 py-2 font-bold text-[var(--table-header)]">
                       {item.districtName ?? "-"}
                     </td>
                     <td className="border border-separator px-3 py-2 text-muted">
@@ -174,7 +174,7 @@ export function QualityRiskTableView({
                   </>
                 ) : null}
                 {mode === "vendor" ? (
-                  <td className="border border-separator px-3 py-2 font-bold text-[#1f4b23]">
+                  <td className="border border-separator px-3 py-2 font-bold text-[var(--table-header)]">
                     <span className="block max-w-[28rem] truncate">
                       {item.vendorName ?? "-"}
                     </span>

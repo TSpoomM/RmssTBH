@@ -181,14 +181,15 @@ export function buildDrcPieOptions(
           const isSelected = item.name === selectedName;
 
           // Only the selected slice keeps its full colour; the rest are
-          // faded so the one being broken down stands out.
+          // faded so the one being broken down stands out. `color` stays a
+          // CSS custom property reference (so it stays correct in both
+          // themes), so fading is done with `opacity` instead of resolving
+          // and re-blending the colour in JS.
           return {
-            color: isSelected
-              ? color
-              : Highcharts.color(color).setOpacity(fadedSliceOpacity).get(),
+            color,
             name: item.name,
+            opacity: isSelected ? 1 : fadedSliceOpacity,
             sliced: isSelected,
-            states: { hover: { color } },
             y: item.averageDrc,
           };
         }),
