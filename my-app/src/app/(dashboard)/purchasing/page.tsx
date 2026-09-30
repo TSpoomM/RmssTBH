@@ -6,8 +6,8 @@ import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
-import { application } from "@/src/core/application";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
+import { getDictionary } from "@/src/i18n/dictionary";
 import {
   collectMonths,
   overallSeriesId,
@@ -17,6 +17,7 @@ import {
   parseDashboardFilter,
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
+import { getServerLanguage } from "@/src/lib/language";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,9 @@ export default async function PurchasingPage({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const page = application.pages.getRequired("purchasing");
+  const language = await getServerLanguage();
+  const dictionary = getDictionary(language);
+  const t = dictionary.pages.purchasing;
   const filter = await parseDashboardFilter(searchParams);
   const service = new PurchasingSummaryService(filter);
   const [
@@ -37,7 +40,7 @@ export default async function PurchasingPage({
     materialVolumeByProvince,
   ] = await Promise.all([
     service.getFilterOptions(),
-    service.getSummaryStats(),
+    service.getSummaryStats(language),
     service.getMonthlyPurchaseVolume(),
     service.getPurchaseVolumeByFactory(),
     service.getVolumeByMaterial(),
@@ -53,7 +56,7 @@ export default async function PurchasingPage({
   );
   const totalSeries = {
     id: overallSeriesId,
-    name: "รวมทุกโรงงาน",
+    name: t.trendTotalSeriesName,
     data: months.map((month) =>
       monthlyVolume
         .filter((row) => row.month === month)
@@ -63,9 +66,9 @@ export default async function PurchasingPage({
 
   return (
     <>
-      <PageHeader page={page} />
+      <PageHeader language={language} pageKey="purchasing" />
 
-      <DashboardFilterShell filter={filter} options={filterOptions}>
+      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
         <KpiRow>
           {summaryStats.map((stat) => (
             <KpiTile
@@ -80,25 +83,26 @@ export default async function PurchasingPage({
         </KpiRow>
 
         <TrendChartCard
-          description="ปริมาณรับซื้อรวมรายเดือน หน่วย: ตัน"
+          description={t.trendDescription}
+          language={language}
           months={months}
-          title="แนวโน้มปริมาณรับซื้อ"
+          title={t.trendTitle}
           views={[
             {
               id: "factory",
-              label: "แยกโรงงาน",
+              label: t.trendByFactory,
               series: factorySeries,
-              valueSuffix: " ตัน",
+              valueSuffix: dictionary.charts.tonSuffix,
               valueDecimals: 0,
-              yAxisTitle: "ตัน",
+              yAxisTitle: t.tonAxis,
             },
             {
               id: "total",
-              label: "รวมทั้งหมด",
+              label: t.trendTotal,
               series: [totalSeries],
-              valueSuffix: " ตัน",
+              valueSuffix: dictionary.charts.tonSuffix,
               valueDecimals: 0,
-              yAxisTitle: "ตัน",
+              yAxisTitle: t.tonAxis,
             },
           ]}
         />
@@ -106,22 +110,23 @@ export default async function PurchasingPage({
         <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
           <Panel>
             <PanelHeader
-              description="สัดส่วนปริมาณรับซื้อรวมของแต่ละโรงงาน"
-              title="สัดส่วนตามโรงงาน"
+              description={t.shareByFactoryDescription}
+              title={t.shareByFactoryTitle}
             />
             <ThemedPieChart
               height={400}
+              language={language}
               slices={volumeByFactory.map((item) => ({
                 name: item.factoryLabel,
                 value: item.totalVolumeTon,
               }))}
-              valueSuffix=" ตัน"
+              valueSuffix={dictionary.charts.tonSuffix}
             />
           </Panel>
           <Panel>
             <PanelHeader
-              description="ปริมาณรับซื้อรวมของยางแต่ละประเภท (ตัน)"
-              title="ปริมาณตามประเภทยาง"
+              description={t.byMaterialDescription}
+              title={t.byMaterialTitle}
             />
             <ThemedRankedBarChart
               items={volumeByMaterial.map((item) => ({
@@ -129,13 +134,14 @@ export default async function PurchasingPage({
                 value: Math.round(item.totalVolumeTon),
               }))}
               labelWidth={310}
-              valueSuffix=" ตัน"
-              xAxisTitle="ตัน"
+              valueSuffix={dictionary.charts.tonSuffix}
+              xAxisTitle={dictionary.charts.tonUnit}
             />
           </Panel>
         </div>
 
         <ProvinceSourceVolumeChart
+          language={language}
           materialVolumeByProvince={materialVolumeByProvince}
         />
       </DashboardFilterShell>

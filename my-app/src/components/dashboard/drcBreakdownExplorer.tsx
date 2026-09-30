@@ -11,14 +11,17 @@ import {
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type DrcBreakdownExplorerProps = {
   data: MaterialDrcSummaryModel[];
   title: string;
   description?: string;
-  // e.g. "คลิกที่ผู้ขายในกราฟเพื่อดู %DRC แยกตามประเภทยาง"
+  language: LanguageMode;
+  // e.g. "Click a vendor in the chart to see its breakdown by rubber type"
   selectHint: string;
-  // Caption above the bar chart, e.g. "%DRC เฉลี่ยตามประเภทยาง"
+  // Caption above the bar chart, e.g. "Average %DRC by rubber type"
   breakdownLabel?: string;
 };
 
@@ -85,6 +88,7 @@ export class DrcBreakdownExplorer extends Component<
         summaries,
         this.getSelected(summaries)?.name,
         this.handleSelect,
+        getDictionary(this.props.language).drcBreakdown.pieSeriesName,
       ),
     );
   }
@@ -108,6 +112,8 @@ export class DrcBreakdownExplorer extends Component<
     const summaries = summarizeByEntity(this.props.data);
     const selected = this.getSelected(summaries);
 
+    const t = getDictionary(this.props.language).drcBreakdown;
+
     if (summaries.length === 0) {
       return (
         <Panel>
@@ -116,7 +122,7 @@ export class DrcBreakdownExplorer extends Component<
             title={this.props.title}
           />
           <div className="grid min-h-[260px] place-items-center rounded-md border border-dashed border-separator bg-surface-secondary text-sm font-semibold text-muted">
-            ไม่มีข้อมูล %DRC
+            {t.noData}
           </div>
         </Panel>
       );
@@ -147,7 +153,7 @@ export class DrcBreakdownExplorer extends Component<
               </span>
             </div>
             <p className="text-sm text-muted">
-              {this.props.breakdownLabel ?? "%DRC เฉลี่ยตามประเภทยาง"}
+              {this.props.breakdownLabel ?? t.defaultBreakdownLabel}
             </p>
             <ThemedRankedBarChart
               key={selected?.name}

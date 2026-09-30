@@ -14,6 +14,7 @@ import {
   formatMonthLabel,
   pivotMonthlySeries,
 } from "@/src/lib/chartData";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 const maxRankingItems = 12;
 
@@ -110,6 +111,7 @@ const buildSeries = <T extends { month: string }>(
   rows: T[],
   metric: AnalysisMetricModel,
   { getKey, getName, getValue, getWeight }: SeriesOptions<T>,
+  language: LanguageMode,
 ): AnalysisSeriesDataset => {
   const months = collectMonths(rows);
   const latestMonth = months.at(-1);
@@ -120,7 +122,7 @@ const buildSeries = <T extends { month: string }>(
 
   return {
     kind: "series",
-    categories: months.map(formatMonthLabel),
+    categories: months.map((month) => formatMonthLabel(month, language)),
     series: pivotMonthlySeries(rows, months, getKey, getName, getValue).map(
       (entry) => ({ name: entry.name, data: entry.data }),
     ),
@@ -137,7 +139,10 @@ export class AnalysisMetricService {
   private drc?: DrcSummaryService;
   private quality?: QualitySummaryService;
 
-  constructor(private readonly filter: DashboardFilter = {}) {}
+  constructor(
+    private readonly filter: DashboardFilter = {},
+    private readonly language: LanguageMode = "th",
+  ) {}
 
   getFilterOptions() {
     return this.getPurchasing().getFilterOptions();
@@ -148,11 +153,16 @@ export class AnalysisMetricService {
       case "volume-monthly": {
         const rows = await this.getPurchasing().getMonthlyPurchaseVolume();
 
-        return buildSeries(rows, metric, {
-          getKey: (row) => row.factoryCode,
-          getName: (row) => row.factoryLabel,
-          getValue: (row) => row.totalVolumeTon,
-        });
+        return buildSeries(
+          rows,
+          metric,
+          {
+            getKey: (row) => row.factoryCode,
+            getName: (row) => row.factoryLabel,
+            getValue: (row) => row.totalVolumeTon,
+          },
+          this.language,
+        );
       }
 
       case "volume-by-factory": {
@@ -203,22 +213,32 @@ export class AnalysisMetricService {
       case "vendor-dependency-monthly": {
         const rows = await this.getVendor().getMonthlyVendorDependency();
 
-        return buildSeries(rows, metric, {
-          getKey: (row) => row.factoryCode,
-          getName: (row) => row.factoryLabel,
-          getValue: (row) => row.topVendorShare,
-        });
+        return buildSeries(
+          rows,
+          metric,
+          {
+            getKey: (row) => row.factoryCode,
+            getName: (row) => row.factoryLabel,
+            getValue: (row) => row.topVendorShare,
+          },
+          this.language,
+        );
       }
 
       case "drc-monthly": {
         const rows = await this.getDrc().getMonthlyDrcByFactory();
 
-        return buildSeries(rows, metric, {
-          getKey: (row) => row.factoryCode,
-          getName: (row) => row.factoryLabel,
-          getValue: (row) => row.averageDrc,
-          getWeight: (row) => row.totalVolumeTon,
-        });
+        return buildSeries(
+          rows,
+          metric,
+          {
+            getKey: (row) => row.factoryCode,
+            getName: (row) => row.factoryLabel,
+            getValue: (row) => row.averageDrc,
+            getWeight: (row) => row.totalVolumeTon,
+          },
+          this.language,
+        );
       }
 
       case "drc-by-factory": {

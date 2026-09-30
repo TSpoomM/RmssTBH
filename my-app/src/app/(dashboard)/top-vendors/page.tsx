@@ -5,15 +5,16 @@ import { TopRankingChart } from "@/src/components/dashboard/topRankingView";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { PageHeader } from "@/src/components/layout/pageHeader";
-import { application } from "@/src/core/application";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
+import { getDictionary } from "@/src/i18n/dictionary";
 import { buildStackedBarData } from "@/src/lib/chartData";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
 import { decimalFormatter } from "@/src/lib/formatters";
+import { getServerLanguage } from "@/src/lib/language";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,9 @@ export default async function TopVendorsPage({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const page = application.pages.getRequired("topVendors");
+  const language = await getServerLanguage();
+  const dictionary = getDictionary(language);
+  const t = dictionary.pages.topVendors;
   const params = await searchParams;
   const filter = await parseDashboardFilter(searchParams);
   const purchasing = new PurchasingSummaryService(filter);
@@ -121,33 +124,39 @@ export default async function TopVendorsPage({
 
   return (
     <>
-      <PageHeader page={page} />
+      <PageHeader language={language} pageKey="topVendors" />
 
-      <DashboardFilterShell filter={filter} options={filterOptions}>
+      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
         <KpiRow>
           <KpiTile
             hint={vendorTop[0]?.name}
-            label="ผู้ขายอันดับ 1"
-            unit="ตัน"
+            label={t.kpiTopVendor}
+            unit={dictionary.charts.tonUnit}
             value={decimalFormatter.format(vendorTop[0]?.totalVolumeTon ?? 0)}
           />
           <KpiTile
-            hint={`รวม ${decimalFormatter.format(vendorTopTotal)} ตัน จาก ${decimalFormatter.format(totalVolumeTon)} ตัน`}
-            label="ส่วนแบ่ง Top 10 ผู้ขาย"
+            hint={t.kpiShareHint(
+              decimalFormatter.format(vendorTopTotal),
+              decimalFormatter.format(totalVolumeTon),
+            )}
+            label={t.kpiTopVendorShare}
             tone="success"
             unit="%"
             value={sharePercent(vendorTopTotal, totalVolumeTon)}
           />
           <KpiTile
             hint={provinceTop[0]?.name}
-            label="จังหวัดอันดับ 1"
+            label={t.kpiTopProvince}
             tone="warning"
-            unit="ตัน"
+            unit={dictionary.charts.tonUnit}
             value={decimalFormatter.format(provinceTop[0]?.totalVolumeTon ?? 0)}
           />
           <KpiTile
-            hint={`รวม ${decimalFormatter.format(provinceTopTotal)} ตัน จาก ${decimalFormatter.format(totalVolumeTon)} ตัน`}
-            label="ส่วนแบ่ง Top 10 จังหวัด"
+            hint={t.kpiShareHint(
+              decimalFormatter.format(provinceTopTotal),
+              decimalFormatter.format(totalVolumeTon),
+            )}
+            label={t.kpiTopProvinceShare}
             tone="danger"
             unit="%"
             value={sharePercent(provinceTopTotal, totalVolumeTon)}
@@ -166,37 +175,40 @@ export default async function TopVendorsPage({
             },
           }}
           initialMode={params.mode === "province" ? "province" : "vendor"}
+          language={language}
         />
 
         <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
           <Panel>
             <PanelHeader
-              description="สัดส่วนปริมาณรับซื้อของ Top 10 เทียบกับผู้ขายรายอื่นทั้งหมด"
-              title="ส่วนแบ่ง Top 10 ผู้ขาย"
+              description={t.pieVendorDescription}
+              title={t.pieVendorTitle}
             />
             <ThemedPieChart
               height={440}
+              language={language}
               slices={pieSlices(
                 vendorTop,
                 Math.max(0, totalVolumeTon - vendorTopTotal),
-                "ผู้ขายรายอื่น",
+                t.pieVendorOthers,
               )}
-              valueSuffix=" ตัน"
+              valueSuffix={dictionary.charts.tonSuffix}
             />
           </Panel>
           <Panel>
             <PanelHeader
-              description="สัดส่วนปริมาณรับซื้อจาก 10 จังหวัดแรก เทียบกับจังหวัดอื่นทั้งหมด"
-              title="ส่วนแบ่ง Top 10 จังหวัด"
+              description={t.pieProvinceDescription}
+              title={t.pieProvinceTitle}
             />
             <ThemedPieChart
               height={440}
+              language={language}
               slices={pieSlices(
                 provinceTop,
                 Math.max(0, totalVolumeTon - provinceTopTotal),
-                "จังหวัดอื่น",
+                t.pieProvinceOthers,
               )}
-              valueSuffix=" ตัน"
+              valueSuffix={dictionary.charts.tonSuffix}
             />
           </Panel>
         </div>
@@ -209,8 +221,9 @@ export default async function TopVendorsPage({
             rank: item.rank,
             totalVolumeTon: item.totalVolumeTon,
           }))}
-          description="ผู้ขาย 5 อันดับแรกของแต่ละโรงงาน ความยาวแถบเทียบกับอันดับ 1 ของโรงงานนั้น"
-          title="Top 5 ผู้ขายรายโรงงาน"
+          description={t.byFactoryDescription}
+          language={language}
+          title={t.byFactoryTitle}
         />
       </DashboardFilterShell>
     </>

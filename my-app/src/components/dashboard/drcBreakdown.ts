@@ -85,6 +85,7 @@ export function buildDrcPieOptions(
   summaries: EntitySummary[],
   selectedName: string | undefined,
   onSelect: (name: string) => void,
+  seriesName: string,
 ): Highcharts.Options {
   return {
     accessibility: {
@@ -191,7 +192,7 @@ export function buildDrcPieOptions(
             y: item.averageDrc,
           };
         }),
-        name: "%DRC เฉลี่ย",
+        name: seriesName,
         type: "pie",
       },
     ],

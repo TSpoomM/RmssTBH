@@ -1,3 +1,6 @@
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 export type AnalysisMetricGroup = "purchasing" | "vendor" | "drc" | "quality";
 
 /** "series" is one value per month per entity; "ranking" is one value per entity. */
@@ -13,10 +16,25 @@ export type AnalysisChartType =
 
 export type AnalysisAggregate = "sum" | "avg" | "latest";
 
+export type AnalysisMetricUnit = "ton" | "percent" | "none";
+
+export type AnalysisMetricId =
+  | "volume-monthly"
+  | "volume-by-factory"
+  | "volume-by-material"
+  | "volume-by-province"
+  | "volume-by-vendor"
+  | "vendor-dependency"
+  | "vendor-dependency-monthly"
+  | "drc-monthly"
+  | "drc-by-factory"
+  | "drc-by-vendor"
+  | "drc-by-province"
+  | "test-coverage"
+  | "test-average";
+
 export type AnalysisMetricModel = {
-  id: string;
-  label: string;
-  description: string;
+  id: AnalysisMetricId;
   group: AnalysisMetricGroup;
   kind: AnalysisMetricKind;
   /**
@@ -26,16 +44,9 @@ export type AnalysisMetricModel = {
   additive: boolean;
   aggregate: AnalysisAggregate;
   decimals: number;
-  unit: string;
+  unit: AnalysisMetricUnit;
   /** Overrides the chart types derived from `kind`/`additive`; first is default. */
   charts?: AnalysisChartType[];
-};
-
-export const analysisMetricGroupLabels: Record<AnalysisMetricGroup, string> = {
-  purchasing: "การรับซื้อ",
-  vendor: "ผู้ขาย",
-  drc: "%DRC",
-  quality: "คุณภาพ",
 };
 
 export const analysisMetricGroupOrder: AnalysisMetricGroup[] = [
@@ -45,164 +56,123 @@ export const analysisMetricGroupOrder: AnalysisMetricGroup[] = [
   "quality",
 ];
 
-export const analysisChartTypeLabels: Record<AnalysisChartType, string> = {
-  line: "กราฟเส้น",
-  column: "แท่งตั้ง",
-  bar: "แท่งนอน",
-  pie: "วงกลม",
-  table: "ตาราง",
-  kpi: "ตัวเลขสรุป",
-};
-
-export const analysisAggregateLabels: Record<AnalysisAggregate, string> = {
-  sum: "รวมทั้งช่วง",
-  avg: "ค่าเฉลี่ย",
-  latest: "เดือนล่าสุด",
-};
-
 export const analysisMetrics: AnalysisMetricModel[] = [
   {
     id: "volume-monthly",
-    label: "ปริมาณรับซื้อรายเดือน",
-    description: "ปริมาณรับซื้อแต่ละเดือน แยกตามสาขา",
     group: "purchasing",
     kind: "series",
     additive: true,
     aggregate: "sum",
     decimals: 0,
-    unit: "ตัน",
+    unit: "ton",
   },
   {
     id: "volume-by-factory",
-    label: "ปริมาณรับซื้อรายสาขา",
-    description: "ปริมาณรับซื้อรวมของแต่ละสาขา",
     group: "purchasing",
     kind: "ranking",
     additive: true,
     aggregate: "sum",
     decimals: 0,
-    unit: "ตัน",
+    unit: "ton",
   },
   {
     id: "volume-by-material",
-    label: "ปริมาณรับซื้อตามประเภทยาง",
-    description: "สัดส่วนปริมาณรับซื้อของแต่ละประเภทยาง",
     group: "purchasing",
     kind: "ranking",
     additive: true,
     aggregate: "sum",
     decimals: 0,
-    unit: "ตัน",
+    unit: "ton",
   },
   {
     id: "volume-by-province",
-    label: "ปริมาณรับซื้อตามจังหวัด",
-    description: "แหล่งที่มาวัตถุดิบ เรียงตามปริมาณรับซื้อ",
     group: "purchasing",
     kind: "ranking",
     additive: true,
     aggregate: "sum",
     decimals: 0,
-    unit: "ตัน",
+    unit: "ton",
   },
   {
     id: "volume-by-vendor",
-    label: "ปริมาณรับซื้อตามผู้ขาย",
-    description: "ผู้ขาย 10 อันดับแรก เรียงตามปริมาณรับซื้อ",
     group: "vendor",
     kind: "ranking",
     additive: true,
     aggregate: "sum",
     decimals: 0,
-    unit: "ตัน",
+    unit: "ton",
   },
   {
     id: "vendor-dependency",
-    label: "สัดส่วนผู้ขายอันดับ 1 รายสาขา",
-    description: "สัดส่วนปริมาณรับซื้อที่มาจากผู้ขายรายใหญ่สุดของแต่ละสาขา",
     group: "vendor",
     kind: "ranking",
     additive: false,
     aggregate: "avg",
     decimals: 1,
-    unit: "%",
+    unit: "percent",
   },
   {
     id: "vendor-dependency-monthly",
-    label: "สัดส่วนผู้ขายอันดับ 1 รายเดือน",
-    description: "แนวโน้มการพึ่งพาผู้ขายรายใหญ่สุดของแต่ละสาขา",
     group: "vendor",
     kind: "series",
     additive: false,
     aggregate: "latest",
     decimals: 1,
-    unit: "%",
+    unit: "percent",
   },
   {
     id: "drc-monthly",
-    label: "%DRC รายเดือน",
-    description: "%DRC เฉลี่ยถ่วงน้ำหนักตามปริมาณ แยกตามสาขา",
     group: "drc",
     kind: "series",
     additive: false,
     aggregate: "latest",
     decimals: 2,
-    unit: "%",
+    unit: "percent",
   },
   {
     id: "drc-by-factory",
-    label: "%DRC รายสาขา",
-    description: "%DRC เฉลี่ยถ่วงน้ำหนักตามปริมาณของแต่ละสาขา",
     group: "drc",
     kind: "ranking",
     additive: false,
     aggregate: "avg",
     decimals: 2,
-    unit: "%",
+    unit: "percent",
   },
   {
     id: "drc-by-vendor",
-    label: "%DRC รายผู้ขาย",
-    description: "%DRC เฉลี่ยถ่วงน้ำหนักของผู้ขาย 10 อันดับแรก",
     group: "drc",
     kind: "ranking",
     additive: false,
     aggregate: "avg",
     decimals: 2,
-    unit: "%",
+    unit: "percent",
   },
   {
     id: "drc-by-province",
-    label: "%DRC รายจังหวัด",
-    description: "%DRC เฉลี่ยของจังหวัดที่มีปริมาณรับซื้อสูงสุด",
     group: "quality",
     kind: "ranking",
     additive: false,
     aggregate: "avg",
     decimals: 2,
-    unit: "%",
+    unit: "percent",
   },
   {
     id: "test-coverage",
-    label: "ความครอบคลุมการทดสอบ",
-    description: "สัดส่วนเอกสารที่มีผลทดสอบ แยกตามรายการทดสอบ",
     group: "quality",
     kind: "ranking",
     additive: false,
     aggregate: "avg",
     decimals: 1,
-    unit: "%",
+    unit: "percent",
   },
   {
     id: "test-average",
-    label: "ค่าเฉลี่ยผลทดสอบ",
-    description: "ค่าเฉลี่ยของแต่ละรายการทดสอบ (แต่ละรายการใช้หน่วยต่างกัน)",
     group: "quality",
     kind: "ranking",
     additive: false,
     aggregate: "avg",
     decimals: 2,
-    unit: "",
+    unit: "none",
     // Each test uses its own unit, so a table leads and a single summary number
     // across all of them would be meaningless.
     charts: ["table", "bar", "column"],
@@ -233,21 +203,58 @@ export const getMetricChartTypes = (
 export const getDefaultChartType = (metric: AnalysisMetricModel) =>
   getMetricChartTypes(metric)[0];
 
-export const getMetricValueSuffix = (metric: AnalysisMetricModel) => {
-  if (!metric.unit) {
+export const getMetricLabel = (
+  metric: AnalysisMetricModel,
+  language: LanguageMode,
+) => getDictionary(language).analysis.metrics[metric.id].label;
+
+export const getMetricDescription = (
+  metric: AnalysisMetricModel,
+  language: LanguageMode,
+) => getDictionary(language).analysis.metrics[metric.id].description;
+
+export const getMetricGroupLabel = (
+  group: AnalysisMetricGroup,
+  language: LanguageMode,
+) => getDictionary(language).analysis.metricGroups[group];
+
+export const getMetricUnitText = (
+  unit: AnalysisMetricUnit,
+  language: LanguageMode,
+) => {
+  if (unit === "none") {
     return "";
   }
 
-  return metric.unit === "%" ? "%" : ` ${metric.unit}`;
+  return unit === "percent" ? "%" : getDictionary(language).charts.tonUnit;
+};
+
+export const getMetricValueSuffix = (
+  metric: AnalysisMetricModel,
+  language: LanguageMode,
+) => {
+  const unit = getMetricUnitText(metric.unit, language);
+
+  if (!unit) {
+    return "";
+  }
+
+  return metric.unit === "percent" ? "%" : ` ${unit}`;
+};
+
+const formatValueLocale: Record<LanguageMode, string> = {
+  th: "th-TH",
+  en: "en-US",
 };
 
 export const formatMetricValue = (
   metric: AnalysisMetricModel,
   value: number | null,
+  language: LanguageMode,
 ) =>
   value === null
     ? "-"
-    : value.toLocaleString("th-TH", {
+    : value.toLocaleString(formatValueLocale[language], {
         maximumFractionDigits: metric.decimals,
         minimumFractionDigits: metric.decimals,
       });

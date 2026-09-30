@@ -3,14 +3,15 @@ import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { VendorDependencyRiskTable } from "@/src/components/dashboard/vendorRiskTable";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
-import { application } from "@/src/core/application";
 import type { VendorDependencyRiskLevel } from "@/src/core/models/dashboard/vendorRisk.model";
 import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
+import { getDictionary } from "@/src/i18n/dictionary";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
 import { collectMonths, pivotMonthlySeries } from "@/src/lib/chartData";
+import { getServerLanguage } from "@/src/lib/language";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,8 @@ export default async function RiskPage({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const page = application.pages.getRequired("risk");
+  const language = await getServerLanguage();
+  const t = getDictionary(language).pages.risk;
   const filter = await parseDashboardFilter(searchParams);
   const service = new VendorSummaryService(filter);
   const [filterOptions, monthlyShare, vendorDependencyRisk] = await Promise.all(
@@ -43,31 +45,31 @@ export default async function RiskPage({
 
   return (
     <>
-      <PageHeader page={page} />
+      <PageHeader language={language} pageKey="risk" />
 
-      <DashboardFilterShell filter={filter} options={filterOptions}>
+      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
         <KpiRow>
           <KpiTile
-            label="ความเสี่ยงสูง"
+            label={t.kpiHigh}
             tone="danger"
-            unit="โรงงาน"
+            unit={t.factoryUnit}
             value={String(countByLevel("high"))}
           />
           <KpiTile
-            label="ความเสี่ยงปานกลาง"
+            label={t.kpiMedium}
             tone="warning"
-            unit="โรงงาน"
+            unit={t.factoryUnit}
             value={String(countByLevel("medium"))}
           />
           <KpiTile
-            label="ความเสี่ยงต่ำ"
+            label={t.kpiLow}
             tone="success"
-            unit="โรงงาน"
+            unit={t.factoryUnit}
             value={String(countByLevel("low"))}
           />
           <KpiTile
             hint={mostDependent?.factoryLabel}
-            label="สัดส่วนผู้ขาย #1 สูงสุด"
+            label={t.kpiTopShare}
             unit="%"
             value={
               mostDependent
@@ -78,13 +80,14 @@ export default async function RiskPage({
         </KpiRow>
 
         <TrendChartCard
-          description="สัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 ของแต่ละโรงงานในแต่ละเดือน"
+          description={t.trendDescription}
+          language={language}
           months={months}
-          title="แนวโน้มการพึ่งพาผู้ขายอันดับ 1"
+          title={t.trendTitle}
           views={[
             {
               id: "share",
-              label: "สัดส่วนผู้ขาย #1",
+              label: t.trendSeriesLabel,
               series: pivotMonthlySeries(
                 monthlyShare,
                 months,
@@ -94,12 +97,12 @@ export default async function RiskPage({
               ),
               valueSuffix: "%",
               valueDecimals: 1,
-              yAxisTitle: "% ของปริมาณโรงงาน",
+              yAxisTitle: t.trendYAxis,
               yMin: 0,
               yMax: 100,
               plotLines: [
-                { value: 50, label: "สูง 50%", color: "var(--danger)" },
-                { value: 30, label: "ปานกลาง 30%", color: "var(--warning)" },
+                { value: 50, label: t.plotLineHigh, color: "var(--danger)" },
+                { value: 30, label: t.plotLineMedium, color: "var(--warning)" },
               ],
             },
           ]}
@@ -107,8 +110,9 @@ export default async function RiskPage({
 
         <VendorDependencyRiskTable
           data={vendorDependencyRisk}
-          description="ภาพรวมทั้งช่วงข้อมูล: ผู้ขายอันดับ 1 และสัดส่วนปริมาณรับซื้อของแต่ละโรงงาน"
-          title="ความเสี่ยงการพึ่งพาผู้ขายรายใหญ่ระดับโรงงาน"
+          description={t.tableDescription}
+          language={language}
+          title={t.tableTitle}
         />
       </DashboardFilterShell>
     </>

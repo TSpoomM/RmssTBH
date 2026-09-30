@@ -3,12 +3,16 @@
 import { Component } from "react";
 import {
   formatMetricValue,
+  getMetricUnitText,
   type AnalysisMetricModel,
 } from "@/src/core/models/analysis/analysisMetric.model";
 import type { AnalysisDataset } from "@/src/core/models/analysis/analysisWidget.model";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisDataTableProps = {
   dataset: AnalysisDataset;
+  language: LanguageMode;
   metric: AnalysisMetricModel;
 };
 
@@ -20,15 +24,19 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
   private renderRankingTable(
     items: { name: string; value: number }[],
     metric: AnalysisMetricModel,
+    language: LanguageMode,
   ) {
+    const t = getDictionary(language).analysis.dataTable;
+    const unit = getMetricUnitText(metric.unit, language);
+
     return (
       <table className="w-full min-w-[420px] border-collapse text-left text-sm">
         <thead>
           <tr>
-            <th className={`${headerClassName} w-16 text-center`}>อันดับ</th>
-            <th className={headerClassName}>รายการ</th>
+            <th className={`${headerClassName} w-16 text-center`}>{t.rank}</th>
+            <th className={headerClassName}>{t.item}</th>
             <th className={`${headerClassName} text-right`}>
-              {metric.unit ? `ค่า (${metric.unit})` : "ค่า"}
+              {unit ? t.valueWithUnit(unit) : t.value}
             </th>
           </tr>
         </thead>
@@ -47,7 +55,7 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
                 </span>
               </td>
               <td className={`${cellClassName} text-right font-bold tabular-nums`}>
-                {formatMetricValue(metric, item.value)}
+                {formatMetricValue(metric, item.value, language)}
               </td>
             </tr>
           ))}
@@ -60,12 +68,15 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
     categories: string[],
     series: { name: string; data: (number | null)[] }[],
     metric: AnalysisMetricModel,
+    language: LanguageMode,
   ) {
+    const t = getDictionary(language).analysis.dataTable;
+
     return (
       <table className="w-full min-w-[520px] border-collapse text-left text-sm">
         <thead>
           <tr>
-            <th className={headerClassName}>เดือน</th>
+            <th className={headerClassName}>{t.month}</th>
             {series.map((entry) => (
               <th key={entry.name} className={`${headerClassName} text-right`}>
                 {entry.name}
@@ -85,7 +96,7 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
                   key={entry.name}
                   className={`${cellClassName} text-right tabular-nums`}
                 >
-                  {formatMetricValue(metric, entry.data[index] ?? null)}
+                  {formatMetricValue(metric, entry.data[index] ?? null, language)}
                 </td>
               ))}
             </tr>
@@ -96,13 +107,18 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
   }
 
   render() {
-    const { dataset, metric } = this.props;
+    const { dataset, language, metric } = this.props;
 
     return (
       <div className="min-w-0 overflow-x-auto">
         {dataset.kind === "ranking"
-          ? this.renderRankingTable(dataset.items, metric)
-          : this.renderSeriesTable(dataset.categories, dataset.series, metric)}
+          ? this.renderRankingTable(dataset.items, metric, language)
+          : this.renderSeriesTable(
+              dataset.categories,
+              dataset.series,
+              metric,
+              language,
+            )}
       </div>
     );
   }

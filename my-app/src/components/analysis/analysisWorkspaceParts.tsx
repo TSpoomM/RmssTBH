@@ -6,12 +6,17 @@ import { LayoutGrid, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { Panel } from "@/src/components/layout/panel";
 import {
   analysisPresets,
+  getPresetDescription,
+  getPresetLabel,
   type AnalysisPresetModel,
 } from "@/src/core/models/analysis/analysisWidget.model";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisWorkspaceBarProps = {
   children: ReactNode;
   isPending: boolean;
+  language: LanguageMode;
   maxWidgets: number;
   onClearAll: () => void;
   widgetCount: number;
@@ -19,23 +24,26 @@ type AnalysisWorkspaceBarProps = {
 
 export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
   private getSubtitle() {
-    const { maxWidgets, widgetCount } = this.props;
+    const { language, maxWidgets, widgetCount } = this.props;
+    const t = getDictionary(language).analysis.workspaceBar;
 
     if (widgetCount === 0) {
-      return "เลือกตัวชี้วัดที่ต้องการ แล้วจัดรูปแบบกราฟเองได้ทั้งหมด";
+      return t.subtitleEmpty;
     }
 
-    const limitHint = widgetCount >= maxWidgets ? " · ครบจำนวนแล้ว" : "";
+    const limitHint = widgetCount >= maxWidgets ? t.subtitleFull : "";
 
-    return `${widgetCount} จาก ${maxWidgets} กราฟ · เลือกตัวชี้วัดและรูปแบบกราฟได้เองในแต่ละใบ${limitHint}`;
+    return `${t.subtitle(widgetCount, maxWidgets)}${limitHint}`;
   }
 
   render() {
-    const { children, isPending, onClearAll, widgetCount } = this.props;
+    const { children, isPending, language, onClearAll, widgetCount } =
+      this.props;
+    const t = getDictionary(language).analysis.workspaceBar;
 
     return (
       <section
-        aria-label="แถบเครื่องมือมุมมองวิเคราะห์"
+        aria-label={t.title}
         className="flex min-w-0 flex-col gap-4 rounded-2xl border border-separator/70 bg-surface p-4 shadow-[0_1px_2px_rgba(15,36,23,0.05)] sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -45,7 +53,7 @@ export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
             </span>
             <div className="min-w-0">
               <p className="text-base font-bold leading-tight text-foreground">
-                มุมมองวิเคราะห์ของคุณ
+                {t.title}
               </p>
               <p className="text-xs text-muted sm:text-sm">{this.getSubtitle()}</p>
             </div>
@@ -58,7 +66,7 @@ export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
               onClick={onClearAll}
             >
               <RotateCcw size={15} />
-              ล้างทั้งหมด
+              {t.clearAll}
             </button>
           ) : null}
         </div>
@@ -73,11 +81,15 @@ export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
 
 type AnalysisEmptyStateProps = {
   isPending: boolean;
+  language: LanguageMode;
   onApplyPreset: (preset: AnalysisPresetModel) => void;
 };
 
 export class AnalysisEmptyState extends Component<AnalysisEmptyStateProps> {
   private renderPresetButton(preset: AnalysisPresetModel) {
+    const { language } = this.props;
+    const t = getDictionary(language).analysis.emptyState;
+
     return (
       <button
         key={preset.id}
@@ -88,30 +100,30 @@ export class AnalysisEmptyState extends Component<AnalysisEmptyStateProps> {
       >
         <span className="flex items-center gap-1.5 text-sm font-bold text-accent">
           <Plus size={15} strokeWidth={2.6} />
-          {preset.label}
+          {getPresetLabel(preset, language)}
         </span>
-        <span className="text-xs leading-5 text-muted">{preset.description}</span>
+        <span className="text-xs leading-5 text-muted">
+          {getPresetDescription(preset, language)}
+        </span>
         <span className="text-xs font-semibold text-muted">
-          {preset.widgets.length} กราฟ
+          {t.chartsCount(preset.widgets.length)}
         </span>
       </button>
     );
   }
 
   render() {
+    const { language } = this.props;
+    const t = getDictionary(language).analysis.emptyState;
+
     return (
       <Panel>
         <div className="flex flex-col items-center gap-2 py-4 text-center">
           <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
             <Sparkles size={24} strokeWidth={2.2} />
           </span>
-          <h2 className="text-lg font-bold text-foreground">
-            เริ่มสร้างมุมมองวิเคราะห์
-          </h2>
-          <p className="max-w-xl text-sm text-muted">
-            เลือกชุดเริ่มต้นด้านล่างเพื่อวางกราฟให้ทันที หรือเพิ่มตัวชี้วัดเองจาก
-            “เพิ่มกราฟ” ด้านบน แล้วสลับรูปแบบกราฟ ย่อ-ขยาย และบันทึกเป็นมุมมองไว้ใช้ครั้งต่อไปได้
-          </p>
+          <h2 className="text-lg font-bold text-foreground">{t.title}</h2>
+          <p className="max-w-xl text-sm text-muted">{t.description}</p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">

@@ -5,11 +5,13 @@ import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/prov
 import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/factoryVolume.model";
 import type { ProvinceMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import type { MaterialVolumeModel } from "@/src/core/models/dashboard/dashboardFilter.model";
+import { getDictionary } from "@/src/i18n/dictionary";
 import {
   decimalFormatter,
   integerFormatter,
   toNumber,
 } from "@/src/lib/formatters";
+import type { LanguageMode } from "@/src/lib/navigation";
 import {
   sourceToken,
   quantityColumnName,
@@ -77,7 +79,8 @@ export class PurchasingSummaryService extends MaterialQueryService {
     }));
   }
 
-  async getSummaryStats() {
+  async getSummaryStats(language: LanguageMode = "th") {
+    const t = getDictionary(language).pages.purchasing;
     const [rows] = await this.query<MaterialSummaryRow[]>(`
       SELECT
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
@@ -93,33 +96,33 @@ export class PurchasingSummaryService extends MaterialQueryService {
       new DashboardStatModel({
         id: "total-volume",
         value: decimalFormatter.format(toNumber(summary?.totalVolumeTon)),
-        unit: "ตัน",
-        label: "ปริมาณตัน",
-        description: "ปริมาณรับซื้อรวม",
+        unit: t.kpiTotalVolume.unit,
+        label: t.kpiTotalVolume.label,
+        description: t.kpiTotalVolume.description,
         tone: "accent",
       }),
       new DashboardStatModel({
         id: "vendor-count",
         value: integerFormatter.format(toNumber(summary?.vendorCount)),
-        unit: "ราย",
-        label: "ผู้ขาย",
-        description: "ผู้ขาย (Vendors)",
+        unit: t.kpiVendorCount.unit,
+        label: t.kpiVendorCount.label,
+        description: t.kpiVendorCount.description,
         tone: "success",
       }),
       new DashboardStatModel({
         id: "province-count",
         value: integerFormatter.format(toNumber(summary?.provinceCount)),
-        unit: "จังหวัด",
-        label: "จังหวัด",
-        description: "แหล่งที่มาวัตถุดิบ",
+        unit: t.kpiProvinceCount.unit,
+        label: t.kpiProvinceCount.label,
+        description: t.kpiProvinceCount.description,
         tone: "warning",
       }),
       new DashboardStatModel({
         id: "factory-count",
         value: integerFormatter.format(toNumber(summary?.factoryCount)),
-        unit: "โรงงาน",
-        label: "โรงงาน",
-        description: "พื้นที่ดำเนินงาน",
+        unit: t.kpiFactoryCount.unit,
+        label: t.kpiFactoryCount.label,
+        description: t.kpiFactoryCount.description,
         tone: "danger",
       }),
     ];

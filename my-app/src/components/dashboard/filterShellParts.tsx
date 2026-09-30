@@ -6,15 +6,20 @@ import {
   SlidersHorizontal,
   Undo2,
 } from "lucide-react";
+import type { Dictionary } from "@/src/i18n/dictionary";
+
+type FilterShellDictionary = Dictionary["filterShell"];
 
 export function FilterHeader({
   activeCount,
   isResetDisabled,
   onReset,
+  t,
 }: {
   activeCount: number;
   isResetDisabled: boolean;
   onReset: () => void;
+  t: FilterShellDictionary;
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
@@ -24,12 +29,12 @@ export function FilterHeader({
         </span>
         <div>
           <p className="text-base font-bold leading-tight text-foreground">
-            ตัวกรองข้อมูล
+            {t.header.title}
           </p>
           <p className="text-xs text-muted sm:text-sm">
             {activeCount > 0
-              ? `ใช้ตัวกรอง ${activeCount} รายการ ทุกกราฟในหน้านี้โหลดตามตัวกรอง`
-              : "แสดงข้อมูลทั้งหมด เลือกตัวกรองแล้วกด “ตกลง” เพื่อโหลดทุกกราฟในหน้านี้"}
+              ? t.header.activeCount(activeCount)
+              : t.header.noFilter}
           </p>
         </div>
       </div>
@@ -40,7 +45,7 @@ export function FilterHeader({
         onClick={onReset}
       >
         <RotateCcw size={15} />
-        <span className="hidden sm:inline">ล้างตัวกรอง</span>
+        <span className="hidden sm:inline">{t.header.reset}</span>
       </button>
     </div>
   );
@@ -51,17 +56,19 @@ export function FilterActions({
   isPending,
   onApply,
   onDiscard,
+  t,
 }: {
   isDirty: boolean;
   isPending: boolean;
   onApply: () => void;
   onDiscard: () => void;
+  t: FilterShellDictionary;
 }) {
   return (
     <div className="ml-auto flex w-full items-center justify-end gap-2 pt-1 sm:w-auto sm:pt-0">
       {isDirty ? (
         <span className="mr-1 hidden text-xs font-semibold text-warning md:inline">
-          มีตัวกรองที่ยังไม่ได้กดตกลง
+          {t.dirtyHint}
         </span>
       ) : null}
       <button
@@ -71,7 +78,7 @@ export function FilterActions({
         onClick={onDiscard}
       >
         <Undo2 size={16} />
-        ยกเลิก
+        {t.discard}
       </button>
       <button
         className={clsx(
@@ -89,7 +96,7 @@ export function FilterActions({
         ) : (
           <Check size={16} strokeWidth={2.6} />
         )}
-        ตกลง
+        {t.apply}
       </button>
     </div>
   );
@@ -106,7 +113,7 @@ export function FilterProgressBar() {
   );
 }
 
-export function FilterLoadingToast() {
+export function FilterLoadingToast({ t }: { t: FilterShellDictionary }) {
   return (
     <div
       className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
@@ -114,7 +121,7 @@ export function FilterLoadingToast() {
     >
       <span className="inline-flex items-center gap-2.5 rounded-full bg-[var(--sidebar)] px-5 py-3 text-sm font-semibold text-[var(--sidebar-foreground)] shadow-xl">
         <LoaderCircle className="animate-spin" size={18} />
-        กำลังโหลดข้อมูลตามตัวกรอง…
+        {t.loadingToast}
       </span>
     </div>
   );

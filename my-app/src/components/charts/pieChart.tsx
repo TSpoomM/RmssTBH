@@ -2,6 +2,7 @@
 
 import { Component } from "react";
 import dynamic from "next/dynamic";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 export type ThemedPieChartSlice = {
   name: string;
@@ -12,6 +13,7 @@ export type ThemedPieChartSlice = {
 export type ThemedPieChartProps = {
   height?: number;
   innerSizePercent?: number;
+  language?: LanguageMode;
   legendEnabled?: boolean;
   slices: ThemedPieChartSlice[];
   title?: string;

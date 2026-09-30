@@ -1,5 +1,7 @@
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
+import { getDictionary } from "@/src/i18n/dictionary";
 import { decimalFormatter } from "@/src/lib/formatters";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 export type RankedByFactoryItem = {
   factoryCode: string;
@@ -11,11 +13,19 @@ export type RankedByFactoryItem = {
 
 type TopByFactoryProps = {
   data: RankedByFactoryItem[];
-  title: string;
   description?: string;
+  language: LanguageMode;
+  title: string;
 };
 
-export function TopByFactory({ data, title, description }: TopByFactoryProps) {
+export function TopByFactory({
+  data,
+  description,
+  language,
+  title,
+}: TopByFactoryProps) {
+  const t = getDictionary(language).topByFactory;
+
   const factories = new Map<string, RankedByFactoryItem[]>();
 
   data.forEach((item) => {
@@ -52,7 +62,8 @@ export function TopByFactory({ data, title, description }: TopByFactoryProps) {
                         {item.name}
                       </span>
                       <span className="shrink-0 font-bold tabular-nums text-foreground">
-                        {decimalFormatter.format(item.totalVolumeTon)} ตัน
+                        {decimalFormatter.format(item.totalVolumeTon)}
+                        {t.tonSuffix}
                       </span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-tertiary">

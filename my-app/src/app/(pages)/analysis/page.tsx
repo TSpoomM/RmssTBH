@@ -1,7 +1,6 @@
 import { AnalysisWorkspace } from "@/src/components/analysis/analysisWorkspace";
 import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
 import { PageHeader } from "@/src/components/layout/pageHeader";
-import { application } from "@/src/core/application";
 import { getAnalysisMetric } from "@/src/core/models/analysis/analysisMetric.model";
 import type {
   AnalysisViewModel,
@@ -14,6 +13,7 @@ import {
   parseFilterRecord,
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
+import { getServerLanguage } from "@/src/lib/language";
 
 export const dynamic = "force-dynamic";
 
@@ -34,11 +34,11 @@ export default async function AnalysisPage({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const page = application.pages.getRequired("analysis");
+  const language = await getServerLanguage();
   const params = await searchParams;
   const filter = parseFilterRecord(params);
   const widgets = parseAnalysisWidgets(params[widgetParamKey]);
-  const service = new AnalysisMetricService(filter);
+  const service = new AnalysisMetricService(filter, language);
   const [filterOptions, savedViews, items] = await Promise.all([
     service.getFilterOptions(),
     loadSavedViews(),
@@ -64,10 +64,10 @@ export default async function AnalysisPage({
 
   return (
     <>
-      <PageHeader page={page} />
+      <PageHeader language={language} pageKey="analysis" />
 
-      <DashboardFilterShell filter={filter} options={filterOptions}>
-        <AnalysisWorkspace items={items} savedViews={savedViews} />
+      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
+        <AnalysisWorkspace items={items} language={language} savedViews={savedViews} />
       </DashboardFilterShell>
     </>
   );

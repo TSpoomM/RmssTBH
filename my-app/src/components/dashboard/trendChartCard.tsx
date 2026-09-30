@@ -5,11 +5,14 @@ import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import { ThemedLineChart } from "@/src/components/charts/lineChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Select } from "@/src/components/ui/select";
+import { getDictionary } from "@/src/i18n/dictionary";
 import { formatMonthLabel, type TrendView } from "@/src/lib/chartData";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type TrendChartCardProps = {
   title: string;
   description?: string;
+  language: LanguageMode;
   months: string[];
   views: TrendView[];
   height?: number;
@@ -41,8 +44,16 @@ export class TrendChartCard extends Component<
   }
 
   render() {
-    const { description, height = 360, months, title, views } = this.props;
+    const {
+      description,
+      height = 360,
+      language,
+      months,
+      title,
+      views,
+    } = this.props;
     const view = this.getView();
+    const t = getDictionary(language).trendChartCard;
 
     if (!view) {
       return null;
@@ -69,7 +80,7 @@ export class TrendChartCard extends Component<
                 borderColor="separator"
                 borderRadius="lg"
                 className="min-w-0 sm:w-48"
-                label="ตัวชี้วัด"
+                label={t.metricSelectLabel}
                 options={views.map((item) => ({
                   id: item.id,
                   label: item.label,
@@ -88,7 +99,9 @@ export class TrendChartCard extends Component<
           // Remount per view/data so Highcharts never diffs series in place.
           <div key={`${view.id}|${months.join(",")}`} className="min-w-0">
             <ThemedLineChart
-              categories={months.map(formatMonthLabel)}
+              categories={months.map((month) =>
+                formatMonthLabel(month, language),
+              )}
               height={height}
               legendEnabled={series.length > 1}
               plotLines={view.plotLines}
@@ -102,7 +115,7 @@ export class TrendChartCard extends Component<
           </div>
         ) : (
           <div className="grid min-h-[240px] place-items-center rounded-xl border border-dashed border-separator text-sm font-semibold text-muted">
-            ไม่มีข้อมูลรายเดือนตามตัวกรองนี้
+            {t.noData}
           </div>
         )}
       </Panel>

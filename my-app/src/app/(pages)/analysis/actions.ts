@@ -5,18 +5,22 @@ import {
   AnalysisViewService,
   maxAnalysisViewNameLength,
 } from "@/src/core/services/analysis/analysisView.service";
+import { getDictionary } from "@/src/i18n/dictionary";
 import { sanitizeAnalysisQuery } from "@/src/lib/analysisWidgets";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 export type AnalysisViewActionResult = { ok: true } | { ok: false; error: string };
 
 export async function saveAnalysisView(
   name: string,
   search: string,
+  language: LanguageMode,
 ): Promise<AnalysisViewActionResult> {
+  const t = getDictionary(language).analysis.actions;
   const trimmedName = name.trim().slice(0, maxAnalysisViewNameLength);
 
   if (!trimmedName) {
-    return { ok: false, error: "กรุณาตั้งชื่อมุมมองก่อนบันทึก" };
+    return { ok: false, error: t.nameRequired };
   }
 
   const query = sanitizeAnalysisQuery(search);
@@ -29,15 +33,18 @@ export async function saveAnalysisView(
   } catch (error) {
     console.error("saveAnalysisView failed", error);
 
-    return { ok: false, error: "บันทึกมุมมองไม่สำเร็จ กรุณาลองอีกครั้ง" };
+    return { ok: false, error: t.saveFailed };
   }
 }
 
 export async function deleteAnalysisView(
   id: number,
+  language: LanguageMode,
 ): Promise<AnalysisViewActionResult> {
+  const t = getDictionary(language).analysis.actions;
+
   if (!Number.isInteger(id) || id <= 0) {
-    return { ok: false, error: "ไม่พบมุมมองที่ต้องการลบ" };
+    return { ok: false, error: t.viewNotFound };
   }
 
   try {
@@ -48,6 +55,6 @@ export async function deleteAnalysisView(
   } catch (error) {
     console.error("deleteAnalysisView failed", error);
 
-    return { ok: false, error: "ลบมุมมองไม่สำเร็จ กรุณาลองอีกครั้ง" };
+    return { ok: false, error: t.deleteFailed };
   }
 }

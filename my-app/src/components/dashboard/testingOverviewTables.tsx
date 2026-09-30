@@ -4,6 +4,8 @@ import type {
   MaterialTestingFactoryOverviewModel,
   MaterialTestingVendorOverviewModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type RiskLevel = "low" | "medium" | "high";
 
@@ -46,26 +48,30 @@ const getCoverageRisk = (value: number): RiskLevel => {
 };
 
 export function OverviewTable({
+  language,
   overviewData,
 }: {
+  language: LanguageMode;
   overviewData: MaterialQualityOverviewModel[];
 }) {
+  const t = getDictionary(language).testingOverview;
+
   return (
     <div className="min-w-0 overflow-x-auto">
       <table className="w-full min-w-[760px] border-collapse text-left text-sm">
         <thead>
           <tr className="bg-[#1f4b23] text-white">
             <th className="border border-separator px-4 py-3 font-bold">
-              รายการทดสอบ
+              {t.testName}
             </th>
             <th className="border border-separator px-4 py-3 text-center font-bold">
-              ความครอบคลุม
+              {t.coverage}
             </th>
             <th className="border border-separator px-4 py-3 text-right font-bold">
-              จำนวนที่ตรวจ
+              {t.inspectedCount}
             </th>
             <th className="border border-separator px-4 py-3 text-right font-bold">
-              ค่าเฉลี่ย
+              {t.average}
             </th>
           </tr>
         </thead>
@@ -110,11 +116,14 @@ export function OverviewTable({
 
 export function FactoryTable({
   factoryData,
+  language,
   overviewData,
 }: {
   factoryData: MaterialTestingFactoryOverviewModel[];
+  language: LanguageMode;
   overviewData: MaterialQualityOverviewModel[];
 }) {
+  const t = getDictionary(language).testingOverview;
   const testRows =
     overviewData.length > 0
       ? overviewData.map((item) => item.testName)
@@ -126,7 +135,7 @@ export function FactoryTable({
         <thead>
           <tr className="bg-[#1f4b23] text-white">
             <th className="sticky left-0 z-10 border border-separator bg-[#1f4b23] px-4 py-3 font-bold">
-              รายการทดสอบ
+              {t.testName}
             </th>
             {factoryData.map((factory) => (
               <th
@@ -137,8 +146,9 @@ export function FactoryTable({
                   {factory.factoryLabel}
                 </span>
                 <span className="mt-1 block text-xs font-semibold opacity-75">
-                  ตรวจ {numberFormatter.format(factory.testedDocumentCount)}{" "}
-                  เอกสาร
+                  {t.tested}{" "}
+                  {numberFormatter.format(factory.testedDocumentCount)}{" "}
+                  {t.documentsUnit}
                 </span>
               </th>
             ))}
@@ -172,7 +182,7 @@ export function FactoryTable({
                     className="border border-separator px-4 py-3 text-center"
                     title={`${item?.testName ?? testName}: ${numberFormatter.format(
                       inspectedCount,
-                    )}/${numberFormatter.format(factory.totalCount)} รายการ`}
+                    )}/${numberFormatter.format(factory.totalCount)} ${t.itemsUnit}`}
                   >
                     {inspectedCount > 0 ? (
                       <span className="inline-flex min-w-20 justify-center rounded-md bg-surface-secondary px-3 py-1 text-sm font-bold text-foreground tabular-nums ring-1 ring-separator">
@@ -198,12 +208,15 @@ export function FactoryTable({
 }
 
 export function VendorTable({
+  language,
   overviewData,
   vendorData,
 }: {
+  language: LanguageMode;
   overviewData: MaterialQualityOverviewModel[];
   vendorData: MaterialTestingVendorOverviewModel[];
 }) {
+  const t = getDictionary(language).testingOverview;
   const testRows =
     overviewData.length > 0
       ? overviewData.map((item) => item.testName)
@@ -215,10 +228,10 @@ export function VendorTable({
         <thead>
           <tr className="bg-[#1f4b23] text-white">
             <th className="sticky left-0 z-10 border border-separator bg-[#1f4b23] px-4 py-3 font-bold">
-              ผู้ขาย
+              {getDictionary(language).qualityMetrics.vendor}
             </th>
             <th className="border border-separator px-4 py-3 text-right font-bold">
-              ตรวจ
+              {t.tested}
             </th>
             {testRows.map((testName) => (
               <th
@@ -248,7 +261,7 @@ export function VendorTable({
                   {vendor.vendorName}
                 </span>
                 <span className="mt-1 block text-xs font-semibold text-muted">
-                  {numberFormatter.format(vendor.totalCount)} รายการ
+                  {numberFormatter.format(vendor.totalCount)} {t.itemsUnit}
                 </span>
               </td>
               <td className="border border-separator px-4 py-3 text-right font-bold tabular-nums">
@@ -266,9 +279,9 @@ export function VendorTable({
                   <td
                     key={`${vendor.vendorKey}-${testName}`}
                     className="border border-separator px-4 py-3 text-center"
-                    title={`${item?.testName ?? testName}: ตรวจ ${numberFormatter.format(
+                    title={`${item?.testName ?? testName}: ${t.tested} ${numberFormatter.format(
                       inspectedCount,
-                    )}/${numberFormatter.format(vendor.totalCount)} เอกสาร`}
+                    )}/${numberFormatter.format(vendor.totalCount)} ${t.documentsUnit}`}
                   >
                     {inspectedCount > 0 ? (
                       <span

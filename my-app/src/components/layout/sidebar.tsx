@@ -10,6 +10,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { ThemeSwitch } from "@/src/components/layout/themeSwitch";
 import { siteConfig } from "@/src/config/site";
 import { useLanguagePreference } from "@/src/hooks/language";
+import { getDictionary } from "@/src/i18n/dictionary";
 import {
   navGroupLabels,
   navIcons,
@@ -121,9 +122,10 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
 
   private renderNav(isCollapsed: boolean) {
     const { language } = this.props;
+    const t = getDictionary(language).sidebar;
 
     return (
-      <nav aria-label="เมนูหลัก" className="flex flex-col gap-5">
+      <nav aria-label={t.mainNav} className="flex flex-col gap-5">
         {navGroups.map((group) => {
           const items = siteConfig.navItems.filter(
             (item: MenuItem) => (item.group ?? "dashboard") === group,
@@ -240,6 +242,8 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
   // Language, theme and collapse controls sit right under the brand so they
   // are always in view without scrolling to the bottom of the sidebar.
   private renderControls(isCollapsed: boolean, showCollapseToggle: boolean) {
+    const t = getDictionary(this.props.language).sidebar;
+
     return (
       <div
         className={clsx(
@@ -254,7 +258,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
         />
         {showCollapseToggle ? (
           <button
-            aria-label={isCollapsed ? "ขยายเมนู" : "ย่อเมนู"}
+            aria-label={isCollapsed ? t.expandMenu : t.collapseMenu}
             className="grid size-10 place-items-center rounded-xl text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
             type="button"
             onClick={this.toggleCollapsed}
@@ -272,6 +276,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
 
   render() {
     const { isCollapsed, isMobileOpen } = this.state;
+    const t = getDictionary(this.props.language).sidebar;
 
     return (
       <>
@@ -292,7 +297,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
           {this.renderBrand(false)}
           <button
             aria-expanded={isMobileOpen}
-            aria-label="เปิดเมนู"
+            aria-label={t.openMenu}
             className="grid size-10 place-items-center rounded-xl text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
             type="button"
             onClick={this.openMobile}
@@ -304,7 +309,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
         {isMobileOpen ? (
           <div className="fixed inset-0 z-50 lg:hidden">
             <button
-              aria-label="ปิดเมนู"
+              aria-label={t.closeMenu}
               className="absolute inset-0 bg-black/45"
               type="button"
               onClick={this.closeMobile}
@@ -313,7 +318,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
               <div className="flex items-center justify-between gap-2">
                 {this.renderBrand(false)}
                 <button
-                  aria-label="ปิดเมนู"
+                  aria-label={t.closeMenu}
                   className="grid size-10 shrink-0 place-items-center rounded-xl text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
                   type="button"
                   onClick={this.closeMobile}
@@ -331,9 +336,13 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
   }
 }
 
-export function Sidebar() {
+export function Sidebar({
+  initialLanguage,
+}: {
+  initialLanguage: LanguageMode;
+}) {
   const pathname = usePathname();
-  const { language, setLanguage } = useLanguagePreference();
+  const { language, setLanguage } = useLanguagePreference(initialLanguage);
 
   return (
     <SidebarComponent

@@ -41,7 +41,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
       maxValue,
       title,
       valueSuffix = "",
-      xAxisTitle = "ตัน",
+      xAxisTitle = "tons",
     } = this.props;
     const visibleItems = this.getVisibleItems();
     const chartHeight = height ?? Math.max(420, visibleItems.length * 48 + 120);

@@ -8,6 +8,8 @@ import type {
   MaterialQualityAreaType,
   MaterialQualityRiskModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type RiskLevel = QualityRiskLevel;
 
@@ -18,6 +20,8 @@ type QualityMetricConfig = {
   minimumFractionDigits?: number;
 };
 
+// Metric abbreviations (DRC, Dirt, N2, ...) are lab test names, not UI text,
+// so they stay the same in every language.
 const metrics: QualityMetricConfig[] = [
   {
     key: "drc",
@@ -89,12 +93,16 @@ const formatMetricValue = (
   }).format(item[metric.key]);
 
 export function QualityRiskTableView({
+  language,
   mode,
   rows,
 }: {
+  language: LanguageMode;
   mode: MaterialQualityAreaType;
   rows: MaterialQualityRiskModel[];
 }) {
+  const t = getDictionary(language).qualityMetrics;
+
   const getRowKey = (item: MaterialQualityRiskModel, index: number) => {
     if (item.areaType === "vendor") {
       return `${item.areaType}-${item.vendorName ?? "unknown"}-${index}`;
@@ -111,26 +119,26 @@ export function QualityRiskTableView({
             <tr className="bg-[#1f4b23] text-white">
               {mode === "province" ? (
                 <th className="border border-separator px-3 py-2 font-bold">
-                  จังหวัด
+                  {t.province}
                 </th>
               ) : null}
               {mode === "district" ? (
                 <>
                   <th className="border border-separator px-3 py-2 font-bold">
-                    อำเภอ
+                    {t.district}
                   </th>
                   <th className="border border-separator px-3 py-2 font-bold">
-                    จังหวัด
+                    {t.province}
                   </th>
                 </>
               ) : null}
               {mode === "vendor" ? (
                 <th className="border border-separator px-3 py-2 font-bold">
-                  ผู้ขาย
+                  {t.vendor}
                 </th>
               ) : null}
               <th className="border border-separator px-3 py-2 text-right font-bold">
-                เอกสาร
+                {t.document}
               </th>
               {metrics.map((metric) => (
                 <th
@@ -204,10 +212,8 @@ export function QualityRiskTableView({
       </div>
 
       <p className="text-xs italic leading-6 text-muted sm:text-sm">
-        {mode === "vendor"
-          ? "แสดงผู้ขาย Top 15 ตามปริมาณรับซื้อสูงสุด"
-          : "แสดง 10 พื้นที่ที่มีปริมาณรับซื้อสูงสุดในแต่ละมุมมอง"}
-        สีในตารางเป็นเกณฑ์เฝ้าระวังเบื้องต้นของค่าเฉลี่ยแต่ละตัวชี้วัด
+        {mode === "vendor" ? t.footnoteVendor : t.footnoteArea}{" "}
+        {t.footnoteRiskColor}
       </p>
     </>
   );

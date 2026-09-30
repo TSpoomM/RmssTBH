@@ -6,19 +6,23 @@ import { ThemedLineChart } from "@/src/components/charts/lineChart";
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import {
-  analysisAggregateLabels,
   formatMetricValue,
+  getMetricLabel,
+  getMetricUnitText,
   getMetricValueSuffix,
   type AnalysisChartType,
   type AnalysisMetricModel,
 } from "@/src/core/models/analysis/analysisMetric.model";
 import type { AnalysisDataset } from "@/src/core/models/analysis/analysisWidget.model";
 import { AnalysisDataTable } from "@/src/components/analysis/analysisDataTable";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisChartViewProps = {
   chartType: AnalysisChartType;
   dataset: AnalysisDataset;
   height: number;
+  language: LanguageMode;
   metric: AnalysisMetricModel;
 };
 
@@ -32,21 +36,27 @@ const hasAnalysisData = (dataset: AnalysisDataset) =>
 
 export class AnalysisChartView extends Component<AnalysisChartViewProps> {
   private renderEmpty() {
+    const t = getDictionary(this.props.language).analysis.chartView;
+
     return (
       <div className="grid min-h-[220px] place-items-center rounded-xl border border-dashed border-separator text-sm font-semibold text-muted">
-        ไม่มีข้อมูลตามตัวกรองนี้
+        {t.noData}
       </div>
     );
   }
 
   private renderKpi() {
-    const { dataset, metric } = this.props;
+    const { dataset, language, metric } = this.props;
+    const dictionary = getDictionary(language);
+    const t = dictionary.analysis.chartView;
+    const unit = getMetricUnitText(metric.unit, language);
     const latestCategory =
       dataset.kind === "series" ? dataset.categories.at(-1) : undefined;
+    const aggregateLabel = dictionary.analysis.aggregates[metric.aggregate];
     const hint =
       metric.aggregate === "latest" && latestCategory
-        ? `${analysisAggregateLabels[metric.aggregate]} · ${latestCategory}`
-        : analysisAggregateLabels[metric.aggregate];
+        ? `${aggregateLabel} · ${latestCategory}`
+        : aggregateLabel;
 
     return (
       <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-xl border border-separator/70 bg-surface-secondary/50 px-4 py-8">
@@ -55,22 +65,22 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
         </p>
         <p className="flex items-baseline gap-2">
           <span className="text-4xl font-extrabold tabular-nums leading-none text-accent sm:text-5xl">
-            {formatMetricValue(metric, dataset.summary)}
+            {formatMetricValue(metric, dataset.summary, language)}
           </span>
-          {metric.unit ? (
-            <span className="text-base font-bold text-muted">{metric.unit}</span>
+          {unit ? (
+            <span className="text-base font-bold text-muted">{unit}</span>
           ) : null}
         </p>
         <p className="text-xs text-muted">
-          จาก {dataset.entityCount.toLocaleString("th-TH")}{" "}
-          {dataset.kind === "ranking" ? "รายการ" : "ชุดข้อมูล"}
+          {t.fromEntities(dataset.entityCount)}{" "}
+          {dataset.kind === "ranking" ? t.entitiesRanking : t.entitiesSeries}
         </p>
       </div>
     );
   }
 
   render() {
-    const { chartType, dataset, height, metric } = this.props;
+    const { chartType, dataset, height, language, metric } = this.props;
 
     if (!hasAnalysisData(dataset)) {
       return this.renderEmpty();
@@ -81,10 +91,13 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     }
 
     if (chartType === "table") {
-      return <AnalysisDataTable dataset={dataset} metric={metric} />;
+      return (
+        <AnalysisDataTable dataset={dataset} language={language} metric={metric} />
+      );
     }
 
-    const valueSuffix = getMetricValueSuffix(metric);
+    const valueSuffix = getMetricValueSuffix(metric, language);
+    const unit = getMetricUnitText(metric.unit, language);
 
     if (dataset.kind === "series") {
       if (chartType === "column") {
@@ -99,7 +112,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
             }))}
             stacked={dataset.series.length > 1}
             valueSuffix={valueSuffix}
-            yAxisTitle={metric.unit}
+            yAxisTitle={unit}
           />
         );
       }
@@ -111,7 +124,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
           series={dataset.series}
           valueDecimals={metric.decimals}
           valueSuffix={valueSuffix}
-          yAxisTitle={metric.unit}
+          yAxisTitle={unit}
         />
       );
     }
@@ -120,6 +133,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
       return (
         <ThemedPieChart
           height={height}
+          language={language}
           slices={dataset.items.map((item) => ({
             name: item.name,
             value: item.value,
@@ -138,11 +152,11 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
           series={[
             {
               data: dataset.items.map((item) => item.value),
-              name: metric.label,
+              name: getMetricLabel(metric, language),
             },
           ]}
           valueSuffix={valueSuffix}
-          yAxisTitle={metric.unit}
+          yAxisTitle={unit}
         />
       );
     }
@@ -152,7 +166,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
         items={dataset.items}
         labelWidth={200}
         valueSuffix={valueSuffix}
-        xAxisTitle={metric.unit}
+        xAxisTitle={unit}
       />
     );
   }

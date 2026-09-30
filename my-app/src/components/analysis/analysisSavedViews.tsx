@@ -8,7 +8,9 @@ import { Bookmark, Check, LoaderCircle, Save, Trash2 } from "lucide-react";
 import { Select } from "@/src/components/ui/select";
 import { Toast } from "@/src/components/ui/toast";
 import type { AnalysisViewModel } from "@/src/core/models/analysis/analysisWidget.model";
+import { getDictionary } from "@/src/i18n/dictionary";
 import { sanitizeAnalysisQuery } from "@/src/lib/analysisWidgets";
+import type { LanguageMode } from "@/src/lib/navigation";
 import {
   deleteAnalysisView,
   saveAnalysisView,
@@ -17,6 +19,7 @@ import {
 type AnalysisSavedViewsProps = {
   currentSearch: string;
   isDisabled: boolean;
+  language: LanguageMode;
   savedViews: AnalysisViewModel[];
 };
 
@@ -49,6 +52,10 @@ class SavedViewsComponent extends Component<
     isSubmitting: false,
     name: "",
   };
+
+  private getT() {
+    return getDictionary(this.props.language).analysis.savedViews;
+  }
 
   // Which view is open is a fact about the URL, not local state: it stays right
   // after a reload, a shared link, or an edit that moves away from the view.
@@ -84,12 +91,13 @@ class SavedViewsComponent extends Component<
 
   private handleSave = async () => {
     const name = this.state.name.trim();
+    const t = this.getT();
 
     if (!name) {
       Toast.alert({
         status: "warning",
-        title: "ยังไม่ได้ตั้งชื่อ",
-        description: "กรุณาตั้งชื่อมุมมองก่อนบันทึก",
+        title: t.nameRequiredTitle,
+        description: t.nameRequiredDescription,
       });
 
       return;
@@ -125,6 +133,7 @@ class SavedViewsComponent extends Component<
 
   private renderDeleteButton(view: AnalysisViewModel) {
     const { isConfirmingDelete } = this.state;
+    const t = this.getT();
 
     return (
       <button
@@ -134,12 +143,12 @@ class SavedViewsComponent extends Component<
             "border-danger text-danger hover:border-danger hover:text-danger",
         )}
         disabled={this.isBusy()}
-        title={`ลบมุมมอง ${view.name}`}
+        title={t.deleteTitle(view.name)}
         type="button"
         onClick={this.handleDelete}
       >
         <Trash2 size={16} />
-        {isConfirmingDelete ? "ยืนยันลบ" : "ลบ"}
+        {isConfirmingDelete ? t.deleteConfirm : t.delete}
       </button>
     );
   }
@@ -161,23 +170,22 @@ class SavedViewsComponent extends Component<
     const { name } = this.state;
     const isBusy = this.isBusy();
     const openView = this.getOpenView();
+    const t = this.getT();
 
     return (
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
         <Select
           bordered
-          aria-label="มุมมองที่บันทึกไว้"
+          aria-label={t.ariaLabel}
           borderColor="separator"
           borderRadius="lg"
           className="min-w-0 sm:w-56"
-          emptyContent="ยังไม่มีมุมมองที่บันทึกไว้"
+          emptyContent={t.empty}
           isDisabled={isBusy}
           options={[
             {
               id: loadViewKey,
-              label: openView
-                ? `กำลังดู: ${openView.name}`
-                : "เลือกมุมมองที่บันทึกไว้",
+              label: openView ? t.viewing(openView.name) : t.loadPlaceholder,
             },
             ...savedViews.map((view) => ({
               id: String(view.id),
@@ -193,7 +201,7 @@ class SavedViewsComponent extends Component<
 
         <div className="flex min-w-0 items-center gap-2">
           <label className="sr-only" htmlFor="analysis-view-name">
-            ชื่อมุมมองที่จะบันทึก
+            {t.nameLabel}
           </label>
           <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-separator bg-field-background px-3 sm:w-52 sm:flex-none">
             <Bookmark className="shrink-0 text-muted" size={16} />
@@ -202,7 +210,7 @@ class SavedViewsComponent extends Component<
               disabled={isBusy}
               id="analysis-view-name"
               maxLength={80}
-              placeholder="ตั้งชื่อมุมมองนี้"
+              placeholder={t.namePlaceholder}
               type="text"
               value={name}
               onChange={this.handleNameChange}
@@ -215,7 +223,7 @@ class SavedViewsComponent extends Component<
             onClick={this.handleSave}
           >
             {this.renderSaveIcon()}
-            บันทึก
+            {t.save}
           </button>
         </div>
       </div>
@@ -226,6 +234,7 @@ class SavedViewsComponent extends Component<
 export function AnalysisSavedViews(props: AnalysisSavedViewsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const t = getDictionary(props.language).analysis.savedViews;
 
   const handleLoad = (view: AnalysisViewModel) => {
     startTransition(() => {
@@ -234,7 +243,7 @@ export function AnalysisSavedViews(props: AnalysisSavedViewsProps) {
   };
 
   const handleSave = async (name: string) => {
-    const result = await saveAnalysisView(name, props.currentSearch);
+    const result = await saveAnalysisView(name, props.currentSearch, props.language);
 
     if (!result.ok) {
       Toast.alert({ status: "danger", title: result.error });
@@ -244,8 +253,8 @@ export function AnalysisSavedViews(props: AnalysisSavedViewsProps) {
 
     Toast.alert({
       status: "success",
-      title: "บันทึกมุมมองแล้ว",
-      description: `ทุกคนที่เปิดหน้านี้จะเห็น “${name}”`,
+      title: t.savedTitle,
+      description: t.savedDescription(name),
     });
     startTransition(() => router.refresh());
 
@@ -253,7 +262,7 @@ export function AnalysisSavedViews(props: AnalysisSavedViewsProps) {
   };
 
   const handleDelete = async (view: AnalysisViewModel) => {
-    const result = await deleteAnalysisView(view.id);
+    const result = await deleteAnalysisView(view.id, props.language);
 
     if (!result.ok) {
       Toast.alert({ status: "danger", title: result.error });
@@ -263,8 +272,8 @@ export function AnalysisSavedViews(props: AnalysisSavedViewsProps) {
 
     Toast.alert({
       status: "success",
-      title: "ลบมุมมองแล้ว",
-      description: `ลบ “${view.name}” ออกจากรายการแล้ว`,
+      title: t.deletedTitle,
+      description: t.deletedDescription(view.name),
     });
     startTransition(() => router.refresh());
 

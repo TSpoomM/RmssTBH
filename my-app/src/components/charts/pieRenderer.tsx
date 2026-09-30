@@ -7,6 +7,7 @@ import type { ChartOptions } from "@highcharts/react";
 import { PieSeries } from "@highcharts/react/series/Pie";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import type { ThemedPieChartProps } from "@/src/components/charts/pieChart";
+import { getDictionary } from "@/src/i18n/dictionary";
 
 const basePieChartOptions: ChartOptions = {
   chart: {
@@ -58,6 +59,7 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
     const {
       height = 340,
       innerSizePercent = 55,
+      language = "th",
       legendEnabled = true,
       slices,
       title,
@@ -109,7 +111,7 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
           }}
         />
         <PieSeries
-          name="สัดส่วน"
+          name={getDictionary(language).charts.shareLabel}
           data={slices.map((slice, index) => ({
             color:
               slice.color ??

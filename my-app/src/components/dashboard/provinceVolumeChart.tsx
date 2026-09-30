@@ -1,17 +1,22 @@
 import { StackedBarChart } from "@/src/components/charts/stackedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type { ProvinceMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
+import { getDictionary } from "@/src/i18n/dictionary";
 import { buildStackedBarData } from "@/src/lib/chartData";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type ProvinceSourceVolumeChartProps = {
+  language: LanguageMode;
   materialVolumeByProvince: ProvinceMaterialVolumeModel[];
   maxProvinces?: number;
 };
 
 export function ProvinceSourceVolumeChart({
+  language,
   materialVolumeByProvince,
   maxProvinces = 15,
 }: ProvinceSourceVolumeChartProps) {
+  const t = getDictionary(language);
   const totals = new Map<string, number>();
 
   materialVolumeByProvince.forEach((item) => {
@@ -36,10 +41,15 @@ export function ProvinceSourceVolumeChart({
   return (
     <Panel>
       <PanelHeader
-        description={`${maxProvinces} จังหวัดที่มีปริมาณรับซื้อสูงสุด แยกสีตามประเภทยาง (ตัน)`}
-        title="แหล่งที่มาวัตถุดิบตามจังหวัด"
+        description={t.pages.purchasing.provinceDescription(maxProvinces)}
+        title={t.pages.purchasing.provinceTitle}
       />
-      <StackedBarChart {...chartData} labelWidth={170} valueSuffix=" ตัน" />
+      <StackedBarChart
+        {...chartData}
+        labelWidth={170}
+        language={language}
+        valueSuffix={t.charts.tonSuffix}
+      />
     </Panel>
   );
 }

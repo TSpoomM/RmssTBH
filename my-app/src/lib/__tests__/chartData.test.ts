@@ -60,6 +60,7 @@ describe("weightedMonthlySeries", () => {
       ["2025-01", "2025-02", "2025-03"],
       (row) => row.drc,
       (row) => row.volume,
+      "Overview",
     );
 
     expect(series.data).toEqual([52.5, 55, null]);
@@ -74,6 +75,7 @@ describe("weightedMonthlySeries", () => {
       ["2025-01"],
       (row) => row.drc,
       (row) => row.volume,
+      "Overview",
     );
 
     expect(series.data).toEqual([null]);

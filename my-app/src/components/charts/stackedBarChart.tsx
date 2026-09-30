@@ -3,10 +3,13 @@
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
+import { getDictionary } from "@/src/i18n/dictionary";
 import type { StackedBarData } from "@/src/lib/chartData";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type StackedBarChartProps = StackedBarData & {
   labelWidth?: number;
+  language?: LanguageMode;
   valueSuffix?: string;
   xAxisTitle?: string;
 };
@@ -37,10 +40,12 @@ export class StackedBarChart extends Component<StackedBarChartProps> {
     const {
       categories,
       labelWidth = 220,
+      language = "th",
       series,
       valueSuffix = "",
-      xAxisTitle = "ตัน",
     } = this.props;
+    const t = getDictionary(language).charts;
+    const xAxisTitle = this.props.xAxisTitle ?? t.tonUnit;
 
     return {
       accessibility: {
@@ -124,7 +129,7 @@ export class StackedBarChart extends Component<StackedBarChartProps> {
           return [
             `<b>${this.x}</b>`,
             ...lines,
-            `รวม: <b>${formatValue(total)}${valueSuffix}</b>`,
+            `${t.total} <b>${formatValue(total)}${valueSuffix}</b>`,
           ].join("<br/>");
         },
       },
@@ -208,9 +213,11 @@ export class StackedBarChart extends Component<StackedBarChartProps> {
 
   render() {
     if (this.props.categories.length === 0) {
+      const t = getDictionary(this.props.language ?? "th").charts;
+
       return (
         <div className="grid min-h-[240px] place-items-center rounded-xl border border-dashed border-separator text-sm font-semibold text-muted">
-          ไม่มีข้อมูล
+          {t.noData}
         </div>
       );
     }

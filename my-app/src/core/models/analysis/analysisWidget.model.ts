@@ -1,4 +1,6 @@
-import type { AnalysisChartType } from "./analysisMetric.model";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
+import type { AnalysisChartType, AnalysisMetricId } from "./analysisMetric.model";
 
 type AnalysisDatasetBase = {
   /**
@@ -29,7 +31,7 @@ export type AnalysisDataset = AnalysisSeriesDataset | AnalysisRankingDataset;
 export type AnalysisWidgetSpan = 1 | 2;
 
 export type AnalysisWidgetModel = {
-  metricId: string;
+  metricId: AnalysisMetricId;
   chartType: AnalysisChartType;
   span: AnalysisWidgetSpan;
 };
@@ -46,10 +48,13 @@ export type AnalysisViewModel = {
   updatedAt: string;
 };
 
+export type AnalysisPresetId =
+  | "purchasing-overview"
+  | "quality-overview"
+  | "vendor-overview";
+
 export type AnalysisPresetModel = {
-  id: string;
-  label: string;
-  description: string;
+  id: AnalysisPresetId;
   widgets: AnalysisWidgetModel[];
 };
 
@@ -57,8 +62,6 @@ export type AnalysisPresetModel = {
 export const analysisPresets: AnalysisPresetModel[] = [
   {
     id: "purchasing-overview",
-    label: "ภาพรวมการรับซื้อ",
-    description: "ปริมาณรับซื้อรายเดือน รายสาขา และสัดส่วนประเภทยาง",
     widgets: [
       { metricId: "volume-monthly", chartType: "line", span: 2 },
       { metricId: "volume-by-factory", chartType: "bar", span: 1 },
@@ -67,8 +70,6 @@ export const analysisPresets: AnalysisPresetModel[] = [
   },
   {
     id: "quality-overview",
-    label: "คุณภาพ และ %DRC",
-    description: "%DRC รายเดือน รายสาขา และความครอบคลุมการทดสอบ",
     widgets: [
       { metricId: "drc-monthly", chartType: "line", span: 2 },
       { metricId: "drc-by-factory", chartType: "bar", span: 1 },
@@ -77,8 +78,6 @@ export const analysisPresets: AnalysisPresetModel[] = [
   },
   {
     id: "vendor-overview",
-    label: "ผู้ขาย และความเสี่ยง",
-    description: "ผู้ขายรายใหญ่ และการพึ่งพาผู้ขายอันดับ 1",
     widgets: [
       { metricId: "volume-by-vendor", chartType: "bar", span: 1 },
       { metricId: "vendor-dependency", chartType: "bar", span: 1 },
@@ -86,3 +85,11 @@ export const analysisPresets: AnalysisPresetModel[] = [
     ],
   },
 ];
+
+export const getPresetLabel = (preset: AnalysisPresetModel, language: LanguageMode) =>
+  getDictionary(language).analysis.presets[preset.id].label;
+
+export const getPresetDescription = (
+  preset: AnalysisPresetModel,
+  language: LanguageMode,
+) => getDictionary(language).analysis.presets[preset.id].description;

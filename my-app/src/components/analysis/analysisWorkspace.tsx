@@ -13,11 +13,13 @@ import {
 import { Select } from "@/src/components/ui/select";
 import { Toast } from "@/src/components/ui/toast";
 import {
-  analysisMetricGroupLabels,
   analysisMetricGroupOrder,
   analysisMetrics,
   getAnalysisMetric,
   getDefaultChartType,
+  getMetricDescription,
+  getMetricGroupLabel,
+  getMetricLabel,
   type AnalysisChartType,
 } from "@/src/core/models/analysis/analysisMetric.model";
 import type {
@@ -26,15 +28,18 @@ import type {
   AnalysisWidgetModel,
   AnalysisWidgetView,
 } from "@/src/core/models/analysis/analysisWidget.model";
+import { getDictionary } from "@/src/i18n/dictionary";
 import {
   buildAnalysisQuery,
   createAnalysisWidget,
   defaultWidgetSpan,
   maxAnalysisWidgets,
 } from "@/src/lib/analysisWidgets";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisWorkspaceProps = {
   items: AnalysisWidgetView[];
+  language: LanguageMode;
   savedViews: AnalysisViewModel[];
 };
 
@@ -46,17 +51,22 @@ type WorkspaceComponentProps = AnalysisWorkspaceProps & {
 
 const addMetricKey = "__add__";
 
-const addMetricOptions = [
-  { id: addMetricKey, label: "เพิ่มกราฟ…" },
+const buildAddMetricOptions = (language: LanguageMode) => [
+  { id: addMetricKey, label: getDictionary(language).analysis.workspaceBar.addChartPlaceholder },
   ...analysisMetricGroupOrder.flatMap((group) =>
     analysisMetrics
       .filter((metric) => metric.group === group)
-      .map((metric) => ({
-        description: `${analysisMetricGroupLabels[group]} · ${metric.description}`,
-        id: metric.id,
-        label: metric.label,
-        textValue: `${analysisMetricGroupLabels[group]} ${metric.label}`,
-      })),
+      .map((metric) => {
+        const groupLabel = getMetricGroupLabel(group, language);
+        const label = getMetricLabel(metric, language);
+
+        return {
+          description: `${groupLabel} · ${getMetricDescription(metric, language)}`,
+          id: metric.id,
+          label,
+          textValue: `${groupLabel} ${label}`,
+        };
+      }),
   ),
 ];
 
@@ -145,7 +155,7 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
   };
 
   private renderGrid() {
-    const { isPending, items } = this.props;
+    const { isPending, items, language } = this.props;
 
     return (
       <div
@@ -170,6 +180,7 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
               dataset={item.dataset}
               index={index}
               isPending={isPending}
+              language={language}
               metric={metric}
               widget={item.widget}
               onChangeChartType={this.handleChangeChartType}
@@ -185,12 +196,14 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
   }
 
   render() {
-    const { currentSearch, isPending, items, savedViews } = this.props;
+    const { currentSearch, isPending, items, language, savedViews } = this.props;
+    const t = getDictionary(language).analysis.workspaceBar;
 
     return (
       <div className="flex min-w-0 flex-col gap-5">
         <AnalysisWorkspaceBar
           isPending={isPending}
+          language={language}
           maxWidgets={maxAnalysisWidgets}
           widgetCount={items.length}
           onClearAll={this.handleClearAll}
@@ -201,8 +214,8 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
             borderRadius="lg"
             className="min-w-0 lg:w-72"
             isDisabled={isPending || items.length >= maxAnalysisWidgets}
-            label="เพิ่มกราฟ"
-            options={addMetricOptions}
+            label={t.addChart}
+            options={buildAddMetricOptions(language)}
             selectedKey={addMetricKey}
             triggerClassName="bg-field-background"
             onSelectionChange={this.handleAddMetric}
@@ -211,6 +224,7 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
           <AnalysisSavedViews
             currentSearch={currentSearch}
             isDisabled={isPending}
+            language={language}
             savedViews={savedViews}
           />
         </AnalysisWorkspaceBar>
@@ -218,6 +232,7 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
         {items.length === 0 ? (
           <AnalysisEmptyState
             isPending={isPending}
+            language={language}
             onApplyPreset={this.handleApplyPreset}
           />
         ) : (

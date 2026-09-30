@@ -50,7 +50,7 @@ export type SelectProps = Omit<
     selectedKeys?: string[];
     selectionMode?: SelectionModeType;
     triggerClassName?: string;
-    /** Formats the trigger label once more than one item is selected. Defaults to "เลือก N รายการ". */
+    /** Formats the trigger label once more than one item is selected. Defaults to "N selected". */
     formatMultipleSelection?: (count: number) => ReactNode;
   };
 
@@ -105,7 +105,7 @@ export class Select extends Component<SelectProps, SelectState> {
       description,
       emptyContent = "No options",
       errorMessage,
-      formatMultipleSelection = (count) => `เลือก ${count} รายการ`,
+      formatMultipleSelection = (count) => `${count} selected`,
       itemClassName,
       label,
       listBoxClassName,

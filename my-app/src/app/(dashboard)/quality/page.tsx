@@ -3,13 +3,14 @@ import { MaterialQualityRiskTable } from "@/src/components/dashboard/qualityRisk
 import { MaterialTestingOverview } from "@/src/components/dashboard/testingOverview";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
-import { application } from "@/src/core/application";
 import { QualitySummaryService } from "@/src/core/services/summary/quality.service";
+import { getDictionary } from "@/src/i18n/dictionary";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
 import { integerFormatter } from "@/src/lib/formatters";
+import { getServerLanguage } from "@/src/lib/language";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,8 @@ export default async function QualityPage({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const page = application.pages.getRequired("quality");
+  const language = await getServerLanguage();
+  const t = getDictionary(language).pages.quality;
   const filter = await parseDashboardFilter(searchParams);
   const service = new QualitySummaryService(filter);
   const [
@@ -54,18 +56,18 @@ export default async function QualityPage({
 
   return (
     <>
-      <PageHeader page={page} />
+      <PageHeader language={language} pageKey="quality" />
 
-      <DashboardFilterShell filter={filter} options={filterOptions}>
+      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
         <KpiRow>
           <KpiTile
-            label="เอกสารรับซื้อทั้งหมด"
-            unit="เอกสาร"
+            label={t.kpiTotalDocuments}
+            unit={getDictionary(language).testingOverview.documentsUnit}
             value={integerFormatter.format(totalDocuments)}
           />
           <KpiTile
-            hint="มีผลทดสอบอย่างน้อย 1 รายการ นอกจาก DRC"
-            label="เอกสารที่ทดสอบ"
+            hint={t.kpiTestedHint}
+            label={t.kpiTested}
             tone="success"
             unit="%"
             value={
@@ -77,7 +79,7 @@ export default async function QualityPage({
             }
           />
           <KpiTile
-            label="ความครอบคลุม DRC"
+            label={t.kpiDrcCoverage}
             tone="warning"
             unit="%"
             value={
@@ -88,7 +90,7 @@ export default async function QualityPage({
           />
           <KpiTile
             hint={lowestCoverage?.testName}
-            label="ครอบคลุมต่ำสุด"
+            label={t.kpiLowestCoverage}
             tone="danger"
             unit="%"
             value={
@@ -100,18 +102,20 @@ export default async function QualityPage({
         </KpiRow>
 
         <MaterialTestingOverview
-          description="ความครอบคลุมและค่าเฉลี่ยของรายการทดสอบ ภาพรวม รายโรงงาน และรายผู้ขาย"
+          description={t.testingDescription}
           factoryData={factoryData}
+          language={language}
           overviewData={overviewData}
-          title="ความครอบคลุมการทดสอบ"
+          title={t.testingTitle}
           vendorData={vendorData}
         />
 
         <MaterialQualityRiskTable
-          description="คุณภาพวัตถุดิบเฉลี่ย แยกตามจังหวัด อำเภอ และผู้ขาย"
+          description={t.riskDescription}
           districtData={materialQualityRisk.district}
+          language={language}
           provinceData={materialQualityRisk.province}
-          title="คุณภาพวัตถุดิบ"
+          title={t.riskTitle}
           vendorData={materialQualityRisk.vendor}
         />
       </DashboardFilterShell>
