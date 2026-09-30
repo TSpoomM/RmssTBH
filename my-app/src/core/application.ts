@@ -42,8 +42,10 @@ class Application {
       }),
       new PageModel({
         key: "analysis",
-        title: "Analysis",
+        title: "วิเคราะห์ตามต้องการ",
         href: "/analysis",
+        description:
+          "เลือกตัวชี้วัดและรูปแบบกราฟเองได้ทั้งหมด แล้วบันทึกเป็นมุมมองไว้ใช้ร่วมกัน",
         group: "tools",
       }),
       new PageModel({

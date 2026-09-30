@@ -34,10 +34,21 @@ const readParams = (value: string | string[] | undefined) => {
   return trimmed.length ? trimmed : undefined;
 };
 
-export const parseDashboardFilter = async (
-  searchParams: DashboardSearchParams,
-): Promise<DashboardFilter> => {
-  const params = await searchParams;
+export const searchParamsToRecord = (params: URLSearchParams) => {
+  const record: Record<string, string | string[]> = {};
+
+  params.forEach((_, key) => {
+    const values = params.getAll(key);
+
+    record[key] = values.length > 1 ? values : values[0];
+  });
+
+  return record;
+};
+
+export const parseFilterRecord = (
+  params: Record<string, string | string[] | undefined>,
+): DashboardFilter => {
   const fromMonth = readParam(params[filterParamKeys.fromMonth]);
   const toMonth = readParam(params[filterParamKeys.toMonth]);
   const filter: DashboardFilter = {
@@ -55,6 +66,10 @@ export const parseDashboardFilter = async (
 
   return filter;
 };
+
+export const parseDashboardFilter = async (
+  searchParams: DashboardSearchParams,
+): Promise<DashboardFilter> => parseFilterRecord(await searchParams);
 
 // `baseParams` carries non-filter params (e.g. a page's view mode) so they
 // survive applying a new filter.
