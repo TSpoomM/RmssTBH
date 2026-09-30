@@ -36,14 +36,34 @@ type FilterShellComponentState = {
 const allKey = "__all__";
 
 const filterKeys: (keyof DashboardFilter)[] = [
-  "factoryCode",
-  "materialDescription",
+  "factoryCodes",
+  "materialDescriptions",
   "fromMonth",
   "toMonth",
 ];
 
+const isSameValue = (first: unknown, second: unknown) => {
+  if (Array.isArray(first) || Array.isArray(second)) {
+    const firstList = [...((first as string[] | undefined) ?? [])].sort();
+    const secondList = [...((second as string[] | undefined) ?? [])].sort();
+
+    return (
+      firstList.length === secondList.length &&
+      firstList.every((value, index) => value === secondList[index])
+    );
+  }
+
+  return (first ?? "") === (second ?? "");
+};
+
 const isSameFilter = (first: DashboardFilter, second: DashboardFilter) =>
-  filterKeys.every((key) => (first[key] ?? "") === (second[key] ?? ""));
+  filterKeys.every((key) => isSameValue(first[key], second[key]));
+
+const isFilterValueActive = (value: unknown) =>
+  Array.isArray(value) ? value.length > 0 : Boolean(value);
+
+const countActiveFilters = (filter: DashboardFilter) =>
+  filterKeys.filter((key) => isFilterValueActive(filter[key])).length;
 
 const periodPresets = [
   { months: 3, label: "3 เดือนล่าสุด" },
@@ -85,12 +105,12 @@ class FilterShellComponent extends Component<
     this.setState({ draft: this.props.filter });
   };
 
-  private handleFactoryChange = (key: string) => {
-    this.update({ factoryCode: key === allKey ? undefined : key });
+  private handleFactoryChange = (keys: string[]) => {
+    this.update({ factoryCodes: keys.length ? keys : undefined });
   };
 
-  private handleMaterialChange = (key: string) => {
-    this.update({ materialDescription: key === allKey ? undefined : key });
+  private handleMaterialChange = (keys: string[]) => {
+    this.update({ materialDescriptions: keys.length ? keys : undefined });
   };
 
   private handleFromChange = (key: string) => {
@@ -153,6 +173,31 @@ class FilterShellComponent extends Component<
     );
   }
 
+  private renderMultiSelect(
+    label: string,
+    selectedKeys: string[] | undefined,
+    placeholder: string,
+    options: { id: string; label: string }[],
+    onChange: (keys: string[]) => void,
+  ) {
+    return (
+      <Select
+        bordered
+        borderColor="separator"
+        borderRadius="lg"
+        className="min-w-0"
+        isDisabled={this.props.isPending}
+        label={label}
+        options={options}
+        placeholder={placeholder}
+        selectedKeys={selectedKeys ?? []}
+        selectionMode="multiple"
+        triggerClassName="bg-field-background"
+        onMultiSelectionChange={onChange}
+      />
+    );
+  }
+
   private renderPresetButton(label: string, monthCount?: number) {
     const isActive = this.isPresetActive(monthCount);
 
@@ -179,12 +224,12 @@ class FilterShellComponent extends Component<
     const { children, filter, isPending, options } = this.props;
     const { draft } = this.state;
     const isDirty = this.isDirty();
-    const draftCount = Object.values(draft).filter(Boolean).length;
+    const draftCount = countActiveFilters(draft);
     const monthOptions = options.months.map((month) => ({
       id: month,
       label: formatMonthLabel(month),
     }));
-    const activeCount = Object.values(filter).filter(Boolean).length;
+    const activeCount = countActiveFilters(filter);
 
     return (
       <div className="flex min-w-0 flex-col gap-5">
@@ -199,9 +244,9 @@ class FilterShellComponent extends Component<
           />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {this.renderSelect(
+            {this.renderMultiSelect(
               "โรงงาน",
-              draft.factoryCode,
+              draft.factoryCodes,
               "ทุกโรงงาน",
               options.factories.map((factory) => ({
                 id: factory.value,
@@ -209,9 +254,9 @@ class FilterShellComponent extends Component<
               })),
               this.handleFactoryChange,
             )}
-            {this.renderSelect(
+            {this.renderMultiSelect(
               "ประเภทยาง",
-              draft.materialDescription,
+              draft.materialDescriptions,
               "ทุกประเภทยาง",
               options.materials.map((material) => ({
                 id: material,

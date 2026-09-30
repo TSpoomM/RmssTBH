@@ -5,7 +5,7 @@ import {
 } from "@/src/lib/dashboardFilter";
 
 describe("parseDashboardFilter", () => {
-  it("reads and trims params, taking the first of repeated values", async () => {
+  it("reads and trims params, keeping every repeated value", async () => {
     const filter = await parseDashboardFilter(
       Promise.resolve({
         factory: [" 01 ", "02"],
@@ -15,8 +15,8 @@ describe("parseDashboardFilter", () => {
     );
 
     expect(filter).toEqual({
-      factoryCode: "01",
-      materialDescription: undefined,
+      factoryCodes: ["01", "02"],
+      materialDescriptions: undefined,
       fromMonth: "2025-01",
       toMonth: undefined,
     });
@@ -44,7 +44,7 @@ describe("parseDashboardFilter", () => {
 describe("buildFilterQuery", () => {
   it("keeps unrelated params and removes cleared filters", () => {
     const query = buildFilterQuery(
-      { factoryCode: "01" },
+      { factoryCodes: ["01"] },
       new URLSearchParams("view=table&from=2025-01"),
     );
     const params = new URLSearchParams(query);
@@ -52,5 +52,16 @@ describe("buildFilterQuery", () => {
     expect(params.get("view")).toBe("table");
     expect(params.get("factory")).toBe("01");
     expect(params.has("from")).toBe(false);
+  });
+
+  it("writes one param per selected value for multi-select filters", () => {
+    const query = buildFilterQuery({
+      factoryCodes: ["01", "02"],
+      materialDescriptions: ["RSS3"],
+    });
+    const params = new URLSearchParams(query);
+
+    expect(params.getAll("factory")).toEqual(["01", "02"]);
+    expect(params.getAll("material")).toEqual(["RSS3"]);
   });
 });

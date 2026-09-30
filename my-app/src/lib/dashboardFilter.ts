@@ -5,11 +5,16 @@ export type DashboardSearchParams = Promise<
 >;
 
 export const filterParamKeys = {
-  factoryCode: "factory",
-  materialDescription: "material",
+  factoryCodes: "factory",
+  materialDescriptions: "material",
   fromMonth: "from",
   toMonth: "to",
 } as const satisfies Record<keyof DashboardFilter, string>;
+
+const arrayFilterKeys: (keyof DashboardFilter)[] = [
+  "factoryCodes",
+  "materialDescriptions",
+];
 
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -20,6 +25,15 @@ const readParam = (value: string | string[] | undefined) => {
   return trimmed ? trimmed : undefined;
 };
 
+const readParams = (value: string | string[] | undefined) => {
+  const values = Array.isArray(value) ? value : value !== undefined ? [value] : [];
+  const trimmed = Array.from(
+    new Set(values.map((entry) => entry.trim()).filter(Boolean)),
+  );
+
+  return trimmed.length ? trimmed : undefined;
+};
+
 export const parseDashboardFilter = async (
   searchParams: DashboardSearchParams,
 ): Promise<DashboardFilter> => {
@@ -27,8 +41,8 @@ export const parseDashboardFilter = async (
   const fromMonth = readParam(params[filterParamKeys.fromMonth]);
   const toMonth = readParam(params[filterParamKeys.toMonth]);
   const filter: DashboardFilter = {
-    factoryCode: readParam(params[filterParamKeys.factoryCode]),
-    materialDescription: readParam(params[filterParamKeys.materialDescription]),
+    factoryCodes: readParams(params[filterParamKeys.factoryCodes]),
+    materialDescriptions: readParams(params[filterParamKeys.materialDescriptions]),
     fromMonth: fromMonth && monthPattern.test(fromMonth) ? fromMonth : undefined,
     toMonth: toMonth && monthPattern.test(toMonth) ? toMonth : undefined,
   };
@@ -56,8 +70,12 @@ export const buildFilterQuery = (
     (key) => {
       const value = filter[key];
 
-      if (value) {
-        params.set(filterParamKeys[key], value);
+      if (arrayFilterKeys.includes(key)) {
+        (value as string[] | undefined)?.forEach((entry) =>
+          params.append(filterParamKeys[key], entry),
+        );
+      } else if (value) {
+        params.set(filterParamKeys[key], value as string);
       }
     },
   );

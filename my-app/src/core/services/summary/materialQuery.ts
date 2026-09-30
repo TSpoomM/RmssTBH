@@ -56,17 +56,21 @@ export class MaterialQueryService {
   protected getFilteredSource() {
     const conditions: string[] = [];
     const sourceParams: string[] = [];
-    const { factoryCode, materialDescription, fromMonth, toMonth } =
+    const { factoryCodes, materialDescriptions, fromMonth, toMonth } =
       this.filter;
 
-    if (factoryCode) {
-      conditions.push(`${factoryCodeExpression} = ?`);
-      sourceParams.push(factoryCode);
+    if (factoryCodes?.length) {
+      conditions.push(
+        `${factoryCodeExpression} IN (${factoryCodes.map(() => "?").join(", ")})`,
+      );
+      sourceParams.push(...factoryCodes);
     }
 
-    if (materialDescription) {
-      conditions.push(`${materialExpression} = ?`);
-      sourceParams.push(materialDescription);
+    if (materialDescriptions?.length) {
+      conditions.push(
+        `${materialExpression} IN (${materialDescriptions.map(() => "?").join(", ")})`,
+      );
+      sourceParams.push(...materialDescriptions);
     }
 
     if (fromMonth) {

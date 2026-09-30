@@ -20,9 +20,17 @@ export type SelectOption = {
   textValue?: string;
 };
 
+export type SelectionModeType = "single" | "multiple";
+
 export type SelectProps = Omit<
-  HeroSelectProps<SelectOption, "single">,
-  "children" | "items" | "onSelectionChange"
+  HeroSelectProps<SelectOption, SelectionModeType>,
+  | "children"
+  | "items"
+  | "onSelectionChange"
+  | "onChange"
+  | "value"
+  | "selectedKey"
+  | "selectionMode"
 > &
   BorderProps & {
     children?: ReactNode;
@@ -32,10 +40,18 @@ export type SelectProps = Omit<
     itemClassName?: string;
     label?: ReactNode;
     listBoxClassName?: string;
+    /** Fires with the selected id. Used when `selectionMode` is "single" (the default). */
     onSelectionChange?: (key: string, option?: SelectOption) => void;
+    /** Fires with the selected ids. Used when `selectionMode` is "multiple". */
+    onMultiSelectionChange?: (keys: string[], options: SelectOption[]) => void;
     options?: SelectOption[];
     popoverClassName?: string;
+    selectedKey?: string;
+    selectedKeys?: string[];
+    selectionMode?: SelectionModeType;
     triggerClassName?: string;
+    /** Formats the trigger label once more than one item is selected. Defaults to "เลือก N รายการ". */
+    formatMultipleSelection?: (count: number) => ReactNode;
   };
 
 type SelectState = {
@@ -57,7 +73,7 @@ export class Select extends Component<SelectProps, SelectState> {
     return option.textValue ?? String(option.label);
   }
 
-  private handleSelectionChange = (key: Key | null) => {
+  private handleSingleSelectionChange = (key: Key | null) => {
     if (key === null) {
       return;
     }
@@ -68,6 +84,14 @@ export class Select extends Component<SelectProps, SelectState> {
     );
 
     this.props.onSelectionChange?.(selectedKey, selectedOption);
+  };
+
+  private handleMultiSelectionChange = (value: readonly Key[]) => {
+    const keys = value.map(String);
+    const selectedOptions =
+      this.props.options?.filter((option) => keys.includes(option.id)) ?? [];
+
+    this.props.onMultiSelectionChange?.(keys, selectedOptions);
   };
 
   render() {
@@ -81,26 +105,46 @@ export class Select extends Component<SelectProps, SelectState> {
       description,
       emptyContent = "No options",
       errorMessage,
+      formatMultipleSelection = (count) => `เลือก ${count} รายการ`,
       itemClassName,
       label,
       listBoxClassName,
+      onMultiSelectionChange,
       onSelectionChange,
       options = [],
       placeholder = "Select an item",
       popoverClassName,
+      selectedKey,
+      selectedKeys,
+      selectionMode = "single",
       triggerClassName,
       variant = "secondary",
       ...props
     } = this.props;
-    const items = options as Iterable<SelectOption, "single">;
+    const items = options as Iterable<SelectOption, SelectionModeType>;
+    const isMultiple = selectionMode === "multiple";
 
     return (
-      <HeroSelect<SelectOption, "single">
+      <HeroSelect<SelectOption, SelectionModeType>
         className={clsx("flex flex-col gap-2", className)}
         items={items}
         placeholder={placeholder}
+        selectionMode={selectionMode}
         variant={variant}
-        onSelectionChange={this.handleSelectionChange}
+        {...(isMultiple
+          ? {
+              value: (selectedKeys ?? []) as unknown as readonly (
+                | string
+                | number
+              )[],
+              onChange: this.handleMultiSelectionChange as (
+                value: unknown,
+              ) => void,
+            }
+          : {
+              selectedKey,
+              onSelectionChange: this.handleSingleSelectionChange,
+            })}
         {...props}
       >
         {children ?? (
@@ -110,6 +154,7 @@ export class Select extends Component<SelectProps, SelectState> {
             ) : null}
             <HeroSelect.Trigger
               className={clsx(
+                "min-w-0",
                 borderClassNames({
                   bordered,
                   borderColor,
@@ -119,7 +164,21 @@ export class Select extends Component<SelectProps, SelectState> {
                 triggerClassName,
               )}
             >
-              <HeroSelect.Value />
+              <HeroSelect.Value className="min-w-0 flex-1 truncate whitespace-nowrap text-left">
+                {({ selectedItems, isPlaceholder }) => {
+                  if (isPlaceholder) {
+                    return placeholder;
+                  }
+
+                  const items = selectedItems as (SelectOption | null)[];
+
+                  if (items.length > 1) {
+                    return formatMultipleSelection(items.length);
+                  }
+
+                  return items[0]?.label ?? placeholder;
+                }}
+              </HeroSelect.Value>
               <HeroSelect.Indicator />
             </HeroSelect.Trigger>
             {description ? (
