@@ -173,7 +173,7 @@ class SavedViewsComponent extends Component<
     const t = this.getT();
 
     return (
-      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-col flex-wrap gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <Select
           bordered
           aria-label={t.ariaLabel}
@@ -199,11 +199,11 @@ class SavedViewsComponent extends Component<
 
         {openView ? this.renderDeleteButton(openView) : null}
 
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <label className="sr-only" htmlFor="analysis-view-name">
             {t.nameLabel}
           </label>
-          <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-separator bg-field-background px-3 sm:w-52 sm:flex-none">
+          <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-separator bg-field-background px-3 sm:max-w-52">
             <Bookmark className="shrink-0 text-muted" size={16} />
             <input
               className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-field-placeholder"

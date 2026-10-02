@@ -42,8 +42,8 @@ export const navLabels: Record<string, Record<LanguageMode, string>> = {
     en: "Risk",
   },
   "/analysis": {
-    th: "วิเคราะห์",
-    en: "Analysis",
+    th: "จัดการ",
+    en: "Custom",
   },
   "/sandbox": {
     th: "ทดลอง",

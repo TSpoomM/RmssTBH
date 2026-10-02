@@ -239,11 +239,9 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
     );
   }
 
-  // Language, theme and collapse controls sit right under the brand so they
-  // are always in view without scrolling to the bottom of the sidebar.
-  private renderControls(isCollapsed: boolean, showCollapseToggle: boolean) {
-    const t = getDictionary(this.props.language).sidebar;
-
+  // Language and theme controls sit right under the brand so they are always
+  // in view without scrolling to the bottom of the sidebar.
+  private renderControls(isCollapsed: boolean) {
     return (
       <div
         className={clsx(
@@ -256,20 +254,31 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
           className="size-10 rounded-xl text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
           size={19}
         />
-        {showCollapseToggle ? (
-          <button
-            aria-label={isCollapsed ? t.expandMenu : t.collapseMenu}
-            className="grid size-10 place-items-center rounded-xl text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
-            type="button"
-            onClick={this.toggleCollapsed}
-          >
-            {isCollapsed ? (
-              <PanelLeftOpen size={19} />
-            ) : (
-              <PanelLeftClose size={19} />
-            )}
-          </button>
-        ) : null}
+      </div>
+    );
+  }
+
+  // Kept on its own row, always flush right above the logo, so repeated
+  // clicks land on it reliably — it used to sit in the controls row above,
+  // where the language switch's layout change (pill vs. single button)
+  // shifted it left/right and made it a moving target.
+  private renderCollapseToggle(isCollapsed: boolean) {
+    const t = getDictionary(this.props.language).sidebar;
+
+    return (
+      <div className="flex justify-end">
+        <button
+          aria-label={isCollapsed ? t.expandMenu : t.collapseMenu}
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
+          type="button"
+          onClick={this.toggleCollapsed}
+        >
+          {isCollapsed ? (
+            <PanelLeftOpen size={17} />
+          ) : (
+            <PanelLeftClose size={17} />
+          )}
+        </button>
       </div>
     );
   }
@@ -287,8 +296,11 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
             isCollapsed ? "w-[76px] px-3" : "w-64 px-4",
           )}
         >
-          {this.renderBrand(isCollapsed)}
-          {this.renderControls(isCollapsed, true)}
+          <div className="flex flex-col gap-2">
+            {this.renderCollapseToggle(isCollapsed)}
+            {this.renderBrand(isCollapsed)}
+          </div>
+          {this.renderControls(isCollapsed)}
           <div className="flex-1">{this.renderNav(isCollapsed)}</div>
         </aside>
 
@@ -326,7 +338,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
                   <X size={20} />
                 </button>
               </div>
-              {this.renderControls(false, false)}
+              {this.renderControls(false)}
               <div className="flex-1">{this.renderNav(false)}</div>
             </aside>
           </div>
