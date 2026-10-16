@@ -255,6 +255,6 @@ export const formatMetricValue = (
   value === null
     ? "-"
     : value.toLocaleString(formatValueLocale[language], {
-        maximumFractionDigits: metric.decimals,
-        minimumFractionDigits: metric.decimals,
+        maximumFractionDigits: 2,
+        minimumFractionDigits: 2,
       });

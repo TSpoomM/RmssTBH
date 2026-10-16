@@ -122,7 +122,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
           categories={dataset.categories}
           height={height}
           series={dataset.series}
-          valueDecimals={metric.decimals}
+          valueDecimals={2}
           valueSuffix={valueSuffix}
           yAxisTitle={unit}
         />

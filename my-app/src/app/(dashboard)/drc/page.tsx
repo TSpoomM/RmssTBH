@@ -1,4 +1,3 @@
-import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
 import { DrcBreakdownExplorer } from "@/src/components/dashboard/drcBreakdownExplorer";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
@@ -37,9 +36,8 @@ export default async function DrcPage({
   const t = getDictionary(language).pages.drc;
   const filter = await parseDashboardFilter(searchParams);
   const service = new DrcSummaryService(filter);
-  const [filterOptions, monthlyDrc, drcByVendor, drcByFactory] =
+  const [monthlyDrc, drcByVendor, drcByFactory] =
     await Promise.all([
-      service.getFilterOptions(),
       service.getMonthlyDrcByFactory(),
       service.getMaterialDrcByVendor(),
       service.getMaterialDrcByFactory(),
@@ -74,7 +72,7 @@ export default async function DrcPage({
     <>
       <PageHeader language={language} pageKey="drc" />
 
-      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
+      <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
           <KpiTile
             hint={t.kpiLatestHint(latestLabel)}
@@ -141,7 +139,7 @@ export default async function DrcPage({
           selectHint={t.byMaterialHint}
           title={t.byMaterialTitle}
         />
-      </DashboardFilterShell>
+      </div>
     </>
   );
 }

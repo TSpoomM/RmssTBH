@@ -1,4 +1,3 @@
-import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
 import { MaterialQualityRiskTable } from "@/src/components/dashboard/qualityRiskTable";
 import { MaterialTestingOverview } from "@/src/components/dashboard/testingOverview";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
@@ -15,8 +14,8 @@ import { getServerLanguage } from "@/src/lib/language";
 export const dynamic = "force-dynamic";
 
 const percentFormatter = new Intl.NumberFormat("th-TH", {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
 });
 
 export default async function QualityPage({
@@ -29,13 +28,11 @@ export default async function QualityPage({
   const filter = await parseDashboardFilter(searchParams);
   const service = new QualitySummaryService(filter);
   const [
-    filterOptions,
     overviewData,
     factoryData,
     vendorData,
     materialQualityRisk,
   ] = await Promise.all([
-    service.getFilterOptions(),
     service.getMaterialQualityOverview(),
     service.getMaterialTestingOverviewByFactory(),
     service.getMaterialTestingOverviewByVendor(),
@@ -49,7 +46,10 @@ export default async function QualityPage({
     (sum, item) => sum + item.testedDocumentCount,
     0,
   );
-  const drcCoverage = overviewData.find((item) => item.testName === "DRC");
+  const documentsWithOtherTests = factoryData.reduce(
+    (sum, item) => sum + item.otherTestDocumentCount,
+    0,
+  );
   const lowestCoverage = [...overviewData].sort(
     (first, second) => first.coveragePercent - second.coveragePercent,
   )[0];
@@ -58,7 +58,7 @@ export default async function QualityPage({
     <>
       <PageHeader language={language} pageKey="quality" />
 
-      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
+      <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
           <KpiTile
             label={t.kpiTotalDocuments}
@@ -79,12 +79,15 @@ export default async function QualityPage({
             }
           />
           <KpiTile
+            hint={t.kpiDrcCoverageHint}
             label={t.kpiDrcCoverage}
             tone="warning"
             unit="%"
             value={
-              drcCoverage
-                ? percentFormatter.format(drcCoverage.coveragePercent)
+              documentsWithOtherTests > 0
+                ? percentFormatter.format(
+                    (testedDocuments / documentsWithOtherTests) * 100,
+                  )
                 : "-"
             }
           />
@@ -118,7 +121,7 @@ export default async function QualityPage({
           title={t.riskTitle}
           vendorData={materialQualityRisk.vendor}
         />
-      </DashboardFilterShell>
+      </div>
     </>
   );
 }

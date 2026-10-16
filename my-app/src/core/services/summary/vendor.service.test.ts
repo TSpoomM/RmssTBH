@@ -16,10 +16,17 @@ type VendorTotalRow = RowDataPacket & {
   totalVolumeTon: number | string | null;
 };
 
+type FilterSampleRow = RowDataPacket & {
+  factoryCode: string;
+  materialDescription: string;
+  month: string;
+};
+
 type FactoryShareRow = RowDataPacket & {
   factoryCode: string | null;
   topVendor: string | null;
   topVendorTon: number | string | null;
+  topTwoTon: number | string | null;
   factoryTotalTon: number | string | null;
 };
 
@@ -117,16 +124,59 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
 
     byMaterial.forEach((row) => {
       totalsByVendor.set(
-        row.vendor,
-        (totalsByVendor.get(row.vendor) ?? 0) + row.totalVolumeTon,
+        row.vendorKey,
+        (totalsByVendor.get(row.vendorKey) ?? 0) + row.totalVolumeTon,
       );
     });
 
     topVendors.forEach((vendor) => {
       expectCloseVolume(
-        totalsByVendor.get(vendor.vendor) ?? 0,
+        totalsByVendor.get(vendor.vendorKey) ?? 0,
         vendor.totalVolumeTon,
-        `sum(getMaterialVolumeByVendor) for "${vendor.vendor}" should equal getTopVendors' total`,
+        `sum(getMaterialVolumeByVendor) for "${vendor.vendorKey}" should equal getTopVendors' total`,
+      );
+    });
+  });
+
+  it("filtered top vendors and rubber types reconcile by vendor code", async () => {
+    const [samples] = await dbPool.query<FilterSampleRow[]>(`
+      SELECT
+        NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') AS factoryCode,
+        COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
+        DATE_FORMAT(\`Posting Date\`, '%Y-%m') AS month
+      FROM \`${materialTableName}\`
+      WHERE NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
+        AND \`Posting Date\` IS NOT NULL
+      GROUP BY factoryCode, materialDescription, month
+      HAVING factoryCode IS NOT NULL AND SUM(\`${quantityColumnName}\`) > 0
+      ORDER BY SUM(\`${quantityColumnName}\`) DESC
+      LIMIT 1
+    `);
+    const sample = samples[0];
+    expect(sample).toBeDefined();
+
+    const { VendorSummaryService } = await import("./vendor.service");
+    const filtered = new VendorSummaryService({
+      factoryCodes: [sample.factoryCode],
+      materialDescriptions: [sample.materialDescription],
+      fromMonth: sample.month,
+      toMonth: sample.month,
+    });
+    const [topVendors, byMaterial] = await Promise.all([
+      filtered.getTopVendors(10),
+      filtered.getMaterialVolumeByVendor(),
+    ]);
+    const totals = new Map<string, number>();
+    byMaterial.forEach((row) => {
+      totals.set(row.vendorKey, (totals.get(row.vendorKey) ?? 0) + row.totalVolumeTon);
+      expect(row.materialDescription).toBe(sample.materialDescription);
+    });
+    expect(topVendors.length).toBeGreaterThan(0);
+    topVendors.forEach((vendor) => {
+      expectCloseVolume(
+        totals.get(vendor.vendorKey) ?? 0,
+        vendor.totalVolumeTon,
+        `filtered net tons for vendor ${vendor.vendorKey}`,
       );
     });
   });
@@ -150,6 +200,7 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
           factoryCode,
           MAX(CASE WHEN rn = 1 THEN vendorKey END) AS topVendor,
           MAX(CASE WHEN rn = 1 THEN totalVolumeTon END) AS topVendorTon,
+          SUM(CASE WHEN rn <= 2 THEN totalVolumeTon ELSE 0 END) AS topTwoTon,
           SUM(totalVolumeTon) AS factoryTotalTon
         FROM (
           SELECT
@@ -180,6 +231,9 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
       Math.abs(sample.topVendorShare - expectedShare),
       `topVendorShare for factory "${sample.factoryCode}" (actual=${sample.topVendorShare}, expected=${expectedShare})`,
     ).toBeLessThan(0.1);
+    const expectedTopTwoShare =
+      (Number(raw?.topTwoTon ?? 0) / Number(raw?.factoryTotalTon || 1)) * 100;
+    expect(Math.abs(sample.topTwoShare - expectedTopTwoShare)).toBeLessThan(0.1);
   });
 
   // riskLevel is derived purely from topVendorShare via fixed 50/30
@@ -202,25 +256,14 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
     });
   });
 
-  // KNOWN BUG, documented here rather than silently passed: the SQL defines
-  // `topTwoShare` as "top-2 vendors' combined share" but sums
-  // `CASE WHEN vendorRank <= 1 ...` (should be `<= 2`), so it is currently
-  // always identical to topVendorShare instead of being >= it. The risk
-  // table's "Top-2 share" column is commented out in vendorRiskTable.tsx so
-  // this isn't visibly wrong on any page today, but anything that turns that
-  // column back on would show a duplicate of the Top-1 column. This test
-  // documents the current (buggy) behaviour; flip it to `toBeGreaterThan`
-  // once vendor.service.ts's `vendorRank <= 1` is fixed to `<= 2`.
-  it("getVendorDependencyRisk's topTwoShare currently equals topVendorShare (bug, see comment)", async () => {
+  it("getVendorDependencyRisk's topTwoShare includes the second vendor", async () => {
     const risk = await service.getVendorDependencyRisk();
-    const hasMultipleVendorFactory = risk.some(
-      (factory) => factory.topTwoShare !== factory.topVendorShare,
-    );
-
     expect(
-      hasMultipleVendorFactory,
-      "if this is now true, vendorRank <= 1 was fixed to <= 2 in getVendorDependencyRisk — " +
-        "update this test (and consider re-enabling the Top-2 column in vendorRiskTable.tsx)",
-    ).toBe(false);
+      risk.some((factory) => factory.topTwoShare > factory.topVendorShare),
+    ).toBe(true);
+    risk.forEach((factory) => {
+      expect(factory.topTwoShare).toBeGreaterThanOrEqual(factory.topVendorShare);
+      expect(factory.topTwoShare).toBeLessThanOrEqual(100.01);
+    });
   });
 });

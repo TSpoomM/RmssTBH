@@ -14,7 +14,7 @@ import type { LanguageMode } from "@/src/lib/navigation";
 import {
   deleteAnalysisView,
   saveAnalysisView,
-} from "@/src/app/(pages)/analysis/actions";
+} from "@/src/app/(dashboard)/analysis/actions";
 
 type AnalysisSavedViewsProps = {
   currentSearch: string;

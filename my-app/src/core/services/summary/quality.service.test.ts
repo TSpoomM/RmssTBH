@@ -26,7 +26,7 @@ type CoverageRow = RowDataPacket & {
   inspected: number;
   average: number | string | null;
 };
-type TestedCountRow = RowDataPacket & { tested: number; total: number };
+type TestedCountRow = RowDataPacket & { tested: number; withOther: number; total: number };
 type AverageRow = RowDataPacket & { average: number | string | null };
 
 const expectClose = (actual: number, expected: number, tolerance: number, message: string) => {
@@ -165,9 +165,8 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     ).toBe(totalDocs.count);
   });
 
-  // testedDocumentCount counts a document as "tested" if ANY of the 7
-  // non-DRC columns has a non-zero value (see the big OR'd CASE in
-  // getMaterialTestingOverviewByFactory's SQL) — this is the numerator
+  // testedDocumentCount requires a valid DRC and at least one of the seven
+  // other test columns. This is the numerator
   // behind the quality page's "เอกสารที่ทดสอบ" (%) KPI. This just sanity-checks
   // the invariant that must hold regardless of the data: you can't have more
   // tested documents than total documents at any factory.
@@ -183,8 +182,8 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
   });
 
   // Same invariant, independently recomputed for one factory: "tested" is
-  // defined as at least one of Dirt/N2/P0/P30/PRI/MV/Ash being non-zero for
-  // that document. This re-derives the count directly (not by trusting the
+  // defined as valid DRC plus at least one of Dirt/N2/P0/P30/PRI/MV/Ash.
+  // This re-derives the count directly (not by trusting the
   // service's own OR condition) to make sure that definition — and not some
   // other column — is really what's driving the page's % figure.
   it("testedDocumentCount for one factory matches an independent recomputation", async () => {
@@ -196,7 +195,8 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     const [[raw]] = await dbPool.query<TestedCountRow[]>(
       `
         SELECT
-          SUM(CASE WHEN tested THEN 1 ELSE 0 END) AS tested,
+          SUM(CASE WHEN hasDrc AND hasOther THEN 1 ELSE 0 END) AS tested,
+          SUM(CASE WHEN hasOther THEN 1 ELSE 0 END) AS withOther,
           COUNT(*) AS total
         FROM (
           -- "Tested" means at least one row *in this document* has a non-zero
@@ -205,12 +205,13 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
           -- (no aggregate) would read one unspecified row per MySQL's lenient
           -- GROUP BY, not "any row in the group".
           SELECT
+            MAX(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN 1 ELSE 0 END) = 1 AS hasDrc,
             (
               MAX(NULLIF(\`N2\`, 0)) IS NOT NULL OR MAX(NULLIF(\`P0\`, 0)) IS NOT NULL OR
               MAX(NULLIF(\`P30\`, 0)) IS NOT NULL OR MAX(NULLIF(\`PRI\`, 0)) IS NOT NULL OR
               MAX(NULLIF(\`MV\`, 0)) IS NOT NULL OR MAX(NULLIF(\`Dirt\`, 0)) IS NOT NULL OR
               MAX(NULLIF(\`Ash\`, 0)) IS NOT NULL
-            ) AS tested
+            ) AS hasOther
           FROM \`${materialTableName}\`
           WHERE NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') = ?
             AND NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
@@ -220,6 +221,39 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       [sample.factoryCode],
     );
 
+    expect(sample.testedDocumentCount).toBe(Number(raw?.tested ?? 0));
+    expect(sample.otherTestDocumentCount).toBe(Number(raw?.withOther ?? 0));
+    expect(sample.totalCount).toBe(Number(raw?.total ?? 0));
+  });
+
+  it("testedDocumentCount for a vendor also requires DRC and another test", async () => {
+    const vendors = await service.getMaterialTestingOverviewByVendor();
+    const sample = vendors[0];
+    expect(sample).toBeDefined();
+
+    const [[raw]] = await dbPool.query<TestedCountRow[]>(
+      `
+        SELECT
+          SUM(hasDrc AND hasOther) AS tested,
+          SUM(hasOther) AS withOther,
+          COUNT(*) AS total
+        FROM (
+          SELECT
+            MAX(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN 1 ELSE 0 END) = 1 AS hasDrc,
+            MAX(
+              NULLIF(\`N2\`, 0) IS NOT NULL OR NULLIF(\`P0\`, 0) IS NOT NULL OR
+              NULLIF(\`P30\`, 0) IS NOT NULL OR NULLIF(\`PRI\`, 0) IS NOT NULL OR
+              NULLIF(\`MV\`, 0) IS NOT NULL OR NULLIF(\`Dirt\`, 0) IS NOT NULL OR
+              NULLIF(\`Ash\`, 0) IS NOT NULL
+            ) = 1 AS hasOther
+          FROM \`${materialTableName}\`
+          WHERE NULLIF(TRIM(\`Vendor\`), '') = ?
+            AND NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
+          GROUP BY NULLIF(TRIM(\`Material Document\`), '')
+        ) per_document
+      `,
+      [sample.vendorKey],
+    );
     expect(sample.testedDocumentCount).toBe(Number(raw?.tested ?? 0));
     expect(sample.totalCount).toBe(Number(raw?.total ?? 0));
   });

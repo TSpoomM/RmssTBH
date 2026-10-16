@@ -3,13 +3,14 @@
 import { Component } from "react";
 import Image from "next/image";
 import NextLink from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
 import { ThemeSwitch } from "@/src/components/layout/themeSwitch";
 import { siteConfig } from "@/src/config/site";
 import { useLanguagePreference } from "@/src/hooks/language";
+import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
   navGroupLabels,
@@ -22,6 +23,7 @@ import type { MenuItem } from "@/src/core/models/siteConfig.model";
 type SidebarProps = {
   language: LanguageMode;
   pathname: string;
+  filterQuery: string;
   setLanguage: (language: LanguageMode) => void;
 };
 
@@ -94,7 +96,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
     return (
       <NextLink
         className="flex min-w-0 items-center gap-3 rounded-xl text-[var(--sidebar-foreground)] no-underline"
-        href="/"
+        href={`/purchasing${this.props.filterQuery}`}
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/95 p-1">
           <Image
@@ -121,7 +123,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
   }
 
   private renderNav(isCollapsed: boolean) {
-    const { language } = this.props;
+    const { language, filterQuery } = this.props;
     const t = getDictionary(language).sidebar;
 
     return (
@@ -161,7 +163,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
                             ? "bg-[var(--sidebar-active)] text-[var(--sidebar-active-foreground)] shadow-sm"
                             : "text-[var(--sidebar-foreground)]/85 hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-foreground)]",
                         )}
-                        href={item.href}
+                        href={`${item.href}${filterQuery}`}
                         title={isCollapsed ? label : undefined}
                         onClick={this.closeMobile}
                       >
@@ -354,12 +356,15 @@ export function Sidebar({
   initialLanguage: LanguageMode;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const filterQuery = buildFilterQuery(parseFilterRecord(searchParamsToRecord(new URLSearchParams(searchParams))));
   const { language, setLanguage } = useLanguagePreference(initialLanguage);
 
   return (
     <SidebarComponent
       language={language}
       pathname={pathname}
+      filterQuery={filterQuery}
       setLanguage={setLanguage}
     />
   );

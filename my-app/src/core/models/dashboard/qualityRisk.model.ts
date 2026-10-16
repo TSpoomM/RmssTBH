@@ -19,6 +19,7 @@ export type MaterialQualityRiskModel = {
 };
 
 export type MaterialDrcSummaryModel = {
+  vendorKey?: string;
   materialDescription: string;
   name: string;
   totalVolumeTon: number;
@@ -35,6 +36,7 @@ export type MaterialQualityOverviewModel = {
 export type MaterialTestingFactoryOverviewModel = {
   factoryCode: string;
   factoryLabel: string;
+  otherTestDocumentCount: number;
   testedDocumentCount: number;
   totalCount: number;
   tests: MaterialQualityOverviewModel[];

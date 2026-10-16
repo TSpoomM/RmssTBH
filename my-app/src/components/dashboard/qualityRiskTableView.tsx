@@ -88,8 +88,8 @@ const formatMetricValue = (
   metric: QualityMetricConfig,
 ) =>
   new Intl.NumberFormat("th-TH", {
-    maximumFractionDigits: metric.maximumFractionDigits,
-    minimumFractionDigits: metric.minimumFractionDigits,
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
   }).format(item[metric.key]);
 
 export function QualityRiskTableView({

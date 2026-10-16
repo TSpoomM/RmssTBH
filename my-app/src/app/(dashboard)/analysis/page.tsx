@@ -1,5 +1,4 @@
 import { AnalysisWorkspace } from "@/src/components/analysis/analysisWorkspace";
-import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { getAnalysisMetric } from "@/src/core/models/analysis/analysisMetric.model";
 import type {
@@ -39,8 +38,7 @@ export default async function AnalysisPage({
   const filter = parseFilterRecord(params);
   const widgets = parseAnalysisWidgets(params[widgetParamKey]);
   const service = new AnalysisMetricService(filter, language);
-  const [filterOptions, savedViews, items] = await Promise.all([
-    service.getFilterOptions(),
+  const [savedViews, items] = await Promise.all([
     loadSavedViews(),
     // Only the metrics currently on screen are queried.
     Promise.all(
@@ -66,9 +64,7 @@ export default async function AnalysisPage({
     <>
       <PageHeader language={language} pageKey="analysis" />
 
-      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
-        <AnalysisWorkspace items={items} language={language} savedViews={savedViews} />
-      </DashboardFilterShell>
+      <AnalysisWorkspace items={items} language={language} savedViews={savedViews} />
     </>
   );
 }

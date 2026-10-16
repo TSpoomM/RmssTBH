@@ -32,8 +32,7 @@ const findStat = (
 const sumVolume = (rows: { totalVolumeTon: number }[]) =>
   rows.reduce((total, row) => total + row.totalVolumeTon, 0);
 
-// Loose equality: both sides round to whole tons independently (the KPI tile
-// formats with 0 decimals), so allow a sliver of rounding slack.
+// The independently grouped totals should agree with the KPI.
 const expectCloseVolume = (actual: number, expected: number, message: string) => {
   const diff = Math.abs(actual - expected);
 
@@ -66,7 +65,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
     const [[raw]] = await dbPool.query<TotalRow[]>(
       `SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total FROM \`${materialTableName}\``,
     );
-    const expected = Math.round(Number(raw?.total ?? 0));
+    const expected = Math.round(Number(raw?.total ?? 0) * 100) / 100;
 
     expect(totalVolume).toBe(expected);
   });

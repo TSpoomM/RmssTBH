@@ -3,9 +3,9 @@
 import { Component, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
+import { SlidersHorizontal, X } from "lucide-react";
 
 import {
-  FilterActions,
   FilterHeader,
   FilterLoadingToast,
   FilterProgressBar,
@@ -17,23 +17,24 @@ import type {
 } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { getDictionary, type Dictionary } from "@/src/i18n/dictionary";
 import { formatMonthLabel } from "@/src/lib/chartData";
-import { buildFilterQuery } from "@/src/lib/dashboardFilter";
+import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 type DashboardFilterShellProps = {
   children: ReactNode;
-  filter: DashboardFilter;
   language: LanguageMode;
   options: DashboardFilterOptions;
 };
 
 type FilterShellComponentProps = DashboardFilterShellProps & {
+  filter: DashboardFilter;
   isPending: boolean;
   onApply: (filter: DashboardFilter) => void;
 };
 
 type FilterShellComponentState = {
-  draft: DashboardFilter;
+  expanded: boolean;
+  filter: DashboardFilter;
 };
 
 const allKey = "__all__";
@@ -45,23 +46,6 @@ const filterKeys: (keyof DashboardFilter)[] = [
   "toMonth",
 ];
 
-const isSameValue = (first: unknown, second: unknown) => {
-  if (Array.isArray(first) || Array.isArray(second)) {
-    const firstList = [...((first as string[] | undefined) ?? [])].sort();
-    const secondList = [...((second as string[] | undefined) ?? [])].sort();
-
-    return (
-      firstList.length === secondList.length &&
-      firstList.every((value, index) => value === secondList[index])
-    );
-  }
-
-  return (first ?? "") === (second ?? "");
-};
-
-const isSameFilter = (first: DashboardFilter, second: DashboardFilter) =>
-  filterKeys.every((key) => isSameValue(first[key], second[key]));
-
 const isFilterValueActive = (value: unknown) =>
   Array.isArray(value) ? value.length > 0 : Boolean(value);
 
@@ -70,21 +54,48 @@ const countActiveFilters = (filter: DashboardFilter) =>
 
 const periodPresetMonths = [3, 6, 12];
 
-// Selections are kept as a draft and only sent to the server when the user
-// presses "Apply", so changing several fields triggers a single reload.
 class FilterShellComponent extends Component<
   FilterShellComponentProps,
   FilterShellComponentState
 > {
+  private autoCollapseEnabled = true;
+
   state: FilterShellComponentState = {
-    draft: this.props.filter,
+    expanded: true,
+    filter: this.props.filter,
+  };
+
+  componentDidMount() {
+    window.addEventListener("scroll", this.handleScroll, { passive: true });
+    this.handleScroll();
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener("scroll", this.handleScroll);
+  }
+
+  private handleScroll = () => {
+    if (
+      this.autoCollapseEnabled &&
+      window.scrollY >= 120 &&
+      this.state.expanded &&
+      !document.querySelector('[data-slot="select-popover"]')
+    ) {
+      this.autoCollapseEnabled = false;
+      this.setState({ expanded: false });
+    }
+  };
+
+  private toggleExpanded = (expanded: boolean) => {
+    // Opening the panel changes page height, so ignore scroll events it causes.
+    this.autoCollapseEnabled = false;
+    this.setState({ expanded });
   };
 
   componentDidUpdate(prevProps: FilterShellComponentProps) {
-    // Once a new filter has been applied (URL changed), start the next draft
-    // from it.
-    if (!isSameFilter(prevProps.filter, this.props.filter)) {
-      this.setState({ draft: this.props.filter });
+    if (buildFilterQuery(prevProps.filter) !== buildFilterQuery(this.props.filter) &&
+        buildFilterQuery(this.state.filter) !== buildFilterQuery(this.props.filter)) {
+      this.setState({ filter: this.props.filter });
     }
   }
 
@@ -93,20 +104,10 @@ class FilterShellComponent extends Component<
   }
 
   private update(patch: Partial<DashboardFilter>) {
-    this.setState((state) => ({ draft: { ...state.draft, ...patch } }));
+    this.setState((state) => ({ filter: { ...state.filter, ...patch } }), () => {
+      this.props.onApply(this.state.filter);
+    });
   }
-
-  private isDirty() {
-    return !isSameFilter(this.state.draft, this.props.filter);
-  }
-
-  private handleApply = () => {
-    this.props.onApply(this.state.draft);
-  };
-
-  private handleDiscard = () => {
-    this.setState({ draft: this.props.filter });
-  };
 
   private handleFactoryChange = (keys: string[]) => {
     this.update({ factoryCodes: keys.length ? keys : undefined });
@@ -125,7 +126,8 @@ class FilterShellComponent extends Component<
   };
 
   private handleReset = () => {
-    this.setState({ draft: {} });
+    this.setState({ filter: {} });
+    this.props.onApply({});
   };
 
   private getPresetFrom(monthCount: number) {
@@ -142,7 +144,7 @@ class FilterShellComponent extends Component<
   }
 
   private isPresetActive(monthCount?: number) {
-    const { fromMonth, toMonth } = this.state.draft;
+    const { fromMonth, toMonth } = this.state.filter;
 
     if (toMonth) {
       return false;
@@ -166,7 +168,6 @@ class FilterShellComponent extends Component<
         borderColor="separator"
         borderRadius="lg"
         className="min-w-0"
-        isDisabled={this.props.isPending}
         label={label}
         options={[{ id: allKey, label: allLabel }, ...options]}
         selectedKey={selectedKey ?? allKey}
@@ -190,7 +191,6 @@ class FilterShellComponent extends Component<
         borderRadius="lg"
         className="min-w-0"
         formatMultipleSelection={this.getDictionary().selectMultiple}
-        isDisabled={this.props.isPending}
         label={label}
         options={options}
         placeholder={placeholder}
@@ -215,7 +215,6 @@ class FilterShellComponent extends Component<
             ? "border-accent bg-accent text-accent-foreground"
             : "border-separator bg-surface text-muted hover:border-accent hover:text-accent",
         )}
-        disabled={this.props.isPending}
         type="button"
         onClick={() => this.applyPreset(monthCount)}
       >
@@ -225,11 +224,9 @@ class FilterShellComponent extends Component<
   }
 
   render() {
-    const { children, filter, isPending, language, options } = this.props;
-    const { draft } = this.state;
+    const { children, isPending, language, options } = this.props;
+    const { filter } = this.state;
     const t = this.getDictionary();
-    const isDirty = this.isDirty();
-    const draftCount = countActiveFilters(draft);
     const monthOptions = options.months.map((month) => ({
       id: month,
       label: formatMonthLabel(month, language),
@@ -240,19 +237,33 @@ class FilterShellComponent extends Component<
       <div className="flex min-w-0 flex-col gap-5">
         <section
           aria-label={t.header.title}
-          className="relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-accent/30 bg-surface p-4 shadow-[0_8px_24px_rgba(15,36,23,0.06)] sm:p-5"
+          className={clsx("sticky top-14 z-30 flex flex-col gap-4 rounded-2xl border border-accent/30 bg-surface p-3 shadow-[0_8px_24px_rgba(15,36,23,0.12)] lg:top-3", this.state.expanded ? "w-full min-w-0 sm:p-5" : "w-fit self-start")}
         >
+          <button
+            aria-expanded={this.state.expanded}
+            aria-label={t.header.title}
+            className={clsx("flex items-center gap-2 font-bold text-accent", this.state.expanded && "hidden")}
+            type="button"
+            onClick={() => this.toggleExpanded(true)}
+          >
+            <SlidersHorizontal size={20} />
+            {activeCount > 0 ? <span className="rounded-full bg-accent-soft px-2 text-xs">{activeCount}</span> : null}
+          </button>
+          {this.state.expanded ? <>
+          <div className="flex items-start justify-between gap-2">
           <FilterHeader
             activeCount={activeCount}
-            isResetDisabled={isPending || draftCount === 0}
+            isResetDisabled={activeCount === 0}
             t={t}
             onReset={this.handleReset}
           />
+          <button aria-label={language === "th" ? "ย่อตัวกรอง" : "Collapse filters"} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-accent-soft" type="button" onClick={() => this.toggleExpanded(false)}><X size={18} /></button>
+          </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {this.renderMultiSelect(
               t.factoryLabel,
-              draft.factoryCodes,
+              filter.factoryCodes,
               t.allFactories,
               options.factories.map((factory) => ({
                 id: factory.value,
@@ -262,7 +273,7 @@ class FilterShellComponent extends Component<
             )}
             {this.renderMultiSelect(
               t.materialLabel,
-              draft.materialDescriptions,
+              filter.materialDescriptions,
               t.allMaterials,
               options.materials.map((material) => ({
                 id: material,
@@ -272,14 +283,14 @@ class FilterShellComponent extends Component<
             )}
             {this.renderSelect(
               t.fromMonthLabel,
-              draft.fromMonth,
+              filter.fromMonth,
               t.fromMonthPlaceholder,
               monthOptions,
               this.handleFromChange,
             )}
             {this.renderSelect(
               t.toMonthLabel,
-              draft.toMonth,
+              filter.toMonth,
               t.toMonthPlaceholder,
               monthOptions,
               this.handleToChange,
@@ -295,24 +306,15 @@ class FilterShellComponent extends Component<
             )}
             {this.renderPresetButton(t.presetAll)}
 
-            <FilterActions
-              isDirty={isDirty}
-              isPending={isPending}
-              t={t}
-              onApply={this.handleApply}
-              onDiscard={this.handleDiscard}
-            />
           </div>
+          </> : null}
 
           {isPending ? <FilterProgressBar /> : null}
         </section>
 
         <div
           aria-busy={isPending}
-          className={clsx(
-            "flex min-w-0 flex-col gap-5 transition-[opacity,filter] duration-300",
-            isPending && "pointer-events-none opacity-45 blur-[1.5px]",
-          )}
+          className="flex min-w-0 flex-col gap-5"
         >
           {children}
         </div>
@@ -328,6 +330,7 @@ export function DashboardFilterShell(props: DashboardFilterShellProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  const filter = parseFilterRecord(searchParamsToRecord(new URLSearchParams(searchParams)));
 
   const handleApply = (filter: DashboardFilter) => {
     startTransition(() => {
@@ -343,6 +346,7 @@ export function DashboardFilterShell(props: DashboardFilterShellProps) {
   return (
     <FilterShellComponent
       {...props}
+      filter={filter}
       isPending={isPending}
       onApply={handleApply}
     />

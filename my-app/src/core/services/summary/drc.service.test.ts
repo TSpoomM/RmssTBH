@@ -6,7 +6,7 @@ import { materialTableName, quantityColumnName } from "./sql";
 
 // Backs the "%DRC" page: the monthly trend, and the three vendor/factory/
 // material breakdown pies. All three queries share the same validity filter
-// (`DRC BETWEEN 1 AND 100 AND Qty > 0`), which every check here re-applies
+// (valid DRC readings with signed quantities), which every check here re-applies
 // independently — the point is to catch the filter drifting between queries,
 // not just typos in the averaging formula. Needs a real database; skips
 // itself wherever DB_HOST isn't set (see purchasing.service.test.ts for why
@@ -16,7 +16,7 @@ const hasDb = Boolean(process.env.DB_HOST);
 // `DRC` is the lab-measured dry rubber content percentage on each line; valid
 // readings are 1–100, and 0/blank/out-of-range values are excluded by every
 // DRC query (see the shared `WHERE \`DRC\` BETWEEN 1 AND 100` in drc.service.ts).
-const validDrcFilter = `\`DRC\` BETWEEN 1 AND 100 AND \`${quantityColumnName}\` > 0`;
+const validDrcFilter = `\`DRC\` BETWEEN 1 AND 100`;
 
 type WeightedDrcRow = RowDataPacket & {
   totalVolumeTon: number | string | null;
@@ -26,6 +26,10 @@ type WeightedDrcRow = RowDataPacket & {
 type VendorVolumeRow = RowDataPacket & {
   vendorKey: string | null;
   totalVolumeTon: number | string | null;
+};
+
+type VendorMaterialVolumeRow = VendorVolumeRow & {
+  materialDescription: string;
 };
 
 const sumVolume = (rows: { totalVolumeTon: number }[]) =>
@@ -103,11 +107,18 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
     const [[raw]] = await dbPool.query<WeightedDrcRow[]>(
       `
         SELECT
-          COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
-          SUM(\`DRC\` * \`${quantityColumnName}\`) / NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
-        FROM \`${materialTableName}\`
-        WHERE ${validDrcFilter}
-          AND NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') = ?
+          SUM(netQty) / 1000 AS totalVolumeTon,
+          SUM(weightedDrc) / NULLIF(SUM(netQty), 0) AS averageDrc
+        FROM (
+          SELECT
+            SUM(\`${quantityColumnName}\`) AS netQty,
+            SUM(\`DRC\` * \`${quantityColumnName}\`) AS weightedDrc
+          FROM \`${materialTableName}\`
+          WHERE ${validDrcFilter}
+            AND NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') = ?
+          GROUP BY COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
+          HAVING SUM(\`${quantityColumnName}\`) > 0
+        ) AS material_totals
       `,
       [factoryCode],
     );
@@ -125,7 +136,7 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
   });
 
   // getMaterialDrcByVendor(limit) first picks the top-`limit` vendors *by
-  // volume among rows with a valid DRC reading*, then computes each one's
+  // net volume among rows with a valid DRC reading*, then computes each one's
   // %DRC — it is deliberately not "top vendors overall" (a vendor could ship
   // a lot of material with no DRC test and still show up low here). This
   // confirms the vendor_totals subquery's filter really matches the outer
@@ -147,6 +158,7 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
         WHERE ${validDrcFilter}
           AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
         GROUP BY NULLIF(TRIM(\`Vendor\`), '')
+        HAVING SUM(\`${quantityColumnName}\`) > 0
         ORDER BY totalVolumeTon DESC
         LIMIT ?
       `,
@@ -155,6 +167,36 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
     const expectedNames = new Set(rawVendors.map((row) => row.vendorKey));
 
     expect(vendorNames).toEqual(expectedNames);
+  });
+
+  it("vendor material volumes use signed quantities so returns cancel purchases", async () => {
+    const byVendor = await service.getMaterialDrcByVendor();
+    const [rawRows] = await dbPool.query<VendorMaterialVolumeRow[]>(`
+      SELECT
+        NULLIF(TRIM(\`Vendor\`), '') AS vendorKey,
+        COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
+        SUM(\`${quantityColumnName}\`) / 1000 AS totalVolumeTon
+      FROM \`${materialTableName}\`
+      WHERE ${validDrcFilter}
+      GROUP BY NULLIF(TRIM(\`Vendor\`), ''),
+        COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
+    `);
+    const expected = new Map(
+      rawRows.map((row) => [
+        JSON.stringify([row.vendorKey, row.materialDescription]),
+        Number(row.totalVolumeTon ?? 0),
+      ]),
+    );
+
+    byVendor.forEach((row) => {
+      expect(row.vendorKey).toBeTruthy();
+      expect(row.totalVolumeTon).toBeGreaterThan(0);
+      expectCloseVolume(
+        row.totalVolumeTon,
+        expected.get(JSON.stringify([row.vendorKey, row.materialDescription])) ?? 0,
+        `net volume for ${row.vendorKey} / ${row.materialDescription}`,
+      );
+    });
   });
 
   // getMonthlyDrcByFactory() feeds the trend line AND (via weightedMonthlySeries
@@ -200,7 +242,7 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
   });
 
   // getMaterialDrcByFactory and getMonthlyDrcByFactory apply the same
-  // `DRC BETWEEN 1 AND 100 AND Qty > 0` filter, but the monthly query adds
+  // valid DRC filter and net positive group rule, but the monthly query adds
   // `Posting Date IS NOT NULL` on top (it has to, to group by month). If any
   // DRC-valid rows have a blank posting date, the factory breakdown would
   // include tonnage that never appears anywhere on the monthly trend line —

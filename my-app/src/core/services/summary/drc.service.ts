@@ -15,6 +15,7 @@ import {
 import { MaterialQueryService } from "./materialQuery";
 
 type MaterialDrcSummaryRow = RowDataPacket & {
+  vendorKey?: string | null;
   factoryCode?: string | null;
   factoryName?: string | null;
   materialDescription: string | null;
@@ -38,17 +39,18 @@ export class DrcSummaryService extends MaterialQueryService {
         WITH vendor_totals AS (
           SELECT
             ${vendorKeyExpression} AS vendorKey,
+            ${vendorNameExpression} AS vendorName,
             COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
           FROM ${sourceToken}
           WHERE \`DRC\` BETWEEN 1 AND 100
-            AND \`${quantityColumnName}\` > 0
           GROUP BY ${vendorKeyExpression}
-          HAVING vendorKey IS NOT NULL
+          HAVING vendorKey IS NOT NULL AND SUM(\`${quantityColumnName}\`) > 0
           ORDER BY totalVolumeTon DESC
           LIMIT ?
         )
         SELECT
-          COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS name,
+          ${vendorKeyExpression} AS vendorKey,
+          COALESCE(MIN(vendor_totals.vendorName), ${vendorKeyExpression}) AS name,
           COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
           COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
           SUM(\`DRC\` * \`${quantityColumnName}\`) /
@@ -57,8 +59,8 @@ export class DrcSummaryService extends MaterialQueryService {
         INNER JOIN vendor_totals
           ON vendor_totals.vendorKey = ${vendorKeyExpression}
         WHERE \`DRC\` BETWEEN 1 AND 100
-          AND \`${quantityColumnName}\` > 0
         GROUP BY ${vendorKeyExpression}, COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
+        HAVING SUM(\`${quantityColumnName}\`) > 0
         ORDER BY MAX(vendor_totals.totalVolumeTon) DESC, name ASC, totalVolumeTon DESC
       `,
       [limit],
@@ -78,9 +80,8 @@ export class DrcSummaryService extends MaterialQueryService {
           NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
       FROM ${sourceToken}
       WHERE \`DRC\` BETWEEN 1 AND 100
-        AND \`${quantityColumnName}\` > 0
       GROUP BY ${factoryCodeExpression}, COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
-      HAVING factoryCode IS NOT NULL
+      HAVING factoryCode IS NOT NULL AND SUM(\`${quantityColumnName}\`) > 0
       ORDER BY factoryCode ASC, totalVolumeTon DESC
     `);
 
@@ -106,10 +107,10 @@ export class DrcSummaryService extends MaterialQueryService {
           NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
       FROM ${sourceToken}
       WHERE \`DRC\` BETWEEN 1 AND 100
-        AND \`${quantityColumnName}\` > 0
         AND \`${postingDateColumnName}\` IS NOT NULL
       GROUP BY ${monthExpression}, ${factoryCodeExpression}
       HAVING month IS NOT NULL AND factoryCode IS NOT NULL
+        AND SUM(\`${quantityColumnName}\`) > 0
       ORDER BY month ASC, factoryCode ASC
     `);
 
@@ -130,6 +131,7 @@ export class DrcSummaryService extends MaterialQueryService {
     row: MaterialDrcSummaryRow,
   ): MaterialDrcSummaryModel {
     return {
+      ...(row.vendorKey ? { vendorKey: row.vendorKey } : {}),
       materialDescription: row.materialDescription ?? "N/A",
       name: row.name ?? "-",
       totalVolumeTon: toNumber(row.totalVolumeTon),

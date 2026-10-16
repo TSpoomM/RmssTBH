@@ -1,6 +1,5 @@
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
-import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
 import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/provinceVolumeChart";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
@@ -32,14 +31,12 @@ export default async function PurchasingPage({
   const filter = await parseDashboardFilter(searchParams);
   const service = new PurchasingSummaryService(filter);
   const [
-    filterOptions,
     summaryStats,
     monthlyVolume,
     volumeByFactory,
     volumeByMaterial,
     materialVolumeByProvince,
   ] = await Promise.all([
-    service.getFilterOptions(),
     service.getSummaryStats(language),
     service.getMonthlyPurchaseVolume(),
     service.getPurchaseVolumeByFactory(),
@@ -68,7 +65,7 @@ export default async function PurchasingPage({
     <>
       <PageHeader language={language} pageKey="purchasing" />
 
-      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
+      <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
           {summaryStats.map((stat) => (
             <KpiTile
@@ -93,7 +90,7 @@ export default async function PurchasingPage({
               label: t.trendByFactory,
               series: factorySeries,
               valueSuffix: dictionary.charts.tonSuffix,
-              valueDecimals: 0,
+              valueDecimals: 2,
               yAxisTitle: t.tonAxis,
             },
             {
@@ -101,7 +98,7 @@ export default async function PurchasingPage({
               label: t.trendTotal,
               series: [totalSeries],
               valueSuffix: dictionary.charts.tonSuffix,
-              valueDecimals: 0,
+              valueDecimals: 2,
               yAxisTitle: t.tonAxis,
             },
           ]}
@@ -131,7 +128,7 @@ export default async function PurchasingPage({
             <ThemedRankedBarChart
               items={volumeByMaterial.map((item) => ({
                 name: item.materialDescription,
-                value: Math.round(item.totalVolumeTon),
+                value: item.totalVolumeTon,
               }))}
               labelWidth={310}
               valueSuffix={dictionary.charts.tonSuffix}
@@ -144,7 +141,7 @@ export default async function PurchasingPage({
           language={language}
           materialVolumeByProvince={materialVolumeByProvince}
         />
-      </DashboardFilterShell>
+      </div>
     </>
   );
 }

@@ -17,8 +17,8 @@ export type EntitySummary = {
 
 export const formatDrc = (value: number) =>
   `${value.toLocaleString("th-TH", {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 1,
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
   })}%`;
 
 const fadedSliceOpacity = 0.3;
@@ -206,7 +206,7 @@ export function buildDrcPieOptions(
       borderRadius: 8,
       borderWidth: 1,
       pointFormat:
-        '<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:.1f}%</b>',
+        '<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:.2f}%</b>',
       shadow: false,
       style: {
         color: "var(--overlay-foreground)",

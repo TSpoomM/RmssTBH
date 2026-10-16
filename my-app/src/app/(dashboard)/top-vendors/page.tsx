@@ -1,4 +1,3 @@
-import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { TopByFactory } from "@/src/components/dashboard/topByFactory";
 import { TopRankingChart } from "@/src/components/dashboard/topRankingView";
@@ -22,8 +21,8 @@ const topLimit = 10;
 const perFactoryLimit = 5;
 
 const percentFormatter = new Intl.NumberFormat("th-TH", {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
 });
 
 const sumVolume = (items: { totalVolumeTon: number }[]) =>
@@ -65,7 +64,6 @@ export default async function TopVendorsPage({
   const purchasing = new PurchasingSummaryService(filter);
   const vendors = new VendorSummaryService(filter);
   const [
-    filterOptions,
     topVendors,
     materialVolumeByVendor,
     topVendorsByFactory,
@@ -73,7 +71,6 @@ export default async function TopVendorsPage({
     provinceVolumes,
     materialVolumeByProvince,
   ] = await Promise.all([
-    vendors.getFilterOptions(),
     vendors.getTopVendors(topLimit),
     vendors.getMaterialVolumeByVendor(),
     vendors.getTopVendorsByFactory(perFactoryLimit),
@@ -90,8 +87,8 @@ export default async function TopVendorsPage({
   }));
   const vendorStacked = buildStackedBarData(
     materialVolumeByVendor,
-    vendorTop.map((item) => item.name),
-    (item) => item.vendor,
+    topVendors.map((item) => item.vendorKey),
+    (item) => item.vendorKey,
     (item) => item.materialDescription,
     (item) => item.totalVolumeTon,
   );
@@ -126,7 +123,7 @@ export default async function TopVendorsPage({
     <>
       <PageHeader language={language} pageKey="topVendors" />
 
-      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
+      <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
           <KpiTile
             hint={vendorTop[0]?.name}
@@ -167,7 +164,7 @@ export default async function TopVendorsPage({
           charts={{
             vendor: {
               ...vendorStacked,
-              categories: rankLabels(vendorStacked.categories),
+              categories: rankLabels(topVendors.map((item) => item.vendor)),
             },
             province: {
               ...provinceStacked,
@@ -225,7 +222,7 @@ export default async function TopVendorsPage({
           language={language}
           title={t.byFactoryTitle}
         />
-      </DashboardFilterShell>
+      </div>
     </>
   );
 }

@@ -43,6 +43,7 @@ type MaterialQualityOverviewRow = RowDataPacket & {
 type MaterialTestingFactoryOverviewRow = RowDataPacket & {
   factoryCode: string | null;
   factoryName: string | null;
+  otherTestDocumentCount?: number | string | null;
   testedDocumentCount: number | string | null;
   totalCount: number | string | null;
   drcInspectedCount: number | string | null;
@@ -72,6 +73,9 @@ type MaterialTestingVendorOverviewRow = MaterialTestingFactoryOverviewRow & {
 type MonthlyFactoryTestingRow = MaterialTestingFactoryOverviewRow & {
   month: string | null;
 };
+
+const hasOtherTestExpression =
+  "n2 IS NOT NULL OR p0 IS NOT NULL OR p30 IS NOT NULL OR pri IS NOT NULL OR mv IS NOT NULL OR dirt IS NOT NULL OR ash IS NOT NULL";
 
 export class QualitySummaryService extends MaterialQueryService {
   async getMaterialQualityRisk(limit = 10): Promise<{
@@ -214,7 +218,8 @@ export class QualitySummaryService extends MaterialQueryService {
       SELECT
         factoryCode,
         MIN(factoryName) AS factoryName,
-        SUM(CASE WHEN n2 IS NOT NULL OR p0 IS NOT NULL OR p30 IS NOT NULL OR pri IS NOT NULL OR mv IS NOT NULL OR dirt IS NOT NULL OR ash IS NOT NULL THEN 1 ELSE 0 END) AS testedDocumentCount,
+        SUM(CASE WHEN ${hasOtherTestExpression} THEN 1 ELSE 0 END) AS otherTestDocumentCount,
+        SUM(CASE WHEN drc IS NOT NULL AND (${hasOtherTestExpression}) THEN 1 ELSE 0 END) AS testedDocumentCount,
         COUNT(*) AS totalCount,
         COUNT(drc) AS drcInspectedCount,
         AVG(drc) AS drcAverageValue,
@@ -267,7 +272,7 @@ export class QualitySummaryService extends MaterialQueryService {
           vendorKey,
           MIN(vendorName) AS vendorName,
           COALESCE(SUM(totalVolumeTon), 0) AS totalVolumeTon,
-          SUM(CASE WHEN n2 IS NOT NULL OR p0 IS NOT NULL OR p30 IS NOT NULL OR pri IS NOT NULL OR mv IS NOT NULL OR dirt IS NOT NULL OR ash IS NOT NULL THEN 1 ELSE 0 END) AS testedDocumentCount,
+          SUM(CASE WHEN drc IS NOT NULL AND (${hasOtherTestExpression}) THEN 1 ELSE 0 END) AS testedDocumentCount,
           COUNT(*) AS totalCount,
           COUNT(drc) AS drcInspectedCount,
           AVG(drc) AS drcAverageValue,
@@ -427,6 +432,7 @@ export class QualitySummaryService extends MaterialQueryService {
     return {
       factoryCode,
       factoryLabel: this.formatFactoryLabel(factoryCode, row.factoryName),
+      otherTestDocumentCount: toNumber(row.otherTestDocumentCount),
       testedDocumentCount: toNumber(row.testedDocumentCount),
       totalCount,
       tests: [

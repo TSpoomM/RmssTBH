@@ -18,8 +18,8 @@ type VendorDependencyRiskTableProps = {
 };
 
 const percentFormatter = new Intl.NumberFormat("th-TH", {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
 });
 
 export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTableProps> {

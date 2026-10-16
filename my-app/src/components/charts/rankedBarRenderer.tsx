@@ -118,6 +118,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
             formatter: function () {
               return `${this.y?.toLocaleString("th-TH", {
                 maximumFractionDigits: 2,
+                minimumFractionDigits: 2,
               })}${valueSuffix}`;
             },
           },
@@ -140,7 +141,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
         borderRadius: 8,
         borderWidth: 1,
         pointFormat:
-          '<span style="color:{point.color}">●</span> {point.name}: <b>{point.y}</b>',
+          '<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:,.2f}</b>',
         shadow: false,
         style: {
           color: "var(--overlay-foreground)",

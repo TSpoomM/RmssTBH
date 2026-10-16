@@ -20,18 +20,16 @@ const numberFormatter = new Intl.NumberFormat("th-TH", {
 });
 
 const coverageFormatter = new Intl.NumberFormat("th-TH", {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
 });
 
 const formatCoverageValue = (value: number) => coverageFormatter.format(value);
 
-const formatTestAverageValue = (testName: string, value: number) => {
-  const fractionDigits = testName === "Dirt" || testName === "Ash" ? 3 : 1;
-
+const formatTestAverageValue = (_testName: string, value: number) => {
   return new Intl.NumberFormat("th-TH", {
-    maximumFractionDigits: fractionDigits,
-    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
   }).format(value);
 };
 

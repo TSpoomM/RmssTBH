@@ -1,4 +1,3 @@
-import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { VendorDependencyRiskTable } from "@/src/components/dashboard/vendorRiskTable";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
@@ -16,8 +15,8 @@ import { getServerLanguage } from "@/src/lib/language";
 export const dynamic = "force-dynamic";
 
 const percentFormatter = new Intl.NumberFormat("th-TH", {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
 });
 
 export default async function RiskPage({
@@ -29,9 +28,8 @@ export default async function RiskPage({
   const t = getDictionary(language).pages.risk;
   const filter = await parseDashboardFilter(searchParams);
   const service = new VendorSummaryService(filter);
-  const [filterOptions, monthlyShare, vendorDependencyRisk] = await Promise.all(
+  const [monthlyShare, vendorDependencyRisk] = await Promise.all(
     [
-      service.getFilterOptions(),
       service.getMonthlyVendorDependency(),
       service.getVendorDependencyRisk(),
     ],
@@ -47,7 +45,7 @@ export default async function RiskPage({
     <>
       <PageHeader language={language} pageKey="risk" />
 
-      <DashboardFilterShell filter={filter} language={language} options={filterOptions}>
+      <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
           <KpiTile
             label={t.kpiHigh}
@@ -96,7 +94,7 @@ export default async function RiskPage({
                 (row) => row.topVendorShare,
               ),
               valueSuffix: "%",
-              valueDecimals: 1,
+              valueDecimals: 2,
               yAxisTitle: t.trendYAxis,
               yMin: 0,
               yMax: 100,
@@ -114,7 +112,7 @@ export default async function RiskPage({
           language={language}
           title={t.tableTitle}
         />
-      </DashboardFilterShell>
+      </div>
     </>
   );
 }

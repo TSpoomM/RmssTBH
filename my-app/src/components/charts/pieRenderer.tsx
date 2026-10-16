@@ -32,7 +32,7 @@ const basePieChartOptions: ChartOptions = {
       dataLabels: {
         distance: 16,
         enabled: true,
-        format: "{point.name}: {point.percentage:.0f}%",
+        format: "{point.name}: {point.percentage:.2f}%",
         style: {
           color: "var(--foreground)",
           fontSize: "12px",
@@ -65,7 +65,7 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
       title,
       valueSuffix = "",
     } = this.props;
-    const pointFormat = `<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:.1f}${valueSuffix}</b> ({point.percentage:.1f}%)`;
+    const pointFormat = `<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:,.2f}${valueSuffix}</b> ({point.percentage:.2f}%)`;
 
     return (
       <Chart height={height} options={basePieChartOptions}>

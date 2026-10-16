@@ -15,7 +15,7 @@ type StackedBarChartProps = StackedBarData & {
 };
 
 const formatValue = (value: number) =>
-  value.toLocaleString("th-TH", { maximumFractionDigits: 0 });
+  value.toLocaleString("th-TH", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 
 export class StackedBarChart extends Component<StackedBarChartProps> {
   private chart?: Highcharts.Chart;
