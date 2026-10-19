@@ -3,7 +3,7 @@
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
 import {
-  buildDrcPieOptions,
+  buildDrcBarOptions,
   formatDrc,
   summarizeByEntity,
   type EntitySummary,
@@ -29,8 +29,8 @@ type DrcBreakdownExplorerState = {
   selectedName: string | null;
 };
 
-// Shows one pie slice per vendor/factory with its volume-weighted average
-// %DRC, and a horizontal bar breaking the selected one down by material.
+// Shows %DRC by entity on a shared 0-100 scale, and breaks the selected one
+// down by material or factory.
 export class DrcBreakdownExplorer extends Component<
   DrcBreakdownExplorerProps,
   DrcBreakdownExplorerState
@@ -84,11 +84,12 @@ export class DrcBreakdownExplorer extends Component<
 
     this.chart = Highcharts.chart(
       container,
-      buildDrcPieOptions(
+      buildDrcBarOptions(
         summaries,
         this.getSelected(summaries)?.name,
         this.handleSelect,
-        getDictionary(this.props.language).drcBreakdown.pieSeriesName,
+        getDictionary(this.props.language).drcBreakdown.barSeriesName,
+        getDictionary(this.props.language).charts.tonUnit,
       ),
     );
   }
@@ -141,6 +142,7 @@ export class DrcBreakdownExplorer extends Component<
         <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="min-w-0">
             <p className="mb-1 text-sm text-muted">{this.props.selectHint}</p>
+            <p className="mb-1 text-xs text-muted">{t.barScaleHint}</p>
             <div ref={this.containerRef} className="min-w-0" />
           </div>
           <div className="flex min-w-0 flex-col gap-3">

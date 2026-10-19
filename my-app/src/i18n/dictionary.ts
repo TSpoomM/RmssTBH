@@ -52,7 +52,8 @@ const th = {
   drcBreakdown: {
     noData: "ไม่มีข้อมูล %DRC",
     defaultBreakdownLabel: "%DRC เฉลี่ยตามประเภทยาง",
-    pieSeriesName: "%DRC เฉลี่ย",
+    barSeriesName: "%DRC เฉลี่ย",
+    barScaleHint: "ความยาวแถบแสดง %DRC บนสเกล 0–100 ปริมาณสุทธิอยู่ในรายละเอียดเมื่อนำเมาส์ชี้",
   },
   qualityMetrics: {
     document: "เอกสาร",
@@ -434,7 +435,8 @@ const en: Dictionary = {
   drcBreakdown: {
     noData: "No %DRC data",
     defaultBreakdownLabel: "Average %DRC by rubber type",
-    pieSeriesName: "Average %DRC",
+    barSeriesName: "Average %DRC",
+    barScaleHint: "Bar length shows %DRC on a 0–100 scale. Hover to see net volume.",
   },
   qualityMetrics: {
     document: "Documents",
