@@ -1,5 +1,4 @@
-import { AnalysisWorkspace } from "@/src/components/analysis/analysisWorkspace";
-import { PageHeader } from "@/src/components/layout/pageHeader";
+import { AnalysisPageView } from "@/src/components/analysis/analysisPageView";
 import { getAnalysisMetric } from "@/src/core/models/analysis/analysisMetric.model";
 import type {
   AnalysisViewModel,
@@ -7,7 +6,10 @@ import type {
 } from "@/src/core/models/analysis/analysisWidget.model";
 import { AnalysisMetricService } from "@/src/core/services/analysis/analysisMetric.service";
 import { AnalysisViewService } from "@/src/core/services/analysis/analysisView.service";
-import { parseAnalysisWidgets, widgetParamKey } from "@/src/lib/analysisWidgets";
+import {
+  parseAnalysisWidgets,
+  widgetParamKey,
+} from "@/src/lib/analysisWidgets";
 import {
   parseFilterRecord,
   type DashboardSearchParams,
@@ -61,10 +63,10 @@ export default async function AnalysisPage({
   ]);
 
   return (
-    <>
-      <PageHeader language={language} pageKey="analysis" />
-
-      <AnalysisWorkspace items={items} language={language} savedViews={savedViews} />
-    </>
+    <AnalysisPageView
+      items={items}
+      language={language}
+      savedViews={savedViews}
+    />
   );
 }

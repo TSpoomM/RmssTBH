@@ -1,3 +1,6 @@
+"use client";
+
+import { Component } from "react";
 import type { ReactNode } from "react";
 import clsx from "clsx";
 
@@ -6,17 +9,21 @@ type PanelProps = {
   className?: string;
 };
 
-export function Panel({ children, className }: PanelProps) {
-  return (
-    <section
-      className={clsx(
-        "flex min-w-0 flex-col gap-4 rounded-2xl border border-separator/70 bg-surface p-4 shadow-[0_1px_2px_rgba(15,36,23,0.05)] sm:p-5",
-        className,
-      )}
-    >
-      {children}
-    </section>
-  );
+export class Panel extends Component<PanelProps> {
+  render() {
+    const { children, className } = this.props;
+
+    return (
+      <section
+        className={clsx(
+          "flex min-w-0 flex-col gap-4 rounded-2xl border border-separator/70 bg-surface p-4 shadow-[0_1px_2px_rgba(15,36,23,0.05)] sm:p-5",
+          className,
+        )}
+      >
+        {children}
+      </section>
+    );
+  }
 }
 
 type PanelHeaderProps = {
@@ -25,22 +32,26 @@ type PanelHeaderProps = {
   actions?: ReactNode;
 };
 
-export function PanelHeader({ title, description, actions }: PanelHeaderProps) {
-  return (
-    <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-      <div className="min-w-0">
-        <h2 className="text-lg font-bold leading-tight text-foreground">
-          {title}
-        </h2>
-        {description ? (
-          <p className="mt-0.5 text-sm text-muted">{description}</p>
+export class PanelHeader extends Component<PanelHeaderProps> {
+  render() {
+    const { title, description, actions } = this.props;
+
+    return (
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold leading-tight text-foreground">
+            {title}
+          </h2>
+          {description ? (
+            <p className="mt-0.5 text-sm text-muted">{description}</p>
+          ) : null}
+        </div>
+        {actions ? (
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end md:justify-end">
+            {actions}
+          </div>
         ) : null}
       </div>
-      {actions ? (
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end md:justify-end">
-          {actions}
-        </div>
-      ) : null}
-    </div>
-  );
+    );
+  }
 }

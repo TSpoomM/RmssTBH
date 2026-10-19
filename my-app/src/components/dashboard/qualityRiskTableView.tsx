@@ -1,3 +1,6 @@
+"use client";
+
+import { Component } from "react";
 import clsx from "clsx";
 import {
   getQualityRisk,
@@ -92,129 +95,129 @@ const formatMetricValue = (
     minimumFractionDigits: 2,
   }).format(item[metric.key]);
 
-export function QualityRiskTableView({
-  language,
-  mode,
-  rows,
-}: {
+export class QualityRiskTableView extends Component<{
   language: LanguageMode;
   mode: MaterialQualityAreaType;
   rows: MaterialQualityRiskModel[];
-}) {
-  const t = getDictionary(language).qualityMetrics;
+}> {
+  render() {
+    const { language, mode, rows } = this.props;
 
-  const getRowKey = (item: MaterialQualityRiskModel, index: number) => {
-    if (item.areaType === "vendor") {
-      return `${item.areaType}-${item.vendorName ?? "unknown"}-${index}`;
-    }
+    const t = getDictionary(language).qualityMetrics;
 
-    return `${item.areaType}-${item.provinceName}-${item.districtName ?? "all"}`;
-  };
+    const getRowKey = (item: MaterialQualityRiskModel, index: number) => {
+      if (item.areaType === "vendor") {
+        return `${item.areaType}-${item.vendorName ?? "unknown"}-${index}`;
+      }
 
-  return (
-    <>
-      <div className="min-w-0 overflow-x-auto">
-        <table className="w-full min-w-[1080px] border-collapse text-left text-xs sm:text-sm">
-          <thead>
-            <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
-              {mode === "province" ? (
-                <th className="border border-separator px-3 py-2 font-bold">
-                  {t.province}
-                </th>
-              ) : null}
-              {mode === "district" ? (
-                <>
-                  <th className="border border-separator px-3 py-2 font-bold">
-                    {t.district}
-                  </th>
+      return `${item.areaType}-${item.provinceName}-${item.districtName ?? "all"}`;
+    };
+
+    return (
+      <>
+        <div className="min-w-0 overflow-x-auto">
+          <table className="w-full min-w-[1080px] border-collapse text-left text-xs sm:text-sm">
+            <thead>
+              <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
+                {mode === "province" ? (
                   <th className="border border-separator px-3 py-2 font-bold">
                     {t.province}
                   </th>
-                </>
-              ) : null}
-              {mode === "vendor" ? (
-                <th className="border border-separator px-3 py-2 font-bold">
-                  {t.vendor}
-                </th>
-              ) : null}
-              <th className="border border-separator px-3 py-2 text-right font-bold">
-                {t.document}
-              </th>
-              {metrics.map((metric) => (
-                <th
-                  key={metric.key}
-                  className="border border-separator px-3 py-2 text-center font-bold"
-                >
-                  {metric.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((item, index) => (
-              <tr
-                key={getRowKey(item, index)}
-                className={
-                  index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
-                }
-              >
-                {mode === "province" ? (
-                  <td className="border border-separator px-3 py-2 font-bold text-[var(--table-header)]">
-                    {item.provinceName}
-                  </td>
                 ) : null}
                 {mode === "district" ? (
                   <>
-                    <td className="border border-separator px-3 py-2 font-bold text-[var(--table-header)]">
-                      {item.districtName ?? "-"}
-                    </td>
-                    <td className="border border-separator px-3 py-2 text-muted">
-                      {item.provinceName}
-                    </td>
+                    <th className="border border-separator px-3 py-2 font-bold">
+                      {t.district}
+                    </th>
+                    <th className="border border-separator px-3 py-2 font-bold">
+                      {t.province}
+                    </th>
                   </>
                 ) : null}
                 {mode === "vendor" ? (
-                  <td className="border border-separator px-3 py-2 font-bold text-[var(--table-header)]">
-                    <span className="block max-w-[28rem] truncate">
-                      {item.vendorName ?? "-"}
-                    </span>
-                  </td>
+                  <th className="border border-separator px-3 py-2 font-bold">
+                    {t.vendor}
+                  </th>
                 ) : null}
-                <td className="border border-separator px-3 py-2 text-right tabular-nums">
-                  {numberFormatter.format(item.documentCount)}
-                </td>
-                {metrics.map((metric) => {
-                  const metricRisk = getQualityRisk(
-                    metric.key,
-                    item[metric.key],
-                  );
-
-                  return (
-                    <td
-                      key={metric.key}
-                      className="border border-separator px-2 py-2 text-center"
-                    >
-                      <span
-                        className={clsx(
-                          "inline-flex min-w-14 justify-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ring-1 sm:text-sm",
-                          riskBadgeClassName[metricRisk],
-                        )}
-                      >
-                        {formatMetricValue(item, metric)}
+                <th className="border border-separator px-3 py-2 text-right font-bold">
+                  {t.document}
+                </th>
+                {metrics.map((metric) => (
+                  <th
+                    key={metric.key}
+                    className="border border-separator px-3 py-2 text-center font-bold"
+                  >
+                    {metric.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((item, index) => (
+                <tr
+                  key={getRowKey(item, index)}
+                  className={
+                    index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
+                  }
+                >
+                  {mode === "province" ? (
+                    <td className="border border-separator px-3 py-2 font-bold text-[var(--table-header)]">
+                      {item.provinceName}
+                    </td>
+                  ) : null}
+                  {mode === "district" ? (
+                    <>
+                      <td className="border border-separator px-3 py-2 font-bold text-[var(--table-header)]">
+                        {item.districtName ?? "-"}
+                      </td>
+                      <td className="border border-separator px-3 py-2 text-muted">
+                        {item.provinceName}
+                      </td>
+                    </>
+                  ) : null}
+                  {mode === "vendor" ? (
+                    <td className="border border-separator px-3 py-2 font-bold text-[var(--table-header)]">
+                      <span className="block max-w-[28rem] truncate">
+                        {item.vendorName ?? "-"}
                       </span>
                     </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  ) : null}
+                  <td className="border border-separator px-3 py-2 text-right tabular-nums">
+                    {numberFormatter.format(item.documentCount)}
+                  </td>
+                  {metrics.map((metric) => {
+                    const metricRisk = getQualityRisk(
+                      metric.key,
+                      item[metric.key],
+                    );
 
-      <p className="text-xs italic leading-6 text-muted sm:text-sm">
-        {mode === "vendor" ? t.footnoteVendor : t.footnoteArea}{" "}
-        {t.footnoteRiskColor}
-      </p>
-    </>
-  );
+                    return (
+                      <td
+                        key={metric.key}
+                        className="border border-separator px-2 py-2 text-center"
+                      >
+                        <span
+                          className={clsx(
+                            "inline-flex min-w-14 justify-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ring-1 sm:text-sm",
+                            riskBadgeClassName[metricRisk],
+                          )}
+                        >
+                          {formatMetricValue(item, metric)}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="text-xs italic leading-6 text-muted sm:text-sm">
+          {mode === "vendor" ? t.footnoteVendor : t.footnoteArea}{" "}
+          {t.footnoteRiskColor}
+        </p>
+      </>
+    );
+  }
 }

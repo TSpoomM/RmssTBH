@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { SandboxFrame } from "./_components/sandboxFrame";
 
 export default function SandboxLayout({
   children,
@@ -9,9 +10,5 @@ export default function SandboxLayout({
     notFound();
   }
 
-  return (
-    <section className="flex min-h-[calc(100vh-12rem)] w-full flex-col items-center justify-center gap-4 py-8 md:py-10">
-      {children}
-    </section>
-  );
+  return <SandboxFrame>{children}</SandboxFrame>;
 }

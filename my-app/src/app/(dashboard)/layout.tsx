@@ -1,4 +1,4 @@
-import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
+import { DashboardFrame } from "@/src/components/dashboard/dashboardFrame";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import { getServerLanguage } from "@/src/lib/language";
 
@@ -13,10 +13,8 @@ export default async function DashboardLayout({
   ]);
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-5 py-6">
-      <DashboardFilterShell language={language} options={options}>
-        {children}
-      </DashboardFilterShell>
-    </div>
+    <DashboardFrame language={language} options={options}>
+      {children}
+    </DashboardFrame>
   );
 }
