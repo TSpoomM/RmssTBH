@@ -4,6 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Download, FileArchive, FileUp, Trash2, Upload } from "lucide-react";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
+import { Checkbox } from "@/src/components/ui/checkbox";
+import { Input } from "@/src/components/ui/input";
 import type { ImportBatch } from "@/src/core/services/import/materialImport.service";
 import type { LanguageMode } from "@/src/lib/navigation";
 import { deleteImportBatches, importMaterialFile } from "./actions";
@@ -20,11 +22,11 @@ const copy = {
     help: "เลือกไฟล์ CSV หนึ่งไฟล์เพื่อเพิ่มเป็นหนึ่ง record",
     fileHint: "CSV (UTF-8) ไม่เกิน 5 MB และ 10,000 แถวต่อไฟล์",
     choose: "เลือกไฟล์ CSV",
+    commitName: "ชื่อ commit",
     upload: "เพิ่มข้อมูล",
     template: "ดาวน์โหลดหัวคอลัมน์",
     history: "ประวัติชุดข้อมูล",
     historyHelp: "หนึ่งรายการคือข้อมูลทั้งชุดจากไฟล์ที่นำเข้า",
-    initial: "ข้อมูลเดิม",
     selectAll: "เลือกทั้งหมดในหน้านี้",
     selected: (count: number) => `เลือก ${count} ชุด`,
     remove: "ลบชุดที่เลือก",
@@ -41,11 +43,11 @@ const copy = {
     help: "Import one CSV file as one record",
     fileHint: "UTF-8 CSV, up to 5 MB and 10,000 rows per file",
     choose: "Choose CSV file",
+    commitName: "Commit name",
     upload: "Add data",
     template: "Download column headers",
     history: "Data set history",
     historyHelp: "Each item contains all data from one import",
-    initial: "Existing data",
     selectAll: "Select all on this page",
     selected: (count: number) => `${count} sets selected`,
     remove: "Delete selected",
@@ -64,6 +66,7 @@ export function ImportWorkspace({ columns, language, list }: Props) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [commitName, setCommitName] = useState("new");
   const [selected, setSelected] = useState<number[]>([]);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null,
@@ -86,11 +89,12 @@ export function ImportWorkspace({ columns, language, list }: Props) {
   };
 
   const upload = () => {
-    if (!file) return;
+    if (!file || !commitName.trim()) return;
     setMessage(null);
     startTransition(async () => {
       const form = new FormData();
       form.set("file", file);
+      form.set("commitName", commitName.trim());
       const result = await importMaterialFile(form);
       setMessage(
         result.ok
@@ -99,6 +103,7 @@ export function ImportWorkspace({ columns, language, list }: Props) {
       );
       if (result.ok) {
         setFile(null);
+        setCommitName("new");
         if (fileRef.current) fileRef.current.value = "";
         router.refresh();
       }
@@ -139,6 +144,13 @@ export function ImportWorkspace({ columns, language, list }: Props) {
             </button>
           }
         />
+        <Input
+          className="max-w-xl"
+          inputProps={{ maxLength: 255 }}
+          label={t.commitName}
+          value={commitName}
+          onChange={setCommitName}
+        />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="flex min-h-24 flex-1 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-field-border bg-surface-secondary px-4 py-3 hover:border-accent">
             <FileUp className="shrink-0 text-accent" size={24} />
@@ -155,7 +167,7 @@ export function ImportWorkspace({ columns, language, list }: Props) {
           </label>
           <button
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={!file || pending}
+            disabled={!file || !commitName.trim() || pending}
             onClick={upload}
             type="button"
           >
@@ -181,22 +193,23 @@ export function ImportWorkspace({ columns, language, list }: Props) {
           description={`${t.historyHelp} · ${list.total.toLocaleString()}`}
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2 text-sm text-muted">
-            <input
-              checked={allSelected}
-              className="size-4 accent-[var(--accent)]"
-              disabled={!visibleIds.length || pending}
-              type="checkbox"
-              onChange={(event) =>
-                setSelected((current) =>
-                  event.target.checked
-                    ? [...new Set([...current, ...visibleIds])]
-                    : current.filter((id) => !visibleIds.includes(id)),
-                )
-              }
-            />
+          <Checkbox
+            className="text-sm text-muted"
+            isSelected={allSelected}
+            isIndeterminate={
+              visibleIds.some((id) => selected.includes(id)) && !allSelected
+            }
+            isDisabled={!visibleIds.length || pending}
+            onChange={(checked) =>
+              setSelected((current) =>
+                checked
+                  ? [...new Set([...current, ...visibleIds])]
+                  : current.filter((id) => !visibleIds.includes(id)),
+              )
+            }
+          >
             {t.selectAll}
-          </label>
+          </Checkbox>
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted">
               {t.selected(selected.length)}
@@ -219,15 +232,14 @@ export function ImportWorkspace({ columns, language, list }: Props) {
                 key={batch.id}
                 className="flex items-center gap-3 px-4 py-4 hover:bg-surface-secondary"
               >
-                <input
+                <Checkbox
                   aria-label={`${batch.name} #${batch.id}`}
-                  checked={selected.includes(batch.id)}
-                  className="size-4 shrink-0 accent-[var(--accent)]"
-                  disabled={pending}
-                  type="checkbox"
-                  onChange={(event) =>
+                  className="shrink-0"
+                  isSelected={selected.includes(batch.id)}
+                  isDisabled={pending}
+                  onChange={(checked) =>
                     setSelected((current) =>
-                      event.target.checked
+                      checked
                         ? [...current, batch.id]
                         : current.filter((id) => id !== batch.id),
                     )
@@ -238,7 +250,7 @@ export function ImportWorkspace({ columns, language, list }: Props) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-foreground">
-                    {batch.isInitial ? t.initial : batch.name}
+                    {batch.name}
                   </p>
                   <p className="text-xs text-muted">#{batch.id}</p>
                 </div>

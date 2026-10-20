@@ -11,10 +11,13 @@ export async function importMaterialFile(
   form: FormData,
 ): Promise<ImportActionResult> {
   const file = form.get("file");
+  const commitName = form.get("commitName");
   if (!(file instanceof File))
     return { ok: false, error: "กรุณาเลือกไฟล์ CSV" };
+  if (typeof commitName !== "string")
+    return { ok: false, error: "กรุณาใส่ชื่อ commit" };
   try {
-    const count = await new MaterialImportService().importCsv(file);
+    const count = await new MaterialImportService().importCsv(file, commitName);
     revalidatePath("/import");
     revalidatePath("/", "layout");
     return { ok: true, count };

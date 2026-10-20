@@ -45,13 +45,13 @@ src/
 
 ## Import data
 
-Open **Import data** from the Tools menu. Each CSV file becomes one data set in
-the import history. Download the template and keep its column headers. Use
+Open **Import data** from the Tools menu. Give the commit a name (default `new`);
+each CSV file becomes one named data set in the import history. Download the template and keep its column headers. Use
 UTF-8 and ISO dates (`YYYY-MM-DD`). Files are limited to 5 MB and 10,000 data
 rows. The whole file is validated and inserted in one transaction.
 
 Select one or more data sets to remove every row contributed by those imports.
-The original contents of `tb_materials` appear as one initial data set. On first
+The original contents of `tb_materials` appear as one initial commit named `new`. On first
 use, the app creates `tb_material_imports`, adds an import batch column to
 `tb_materials`, and assigns all existing rows to that initial set. The database
 user needs `CREATE`, `ALTER`, `SELECT`, `INSERT`, `UPDATE`, and `DELETE` privileges.

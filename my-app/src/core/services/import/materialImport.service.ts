@@ -9,7 +9,6 @@ export type ImportBatch = {
   name: string;
   rowCount: number;
   createdAt: string;
-  isInitial: boolean;
 };
 
 type Column = RowDataPacket & {
@@ -22,7 +21,6 @@ type BatchRow = RowDataPacket & {
   name: string;
   rowCount: number;
   createdAt: Date | string;
-  isInitial: number;
 };
 type CountRow = RowDataPacket & { total: number };
 type LockRow = RowDataPacket & { acquired: number | null };
@@ -77,7 +75,7 @@ async function ensureImportSchema() {
         try {
           const [insert] = await connection.query<ResultSetHeader>(
             `INSERT INTO ${batchTable} (name, row_count, is_initial) VALUES (?, ?, TRUE)`,
-            ["ข้อมูลเริ่มต้น", counts[0].total],
+            ["new", counts[0].total],
           );
           await connection.query(
             `UPDATE ${materialTable} SET \`${batchColumn}\` = ? WHERE \`${batchColumn}\` IS NULL`,
@@ -126,7 +124,9 @@ export class MaterialImportService {
       Math.min(Math.ceil(total / size) || 1, Math.floor(page) || 1),
     );
     const [rows] = await dbPool.query<BatchRow[]>(
-      `SELECT id, name, row_count AS rowCount, created_at AS createdAt, is_initial AS isInitial
+      `SELECT id,
+        CASE WHEN is_initial = TRUE AND name = 'ข้อมูลเริ่มต้น' THEN 'new' ELSE name END AS name,
+        row_count AS rowCount, created_at AS createdAt
        FROM ${batchTable} ORDER BY id DESC LIMIT ? OFFSET ?`,
       [size, (safePage - 1) * size],
     );
@@ -137,7 +137,6 @@ export class MaterialImportService {
           name: row.name,
           rowCount: Number(row.rowCount),
           createdAt: new Date(row.createdAt).toISOString(),
-          isInitial: Boolean(row.isInitial),
         }),
       ),
       total,
@@ -146,7 +145,10 @@ export class MaterialImportService {
     };
   }
 
-  async importCsv(file: File) {
+  async importCsv(file: File, commitName: string) {
+    const name = commitName.trim();
+    if (!name || name.length > 255)
+      throw new Error("ชื่อ commit ต้องมี 1–255 ตัวอักษร");
     if (!file.name.toLowerCase().endsWith(".csv"))
       throw new Error("กรุณาเลือกไฟล์ .csv");
     if (file.size === 0 || file.size > maxFileBytes)
@@ -229,7 +231,7 @@ export class MaterialImportService {
       await connection.beginTransaction();
       const [insert] = await connection.query<ResultSetHeader>(
         `INSERT INTO ${batchTable} (name, row_count) VALUES (?, ?)`,
-        [file.name.slice(0, 255), values.length],
+        [name, values.length],
       );
       const fieldSql = [...headers.map(quote), quote(batchColumn)].join(", ");
       const placeholders = `(${headers.map(() => "?").join(", ")}, ?)`;
