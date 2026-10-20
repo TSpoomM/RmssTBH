@@ -83,7 +83,7 @@ const getChartOptions = (
             value: stackLabelMinValue,
           }
           : undefined,
-        format: stacked ? "{series.name}" : undefined,
+        format: stacked ? "{series.name}" : "{point.y:,.2f}",
         inside: stacked,
         overflow: "justify",
         padding: stacked ? 4 : 6,
@@ -179,7 +179,7 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
           }}
         />
         <YAxis
-          allowDecimals={false}
+          allowDecimals
           endOnTick
           gridLineColor="var(--separator)"
           gridLineDashStyle="Dash"
@@ -212,6 +212,7 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
             fontSize: "13px",
           }}
           valueSuffix={valueSuffix}
+          valueDecimals={2}
         />
         {series.map((item, index) => (
           <ColumnSeries

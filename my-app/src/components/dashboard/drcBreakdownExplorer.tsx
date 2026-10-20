@@ -3,7 +3,7 @@
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
 import {
-  buildDrcPieOptions,
+  buildDrcBarOptions,
   formatDrc,
   summarizeByEntity,
   type EntitySummary,
@@ -11,14 +11,17 @@ import {
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type DrcBreakdownExplorerProps = {
   data: MaterialDrcSummaryModel[];
   title: string;
   description?: string;
-  // e.g. "คลิกที่ผู้ขายในกราฟเพื่อดู %DRC แยกตามประเภทยาง"
+  language: LanguageMode;
+  // e.g. "Click a vendor in the chart to see its breakdown by rubber type"
   selectHint: string;
-  // Caption above the bar chart, e.g. "%DRC เฉลี่ยตามประเภทยาง"
+  // Caption above the bar chart, e.g. "Average %DRC by rubber type"
   breakdownLabel?: string;
 };
 
@@ -26,8 +29,8 @@ type DrcBreakdownExplorerState = {
   selectedName: string | null;
 };
 
-// Shows one pie slice per vendor/factory with its volume-weighted average
-// %DRC, and a horizontal bar breaking the selected one down by material.
+// Shows %DRC by entity on a shared 0-100 scale, and breaks the selected one
+// down by material or factory.
 export class DrcBreakdownExplorer extends Component<
   DrcBreakdownExplorerProps,
   DrcBreakdownExplorerState
@@ -81,10 +84,12 @@ export class DrcBreakdownExplorer extends Component<
 
     this.chart = Highcharts.chart(
       container,
-      buildDrcPieOptions(
+      buildDrcBarOptions(
         summaries,
         this.getSelected(summaries)?.name,
         this.handleSelect,
+        getDictionary(this.props.language).drcBreakdown.barSeriesName,
+        getDictionary(this.props.language).charts.tonUnit,
       ),
     );
   }
@@ -108,6 +113,8 @@ export class DrcBreakdownExplorer extends Component<
     const summaries = summarizeByEntity(this.props.data);
     const selected = this.getSelected(summaries);
 
+    const t = getDictionary(this.props.language).drcBreakdown;
+
     if (summaries.length === 0) {
       return (
         <Panel>
@@ -116,7 +123,7 @@ export class DrcBreakdownExplorer extends Component<
             title={this.props.title}
           />
           <div className="grid min-h-[260px] place-items-center rounded-md border border-dashed border-separator bg-surface-secondary text-sm font-semibold text-muted">
-            ไม่มีข้อมูล %DRC
+            {t.noData}
           </div>
         </Panel>
       );
@@ -135,6 +142,7 @@ export class DrcBreakdownExplorer extends Component<
         <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="min-w-0">
             <p className="mb-1 text-sm text-muted">{this.props.selectHint}</p>
+            <p className="mb-1 text-xs text-muted">{t.barScaleHint}</p>
             <div ref={this.containerRef} className="min-w-0" />
           </div>
           <div className="flex min-w-0 flex-col gap-3">
@@ -147,7 +155,7 @@ export class DrcBreakdownExplorer extends Component<
               </span>
             </div>
             <p className="text-sm text-muted">
-              {this.props.breakdownLabel ?? "%DRC เฉลี่ยตามประเภทยาง"}
+              {this.props.breakdownLabel ?? t.defaultBreakdownLabel}
             </p>
             <ThemedRankedBarChart
               key={selected?.name}

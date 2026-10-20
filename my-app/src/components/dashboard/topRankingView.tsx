@@ -6,28 +6,21 @@ import { MapPin, Store } from "lucide-react";
 
 import { StackedBarChart } from "@/src/components/charts/stackedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 import type { StackedBarData } from "@/src/lib/chartData";
 
 export type RankingMode = "vendor" | "province";
 
 type TopRankingChartProps = {
-  initialMode: RankingMode;
   charts: Record<RankingMode, StackedBarData>;
+  initialMode: RankingMode;
+  language: LanguageMode;
 };
 
 type TopRankingChartState = {
   mode: RankingMode;
 };
-
-const modeOptions: {
-  id: RankingMode;
-  label: string;
-  icon: typeof Store;
-  labelWidth: number;
-}[] = [
-  { id: "vendor", label: "ผู้ขาย", icon: Store, labelWidth: 320 },
-  { id: "province", label: "จังหวัด", icon: MapPin, labelWidth: 180 },
-];
 
 // Both charts arrive precomputed from the server, so switching is instant.
 // The mode is mirrored into the URL (?mode=) so a refresh or a new filter
@@ -54,14 +47,25 @@ export class TopRankingChart extends Component<
     window.history.replaceState(null, "", url);
   }
 
+  private getModeOptions() {
+    const t = getDictionary(this.props.language).topRanking;
+
+    return [
+      { id: "vendor" as const, label: t.modeVendor, icon: Store, labelWidth: 320 },
+      { id: "province" as const, label: t.modeProvince, icon: MapPin, labelWidth: 180 },
+    ];
+  }
+
   private renderModeSwitch() {
+    const t = getDictionary(this.props.language).topRanking;
+
     return (
       <div
-        aria-label="โหมดการจัดอันดับ"
+        aria-label={t.ariaLabel}
         className="inline-flex w-fit rounded-xl border border-separator bg-surface-secondary p-1"
         role="group"
       >
-        {modeOptions.map((option) => {
+        {this.getModeOptions().map((option) => {
           const isActive = this.state.mode === option.id;
           const Icon = option.icon;
 
@@ -89,21 +93,25 @@ export class TopRankingChart extends Component<
 
   render() {
     const { mode } = this.state;
-    const option =
-      modeOptions.find((item) => item.id === mode) ?? modeOptions[0];
+    const t = getDictionary(this.props.language).topRanking;
+    const chartsT = getDictionary(this.props.language).charts;
+    const options = this.getModeOptions();
+    const option = options.find((item) => item.id === mode) ?? options[0];
 
     return (
       <Panel>
         <PanelHeader
           actions={this.renderModeSwitch()}
-          description="เรียงตามปริมาณรับซื้อรวม แยกสีตามประเภทยาง (ตัน)"
-          title={`10 อันดับ${option.label}สูงสุด`}
+          description={t.description}
+          title={t.title(option.label)}
         />
         <StackedBarChart
           key={mode}
           {...this.props.charts[mode]}
           labelWidth={option.labelWidth}
-          valueSuffix=" ตัน"
+          language={this.props.language}
+          valueSuffix={chartsT.tonSuffix}
+          xAxisTitle={chartsT.tonUnit}
         />
       </Panel>
     );

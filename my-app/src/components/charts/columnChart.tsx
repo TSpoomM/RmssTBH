@@ -9,17 +9,26 @@ import dynamic from "next/dynamic";
 // deep theme green — the biggest bar/slice/stack reads as green. Every other
 // entry is a different hue family (no second green, one blue, one purple...),
 // and light/dark shades alternate so neighbouring stacks never look alike.
+//
+// Each entry is a CSS custom property (defined per theme in globals.css)
+// rather than a literal hex value, so charts stay legible after a dark-mode
+// toggle: the browser resolves the var() at paint time, same as every other
+// themed color in this app (see e.g. Tooltip's `borderColor="var(--accent)"`).
+// Highcharts applies these as plain SVG fill/stroke values, so this works
+// everywhere except where a color is resolved in JS (Highcharts.color(...));
+// avoid that with this palette — see drcBreakdown.ts's use of point `opacity`
+// instead of pre-blending a color for its faded pie slices.
 export const highchartsChartColors = [
-  "#1f6b4a", // deep green (largest value)
-  "#e0a526", // mustard
-  "#1e3a8a", // navy
-  "#d9642b", // terracotta
-  "#4fb3d9", // sky blue
-  "#8b3a62", // plum
-  "#a3b18a", // sage
-  "#e4577a", // rose
-  "#7c5a3a", // brown
-  "#8b7fd6", // lavender
+  "var(--chart-1)", // deep green (largest value)
+  "var(--chart-2)", // mustard
+  "var(--chart-3)", // blue
+  "var(--chart-4)", // terracotta
+  "var(--chart-5)", // sky blue
+  "var(--chart-6)", // plum
+  "var(--chart-7)", // sage
+  "var(--chart-8)", // rose
+  "var(--chart-9)", // brown
+  "var(--chart-10)", // lavender
 ];
 
 export type ThemedColumnChartSeries = {

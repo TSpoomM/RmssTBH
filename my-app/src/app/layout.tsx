@@ -8,17 +8,23 @@ import { siteConfig } from "@/src/config/site";
 import { fontSans } from "@/src/config/fonts";
 import { Sidebar } from "@/src/components/layout/sidebar";
 import { SelectScrollLockGuard } from "@/src/components/ui/selectScrollLockGuard";
+import { getDictionary } from "@/src/i18n/dictionary";
+import { getServerLanguage } from "@/src/lib/language";
 
-export const metadata: Metadata = {
-  title: {
-    default: siteConfig.name,
-    template: `%s - ${siteConfig.name}`,
-  },
-  description: siteConfig.description,
-  icons: {
-    icon: "/favicon.ico",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const language = await getServerLanguage();
+
+  return {
+    title: {
+      default: siteConfig.name,
+      template: `%s - ${siteConfig.name}`,
+    },
+    description: getDictionary(language).site.description,
+    icons: {
+      icon: "/favicon.ico",
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -27,13 +33,15 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const language = await getServerLanguage();
+
   return (
-    <html suppressHydrationWarning lang="en">
+    <html suppressHydrationWarning lang={language}>
       <head />
       <body
         className={clsx(
@@ -44,7 +52,7 @@ export default function RootLayout({
         <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>
           <div className="relative flex min-h-screen flex-col lg:flex-row">
             <SelectScrollLockGuard />
-            <Sidebar />
+            <Sidebar initialLanguage={language} />
             <main className="flex min-w-0 flex-1">
               <div className="mx-auto flex w-full max-w-[1600px] px-4 sm:px-6 lg:px-8">
                 {children}

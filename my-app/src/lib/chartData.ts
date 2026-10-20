@@ -1,3 +1,5 @@
+import type { LanguageMode } from "@/src/lib/navigation";
+
 export type TrendSeries = {
   id: string;
   name: string;
@@ -33,22 +35,29 @@ export type StackedBarData = {
 };
 
 export const overallSeriesId = "__overall__";
-export const overallSeriesName = "ภาพรวม";
 
 export const collectMonths = (rows: { month: string }[]) =>
   Array.from(new Set(rows.map((row) => row.month).filter(Boolean))).sort();
 
-export const formatMonthLabel = (month: string) => {
+const monthLabelLocale: Record<LanguageMode, string> = {
+  th: "th-TH",
+  en: "en-US",
+};
+
+export const formatMonthLabel = (
+  month: string,
+  language: LanguageMode = "th",
+) => {
   const [year, monthIndex] = month.split("-").map(Number);
 
   if (!year || !monthIndex) {
     return month;
   }
 
-  return new Date(year, monthIndex - 1, 1).toLocaleDateString("th-TH", {
-    month: "short",
-    year: "2-digit",
-  });
+  return new Date(year, monthIndex - 1, 1).toLocaleDateString(
+    monthLabelLocale[language],
+    { month: "short", year: "2-digit" },
+  );
 };
 
 // Pivots month-level rows into one series per key, aligned with `months`.
@@ -86,6 +95,7 @@ export const weightedMonthlySeries = <T extends { month: string }>(
   months: string[],
   getValue: (row: T) => number | null,
   getWeight: (row: T) => number,
+  seriesName: string,
 ): TrendSeries => {
   const totals = new Map<string, { sum: number; weight: number }>();
 
@@ -106,7 +116,7 @@ export const weightedMonthlySeries = <T extends { month: string }>(
 
   return {
     id: overallSeriesId,
-    name: overallSeriesName,
+    name: seriesName,
     dashed: true,
     color: "var(--foreground)",
     data: months.map((month) => {

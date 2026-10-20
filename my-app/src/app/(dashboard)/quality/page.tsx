@@ -1,21 +1,21 @@
-import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
 import { MaterialQualityRiskTable } from "@/src/components/dashboard/qualityRiskTable";
 import { MaterialTestingOverview } from "@/src/components/dashboard/testingOverview";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
-import { application } from "@/src/core/application";
 import { QualitySummaryService } from "@/src/core/services/summary/quality.service";
+import { getDictionary } from "@/src/i18n/dictionary";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
 import { integerFormatter } from "@/src/lib/formatters";
+import { getServerLanguage } from "@/src/lib/language";
 
 export const dynamic = "force-dynamic";
 
 const percentFormatter = new Intl.NumberFormat("th-TH", {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
 });
 
 export default async function QualityPage({
@@ -23,17 +23,16 @@ export default async function QualityPage({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const page = application.pages.getRequired("quality");
+  const language = await getServerLanguage();
+  const t = getDictionary(language).pages.quality;
   const filter = await parseDashboardFilter(searchParams);
   const service = new QualitySummaryService(filter);
   const [
-    filterOptions,
     overviewData,
     factoryData,
     vendorData,
     materialQualityRisk,
   ] = await Promise.all([
-    service.getFilterOptions(),
     service.getMaterialQualityOverview(),
     service.getMaterialTestingOverviewByFactory(),
     service.getMaterialTestingOverviewByVendor(),
@@ -47,25 +46,28 @@ export default async function QualityPage({
     (sum, item) => sum + item.testedDocumentCount,
     0,
   );
-  const drcCoverage = overviewData.find((item) => item.testName === "DRC");
+  const documentsWithOtherTests = factoryData.reduce(
+    (sum, item) => sum + item.otherTestDocumentCount,
+    0,
+  );
   const lowestCoverage = [...overviewData].sort(
     (first, second) => first.coveragePercent - second.coveragePercent,
   )[0];
 
   return (
     <>
-      <PageHeader page={page} />
+      <PageHeader language={language} pageKey="quality" />
 
-      <DashboardFilterShell filter={filter} options={filterOptions}>
+      <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
           <KpiTile
-            label="เอกสารรับซื้อทั้งหมด"
-            unit="เอกสาร"
+            label={t.kpiTotalDocuments}
+            unit={getDictionary(language).testingOverview.documentsUnit}
             value={integerFormatter.format(totalDocuments)}
           />
           <KpiTile
-            hint="มีผลทดสอบอย่างน้อย 1 รายการ นอกจาก DRC"
-            label="เอกสารที่ทดสอบ"
+            hint={t.kpiTestedHint}
+            label={t.kpiTested}
             tone="success"
             unit="%"
             value={
@@ -77,18 +79,21 @@ export default async function QualityPage({
             }
           />
           <KpiTile
-            label="ความครอบคลุม DRC"
+            hint={t.kpiDrcCoverageHint}
+            label={t.kpiDrcCoverage}
             tone="warning"
             unit="%"
             value={
-              drcCoverage
-                ? percentFormatter.format(drcCoverage.coveragePercent)
+              documentsWithOtherTests > 0
+                ? percentFormatter.format(
+                    (testedDocuments / documentsWithOtherTests) * 100,
+                  )
                 : "-"
             }
           />
           <KpiTile
             hint={lowestCoverage?.testName}
-            label="ครอบคลุมต่ำสุด"
+            label={t.kpiLowestCoverage}
             tone="danger"
             unit="%"
             value={
@@ -100,21 +105,23 @@ export default async function QualityPage({
         </KpiRow>
 
         <MaterialTestingOverview
-          description="ความครอบคลุมและค่าเฉลี่ยของรายการทดสอบ ภาพรวม รายโรงงาน และรายผู้ขาย"
+          description={t.testingDescription}
           factoryData={factoryData}
+          language={language}
           overviewData={overviewData}
-          title="ความครอบคลุมการทดสอบ"
+          title={t.testingTitle}
           vendorData={vendorData}
         />
 
         <MaterialQualityRiskTable
-          description="คุณภาพวัตถุดิบเฉลี่ย แยกตามจังหวัด อำเภอ และผู้ขาย"
+          description={t.riskDescription}
           districtData={materialQualityRisk.district}
+          language={language}
           provinceData={materialQualityRisk.province}
-          title="คุณภาพวัตถุดิบ"
+          title={t.riskTitle}
           vendorData={materialQualityRisk.vendor}
         />
-      </DashboardFilterShell>
+      </div>
     </>
   );
 }

@@ -7,62 +7,58 @@ import type {
   VendorDependencyRiskLevel,
   VendorDependencyRiskModel,
 } from "@/src/core/models/dashboard/vendorRisk.model";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type VendorDependencyRiskTableProps = {
   data: VendorDependencyRiskModel[];
   description?: string;
+  language: LanguageMode;
   title?: string;
 };
 
-const riskLabel: Record<VendorDependencyRiskLevel, string> = {
-  low: "ต่ำ",
-  medium: "ปานกลาง",
-  high: "สูง",
-};
-
-const riskClassName: Record<VendorDependencyRiskLevel, string> = {
-  low: "text-success",
-  medium: "text-warning",
-  high: "text-danger",
-};
-
 const percentFormatter = new Intl.NumberFormat("th-TH", {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
 });
 
 export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTableProps> {
   render() {
+    const { language } = this.props;
+    const t = getDictionary(language).pages.risk;
+    const riskLabel: Record<VendorDependencyRiskLevel, string> = {
+      low: t.riskLow,
+      medium: t.riskMedium,
+      high: t.riskHigh,
+    };
+    const riskClassName: Record<VendorDependencyRiskLevel, string> = {
+      low: "text-success",
+      medium: "text-warning",
+      high: "text-danger",
+    };
+
     return (
       <Panel>
         <PanelHeader
-          description={
-            this.props.description ??
-            "วัดจากสัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 และผู้ขาย Top-2"
-          }
-          title={
-            this.props.title ?? "ความเสี่ยงการพึ่งพาผู้ค้าขายรายใหญ่ระดับโรงงาน"
-          }
+          description={this.props.description ?? t.tableDescription}
+          title={this.props.title ?? t.tableTitle}
         />
 
         <div className="min-w-0 overflow-x-auto">
           <table className="w-full min-w-[900px] border-collapse text-left text-sm">
             <thead>
-              <tr className="bg-[#1f4b23] text-white">
+              <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
                 <th className="border border-separator px-4 py-3 font-bold">
-                  โรงงาน
+                  {t.tableFactory}
                 </th>
                 <th className="border border-separator px-4 py-3 font-bold">
-                  ผู้ขายอันดับ 1
+                  {t.tableTopVendor}
                 </th>
                 <th className="border border-separator px-4 py-3 text-center font-bold">
-                  สัดส่วนผู้ขาย #1
+                  {t.tableTopVendorShare}
                 </th>
-                {/* <th className="border border-separator px-4 py-3 text-center font-bold">
-                  สัดส่วนรวม Top-2
-                </th> */}
                 <th className="border border-separator px-4 py-3 text-center font-bold">
-                  ระดับความเสี่ยง
+                  {t.tableRiskLevel}
                 </th>
               </tr>
             </thead>
@@ -74,7 +70,7 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
                     index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
                   }
                 >
-                  <td className="border border-separator px-4 py-3 font-bold text-[#1f4b23]">
+                  <td className="border border-separator px-4 py-3 font-bold text-[var(--table-header)]">
                     {item.factoryLabel}
                   </td>
                   <td className="border border-separator px-4 py-3">
@@ -85,9 +81,6 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
                   <td className="border border-separator px-4 py-3 text-center tabular-nums">
                     {percentFormatter.format(item.topVendorShare)}%
                   </td>
-                  {/* <td className="border border-separator px-4 py-3 text-center tabular-nums">
-                    {percentFormatter.format(item.topTwoShare)}%
-                  </td> */}
                   <td
                     className={clsx(
                       "border border-separator px-4 py-3 text-center font-bold",
@@ -103,8 +96,7 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
         </div>
 
         <p className="text-xs italic leading-6 text-muted sm:text-sm">
-          โรงงานที่มีสัดส่วนผู้ขาย Top-1 ตั้งแต่ 50% ขึ้นไป มีความเสี่ยงสูง
-          เพราะพึ่งพาผู้ขายรายใหญ่เกินครึ่งหนึ่งของปริมาณรับซื้อโรงงาน
+          {t.footnote}
         </p>
       </Panel>
     );

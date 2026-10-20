@@ -1,31 +1,38 @@
 "use client";
 
-import { useEffect } from "react";
+import { Component } from "react";
 
-export default function Error({
-  error,
-  reset,
-}: {
+type ErrorProps = {
   error: Error;
   reset: () => void;
-}) {
-  useEffect(() => {
+};
+
+export default class Error extends Component<ErrorProps> {
+  componentDidMount() {
     // Log the error to an error reporting service
     /* eslint-disable no-console */
-    console.error(error);
-  }, [error]);
+    console.error(this.props.error);
+  }
 
-  return (
-    <div>
-      <h2>Something went wrong!</h2>
-      <button
-        onClick={
-          // Attempt to recover by trying to re-render the segment
-          () => reset()
-        }
-      >
-        Try again
-      </button>
-    </div>
-  );
+  componentDidUpdate(previousProps: ErrorProps) {
+    if (previousProps.error !== this.props.error) {
+      console.error(this.props.error);
+    }
+  }
+
+  render() {
+    return (
+      <div>
+        <h2>Something went wrong!</h2>
+        <button
+          onClick={
+            // Attempt to recover by trying to re-render the segment
+            () => this.props.reset()
+          }
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 }

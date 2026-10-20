@@ -8,18 +8,15 @@ export type MenuItem = {
 
 type SiteConfigModelProps = {
   name: string;
-  description: string;
   pages: PageModel[];
 };
 
 export class SiteConfigModel {
   readonly name: string;
-  readonly description: string;
   readonly pages: PageModel[];
 
   constructor(props: SiteConfigModelProps) {
     this.name = props.name;
-    this.description = props.description;
     this.pages = props.pages;
   }
 
@@ -30,7 +27,6 @@ export class SiteConfigModel {
   toJSON() {
     return {
       name: this.name,
-      description: this.description,
       navItems: this.navItems,
     };
   }

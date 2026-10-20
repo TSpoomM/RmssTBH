@@ -1,6 +1,6 @@
 export type DashboardFilter = {
-  factoryCode?: string;
-  materialDescription?: string;
+  factoryCodes?: string[];
+  materialDescriptions?: string[];
   fromMonth?: string;
   toMonth?: string;
 };

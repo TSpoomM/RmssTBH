@@ -22,6 +22,7 @@ import {
 import { MaterialQueryService } from "./materialQuery";
 
 type TopVendorRow = RowDataPacket & {
+  vendorKey: string | null;
   vendor: string | null;
   totalVolumeTon: number | string | null;
 };
@@ -43,6 +44,7 @@ type TopVendorByFactoryRow = RowDataPacket & {
 };
 
 type VendorMaterialVolumeRow = RowDataPacket & {
+  vendorKey: string | null;
   vendor: string | null;
   materialDescription: string | null;
   totalVolumeTon: number | string | null;
@@ -67,11 +69,12 @@ export class VendorSummaryService extends MaterialQueryService {
     const [rows] = await this.query<TopVendorRow[]>(
       `
         SELECT
+          ${vendorKeyExpression} AS vendorKey,
           COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendor,
           COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
         FROM ${sourceToken}
         GROUP BY ${vendorKeyExpression}
-        HAVING vendor IS NOT NULL
+        HAVING vendorKey IS NOT NULL
         ORDER BY totalVolumeTon DESC
         LIMIT ?
       `,
@@ -80,6 +83,7 @@ export class VendorSummaryService extends MaterialQueryService {
 
     return rows.map((row, index) => ({
       rank: index + 1,
+      vendorKey: row.vendorKey ?? "",
       vendor: row.vendor ?? "-",
       totalVolumeTon: toNumber(row.totalVolumeTon),
     }));
@@ -117,7 +121,7 @@ export class VendorSummaryService extends MaterialQueryService {
         MAX(CASE WHEN vendorRank = 1 THEN vendor END) AS topVendor,
         MAX(CASE WHEN vendorRank = 1 THEN totalVolumeTon END) /
           NULLIF(MAX(factoryTotalVolumeTon), 0) * 100 AS topVendorShare,
-        SUM(CASE WHEN vendorRank <= 1 THEN totalVolumeTon ELSE 0 END) /
+        SUM(CASE WHEN vendorRank <= 2 THEN totalVolumeTon ELSE 0 END) /
           NULLIF(MAX(factoryTotalVolumeTon), 0) * 100 AS topTwoShare
       FROM ranked_vendor
       GROUP BY factoryCode
@@ -173,7 +177,7 @@ export class VendorSummaryService extends MaterialQueryService {
         topVendor: row.topVendor ?? "-",
         topVendorShare: toNumber(row.topVendorShare),
         topTwoShare,
-        riskLevel: this.getRiskLevel(topTwoShare),
+        riskLevel: this.getRiskLevel(toNumber(row.topVendorShare)),
       };
     });
   }
@@ -232,16 +236,18 @@ export class VendorSummaryService extends MaterialQueryService {
   async getMaterialVolumeByVendor(): Promise<VendorMaterialVolumeModel[]> {
     const [rows] = await this.query<VendorMaterialVolumeRow[]>(`
       SELECT
+        ${vendorKeyExpression} AS vendorKey,
         COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendor,
         COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
       FROM ${sourceToken}
       GROUP BY ${vendorKeyExpression}, COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
-      HAVING vendor IS NOT NULL
+      HAVING vendorKey IS NOT NULL
       ORDER BY vendor ASC, totalVolumeTon DESC
     `);
 
     return rows.map((row) => ({
+      vendorKey: row.vendorKey ?? "",
       vendor: row.vendor ?? "-",
       materialDescription: row.materialDescription ?? "N/A",
       totalVolumeTon: toNumber(row.totalVolumeTon),

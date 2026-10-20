@@ -1,9 +1,8 @@
-import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
 import { DrcBreakdownExplorer } from "@/src/components/dashboard/drcBreakdownExplorer";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
-import { application } from "@/src/core/application";
 import { DrcSummaryService } from "@/src/core/services/summary/drc.service";
+import { getDictionary } from "@/src/i18n/dictionary";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
@@ -13,6 +12,7 @@ import {
   formatMonthLabel,
   weightedMonthlySeries,
 } from "@/src/lib/chartData";
+import { getServerLanguage } from "@/src/lib/language";
 
 export const dynamic = "force-dynamic";
 
@@ -32,12 +32,12 @@ export default async function DrcPage({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const page = application.pages.getRequired("drc");
+  const language = await getServerLanguage();
+  const t = getDictionary(language).pages.drc;
   const filter = await parseDashboardFilter(searchParams);
   const service = new DrcSummaryService(filter);
-  const [filterOptions, monthlyDrc, drcByVendor, drcByFactory] =
+  const [monthlyDrc, drcByVendor, drcByFactory] =
     await Promise.all([
-      service.getFilterOptions(),
       service.getMonthlyDrcByFactory(),
       service.getMaterialDrcByVendor(),
       service.getMaterialDrcByFactory(),
@@ -55,6 +55,7 @@ export default async function DrcPage({
     months,
     (row) => row.averageDrc,
     (row) => row.totalVolumeTon,
+    t.overallSeriesName,
   );
 
   const latestMonth = months.at(-1);
@@ -65,25 +66,25 @@ export default async function DrcPage({
     .sort((first, second) => second.averageDrc - first.averageDrc);
   const highest = latestRows[0];
   const lowest = latestRows.at(-1);
-  const latestLabel = latestMonth ? formatMonthLabel(latestMonth) : "-";
+  const latestLabel = latestMonth ? formatMonthLabel(latestMonth, language) : "-";
 
   return (
     <>
-      <PageHeader page={page} />
+      <PageHeader language={language} pageKey="drc" />
 
-      <DashboardFilterShell filter={filter} options={filterOptions}>
+      <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
           <KpiTile
-            hint={`รวมทุกสาขา · ${latestLabel}`}
-            label="%DRC เดือนล่าสุด"
+            hint={t.kpiLatestHint(latestLabel)}
+            label={t.kpiLatest}
             unit="%"
             value={
               latestOverall === null ? "-" : drcFormatter.format(latestOverall)
             }
           />
           <KpiTile
-            hint="เทียบกับเดือนก่อนหน้า"
-            label="เปลี่ยนแปลง"
+            hint={t.kpiChangeHint}
+            label={t.kpiChange}
             tone={
               latestOverall !== null &&
               previousOverall !== null &&
@@ -91,7 +92,7 @@ export default async function DrcPage({
                 ? "danger"
                 : "success"
             }
-            unit="จุด"
+            unit={t.kpiChangeUnit}
             value={
               latestOverall === null || previousOverall === null
                 ? "-"
@@ -100,14 +101,14 @@ export default async function DrcPage({
           />
           <KpiTile
             hint={highest?.factoryLabel}
-            label={`สาขา %DRC สูงสุด · ${latestLabel}`}
+            label={t.kpiHighest(latestLabel)}
             tone="success"
             unit="%"
             value={highest ? drcFormatter.format(highest.averageDrc) : "-"}
           />
           <KpiTile
             hint={lowest?.factoryLabel}
-            label={`สาขา %DRC ต่ำสุด · ${latestLabel}`}
+            label={t.kpiLowest(latestLabel)}
             tone="warning"
             unit="%"
             value={lowest ? drcFormatter.format(lowest.averageDrc) : "-"}
@@ -116,26 +117,29 @@ export default async function DrcPage({
 
         <DrcBreakdownExplorer
           data={drcByVendor}
-          description="%DRC เฉลี่ยถ่วงน้ำหนักของผู้ขาย Top 10 คลิกที่ผู้ขายเพื่อดู %DRC แยกตามประเภทยาง"
-          selectHint="คลิกที่ผู้ขายในกราฟเพื่อดูรายละเอียดตามประเภทยาง"
-          title="%DRC ผู้ขาย"
+          description={t.byVendorDescription}
+          language={language}
+          selectHint={t.byVendorHint}
+          title={t.byVendorTitle}
         />
 
         <DrcBreakdownExplorer
           data={drcByFactory}
-          description="%DRC เฉลี่ยถ่วงน้ำหนักรายสาขา คลิกที่สาขาเพื่อดู %DRC แยกตามประเภทยาง"
-          selectHint="คลิกที่สาขาในกราฟเพื่อดูรายละเอียดตามประเภทยาง"
-          title="%DRC สาขา"
+          description={t.byFactoryDescription}
+          language={language}
+          selectHint={t.byFactoryHint}
+          title={t.byFactoryTitle}
         />
 
         <DrcBreakdownExplorer
-          breakdownLabel="%DRC เฉลี่ยแยกตามสาขา"
+          breakdownLabel={t.byMaterialBreakdown}
           data={drcByMaterial}
-          description="%DRC เฉลี่ยถ่วงน้ำหนักรายประเภทยาง คลิกที่ประเภทยางเพื่อดู %DRC ของแต่ละสาขา"
-          selectHint="คลิกที่ประเภทยางในกราฟเพื่อดู %DRC แยกตามสาขา"
-          title="%DRC ประเภทยาง"
+          description={t.byMaterialDescription}
+          language={language}
+          selectHint={t.byMaterialHint}
+          title={t.byMaterialTitle}
         />
-      </DashboardFilterShell>
+      </div>
     </>
   );
 }

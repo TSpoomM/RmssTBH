@@ -8,10 +8,13 @@ import type {
   MaterialQualityAreaType,
   MaterialQualityRiskModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
+import { getDictionary } from "@/src/i18n/dictionary";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 type MaterialQualityRiskTableProps = {
   description?: string;
   districtData: MaterialQualityRiskModel[];
+  language: LanguageMode;
   provinceData: MaterialQualityRiskModel[];
   title?: string;
   vendorData: MaterialQualityRiskModel[];
@@ -52,6 +55,7 @@ export class MaterialQualityRiskTable extends Component<
 
     return (
       <button
+        key={mode}
         className={clsx(
           "rounded-md px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm",
           isActive
@@ -67,24 +71,25 @@ export class MaterialQualityRiskTable extends Component<
   }
 
   render() {
+    const { language } = this.props;
+    const t = getDictionary(language);
+
     return (
       <Panel>
         <PanelHeader
           actions={
             <div className="inline-flex w-fit flex-wrap rounded-lg border border-separator bg-surface-secondary p-1">
-              {this.renderModeButton("จังหวัด", "province")}
-              {this.renderModeButton("อำเภอ", "district")}
-              {this.renderModeButton("ผู้ขาย", "vendor")}
+              {this.renderModeButton(t.qualityMetrics.province, "province")}
+              {this.renderModeButton(t.qualityMetrics.district, "district")}
+              {this.renderModeButton(t.qualityMetrics.vendor, "vendor")}
             </div>
           }
-          description={
-            this.props.description ??
-            "ตารางความเสี่ยงคุณภาพเฉลี่ย แยกตามจังหวัดและอำเภอ"
-          }
-          title={this.props.title ?? "คุณภาพวัตถุดิบ"}
+          description={this.props.description ?? t.qualityMetrics.riskTable.description}
+          title={this.props.title ?? t.qualityMetrics.riskTable.title}
         />
 
         <QualityRiskTableView
+          language={language}
           mode={this.state.mode}
           rows={this.getVisibleRows()}
         />

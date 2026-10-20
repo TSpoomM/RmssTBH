@@ -1,5 +1,6 @@
 export const decimalFormatter = new Intl.NumberFormat("th-TH", {
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
 });
 
 export const integerFormatter = new Intl.NumberFormat("th-TH", {

@@ -10,6 +10,9 @@ export interface ProvidersProps {
   themeProps?: ThemeProviderProps;
 }
 
-export function Providers({ children, themeProps }: ProvidersProps) {
-  return <NextThemesProvider {...themeProps}>{children}</NextThemesProvider>;
+export class Providers extends React.Component<ProvidersProps> {
+  render() {
+    const { children, themeProps } = this.props;
+    return <NextThemesProvider {...themeProps}>{children}</NextThemesProvider>;
+  }
 }
