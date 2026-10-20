@@ -23,6 +23,7 @@ const testExpression = (column: TestColumn) =>
 
 type DocumentCountRow = RowDataPacket & { count: number };
 type CoverageRow = RowDataPacket & {
+  total: number;
   inspected: number;
   average: number | string | null;
 };
@@ -54,48 +55,37 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
 
   afterAll(() => dbPool.end());
 
-  // getMaterialQualityOverview() groups by *document* (one row per unique
-  // `Material Document`, not per material line), unlike every volume query
-  // elsewhere which groups by material/vendor/factory. This checks the
-  // overview's implicit "total documents" denominator (used for every
-  // coveragePercent) against an independent COUNT(DISTINCT Material
-  // Document), to make sure the page's "เอกสารรับซื้อทั้งหมด"-style
-  // percentages aren't silently counting material *lines* instead of
-  // documents.
-  // IMPORTANT: a `Material Document` can span several material lines (rows),
-  // so the service's `document_quality` CTE first averages each column
-  // *within* a document, and only then averages those per-document figures
-  // across documents. A flat `AVG(...)` over raw rows is NOT the same number
-  // whenever a document's lines disagree (and several columns here do vary
-  // line-to-line within one document) — every independent query below
-  // reproduces that same two-step shape for a true comparison, instead of
-  // silently checking a different (flatter) statistic.
+  // Recompute coverage among tested documents, grouping material lines by document.
+  // A tested document has valid DRC and at least one other non-zero result.
   const perDocumentAverage = (column: TestColumn) => `
-    SELECT AVG(${testExpression(column)}) AS value
+    SELECT AVG(${testExpression(column)}) AS value,
+      MAX(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN 1 ELSE 0 END) AS hasDrc,
+      MAX(CASE WHEN
+        NULLIF(\`Dirt\`, 0) IS NOT NULL OR NULLIF(\`N2\`, 0) IS NOT NULL OR
+        NULLIF(\`P0\`, 0) IS NOT NULL OR NULLIF(\`P30\`, 0) IS NOT NULL OR
+        NULLIF(\`PRI\`, 0) IS NOT NULL OR NULLIF(\`MV\`, 0) IS NOT NULL OR
+        NULLIF(\`Ash\`, 0) IS NOT NULL THEN 1 ELSE 0 END) AS hasOther
     FROM \`${materialTableName}\`
     WHERE NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
     GROUP BY NULLIF(TRIM(\`Material Document\`), '')
   `;
 
-  it("getMaterialQualityOverview's coverage % is computed over distinct documents, not rows", async () => {
+  it("getMaterialQualityOverview's DRC coverage uses tested documents", async () => {
     const overview = await service.getMaterialQualityOverview();
     const drcRow = overview.find((row) => row.testName === "DRC");
 
     expect(drcRow, "no DRC row in getMaterialQualityOverview").toBeDefined();
 
-    const [[totalDocs]] = await dbPool.query<DocumentCountRow[]>(`
-      SELECT COUNT(DISTINCT NULLIF(TRIM(\`Material Document\`), '')) AS count
-      FROM \`${materialTableName}\`
-      WHERE NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
-    `);
     const [[drcCoverage]] = await dbPool.query<CoverageRow[]>(`
-      SELECT COUNT(value) AS inspected, AVG(value) AS average
+      SELECT COUNT(*) AS total, COUNT(value) AS inspected, AVG(value) AS average
       FROM (${perDocumentAverage("DRC")}) per_document
+      WHERE hasDrc = 1 AND hasOther = 1
     `);
-    const expectedCoverage = (drcCoverage.inspected / totalDocs.count) * 100;
+    const expectedCoverage = (drcCoverage.inspected / drcCoverage.total) * 100;
 
     expect(drcRow!.inspectedCount).toBe(drcCoverage.inspected);
     expectClose(drcRow!.coveragePercent, expectedCoverage, 0.1, "DRC coveragePercent");
+    expect(drcRow!.coveragePercent).toBe(100);
     expectClose(drcRow!.averageValue, Number(drcCoverage.average ?? 0), 0.05, "DRC averageValue");
   });
 
@@ -113,16 +103,12 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
 
       expect(row, `no "${column}" row in getMaterialQualityOverview`).toBeDefined();
 
-      const [[totalDocs]] = await dbPool.query<DocumentCountRow[]>(`
-        SELECT COUNT(DISTINCT NULLIF(TRIM(\`Material Document\`), '')) AS count
-        FROM \`${materialTableName}\`
-        WHERE NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
-      `);
       const [[coverage]] = await dbPool.query<CoverageRow[]>(`
-        SELECT COUNT(value) AS inspected, AVG(value) AS average
+        SELECT COUNT(*) AS total, COUNT(value) AS inspected, AVG(value) AS average
         FROM (${perDocumentAverage(column)}) per_document
+        WHERE hasDrc = 1 AND hasOther = 1
       `);
-      const expectedCoverage = (coverage.inspected / totalDocs.count) * 100;
+      const expectedCoverage = (coverage.inspected / coverage.total) * 100;
 
       expect(row!.inspectedCount).toBe(coverage.inspected);
       expectClose(row!.coveragePercent, expectedCoverage, 0.1, `${column} coveragePercent`);
@@ -130,16 +116,9 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     },
   );
 
-  // The quality page's "เอกสารรับซื้อทั้งหมด" and "เอกสารที่ทดสอบ" KPI tiles are
-  // NOT read from getMaterialQualityOverview — they're derived in
-  // quality/page.tsx by summing `totalCount` / `testedDocumentCount` across
-  // every row of getMaterialTestingOverviewByFactory(). That query groups by
-  // (factory, document) instead of just document, so a document whose rows
-  // span more than one factory code would be double-counted when summed —
-  // this checks the summed total against the document-level count used by
-  // the overview query, to catch that kind of drift between the two KPIs
-  // shown side by side on the page.
-  it("sum of per-factory totalCount matches the overview's distinct-document count", async () => {
+  // The total-documents KPI still counts all purchase documents. The overview
+  // coverage table counts only tested documents, so both counts are checked.
+  it("keeps the total-documents KPI separate from tested-document coverage", async () => {
     const [overview, byFactory] = await Promise.all([
       service.getMaterialQualityOverview(),
       service.getMaterialTestingOverviewByFactory(),
@@ -152,17 +131,10 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       WHERE NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
     `);
 
-    // Not a tolerance check: report the exact numbers either way, since any
-    // gap here directly explains a visible inconsistency between the two
-    // KPI tiles on the page (and a factory-less document, same root cause as
-    // the purchasing page's province gap, would show up here too).
+    expect(summedTotalCount).toBe(totalDocs.count);
     expect(
-      summedTotalCount,
-      `sum(getMaterialTestingOverviewByFactory[].totalCount)=${summedTotalCount} vs ` +
-        `distinct documents=${totalDocs.count} vs overview's own total ` +
-        `(from coveragePercent=100% basis, see DRC row inspectedCount/coveragePercent*100)=` +
-        `${Math.round((overview[0].inspectedCount / overview[0].coveragePercent) * 100)}`,
-    ).toBe(totalDocs.count);
+      byFactory.reduce((sum, row) => sum + row.testedDocumentCount, 0),
+    ).toBe(overview.find((row) => row.testName === "DRC")?.inspectedCount);
   });
 
   // testedDocumentCount requires a valid DRC and at least one of the seven
@@ -224,6 +196,12 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     expect(sample.testedDocumentCount).toBe(Number(raw?.tested ?? 0));
     expect(sample.otherTestDocumentCount).toBe(Number(raw?.withOther ?? 0));
     expect(sample.totalCount).toBe(Number(raw?.total ?? 0));
+    expect(sample.tests.find((test) => test.testName === "DRC")?.coveragePercent).toBe(100);
+    sample.tests.forEach((test) => {
+      expect(test.coveragePercent).toBeCloseTo(
+        (test.inspectedCount / sample.testedDocumentCount) * 100,
+      );
+    });
   });
 
   it("testedDocumentCount for a vendor also requires DRC and another test", async () => {
@@ -256,6 +234,12 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     );
     expect(sample.testedDocumentCount).toBe(Number(raw?.tested ?? 0));
     expect(sample.totalCount).toBe(Number(raw?.total ?? 0));
+    expect(sample.tests.find((test) => test.testName === "DRC")?.coveragePercent).toBe(100);
+    sample.tests.forEach((test) => {
+      expect(test.coveragePercent).toBeCloseTo(
+        (test.inspectedCount / sample.testedDocumentCount) * 100,
+      );
+    });
   });
 
   // getMaterialQualityRisk()'s province table groups documents by Province
@@ -286,5 +270,50 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     );
 
     expectClose(sample.drc, Number(raw?.average ?? 0), 0.05, `plain-average %DRC for "${sample.provinceName}"`);
+  });
+
+  it("counts tested documents in province, district, and vendor quality tables", async () => {
+    const risk = await service.getMaterialQualityRisk();
+    const samples = [
+      {
+        row: risk.province[0],
+        condition: "NULLIF(TRIM(`Province Name`), '') = ?",
+        params: [risk.province[0].provinceName],
+      },
+      {
+        row: risk.district[0],
+        condition: "NULLIF(TRIM(`Province Name`), '') = ? AND NULLIF(TRIM(`District Name`), '') = ?",
+        params: [risk.district[0].provinceName, risk.district[0].districtName],
+      },
+      {
+        row: risk.vendor[0],
+        condition: "NULLIF(TRIM(`Vendor Name`), '') = ?",
+        params: [risk.vendor[0].vendorName],
+      },
+    ];
+
+    for (const { row, condition, params } of samples) {
+      const [[counts]] = await dbPool.query<TestedCountRow[]>(
+        `SELECT COUNT(*) AS total,
+          SUM(hasDrc = 1 AND hasOther = 1) AS tested
+        FROM (
+          SELECT
+            MAX(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN 1 ELSE 0 END) AS hasDrc,
+            MAX(CASE WHEN
+              NULLIF(\`Dirt\`, 0) IS NOT NULL OR NULLIF(\`N2\`, 0) IS NOT NULL OR
+              NULLIF(\`P0\`, 0) IS NOT NULL OR NULLIF(\`P30\`, 0) IS NOT NULL OR
+              NULLIF(\`PRI\`, 0) IS NOT NULL OR NULLIF(\`MV\`, 0) IS NOT NULL OR
+              NULLIF(\`Ash\`, 0) IS NOT NULL THEN 1 ELSE 0 END) AS hasOther
+          FROM \`${materialTableName}\`
+          WHERE ${condition}
+            AND NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
+          GROUP BY NULLIF(TRIM(\`Material Document\`), '')
+        ) per_document`,
+        params,
+      );
+
+      expect(row.documentCount).toBe(Number(counts.total));
+      expect(row.testedDocumentCount).toBe(Number(counts.tested));
+    }
   });
 });

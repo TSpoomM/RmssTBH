@@ -116,7 +116,7 @@ export class QualityRiskTableView extends Component<{
     return (
       <>
         <div className="min-w-0 overflow-x-auto">
-          <table className="w-full min-w-[1080px] border-collapse text-left text-xs sm:text-sm">
+          <table className="w-full min-w-[1180px] border-collapse text-left text-xs sm:text-sm">
             <thead>
               <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
                 {mode === "province" ? (
@@ -141,6 +141,9 @@ export class QualityRiskTableView extends Component<{
                 ) : null}
                 <th className="border border-separator px-3 py-2 text-right font-bold">
                   {t.document}
+                </th>
+                <th className="border border-separator px-3 py-2 text-right font-bold">
+                  {t.tested}
                 </th>
                 {metrics.map((metric) => (
                   <th
@@ -184,6 +187,9 @@ export class QualityRiskTableView extends Component<{
                   ) : null}
                   <td className="border border-separator px-3 py-2 text-right tabular-nums">
                     {numberFormatter.format(item.documentCount)}
+                  </td>
+                  <td className="border border-separator px-3 py-2 text-right tabular-nums">
+                    {numberFormatter.format(item.testedDocumentCount)}
                   </td>
                   {metrics.map((metric) => {
                     const metricRisk = getQualityRisk(

@@ -6,6 +6,7 @@ export type MaterialQualityRiskModel = {
   districtName?: string;
   vendorName?: string;
   documentCount: number;
+  testedDocumentCount: number;
   totalVolumeTon: number;
   sampleCount: number;
   drc: number;

@@ -104,7 +104,9 @@ export class OverviewTable extends Component<{
                     {numberFormatter.format(item.inspectedCount)}
                   </td>
                   <td className="border border-separator px-4 py-3 text-right text-base font-bold tabular-nums">
-                    {formatTestAverageValue(item.testName, item.averageValue)}
+                    {item.inspectedCount > 0
+                      ? formatTestAverageValue(item.testName, item.averageValue)
+                      : "-"}
                   </td>
                 </tr>
               );
@@ -176,6 +178,8 @@ export class FactoryTable extends Component<{
                     (test) => test.testName === testName,
                   );
                   const inspectedCount = item?.inspectedCount ?? 0;
+                  const coveragePercent = item?.coveragePercent ?? 0;
+                  const coverageRisk = getCoverageRisk(coveragePercent);
 
                   return (
                     <td
@@ -183,14 +187,16 @@ export class FactoryTable extends Component<{
                       className="border border-separator px-4 py-3 text-center"
                       title={`${item?.testName ?? testName}: ${numberFormatter.format(
                         inspectedCount,
-                      )}/${numberFormatter.format(factory.totalCount)} ${t.itemsUnit}`}
+                      )}/${numberFormatter.format(factory.testedDocumentCount)} ${t.documentsUnit}`}
                     >
                       {inspectedCount > 0 ? (
-                        <span className="inline-flex min-w-20 justify-center rounded-md bg-surface-secondary px-3 py-1 text-sm font-bold text-foreground tabular-nums ring-1 ring-separator">
-                          {formatTestAverageValue(
-                            testName,
-                            item?.averageValue ?? 0,
+                        <span
+                          className={clsx(
+                            "inline-flex min-w-20 justify-center rounded-md px-3 py-1 text-sm font-bold tabular-nums ring-1",
+                            riskBadgeClassName[coverageRisk],
                           )}
+                        >
+                          {formatCoverageValue(coveragePercent)}%
                         </span>
                       ) : (
                         <span className="text-sm font-semibold text-muted">
@@ -262,7 +268,7 @@ export class VendorTable extends Component<{
                     {vendor.vendorName}
                   </span>
                   <span className="mt-1 block text-xs font-semibold text-muted">
-                    {numberFormatter.format(vendor.totalCount)} {t.itemsUnit}
+                    {numberFormatter.format(vendor.totalCount)} {t.documentsUnit}
                   </span>
                 </td>
                 <td className="border border-separator px-4 py-3 text-right font-bold tabular-nums">
@@ -282,7 +288,7 @@ export class VendorTable extends Component<{
                       className="border border-separator px-4 py-3 text-center"
                       title={`${item?.testName ?? testName}: ${t.tested} ${numberFormatter.format(
                         inspectedCount,
-                      )}/${numberFormatter.format(vendor.totalCount)} ${t.documentsUnit}`}
+                      )}/${numberFormatter.format(vendor.testedDocumentCount)} ${t.documentsUnit}`}
                     >
                       {inspectedCount > 0 ? (
                         <span
