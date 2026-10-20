@@ -42,3 +42,5 @@ export const cached = <T>(key: string, load: () => Promise<T>): Promise<T> => {
 
   return value;
 };
+
+export const clearQueryCache = () => store.clear();

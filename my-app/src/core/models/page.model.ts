@@ -5,6 +5,7 @@ export type PageKey =
   | "quality"
   | "risk"
   | "analysis"
+  | "import"
   | "sandbox";
 
 export type PageGroup = "dashboard" | "tools";

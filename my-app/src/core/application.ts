@@ -42,6 +42,12 @@ class Application {
         group: "tools",
       }),
       new PageModel({
+        key: "import",
+        title: "นำเข้าข้อมูล",
+        href: "/import",
+        group: "tools",
+      }),
+      new PageModel({
         key: "sandbox",
         title: "Sandbox",
         href: "/sandbox",
