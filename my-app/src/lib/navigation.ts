@@ -2,6 +2,7 @@ import {
   ChartLine,
   Droplets,
   FlaskConical,
+  FileUp,
   ShieldCheck,
   ShoppingCart,
   TriangleAlert,
@@ -17,6 +18,7 @@ export const navIcons = {
   "/quality": ShieldCheck,
   "/risk": TriangleAlert,
   "/analysis": ChartLine,
+  "/import": FileUp,
   "/sandbox": FlaskConical,
 };
 
@@ -44,6 +46,10 @@ export const navLabels: Record<string, Record<LanguageMode, string>> = {
   "/analysis": {
     th: "จัดการ",
     en: "Custom",
+  },
+  "/import": {
+    th: "นำเข้าข้อมูล",
+    en: "Import data",
   },
   "/sandbox": {
     th: "ทดลอง",

@@ -2,7 +2,8 @@ import type { LanguageMode } from "@/src/lib/navigation";
 
 const th = {
   site: {
-    description: "Dashboard วิเคราะห์การรับซื้อวัตถุดิบยาง คุณภาพ และความเสี่ยงการพึ่งพาผู้ขาย",
+    description:
+      "Dashboard วิเคราะห์การรับซื้อวัตถุดิบยาง คุณภาพ และความเสี่ยงการพึ่งพาผู้ขาย",
   },
   sidebar: {
     mainNav: "เมนูหลัก",
@@ -22,7 +23,8 @@ const th = {
       title: "ตัวกรองข้อมูล",
       activeCount: (count: number) =>
         `ใช้ตัวกรอง ${count} รายการ ทุกกราฟในหน้านี้โหลดตามตัวกรอง`,
-      noFilter: "แสดงข้อมูลทั้งหมด เลือกตัวกรองแล้วกด “ตกลง” เพื่อโหลดทุกกราฟในหน้านี้",
+      noFilter:
+        "แสดงข้อมูลทั้งหมด เลือกตัวกรองแล้วกด “ตกลง” เพื่อโหลดทุกกราฟในหน้านี้",
       reset: "ล้างตัวกรอง",
     },
     factoryLabel: "โรงงาน",
@@ -53,7 +55,8 @@ const th = {
     noData: "ไม่มีข้อมูล %DRC",
     defaultBreakdownLabel: "%DRC เฉลี่ยตามประเภทยาง",
     barSeriesName: "%DRC เฉลี่ย",
-    barScaleHint: "ความยาวแถบแสดง %DRC บนสเกล 0–100 ปริมาณสุทธิอยู่ในรายละเอียดเมื่อนำเมาส์ชี้",
+    barScaleHint:
+      "ความยาวแถบแสดง %DRC บนสเกล 0–100 ปริมาณสุทธิอยู่ในรายละเอียดเมื่อนำเมาส์ชี้",
   },
   qualityMetrics: {
     document: "เอกสาร",
@@ -72,7 +75,8 @@ const th = {
   },
   testingOverview: {
     title: "การทดสอบ",
-    description: "ความครอบคลุมเทียบกับเอกสารที่มี DRC และผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ",
+    description:
+      "ความครอบคลุมเทียบกับเอกสารที่มี DRC และผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ",
     modeOverview: "ภาพรวมทุกรายการ",
     modeFactory: "แยกตามโรงงาน",
     modeVendor: "ผู้ขาย",
@@ -104,7 +108,8 @@ const th = {
   pages: {
     purchasing: {
       title: "การรับซื้อ",
-      description: "แนวโน้มปริมาณรับซื้อรายเดือน สัดส่วนโรงงาน และแหล่งที่มาวัตถุดิบ",
+      description:
+        "แนวโน้มปริมาณรับซื้อรายเดือน สัดส่วนโรงงาน และแหล่งที่มาวัตถุดิบ",
       kpiTotalVolume: {
         label: "ปริมาณตัน",
         description: "ปริมาณรับซื้อรวม",
@@ -141,7 +146,8 @@ const th = {
     },
     topVendors: {
       title: "TOP 10",
-      description: "10 อันดับผู้ขายหรือจังหวัดตามปริมาณรับซื้อสุทธิหลังหักรายการคืน แยกตามประเภทยาง",
+      description:
+        "10 อันดับผู้ขายหรือจังหวัดตามปริมาณรับซื้อสุทธิหลังหักรายการคืน แยกตามประเภทยาง",
       kpiTopVendor: "ผู้ขายอันดับ 1",
       kpiTopVendorShare: "ส่วนแบ่ง Top 10 ผู้ขาย",
       kpiTopProvince: "จังหวัดอันดับ 1",
@@ -149,18 +155,21 @@ const th = {
       kpiShareHint: (part: string, total: string) =>
         `รวม ${part} ตัน จาก ${total} ตัน`,
       pieVendorTitle: "ส่วนแบ่ง Top 10 ผู้ขาย",
-      pieVendorDescription: "สัดส่วนปริมาณรับซื้อของ Top 10 เทียบกับผู้ขายรายอื่นทั้งหมด",
+      pieVendorDescription:
+        "สัดส่วนปริมาณรับซื้อของ Top 10 เทียบกับผู้ขายรายอื่นทั้งหมด",
       pieVendorOthers: "ผู้ขายรายอื่น",
       pieProvinceTitle: "ส่วนแบ่ง Top 10 จังหวัด",
       pieProvinceDescription:
         "สัดส่วนปริมาณรับซื้อจาก 10 จังหวัดแรก เทียบกับจังหวัดอื่นทั้งหมด",
       pieProvinceOthers: "จังหวัดอื่น",
       byFactoryTitle: "Top 5 ผู้ขายรายโรงงาน",
-      byFactoryDescription: "ผู้ขาย 5 อันดับแรกของแต่ละโรงงาน ความยาวแถบเทียบกับอันดับ 1 ของโรงงานนั้น",
+      byFactoryDescription:
+        "ผู้ขาย 5 อันดับแรกของแต่ละโรงงาน ความยาวแถบเทียบกับอันดับ 1 ของโรงงานนั้น",
     },
     drc: {
       title: "%DRC",
-      description: "%DRC เฉลี่ยถ่วงน้ำหนักตามปริมาณ รายเดือน รายผู้ขาย และรายสาขา",
+      description:
+        "%DRC เฉลี่ยถ่วงน้ำหนักตามปริมาณ รายเดือน รายผู้ขาย และรายสาขา",
       kpiLatest: "%DRC เดือนล่าสุด",
       kpiLatestHint: (month: string) => `รวมทุกสาขา · ${month}`,
       kpiChange: "เปลี่ยนแปลง",
@@ -169,28 +178,35 @@ const th = {
       kpiHighest: (month: string) => `สาขา %DRC สูงสุด · ${month}`,
       kpiLowest: (month: string) => `สาขา %DRC ต่ำสุด · ${month}`,
       byVendorTitle: "%DRC ผู้ขาย",
-      byVendorDescription: "%DRC เฉลี่ยของผู้ขาย 10 อันดับตามปริมาณสุทธิที่มีผลตรวจ DRC (อันดับอาจต่างจากหน้า Top 10) คลิกเพื่อดูแยกประเภทยาง",
+      byVendorDescription:
+        "%DRC เฉลี่ยของผู้ขาย 10 อันดับตามปริมาณสุทธิที่มีผลตรวจ DRC (อันดับอาจต่างจากหน้า Top 10) คลิกเพื่อดูแยกประเภทยาง",
       byVendorHint: "คลิกที่ผู้ขายในกราฟเพื่อดูรายละเอียดตามประเภทยาง",
       byFactoryTitle: "%DRC สาขา",
-      byFactoryDescription: "%DRC เฉลี่ยถ่วงน้ำหนักรายสาขา คลิกที่สาขาเพื่อดู %DRC แยกตามประเภทยาง",
+      byFactoryDescription:
+        "%DRC เฉลี่ยถ่วงน้ำหนักรายสาขา คลิกที่สาขาเพื่อดู %DRC แยกตามประเภทยาง",
       byFactoryHint: "คลิกที่สาขาในกราฟเพื่อดูรายละเอียดตามประเภทยาง",
       byMaterialTitle: "%DRC ประเภทยาง",
-      byMaterialDescription: "%DRC เฉลี่ยถ่วงน้ำหนักรายประเภทยาง คลิกที่ประเภทยางเพื่อดู %DRC ของแต่ละสาขา",
+      byMaterialDescription:
+        "%DRC เฉลี่ยถ่วงน้ำหนักรายประเภทยาง คลิกที่ประเภทยางเพื่อดู %DRC ของแต่ละสาขา",
       byMaterialHint: "คลิกที่ประเภทยางในกราฟเพื่อดู %DRC แยกตามสาขา",
       byMaterialBreakdown: "%DRC เฉลี่ยแยกตามสาขา",
       overallSeriesName: "ภาพรวม",
     },
     quality: {
       title: "ความครอบคลุมการทดสอบ และ คุณภาพ",
-      description: "ความครอบคลุมของรายการทดสอบ และค่าเฉลี่ยตัวชี้วัดคุณภาพ แยกตามโรงงาน จังหวัด อำเภอ และผู้ขาย",
+      description:
+        "ความครอบคลุมของรายการทดสอบ และค่าเฉลี่ยตัวชี้วัดคุณภาพ แยกตามโรงงาน จังหวัด อำเภอ และผู้ขาย",
       kpiTotalDocuments: "เอกสารรับซื้อทั้งหมด",
       kpiTested: "เอกสารที่ทดสอบ",
-      kpiTestedHint: "มี DRC ที่ใช้ได้ และผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ",
+      kpiTestedHint:
+        "มี DRC ที่ใช้ได้ และผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ",
       kpiDrcCoverage: "DRC ในเอกสารที่ทดสอบ",
-      kpiDrcCoverageHint: "จากเอกสารที่มีผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ",
+      kpiDrcCoverageHint:
+        "จากเอกสารที่มีผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ",
       kpiLowestCoverage: "ครอบคลุมต่ำสุด",
       testingTitle: "ความครอบคลุมการทดสอบ",
-      testingDescription: "ความครอบคลุมของรายการทดสอบเทียบกับเอกสารที่มี DRC และผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ ภาพรวม รายโรงงาน และรายผู้ขาย",
+      testingDescription:
+        "ความครอบคลุมของรายการทดสอบเทียบกับเอกสารที่มี DRC และผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ ภาพรวม รายโรงงาน และรายผู้ขาย",
       riskTitle: "คุณภาพวัตถุดิบ",
       riskDescription: "คุณภาพวัตถุดิบเฉลี่ย แยกตามจังหวัด อำเภอ และผู้ขาย",
     },
@@ -203,13 +219,15 @@ const th = {
       kpiTopShare: "สัดส่วนผู้ขาย #1 สูงสุด",
       factoryUnit: "โรงงาน",
       trendTitle: "แนวโน้มการพึ่งพาผู้ขายอันดับ 1",
-      trendDescription: "สัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 ของแต่ละโรงงานในแต่ละเดือน",
+      trendDescription:
+        "สัดส่วนปริมาณรับซื้อของผู้ขายอันดับ 1 ของแต่ละโรงงานในแต่ละเดือน",
       trendSeriesLabel: "สัดส่วนผู้ขาย #1",
       trendYAxis: "% ของปริมาณโรงงาน",
       plotLineHigh: "สูง 50%",
       plotLineMedium: "ปานกลาง 30%",
       tableTitle: "ความเสี่ยงการพึ่งพาผู้ขายรายใหญ่ระดับโรงงาน",
-      tableDescription: "ภาพรวมทั้งช่วงข้อมูล: ผู้ขายอันดับ 1 และสัดส่วนปริมาณรับซื้อของแต่ละโรงงาน",
+      tableDescription:
+        "ภาพรวมทั้งช่วงข้อมูล: ผู้ขายอันดับ 1 และสัดส่วนปริมาณรับซื้อของแต่ละโรงงาน",
       tableFactory: "โรงงาน",
       tableTopVendor: "ผู้ขายอันดับ 1",
       tableTopVendorShare: "สัดส่วนผู้ขาย #1",
@@ -222,7 +240,12 @@ const th = {
     },
     analysis: {
       title: "วิเคราะห์ตามต้องการ",
-      description: "เลือกตัวชี้วัดและรูปแบบกราฟเองได้ทั้งหมด แล้วบันทึกเป็นมุมมองไว้ใช้ร่วมกัน",
+      description:
+        "เลือกตัวชี้วัดและรูปแบบกราฟเองได้ทั้งหมด แล้วบันทึกเป็นมุมมองไว้ใช้ร่วมกัน",
+    },
+    import: {
+      title: "นำเข้าข้อมูล",
+      description: "เพิ่มหรือลบข้อมูลเป็นชุด คล้ายประวัติการ commit",
     },
     sandbox: {
       title: "Sandbox",
@@ -299,7 +322,8 @@ const th = {
       },
       "test-average": {
         label: "ค่าเฉลี่ยผลทดสอบ",
-        description: "ค่าเฉลี่ยของแต่ละรายการทดสอบ (แต่ละรายการใช้หน่วยต่างกัน)",
+        description:
+          "ค่าเฉลี่ยของแต่ละรายการทดสอบ (แต่ละรายการใช้หน่วยต่างกัน)",
       },
     },
     presets: {
@@ -386,7 +410,8 @@ export type Dictionary = typeof th;
 
 const en: Dictionary = {
   site: {
-    description: "Dashboard for raw rubber purchasing, quality, and vendor dependency risk analysis",
+    description:
+      "Dashboard for raw rubber purchasing, quality, and vendor dependency risk analysis",
   },
   sidebar: {
     mainNav: "Main menu",
@@ -406,7 +431,8 @@ const en: Dictionary = {
       title: "Filters",
       activeCount: (count) =>
         `${count} filter${count === 1 ? "" : "s"} applied · every chart on this page uses them`,
-      noFilter: "Showing all data. Pick filters and press “Apply” to load every chart on this page.",
+      noFilter:
+        "Showing all data. Pick filters and press “Apply” to load every chart on this page.",
       reset: "Reset filters",
     },
     factoryLabel: "Factory",
@@ -437,7 +463,8 @@ const en: Dictionary = {
     noData: "No %DRC data",
     defaultBreakdownLabel: "Average %DRC by rubber type",
     barSeriesName: "Average %DRC",
-    barScaleHint: "Bar length shows %DRC on a 0–100 scale. Hover to see net volume.",
+    barScaleHint:
+      "Bar length shows %DRC on a 0–100 scale. Hover to see net volume.",
   },
   qualityMetrics: {
     document: "Documents",
@@ -456,7 +483,8 @@ const en: Dictionary = {
   },
   testingOverview: {
     title: "Testing",
-    description: "Test coverage among documents with valid DRC and at least one nonzero other test result",
+    description:
+      "Test coverage among documents with valid DRC and at least one nonzero other test result",
     modeOverview: "All tests",
     modeFactory: "By factory",
     modeVendor: "By vendor",
@@ -479,7 +507,8 @@ const en: Dictionary = {
     modeVendor: "Vendors",
     modeProvince: "Provinces",
     ariaLabel: "Ranking mode",
-    description: "Sorted by total purchase volume, colored by rubber type (tons)",
+    description:
+      "Sorted by total purchase volume, colored by rubber type (tons)",
     title: (mode) => `Top 10 ${mode} by volume`,
   },
   select: {
@@ -488,7 +517,8 @@ const en: Dictionary = {
   pages: {
     purchasing: {
       title: "Purchasing",
-      description: "Monthly purchase volume trend, factory share, and raw material sources",
+      description:
+        "Monthly purchase volume trend, factory share, and raw material sources",
       kpiTotalVolume: {
         label: "Tons",
         description: "Total purchase volume",
@@ -525,25 +555,29 @@ const en: Dictionary = {
     },
     topVendors: {
       title: "Top 10",
-      description: "Top 10 vendors or provinces by net purchase volume after returns, broken down by rubber type",
+      description:
+        "Top 10 vendors or provinces by net purchase volume after returns, broken down by rubber type",
       kpiTopVendor: "#1 vendor",
       kpiTopVendorShare: "Top 10 vendor share",
       kpiTopProvince: "#1 province",
       kpiTopProvinceShare: "Top 10 province share",
       kpiShareHint: (part, total) => `${part} tons of ${total} tons total`,
       pieVendorTitle: "Top 10 vendor share",
-      pieVendorDescription: "Purchase volume share of the top 10 vendors vs. everyone else",
+      pieVendorDescription:
+        "Purchase volume share of the top 10 vendors vs. everyone else",
       pieVendorOthers: "Other vendors",
       pieProvinceTitle: "Top 10 province share",
       pieProvinceDescription:
         "Purchase volume share of the top 10 provinces vs. everyone else",
       pieProvinceOthers: "Other provinces",
       byFactoryTitle: "Top 5 vendors by factory",
-      byFactoryDescription: "The top 5 vendors of each factory; bar length is relative to that factory's #1 vendor",
+      byFactoryDescription:
+        "The top 5 vendors of each factory; bar length is relative to that factory's #1 vendor",
     },
     drc: {
       title: "%DRC",
-      description: "Volume-weighted average %DRC, by month, vendor, and factory",
+      description:
+        "Volume-weighted average %DRC, by month, vendor, and factory",
       kpiLatest: "Latest month %DRC",
       kpiLatestHint: (month) => `All factories · ${month}`,
       kpiChange: "Change",
@@ -552,30 +586,39 @@ const en: Dictionary = {
       kpiHighest: (month) => `Highest %DRC factory · ${month}`,
       kpiLowest: (month) => `Lowest %DRC factory · ${month}`,
       byVendorTitle: "%DRC by vendor",
-      byVendorDescription: "Average %DRC for the 10 vendors with the highest net volume of valid DRC results (rankings may differ from Top 10). Click a vendor for rubber types.",
-      byVendorHint: "Click a vendor in the chart to see its breakdown by rubber type",
+      byVendorDescription:
+        "Average %DRC for the 10 vendors with the highest net volume of valid DRC results (rankings may differ from Top 10). Click a vendor for rubber types.",
+      byVendorHint:
+        "Click a vendor in the chart to see its breakdown by rubber type",
       byFactoryTitle: "%DRC by factory",
-      byFactoryDescription: "Volume-weighted average %DRC by factory. Click a factory to see %DRC by rubber type.",
-      byFactoryHint: "Click a factory in the chart to see its breakdown by rubber type",
+      byFactoryDescription:
+        "Volume-weighted average %DRC by factory. Click a factory to see %DRC by rubber type.",
+      byFactoryHint:
+        "Click a factory in the chart to see its breakdown by rubber type",
       byMaterialTitle: "%DRC by rubber type",
-      byMaterialDescription: "Volume-weighted average %DRC by rubber type. Click a rubber type to see %DRC by factory.",
+      byMaterialDescription:
+        "Volume-weighted average %DRC by rubber type. Click a rubber type to see %DRC by factory.",
       byMaterialHint: "Click a rubber type in the chart to see %DRC by factory",
       byMaterialBreakdown: "Average %DRC by factory",
       overallSeriesName: "Overview",
     },
     quality: {
       title: "Test Coverage & Quality",
-      description: "Test coverage and average quality metrics, by factory, province, district, and vendor",
+      description:
+        "Test coverage and average quality metrics, by factory, province, district, and vendor",
       kpiTotalDocuments: "Total purchase documents",
       kpiTested: "Tested documents",
       kpiTestedHint: "Has valid DRC and at least one nonzero other test result",
       kpiDrcCoverage: "DRC in tested documents",
-      kpiDrcCoverageHint: "Among documents with at least one nonzero other test result",
+      kpiDrcCoverageHint:
+        "Among documents with at least one nonzero other test result",
       kpiLowestCoverage: "Lowest coverage",
       testingTitle: "Test coverage",
-      testingDescription: "Test coverage among documents with valid DRC and a nonzero other test result, overall, by factory, and by vendor",
+      testingDescription:
+        "Test coverage among documents with valid DRC and a nonzero other test result, overall, by factory, and by vendor",
       riskTitle: "Raw material quality",
-      riskDescription: "Average raw material quality, by province, district, and vendor",
+      riskDescription:
+        "Average raw material quality, by province, district, and vendor",
     },
     risk: {
       title: "Vendor Dependency Risk",
@@ -586,13 +629,15 @@ const en: Dictionary = {
       kpiTopShare: "Highest #1 vendor share",
       factoryUnit: "factories",
       trendTitle: "#1 vendor dependency trend",
-      trendDescription: "Monthly purchase volume share of each factory's #1 vendor",
+      trendDescription:
+        "Monthly purchase volume share of each factory's #1 vendor",
       trendSeriesLabel: "#1 vendor share",
       trendYAxis: "% of factory volume",
       plotLineHigh: "High 50%",
       plotLineMedium: "Medium 30%",
       tableTitle: "Major-vendor dependency risk by factory",
-      tableDescription: "Full period overview: the #1 vendor and its purchase volume share for each factory",
+      tableDescription:
+        "Full period overview: the #1 vendor and its purchase volume share for each factory",
       tableFactory: "Factory",
       tableTopVendor: "#1 vendor",
       tableTopVendorShare: "#1 vendor share",
@@ -605,7 +650,12 @@ const en: Dictionary = {
     },
     analysis: {
       title: "Custom Analysis",
-      description: "Pick any metric and chart type yourself, then save the view to share with everyone",
+      description:
+        "Pick any metric and chart type yourself, then save the view to share with everyone",
+    },
+    import: {
+      title: "Import data",
+      description: "Add or remove complete data sets, like a commit history",
     },
     sandbox: {
       title: "Sandbox",
@@ -654,7 +704,8 @@ const en: Dictionary = {
       },
       "vendor-dependency": {
         label: "#1 vendor share by factory",
-        description: "Share of purchase volume from each factory's largest vendor",
+        description:
+          "Share of purchase volume from each factory's largest vendor",
       },
       "vendor-dependency-monthly": {
         label: "#1 vendor share by month",
@@ -688,7 +739,8 @@ const en: Dictionary = {
     presets: {
       "purchasing-overview": {
         label: "Purchasing overview",
-        description: "Monthly and by-factory purchase volume, and rubber type share",
+        description:
+          "Monthly and by-factory purchase volume, and rubber type share",
       },
       "quality-overview": {
         label: "Quality & %DRC",
@@ -701,7 +753,8 @@ const en: Dictionary = {
     },
     workspaceBar: {
       title: "Your analysis view",
-      subtitleEmpty: "Pick the metrics you want, then arrange the charts yourself",
+      subtitleEmpty:
+        "Pick the metrics you want, then arrange the charts yourself",
       subtitle: (count, max) =>
         `${count} of ${max} charts · pick the metric and chart type for each one`,
       subtitleFull: " · limit reached",
@@ -752,7 +805,8 @@ const en: Dictionary = {
       nameRequiredTitle: "No name yet",
       nameRequiredDescription: "Please name the view before saving",
       savedTitle: "View saved",
-      savedDescription: (name) => `Everyone who opens this page will see “${name}”`,
+      savedDescription: (name) =>
+        `Everyone who opens this page will see “${name}”`,
       deletedTitle: "View deleted",
       deletedDescription: (name) => `Removed “${name}” from the list`,
     },
