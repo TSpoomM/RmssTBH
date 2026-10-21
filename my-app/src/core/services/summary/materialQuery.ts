@@ -21,6 +21,11 @@ type FilterOptionRow = RowDataPacket & {
   label: string | null;
 };
 
+type DateRangeRow = RowDataPacket & {
+  firstDate: string | null;
+  lastDate: string | null;
+};
+
 export class MaterialQueryService {
   constructor(protected readonly filter: DashboardFilter = {}) {}
 
@@ -98,7 +103,7 @@ export class MaterialQueryService {
   // Options ignore the active filter, so they are shared by every page and
   // request instead of re-scanning the table on each filter change.
   getFilterOptions(): Promise<DashboardFilterOptions> {
-    return cached("filter-options", () => this.loadFilterOptions());
+    return cached("filter-options-with-date-range", () => this.loadFilterOptions());
   }
 
   private async loadFilterOptions(): Promise<DashboardFilterOptions> {
@@ -123,10 +128,17 @@ export class MaterialQueryService {
       WHERE \`${postingDateColumnName}\` IS NOT NULL
       ORDER BY value ASC
     `);
-    const [[factoryRows], [materialRows], [monthRows]] = await Promise.all([
+    const dateRangeQuery = dbPool.query<DateRangeRow[]>(`
+      SELECT
+        DATE_FORMAT(MIN(\`${postingDateColumnName}\`), '%Y-%m-%d') AS firstDate,
+        DATE_FORMAT(MAX(\`${postingDateColumnName}\`), '%Y-%m-%d') AS lastDate
+      FROM \`${materialTableName}\`
+    `);
+    const [[factoryRows], [materialRows], [monthRows], [dateRangeRows]] = await Promise.all([
       factoryQuery,
       materialQuery,
       monthQuery,
+      dateRangeQuery,
     ]);
 
     return {
@@ -136,6 +148,10 @@ export class MaterialQueryService {
       })),
       materials: materialRows.map((row) => row.value ?? "N/A"),
       months: monthRows.map((row) => row.value ?? "").filter(Boolean),
+      dateRange: {
+        firstDate: dateRangeRows[0]?.firstDate ?? null,
+        lastDate: dateRangeRows[0]?.lastDate ?? null,
+      },
     };
   }
 

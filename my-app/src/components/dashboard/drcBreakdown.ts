@@ -1,19 +1,8 @@
 import Highcharts from "highcharts";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
-import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
+import type { EntitySummary } from "@/src/lib/drcSummary";
 
-export type EntityMaterialDrc = {
-  materialDescription: string;
-  averageDrc: number;
-  totalVolumeTon: number;
-};
-
-export type EntitySummary = {
-  name: string;
-  totalVolumeTon: number;
-  averageDrc: number;
-  materials: EntityMaterialDrc[];
-};
+export { summarizeByEntity, type EntitySummary, type EntityMaterialDrc } from "@/src/lib/drcSummary";
 
 export const formatDrc = (value: number) =>
   `${value.toLocaleString("th-TH", {
@@ -24,59 +13,6 @@ export const formatDrc = (value: number) =>
 // Shorten long names on the category axis; the tooltip shows the full name.
 const truncateName = (name: string, maxLength = 20) =>
   name.length > maxLength ? `${name.slice(0, maxLength - 1)}…` : name;
-
-// Folds each entity's material rows together and ranks entities by their
-// volume-weighted average %DRC, highest first.
-export function summarizeByEntity(
-  data: MaterialDrcSummaryModel[],
-): EntitySummary[] {
-  const order: string[] = [];
-  const byName = new Map<string, EntitySummary>();
-
-  data.forEach((row) => {
-    let summary = byName.get(row.name);
-
-    if (!summary) {
-      summary = {
-        name: row.name,
-        totalVolumeTon: 0,
-        averageDrc: 0,
-        materials: [],
-      };
-      byName.set(row.name, summary);
-      order.push(row.name);
-    }
-
-    summary.totalVolumeTon += row.totalVolumeTon;
-    summary.materials.push({
-      materialDescription: row.materialDescription,
-      averageDrc: row.averageDrc,
-      totalVolumeTon: row.totalVolumeTon,
-    });
-  });
-
-  const summaries = order.map((name) => {
-    const summary = byName.get(name);
-
-    if (!summary) {
-      throw new Error(`Missing summary for ${name}`);
-    }
-
-    const weightedSum = summary.materials.reduce(
-      (sum, item) => sum + item.averageDrc * item.totalVolumeTon,
-      0,
-    );
-
-    summary.averageDrc =
-      summary.totalVolumeTon > 0 ? weightedSum / summary.totalVolumeTon : 0;
-
-    return summary;
-  });
-
-  return summaries.sort(
-    (first, second) => second.averageDrc - first.averageDrc,
-  );
-}
 
 export function buildDrcBarOptions(
   summaries: EntitySummary[],

@@ -4,6 +4,7 @@ import {
   buildDrcBarOptions,
   summarizeByEntity,
 } from "@/src/components/dashboard/drcBreakdown";
+import { summarizeDrcPeriod } from "@/src/lib/drcSummary";
 
 const row = (name: string, averageDrc: number, totalVolumeTon: number) => ({
   name,
@@ -51,5 +52,30 @@ describe("summarizeByEntity", () => {
 
     expect(result.map((item) => item.name)).toEqual(["B", "C", "A"]);
     expect(result[1].averageDrc).toBe(59);
+  });
+});
+
+describe("summarizeDrcPeriod", () => {
+  it("uses all filtered material rows for the weighted average, volume, and factory ranking", () => {
+    const result = summarizeDrcPeriod([
+      row("Factory A", 50, 100),
+      row("Factory A", 70, 100),
+      row("Factory B", 80, 10),
+      row("Factory C", 55, 100),
+    ]);
+
+    expect(result.averageDrc).toBeCloseTo((50 * 100 + 70 * 100 + 80 * 10 + 55 * 100) / 310);
+    expect(result.totalVolumeTon).toBe(310);
+    expect(result.highest?.name).toBe("Factory B");
+    expect(result.lowest?.name).toBe("Factory C");
+  });
+
+  it("does not invent a DRC percentage when the selected period has no results", () => {
+    const result = summarizeDrcPeriod([]);
+
+    expect(result.averageDrc).toBeNull();
+    expect(result.totalVolumeTon).toBe(0);
+    expect(result.highest).toBeUndefined();
+    expect(result.lowest).toBeUndefined();
   });
 });

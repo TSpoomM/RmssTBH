@@ -7,11 +7,8 @@ import {
   parseDashboardFilter,
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
-import {
-  collectMonths,
-  formatMonthLabel,
-  weightedMonthlySeries,
-} from "@/src/lib/chartData";
+import { summarizeDrcPeriod } from "@/src/lib/drcSummary";
+import { decimalFormatter } from "@/src/lib/formatters";
 import { getServerLanguage } from "@/src/lib/language";
 
 export const dynamic = "force-dynamic";
@@ -21,27 +18,20 @@ const drcFormatter = new Intl.NumberFormat("th-TH", {
   minimumFractionDigits: 2,
 });
 
-const signedFormatter = new Intl.NumberFormat("th-TH", {
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 2,
-  signDisplay: "exceptZero",
-});
-
 export default async function DrcPage({
   searchParams,
 }: {
   searchParams: DashboardSearchParams;
 }) {
   const language = await getServerLanguage();
-  const t = getDictionary(language).pages.drc;
+  const dictionary = getDictionary(language);
+  const t = dictionary.pages.drc;
   const filter = await parseDashboardFilter(searchParams);
   const service = new DrcSummaryService(filter);
-  const [monthlyDrc, drcByVendor, drcByFactory] =
-    await Promise.all([
-      service.getMonthlyDrcByFactory(),
-      service.getMaterialDrcByVendor(),
-      service.getMaterialDrcByFactory(),
-    ]);
+  const [drcByVendor, drcByFactory] = await Promise.all([
+    service.getMaterialDrcByVendor(),
+    service.getMaterialDrcByFactory(),
+  ]);
   // Same rows as the factory view, pivoted: one slice per rubber type and one
   // bar per factory.
   const drcByMaterial = drcByFactory.map((row) => ({
@@ -49,24 +39,7 @@ export default async function DrcPage({
     name: row.materialDescription,
     materialDescription: row.name,
   }));
-  const months = collectMonths(monthlyDrc);
-  const overall = weightedMonthlySeries(
-    monthlyDrc,
-    months,
-    (row) => row.averageDrc,
-    (row) => row.totalVolumeTon,
-    t.overallSeriesName,
-  );
-
-  const latestMonth = months.at(-1);
-  const latestOverall = overall.data.at(-1) ?? null;
-  const previousOverall = overall.data.at(-2) ?? null;
-  const latestRows = monthlyDrc
-    .filter((row) => row.month === latestMonth)
-    .sort((first, second) => second.averageDrc - first.averageDrc);
-  const highest = latestRows[0];
-  const lowest = latestRows.at(-1);
-  const latestLabel = latestMonth ? formatMonthLabel(latestMonth, language) : "-";
+  const period = summarizeDrcPeriod(drcByFactory);
 
   return (
     <>
@@ -75,43 +48,43 @@ export default async function DrcPage({
       <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
           <KpiTile
-            hint={t.kpiLatestHint(latestLabel)}
-            label={t.kpiLatest}
+            hint={t.kpiPeriodHint}
+            label={t.kpiPeriod}
             unit="%"
             value={
-              latestOverall === null ? "-" : drcFormatter.format(latestOverall)
-            }
-          />
-          <KpiTile
-            hint={t.kpiChangeHint}
-            label={t.kpiChange}
-            tone={
-              latestOverall !== null &&
-              previousOverall !== null &&
-              latestOverall < previousOverall
-                ? "danger"
-                : "success"
-            }
-            unit={t.kpiChangeUnit}
-            value={
-              latestOverall === null || previousOverall === null
+              period.averageDrc === null
                 ? "-"
-                : signedFormatter.format(latestOverall - previousOverall)
+                : drcFormatter.format(period.averageDrc)
             }
           />
           <KpiTile
-            hint={highest?.factoryLabel}
-            label={t.kpiHighest(latestLabel)}
+            hint={t.kpiVolumeHint}
+            label={t.kpiVolume}
+            tone="success"
+            unit={dictionary.charts.tonUnit}
+            value={
+              period.averageDrc === null
+                ? "-"
+                : decimalFormatter.format(period.totalVolumeTon)
+            }
+          />
+          <KpiTile
+            hint={period.highest?.name}
+            label={t.kpiHighest}
             tone="success"
             unit="%"
-            value={highest ? drcFormatter.format(highest.averageDrc) : "-"}
+            value={
+              period.highest ? drcFormatter.format(period.highest.averageDrc) : "-"
+            }
           />
           <KpiTile
-            hint={lowest?.factoryLabel}
-            label={t.kpiLowest(latestLabel)}
+            hint={period.lowest?.name}
+            label={t.kpiLowest}
             tone="warning"
             unit="%"
-            value={lowest ? drcFormatter.format(lowest.averageDrc) : "-"}
+            value={
+              period.lowest ? drcFormatter.format(period.lowest.averageDrc) : "-"
+            }
           />
         </KpiRow>
 

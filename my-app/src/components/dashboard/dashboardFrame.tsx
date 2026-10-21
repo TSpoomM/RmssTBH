@@ -2,6 +2,7 @@
 
 import { Component, type ReactNode } from "react";
 import { DashboardFilterShell } from "@/src/components/dashboard/dashboardFilterShell";
+import { DashboardSummaryProvider } from "@/src/components/layout/kpiTile";
 import type { DashboardFilterOptions } from "@/src/core/models/dashboard/dashboardFilter.model";
 import type { LanguageMode } from "@/src/lib/navigation";
 
@@ -17,9 +18,11 @@ export class DashboardFrame extends Component<DashboardFrameProps> {
 
     return (
       <div className="flex w-full min-w-0 flex-col gap-5 py-6">
-        <DashboardFilterShell language={language} options={options}>
-          {children}
-        </DashboardFilterShell>
+        <DashboardSummaryProvider dateRange={options.dateRange} language={language}>
+          <DashboardFilterShell language={language} options={options}>
+            {children}
+          </DashboardFilterShell>
+        </DashboardSummaryProvider>
       </div>
     );
   }

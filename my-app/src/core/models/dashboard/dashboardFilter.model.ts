@@ -9,6 +9,7 @@ export type DashboardFilterOptions = {
   factories: { value: string; label: string }[];
   materials: string[];
   months: string[];
+  dateRange: { firstDate: string | null; lastDate: string | null };
 };
 
 export type MaterialVolumeModel = {

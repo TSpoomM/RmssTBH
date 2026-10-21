@@ -126,13 +126,17 @@ export default async function TopVendorsPage({
       <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
           <KpiTile
+            detail={t.kpiShareHint(
+              decimalFormatter.format(vendorTop[0]?.totalVolumeTon ?? 0),
+              decimalFormatter.format(totalVolumeTon),
+            )}
             hint={vendorTop[0]?.name}
             label={t.kpiTopVendor}
-            unit={dictionary.charts.tonUnit}
-            value={decimalFormatter.format(vendorTop[0]?.totalVolumeTon ?? 0)}
+            unit="%"
+            value={sharePercent(vendorTop[0]?.totalVolumeTon ?? 0, totalVolumeTon)}
           />
           <KpiTile
-            hint={t.kpiShareHint(
+            detail={t.kpiShareHint(
               decimalFormatter.format(vendorTopTotal),
               decimalFormatter.format(totalVolumeTon),
             )}
@@ -142,14 +146,18 @@ export default async function TopVendorsPage({
             value={sharePercent(vendorTopTotal, totalVolumeTon)}
           />
           <KpiTile
+            detail={t.kpiShareHint(
+              decimalFormatter.format(provinceTop[0]?.totalVolumeTon ?? 0),
+              decimalFormatter.format(totalVolumeTon),
+            )}
             hint={provinceTop[0]?.name}
             label={t.kpiTopProvince}
             tone="warning"
-            unit={dictionary.charts.tonUnit}
-            value={decimalFormatter.format(provinceTop[0]?.totalVolumeTon ?? 0)}
+            unit="%"
+            value={sharePercent(provinceTop[0]?.totalVolumeTon ?? 0, totalVolumeTon)}
           />
           <KpiTile
-            hint={t.kpiShareHint(
+            detail={t.kpiShareHint(
               decimalFormatter.format(provinceTopTotal),
               decimalFormatter.format(totalVolumeTon),
             )}
