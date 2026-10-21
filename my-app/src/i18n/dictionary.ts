@@ -1,3 +1,4 @@
+import type { PageKey } from "@/src/core/models/page.model";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 const th = {
@@ -11,6 +12,20 @@ const th = {
     collapseMenu: "ย่อเมนู",
     openMenu: "เปิดเมนู",
     closeMenu: "ปิดเมนู",
+    groups: {
+      dashboard: "แดชบอร์ด",
+      tools: "เครื่องมือ",
+    },
+    items: {
+      purchasing: "การรับซื้อ",
+      topVendors: "TOP 10",
+      drc: "%DRC",
+      quality: "การทดสอบ และ คุณภาพ",
+      risk: "ความเสี่ยง",
+      analysis: "จัดการ",
+      import: "นำเข้าข้อมูล",
+      sandbox: "ทดลอง",
+    } satisfies Record<PageKey, string>,
   },
   loading: {
     ariaLabel: "กำลังโหลดข้อมูล…",
@@ -419,6 +434,20 @@ const en: Dictionary = {
     collapseMenu: "Collapse menu",
     openMenu: "Open menu",
     closeMenu: "Close menu",
+    groups: {
+      dashboard: "Dashboard",
+      tools: "Tools",
+    },
+    items: {
+      purchasing: "Purchasing",
+      topVendors: "Top 10",
+      drc: "%DRC",
+      quality: "Testing & Quality",
+      risk: "Risk",
+      analysis: "Custom",
+      import: "Import data",
+      sandbox: "Sandbox",
+    },
   },
   loading: {
     ariaLabel: "Loading data…",

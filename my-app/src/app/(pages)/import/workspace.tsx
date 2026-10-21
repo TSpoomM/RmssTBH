@@ -6,7 +6,7 @@ import { Download, FileArchive, FileUp, Trash2, Upload } from "lucide-react";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Checkbox } from "@/src/components/ui/checkbox";
 import { Input } from "@/src/components/ui/input";
-import type { ImportBatch } from "@/src/core/services/import/materialImport.service";
+import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
 import type { LanguageMode } from "@/src/lib/navigation";
 import { deleteImportBatches, importMaterialFile } from "./actions";
 

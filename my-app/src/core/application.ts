@@ -12,44 +12,36 @@ class Application {
     const pages = [
       new PageModel({
         key: "purchasing",
-        title: "การรับซื้อ",
         href: "/purchasing",
       }),
       new PageModel({
         key: "topVendors",
-        title: "TOP 10",
         href: "/top-vendors",
       }),
       new PageModel({
         key: "drc",
-        title: "%DRC",
         href: "/drc",
       }),
       new PageModel({
         key: "quality",
-        title: "ความครอบคลุมการทดสอบ และ คุณภาพ",
         href: "/quality",
       }),
       new PageModel({
         key: "risk",
-        title: "ความเสี่ยงการพึ่งพาผู้ขาย",
         href: "/risk",
       }),
       new PageModel({
         key: "analysis",
-        title: "วิเคราะห์ตามต้องการ",
         href: "/analysis",
         group: "tools",
       }),
       new PageModel({
         key: "import",
-        title: "นำเข้าข้อมูล",
         href: "/import",
         group: "tools",
       }),
       new PageModel({
         key: "sandbox",
-        title: "Sandbox",
         href: "/sandbox",
         group: "tools",
         devOnly: true,

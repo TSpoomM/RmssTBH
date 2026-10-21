@@ -14,7 +14,9 @@ export type EntitySummary = {
 };
 
 // Fold material rows into one volume-weighted DRC result per entity.
-export function summarizeByEntity(data: MaterialDrcSummaryModel[]): EntitySummary[] {
+export function summarizeByEntity(
+  data: MaterialDrcSummaryModel[],
+): EntitySummary[] {
   const byName = new Map<string, EntitySummary>();
 
   data.forEach((row) => {

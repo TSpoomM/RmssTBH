@@ -1,6 +1,7 @@
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/provinceVolumeChart";
+import { presentPurchasingStats } from "@/src/components/dashboard/purchasingStats";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
@@ -37,7 +38,7 @@ export default async function PurchasingPage({
     volumeByMaterial,
     materialVolumeByProvince,
   ] = await Promise.all([
-    service.getSummaryStats(language),
+    service.getSummaryStats(),
     service.getMonthlyPurchaseVolume(),
     service.getPurchaseVolumeByFactory(),
     service.getVolumeByMaterial(),
@@ -67,7 +68,7 @@ export default async function PurchasingPage({
 
       <div className="flex min-w-0 flex-col gap-5">
         <KpiRow>
-          {summaryStats.map((stat) => (
+          {presentPurchasingStats(summaryStats, language).map((stat) => (
             <KpiTile
               key={stat.id}
               hint={stat.description}

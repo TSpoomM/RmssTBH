@@ -2,8 +2,8 @@ import {
   getAnalysisMetric,
   getDefaultChartType,
   getMetricChartTypes,
-  type AnalysisChartType,
-} from "@/src/core/models/analysis/analysisMetric.model";
+} from "@/src/core/domain/analysisMetrics";
+import type { AnalysisChartType } from "@/src/core/models/analysis/analysisMetric.model";
 import type {
   AnalysisWidgetModel,
   AnalysisWidgetSpan,

@@ -1,11 +1,11 @@
 "use client";
 
 import { Component } from "react";
+import type { AnalysisMetricModel } from "@/src/core/models/analysis/analysisMetric.model";
 import {
   formatMetricValue,
   getMetricUnitText,
-  type AnalysisMetricModel,
-} from "@/src/core/models/analysis/analysisMetric.model";
+} from "@/src/components/analysis/metricPresentation";
 import type { AnalysisDataset } from "@/src/core/models/analysis/analysisWidget.model";
 import { getDictionary } from "@/src/i18n/dictionary";
 import type { LanguageMode } from "@/src/lib/navigation";

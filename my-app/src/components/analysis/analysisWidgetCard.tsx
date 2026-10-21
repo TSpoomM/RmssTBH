@@ -23,12 +23,16 @@ import {
   analysisMetricGroupOrder,
   analysisMetrics,
   getMetricChartTypes,
+} from "@/src/core/domain/analysisMetrics";
+import type {
+  AnalysisChartType,
+  AnalysisMetricModel,
+} from "@/src/core/models/analysis/analysisMetric.model";
+import {
   getMetricDescription,
   getMetricGroupLabel,
   getMetricLabel,
-  type AnalysisChartType,
-  type AnalysisMetricModel,
-} from "@/src/core/models/analysis/analysisMetric.model";
+} from "@/src/components/analysis/metricPresentation";
 import type {
   AnalysisDataset,
   AnalysisWidgetModel,

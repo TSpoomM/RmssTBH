@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getQualityRisk } from "@/src/lib/qualityThresholds";
+import { getQualityRisk } from "./qualityThresholds";
 
 describe("getQualityRisk", () => {
   it("treats lower DRC as worse", () => {

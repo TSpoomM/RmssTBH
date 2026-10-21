@@ -4,7 +4,7 @@ import {
   buildDrcBarOptions,
   summarizeByEntity,
 } from "@/src/components/dashboard/drcBreakdown";
-import { summarizeDrcPeriod } from "@/src/lib/drcSummary";
+import { summarizeDrcPeriod } from "@/src/core/domain/drcSummary";
 
 const row = (name: string, averageDrc: number, totalVolumeTon: number) => ({
   name,

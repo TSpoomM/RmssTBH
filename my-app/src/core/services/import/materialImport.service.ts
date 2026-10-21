@@ -1,15 +1,9 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
 import { dbPool } from "@/src/lib/db";
 import { clearQueryCache } from "@/src/lib/queryCache";
 import { parseCsv } from "@/src/lib/importCsv";
 import { materialTableName } from "@/src/core/services/summary/sql";
-
-export type ImportBatch = {
-  id: number;
-  name: string;
-  rowCount: number;
-  createdAt: string;
-};
 
 type Column = RowDataPacket & {
   name: string;
@@ -23,7 +17,6 @@ type BatchRow = RowDataPacket & {
   createdAt: Date | string;
 };
 type CountRow = RowDataPacket & { total: number };
-type LockRow = RowDataPacket & { acquired: number | null };
 
 const batchTable = "`tb_material_imports`";
 const materialTable = `\`${materialTableName}\``;
@@ -33,76 +26,8 @@ const maxRows = 10000;
 const maxFileBytes = 5 * 1024 * 1024;
 const quote = (name: string) => `\`${name.replaceAll("`", "``")}\``;
 
-declare global {
-  var materialImportReady: Promise<void> | undefined;
-}
-
-async function ensureImportSchema() {
-  return (globalThis.materialImportReady ??= (async () => {
-    const connection = await dbPool.getConnection();
-    let locked = false;
-    try {
-      const [locks] = await connection.query<LockRow[]>(
-        "SELECT GET_LOCK('rmss_material_import_setup', 30) AS acquired",
-      );
-      if (locks[0]?.acquired !== 1)
-        throw new Error("ไม่สามารถเตรียมข้อมูลนำเข้าได้ กรุณาลองอีกครั้ง");
-      locked = true;
-      await connection.query(`
-        CREATE TABLE IF NOT EXISTS ${batchTable} (
-          id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-          name VARCHAR(255) NOT NULL,
-          row_count INT UNSIGNED NOT NULL,
-          is_initial BOOLEAN NOT NULL DEFAULT FALSE,
-          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci
-      `);
-      const [columns] = await connection.query<Column[]>(
-        "SELECT COLUMN_NAME AS name, DATA_TYPE AS type, IS_NULLABLE AS nullable FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
-        [materialTableName, batchColumn],
-      );
-      if (columns.length === 0) {
-        await connection.query(
-          `ALTER TABLE ${materialTable} ADD COLUMN \`${batchColumn}\` BIGINT UNSIGNED NULL, ADD INDEX \`idx_rmss_import_batch\` (\`${batchColumn}\`)`,
-        );
-      }
-      // Treat the pre-existing material table as one complete data set.
-      const [counts] = await connection.query<CountRow[]>(
-        `SELECT COUNT(*) AS total FROM ${materialTable} WHERE \`${batchColumn}\` IS NULL`,
-      );
-      if (Number(counts[0]?.total ?? 0) > 0) {
-        await connection.beginTransaction();
-        try {
-          const [insert] = await connection.query<ResultSetHeader>(
-            `INSERT INTO ${batchTable} (name, row_count, is_initial) VALUES (?, ?, TRUE)`,
-            ["new", counts[0].total],
-          );
-          await connection.query(
-            `UPDATE ${materialTable} SET \`${batchColumn}\` = ? WHERE \`${batchColumn}\` IS NULL`,
-            [insert.insertId],
-          );
-          await connection.commit();
-        } catch (error) {
-          await connection.rollback();
-          throw error;
-        }
-      }
-    } finally {
-      if (locked)
-        await connection.query(
-          "SELECT RELEASE_LOCK('rmss_material_import_setup')",
-        );
-      connection.release();
-    }
-  })().catch((error: unknown) => {
-    globalThis.materialImportReady = undefined;
-    throw error;
-  }));
-}
-
 export class MaterialImportService {
   async columns() {
-    await ensureImportSchema();
     const [rows] = await dbPool.query<Column[]>(
       "SELECT COLUMN_NAME AS name, DATA_TYPE AS type, IS_NULLABLE AS nullable FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION",
       [materialTableName],
@@ -113,7 +38,6 @@ export class MaterialImportService {
   }
 
   async list(page: number) {
-    await ensureImportSchema();
     const size = 25;
     const [counts] = await dbPool.query<CountRow[]>(
       `SELECT COUNT(*) AS total FROM ${batchTable}`,
@@ -254,7 +178,6 @@ export class MaterialImportService {
   }
 
   async delete(ids: number[]) {
-    await ensureImportSchema();
     const unique = [...new Set(ids)];
     if (
       unique.length === 0 ||

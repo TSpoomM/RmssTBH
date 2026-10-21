@@ -1,7 +1,7 @@
-import type { PageGroup, PageModel } from "./page.model";
+import type { PageGroup, PageKey, PageModel } from "./page.model";
 
 export type MenuItem = {
-  label: string;
+  key: PageKey;
   href: string;
   group?: PageGroup;
 };

@@ -1,17 +1,11 @@
 import type { RowDataPacket } from "mysql2";
-import { DashboardStatModel } from "@/src/core/models/dashboard/dashboardStat.model";
+import type { PurchaseSummaryStat } from "@/src/core/models/dashboard/purchasingSummary.model";
 import type { MonthlyPurchaseVolumeModel } from "@/src/core/models/dashboard/monthlyVolume.model";
 import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/provinceVolume.model";
 import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/factoryVolume.model";
 import type { ProvinceMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import type { MaterialVolumeModel } from "@/src/core/models/dashboard/dashboardFilter.model";
-import { getDictionary } from "@/src/i18n/dictionary";
-import {
-  decimalFormatter,
-  integerFormatter,
-  toNumber,
-} from "@/src/lib/formatters";
-import type { LanguageMode } from "@/src/lib/navigation";
+import { toNumber } from "@/src/lib/formatters";
 import {
   sourceToken,
   quantityColumnName,
@@ -79,8 +73,7 @@ export class PurchasingSummaryService extends MaterialQueryService {
     }));
   }
 
-  async getSummaryStats(language: LanguageMode = "th") {
-    const t = getDictionary(language).pages.purchasing;
+  async getSummaryStats(): Promise<PurchaseSummaryStat[]> {
     const [rows] = await this.query<MaterialSummaryRow[]>(`
       SELECT
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
@@ -93,38 +86,22 @@ export class PurchasingSummaryService extends MaterialQueryService {
     const summary = rows[0];
 
     return [
-      new DashboardStatModel({
+      {
         id: "total-volume",
-        value: decimalFormatter.format(toNumber(summary?.totalVolumeTon)),
-        unit: t.kpiTotalVolume.unit,
-        label: t.kpiTotalVolume.label,
-        description: t.kpiTotalVolume.description,
-        tone: "accent",
-      }),
-      new DashboardStatModel({
+        value: toNumber(summary?.totalVolumeTon),
+      },
+      {
         id: "vendor-count",
-        value: integerFormatter.format(toNumber(summary?.vendorCount)),
-        unit: t.kpiVendorCount.unit,
-        label: t.kpiVendorCount.label,
-        description: t.kpiVendorCount.description,
-        tone: "success",
-      }),
-      new DashboardStatModel({
+        value: toNumber(summary?.vendorCount),
+      },
+      {
         id: "province-count",
-        value: integerFormatter.format(toNumber(summary?.provinceCount)),
-        unit: t.kpiProvinceCount.unit,
-        label: t.kpiProvinceCount.label,
-        description: t.kpiProvinceCount.description,
-        tone: "warning",
-      }),
-      new DashboardStatModel({
+        value: toNumber(summary?.provinceCount),
+      },
+      {
         id: "factory-count",
-        value: integerFormatter.format(toNumber(summary?.factoryCount)),
-        unit: t.kpiFactoryCount.unit,
-        label: t.kpiFactoryCount.label,
-        description: t.kpiFactoryCount.description,
-        tone: "danger",
-      }),
+        value: toNumber(summary?.factoryCount),
+      },
     ];
   }
 

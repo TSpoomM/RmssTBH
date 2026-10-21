@@ -12,18 +12,14 @@ export type PageGroup = "dashboard" | "tools";
 
 type PageModelProps = {
   key: PageKey;
-  title: string;
   href: string;
   group?: PageGroup;
   devOnly?: boolean;
 };
 
-// Display text (title/description) lives in the i18n dictionary, keyed by
-// `key`; this model only carries the routing/nav metadata that doesn't vary
-// by language.
+// Display text lives in the i18n dictionary, keyed by `key`.
 export class PageModel {
   readonly key: PageKey;
-  readonly title: string;
   readonly href: string;
   readonly group: PageGroup;
   /** Hidden from navigation and returns 404 in production builds. */
@@ -31,7 +27,6 @@ export class PageModel {
 
   constructor(props: PageModelProps) {
     this.key = props.key;
-    this.title = props.title;
     this.href = props.href;
     this.group = props.group ?? "dashboard";
     this.devOnly = props.devOnly ?? false;
@@ -39,7 +34,7 @@ export class PageModel {
 
   toNavItem() {
     return {
-      label: this.title,
+      key: this.key,
       href: this.href,
       group: this.group,
     };

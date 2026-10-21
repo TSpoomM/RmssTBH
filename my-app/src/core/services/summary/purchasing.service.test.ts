@@ -26,7 +26,7 @@ const findStat = (
     throw new Error(`Missing stat "${id}"`);
   }
 
-  return Number(stat.value.replace(/,/g, ""));
+  return stat.value;
 };
 
 const sumVolume = (rows: { totalVolumeTon: number }[]) =>
@@ -59,19 +59,19 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
   afterAll(() => dbPool.end());
 
   it("total purchase volume matches an independent recomputation", async () => {
-    const stats = await service.getSummaryStats("en");
+    const stats = await service.getSummaryStats();
     const totalVolume = findStat(stats, "total-volume");
 
     const [[raw]] = await dbPool.query<TotalRow[]>(
       `SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total FROM \`${materialTableName}\``,
     );
-    const expected = Math.round(Number(raw?.total ?? 0) * 100) / 100;
+    const expected = Number(raw?.total ?? 0);
 
     expect(totalVolume).toBe(expected);
   });
 
   it("vendor count matches an independent recomputation", async () => {
-    const stats = await service.getSummaryStats("en");
+    const stats = await service.getSummaryStats();
     const vendorCount = findStat(stats, "vendor-count");
 
     const [[raw]] = await dbPool.query<CountRow[]>(
@@ -82,7 +82,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
   });
 
   it("province count matches an independent recomputation", async () => {
-    const stats = await service.getSummaryStats("en");
+    const stats = await service.getSummaryStats();
     const provinceCount = findStat(stats, "province-count");
 
     const [[raw]] = await dbPool.query<CountRow[]>(
@@ -93,7 +93,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
   });
 
   it("factory count matches an independent recomputation", async () => {
-    const stats = await service.getSummaryStats("en");
+    const stats = await service.getSummaryStats();
     const factoryCount = findStat(stats, "factory-count");
 
     const [[raw]] = await dbPool.query<CountRow[]>(
@@ -105,7 +105,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
 
   it("volume by material adds back up to the total volume KPI", async () => {
     const [stats, byMaterial] = await Promise.all([
-      service.getSummaryStats("en"),
+      service.getSummaryStats(),
       service.getVolumeByMaterial(),
     ]);
 
@@ -122,7 +122,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
   // counts it — this test is what would catch that gap.
   it("volume by factory adds back up to the total volume KPI", async () => {
     const [stats, byFactory] = await Promise.all([
-      service.getSummaryStats("en"),
+      service.getSummaryStats(),
       service.getPurchaseVolumeByFactory(),
     ]);
 
@@ -136,7 +136,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
   // Same shape of check for the province source chart.
   it("province source volumes add back up to the total volume KPI", async () => {
     const [stats, byProvince] = await Promise.all([
-      service.getSummaryStats("en"),
+      service.getSummaryStats(),
       service.getProvinceSourceVolumes(),
     ]);
 
@@ -150,7 +150,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
   // And the province x material breakdown that feeds the stacked bar chart.
   it("material volume by province and factory adds back up to the total volume KPI", async () => {
     const [stats, byProvinceMaterial] = await Promise.all([
-      service.getSummaryStats("en"),
+      service.getSummaryStats(),
       service.getMaterialVolumeByProvinceAndFactory(),
     ]);
 

@@ -1,8 +1,8 @@
 import Highcharts from "highcharts";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
-import type { EntitySummary } from "@/src/lib/drcSummary";
+import type { EntitySummary } from "@/src/core/domain/drcSummary";
 
-export { summarizeByEntity, type EntitySummary, type EntityMaterialDrc } from "@/src/lib/drcSummary";
+export { summarizeByEntity, type EntitySummary, type EntityMaterialDrc } from "@/src/core/domain/drcSummary";
 
 export const formatDrc = (value: number) =>
   `${value.toLocaleString("th-TH", {

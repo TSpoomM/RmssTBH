@@ -4,10 +4,9 @@ import { Component, type ReactNode } from "react";
 import { LayoutGrid, Plus, RotateCcw, Sparkles } from "lucide-react";
 
 import { Panel } from "@/src/components/layout/panel";
+import { getPresetDescription, getPresetLabel } from "@/src/components/analysis/presetPresentation";
+import { analysisPresets } from "@/src/core/domain/analysisPresets";
 import {
-  analysisPresets,
-  getPresetDescription,
-  getPresetLabel,
   type AnalysisPresetModel,
 } from "@/src/core/models/analysis/analysisWidget.model";
 import { getDictionary } from "@/src/i18n/dictionary";

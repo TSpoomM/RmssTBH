@@ -1,5 +1,5 @@
 import { AnalysisPageView } from "@/src/components/analysis/analysisPageView";
-import { getAnalysisMetric } from "@/src/core/models/analysis/analysisMetric.model";
+import { getAnalysisMetric } from "@/src/core/domain/analysisMetrics";
 import type {
   AnalysisViewModel,
   AnalysisWidgetView,

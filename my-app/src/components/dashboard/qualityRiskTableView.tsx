@@ -6,7 +6,7 @@ import {
   getQualityRisk,
   type QualityMetricKey,
   type QualityRiskLevel,
-} from "@/src/lib/qualityThresholds";
+} from "@/src/core/domain/qualityThresholds";
 import type {
   MaterialQualityAreaType,
   MaterialQualityRiskModel,

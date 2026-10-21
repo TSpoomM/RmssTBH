@@ -8,16 +8,12 @@ import clsx from "clsx";
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
 import { ThemeSwitch } from "@/src/components/layout/themeSwitch";
+import { navigationIcons } from "@/src/components/layout/navigationIcons";
 import { siteConfig } from "@/src/config/site";
 import { useLanguagePreference } from "@/src/hooks/language";
 import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
 import { getDictionary } from "@/src/i18n/dictionary";
-import {
-  navGroupLabels,
-  navIcons,
-  navLabels,
-  type LanguageMode,
-} from "@/src/lib/navigation";
+import type { LanguageMode } from "@/src/lib/navigation";
 import type { MenuItem } from "@/src/core/models/siteConfig.model";
 
 type SidebarProps = {
@@ -89,7 +85,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
   }
 
   private getNavLabel(item: MenuItem) {
-    return navLabels[item.href]?.[this.props.language] ?? item.label;
+    return getDictionary(this.props.language).sidebar.items[item.key];
   }
 
   private renderBrand(isCollapsed: boolean) {
@@ -143,12 +139,12 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
                 <span className="mx-auto mb-1 h-px w-8 bg-[var(--sidebar-border)]" />
               ) : (
                 <p className="px-3 pb-1 text-xs font-semibold text-[var(--sidebar-muted)]">
-                  {navGroupLabels[group]?.[language] ?? group}
+                  {t.groups[group]}
                 </p>
               )}
               <ul className="flex flex-col gap-1">
                 {items.map((item: MenuItem) => {
-                  const Icon = navIcons[item.href as keyof typeof navIcons];
+                  const Icon = navigationIcons[item.key];
                   const isActive = this.isActive(item.href);
                   const label = this.getNavLabel(item);
 

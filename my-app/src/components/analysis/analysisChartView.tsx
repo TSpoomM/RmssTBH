@@ -5,14 +5,16 @@ import { ThemedColumnChart } from "@/src/components/charts/columnChart";
 import { ThemedLineChart } from "@/src/components/charts/lineChart";
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
+import type {
+  AnalysisChartType,
+  AnalysisMetricModel,
+} from "@/src/core/models/analysis/analysisMetric.model";
 import {
   formatMetricValue,
   getMetricLabel,
   getMetricUnitText,
   getMetricValueSuffix,
-  type AnalysisChartType,
-  type AnalysisMetricModel,
-} from "@/src/core/models/analysis/analysisMetric.model";
+} from "@/src/components/analysis/metricPresentation";
 import type { AnalysisDataset } from "@/src/core/models/analysis/analysisWidget.model";
 import { AnalysisDataTable } from "@/src/components/analysis/analysisDataTable";
 import { getDictionary } from "@/src/i18n/dictionary";

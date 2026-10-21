@@ -7,7 +7,7 @@ import {
   parseDashboardFilter,
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
-import { summarizeDrcPeriod } from "@/src/lib/drcSummary";
+import { summarizeDrcPeriod } from "@/src/core/domain/drcSummary";
 import { decimalFormatter } from "@/src/lib/formatters";
 import { getServerLanguage } from "@/src/lib/language";
 
