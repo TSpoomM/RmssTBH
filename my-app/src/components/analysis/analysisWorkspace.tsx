@@ -10,7 +10,7 @@ import {
   AnalysisEmptyState,
   AnalysisWorkspaceBar,
 } from "@/src/components/analysis/analysisWorkspaceParts";
-import { Select } from "@/src/components/ui/select";
+import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Toast } from "@/src/components/ui/toast";
 import {
   analysisMetricGroupOrder,
@@ -49,10 +49,7 @@ type WorkspaceComponentProps = AnalysisWorkspaceProps & {
   onCommit: (widgets: AnalysisWidgetModel[]) => void;
 };
 
-const addMetricKey = "__add__";
-
 const buildAddMetricOptions = (language: LanguageMode) => [
-  { id: addMetricKey, label: getDictionary(language).analysis.workspaceBar.addChartPlaceholder },
   ...analysisMetricGroupOrder.flatMap((group) =>
     analysisMetrics
       .filter((metric) => metric.group === group)
@@ -83,8 +80,8 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
     );
   }
 
-  private handleAddMetric = (metricId: string) => {
-    if (metricId === addMetricKey) {
+  private handleAddMetric = (metricId: string | number | (string | number)[] | null) => {
+    if (typeof metricId !== "string") {
       return;
     }
 
@@ -208,7 +205,7 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
           widgetCount={items.length}
           onClearAll={this.handleClearAll}
         >
-          <Select
+          <Autocomplete
             bordered
             borderColor="separator"
             borderRadius="lg"
@@ -216,9 +213,11 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
             isDisabled={isPending || items.length >= maxAnalysisWidgets}
             label={t.addChart}
             options={buildAddMetricOptions(language)}
-            selectedKey={addMetricKey}
+            placeholder={t.addChartPlaceholder}
+            searchPlaceholder={language === "th" ? "ค้นหากราฟ…" : "Search charts…"}
+            value={null}
             triggerClassName="bg-field-background"
-            onSelectionChange={this.handleAddMetric}
+            onChange={this.handleAddMetric}
           />
 
           <AnalysisSavedViews

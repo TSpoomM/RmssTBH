@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useTransition, type ReactNode } from "react";
+import { Component, createRef, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { SlidersHorizontal, X } from "lucide-react";
@@ -10,6 +10,7 @@ import {
   FilterLoadingToast,
   FilterProgressBar,
 } from "@/src/components/dashboard/filterShellParts";
+import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Select } from "@/src/components/ui/select";
 import type {
   DashboardFilter,
@@ -33,7 +34,8 @@ type FilterShellComponentProps = DashboardFilterShellProps & {
 };
 
 type FilterShellComponentState = {
-  expanded: boolean;
+  isAwayFromTop: boolean;
+  isOverlayOpen: boolean;
   filter: DashboardFilter;
 };
 
@@ -58,38 +60,53 @@ class FilterShellComponent extends Component<
   FilterShellComponentProps,
   FilterShellComponentState
 > {
-  private autoCollapseEnabled = true;
+  private topPanelRef = createRef<HTMLElement>();
 
   state: FilterShellComponentState = {
-    expanded: true,
+    isAwayFromTop: false,
+    isOverlayOpen: false,
     filter: this.props.filter,
   };
 
   componentDidMount() {
     window.addEventListener("scroll", this.handleScroll, { passive: true });
+    window.addEventListener("resize", this.handleScroll);
+    window.addEventListener("keydown", this.handleKeyDown);
     this.handleScroll();
   }
 
   componentWillUnmount() {
     window.removeEventListener("scroll", this.handleScroll);
+    window.removeEventListener("resize", this.handleScroll);
+    window.removeEventListener("keydown", this.handleKeyDown);
   }
 
   private handleScroll = () => {
-    if (
-      this.autoCollapseEnabled &&
-      window.scrollY >= 120 &&
-      this.state.expanded &&
-      !document.querySelector('[data-slot="select-popover"]')
-    ) {
-      this.autoCollapseEnabled = false;
-      this.setState({ expanded: false });
+    const panel = this.topPanelRef.current;
+
+    if (!panel) {
+      return;
+    }
+
+    const topOffset = window.innerWidth < 1024 ? 56 : 0;
+    const isAwayFromTop = panel.getBoundingClientRect().bottom <= topOffset;
+
+    if (isAwayFromTop !== this.state.isAwayFromTop) {
+      this.setState({
+        isAwayFromTop,
+        isOverlayOpen: isAwayFromTop && this.state.isOverlayOpen,
+      });
     }
   };
 
-  private toggleExpanded = (expanded: boolean) => {
-    // Opening the panel changes page height, so ignore scroll events it causes.
-    this.autoCollapseEnabled = false;
-    this.setState({ expanded });
+  private handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && this.state.isOverlayOpen) {
+      this.setState({ isOverlayOpen: false });
+    }
+  };
+
+  private toggleOverlay = () => {
+    this.setState((state) => ({ isOverlayOpen: !state.isOverlayOpen }));
   };
 
   componentDidUpdate(prevProps: FilterShellComponentProps) {
@@ -202,6 +219,32 @@ class FilterShellComponent extends Component<
     );
   }
 
+  private renderMaterialAutocomplete(
+    label: string,
+    selectedKeys: string[] | undefined,
+    placeholder: string,
+    options: { id: string; label: string }[],
+  ) {
+    return (
+      <Autocomplete
+        bordered
+        borderColor="separator"
+        borderRadius="lg"
+        className="min-w-0"
+        label={label}
+        options={options}
+        placeholder={placeholder}
+        searchPlaceholder={this.props.language === "th" ? "ค้นหาประเภทยาง…" : "Search rubber types…"}
+        selectionMode="multiple"
+        triggerClassName="bg-field-background"
+        value={selectedKeys ?? []}
+        onChange={(keys) =>
+          this.handleMaterialChange(Array.isArray(keys) ? keys.map(String) : [])
+        }
+      />
+    );
+  }
+
   private renderPresetButton(label: string, monthCount?: number) {
     const isActive = this.isPresetActive(monthCount);
 
@@ -223,8 +266,8 @@ class FilterShellComponent extends Component<
     );
   }
 
-  render() {
-    const { children, isPending, language, options } = this.props;
+  private renderFilterPanel(isFloating: boolean) {
+    const { isPending, language, options } = this.props;
     const { filter } = this.state;
     const t = this.getDictionary();
     const monthOptions = options.months.map((month) => ({
@@ -234,30 +277,33 @@ class FilterShellComponent extends Component<
     const activeCount = countActiveFilters(filter);
 
     return (
-      <div className="flex min-w-0 flex-col gap-5">
-        <section
-          aria-label={t.header.title}
-          className={clsx("sticky top-14 z-30 flex flex-col gap-4 rounded-2xl border border-accent/30 bg-surface p-3 shadow-[0_8px_24px_rgba(15,36,23,0.12)] lg:top-3", this.state.expanded ? "w-full min-w-0 sm:p-5" : "w-fit self-start")}
-        >
-          <button
-            aria-expanded={this.state.expanded}
-            aria-label={t.header.title}
-            className={clsx("flex items-center gap-2 font-bold text-accent", this.state.expanded && "hidden")}
-            type="button"
-            onClick={() => this.toggleExpanded(true)}
-          >
-            <SlidersHorizontal size={20} />
-            {activeCount > 0 ? <span className="rounded-full bg-accent-soft px-2 text-xs">{activeCount}</span> : null}
-          </button>
-          {this.state.expanded ? <>
+      <section
+        ref={isFloating ? undefined : this.topPanelRef}
+        aria-hidden={!isFloating && this.state.isAwayFromTop ? true : undefined}
+        aria-label={t.header.title}
+        className={clsx(
+          "relative flex min-w-0 flex-col gap-4 rounded-2xl border border-accent/30 bg-surface p-3 shadow-[0_8px_24px_rgba(15,36,23,0.12)] sm:p-5",
+          isFloating ? "max-h-[calc(100dvh-5rem)] w-full overflow-y-auto" : "w-full",
+        )}
+        inert={!isFloating && this.state.isAwayFromTop}
+      >
           <div className="flex items-start justify-between gap-2">
-          <FilterHeader
-            activeCount={activeCount}
-            isResetDisabled={activeCount === 0}
-            t={t}
-            onReset={this.handleReset}
-          />
-          <button aria-label={language === "th" ? "ย่อตัวกรอง" : "Collapse filters"} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-accent-soft" type="button" onClick={() => this.toggleExpanded(false)}><X size={18} /></button>
+            <FilterHeader
+              activeCount={activeCount}
+              isResetDisabled={activeCount === 0}
+              t={t}
+              onReset={this.handleReset}
+            />
+            {isFloating ? (
+              <button
+                aria-label={language === "th" ? "ปิดตัวกรอง" : "Close filters"}
+                className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-accent-soft"
+                type="button"
+                onClick={this.toggleOverlay}
+              >
+                <X size={18} />
+              </button>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -271,7 +317,7 @@ class FilterShellComponent extends Component<
               })),
               this.handleFactoryChange,
             )}
-            {this.renderMultiSelect(
+            {this.renderMaterialAutocomplete(
               t.materialLabel,
               filter.materialDescriptions,
               t.allMaterials,
@@ -279,7 +325,6 @@ class FilterShellComponent extends Component<
                 id: material,
                 label: material,
               })),
-              this.handleMaterialChange,
             )}
             {this.renderSelect(
               t.fromMonthLabel,
@@ -305,12 +350,53 @@ class FilterShellComponent extends Component<
               this.renderPresetButton(t.presetMonths(months), months),
             )}
             {this.renderPresetButton(t.presetAll)}
-
           </div>
-          </> : null}
 
           {isPending ? <FilterProgressBar /> : null}
-        </section>
+      </section>
+    );
+  }
+
+  render() {
+    const { children, isPending, language } = this.props;
+    const { filter, isAwayFromTop, isOverlayOpen } = this.state;
+    const t = this.getDictionary();
+    const activeCount = countActiveFilters(filter);
+
+    return (
+      <div className="flex min-w-0 flex-col gap-5">
+        {this.renderFilterPanel(false)}
+
+        {isAwayFromTop && !isOverlayOpen ? (
+          <button
+            aria-expanded={false}
+            aria-label={t.header.title}
+            className="fixed right-4 top-16 z-40 flex size-12 items-center justify-center rounded-xl border border-accent/30 bg-surface text-accent shadow-lg lg:right-8 lg:top-4"
+            type="button"
+            onClick={this.toggleOverlay}
+          >
+            <SlidersHorizontal size={20} />
+            {activeCount > 0 ? (
+              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-accent-foreground">
+                {activeCount}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
+
+        {isAwayFromTop && isOverlayOpen ? (
+          <div className="fixed inset-0 z-40">
+            <button
+              aria-label={language === "th" ? "ปิดตัวกรอง" : "Close filters"}
+              className="absolute inset-0 bg-black/20"
+              type="button"
+              onClick={this.toggleOverlay}
+            />
+            <div className="absolute left-4 right-4 top-16 sm:left-auto sm:w-[min(48rem,calc(100vw-2rem))] lg:right-8 lg:top-4">
+              {this.renderFilterPanel(true)}
+            </div>
+          </div>
+        ) : null}
 
         <div
           aria-busy={isPending}

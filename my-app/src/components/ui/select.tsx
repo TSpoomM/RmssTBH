@@ -193,6 +193,7 @@ export class Select extends Component<SelectProps, SelectState> {
             ) : null}
             <HeroSelect.Popover
               className={popoverClassName}
+              maxHeight={320}
               UNSTABLE_portalContainer={this.state.portalContainer ?? undefined}
               children={
                 <ListBox

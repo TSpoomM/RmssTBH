@@ -51,6 +51,7 @@ export type AutocompleteProps = Omit<
   };
 
 type AutocompleteState = {
+  portalContainer: Element | null;
   selectedKeys: AutocompleteKey[];
 };
 
@@ -115,8 +116,13 @@ function AutocompleteFilterContent({
 
 export class Autocomplete extends Component<AutocompleteProps, AutocompleteState> {
   state: AutocompleteState = {
+    portalContainer: null,
     selectedKeys: this.normalizeKeys(this.props.value),
   };
+
+  componentDidMount() {
+    this.setState({ portalContainer: document.getElementById("app-popover-root") });
+  }
 
   componentDidUpdate(prevProps: AutocompleteProps) {
     if (this.props.value !== prevProps.value) {
@@ -179,7 +185,9 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
   };
 
   private handleRemoveTags = (keys: Set<unknown>) => {
-    const selectedKeys = this.state.selectedKeys.filter((key) => !keys.has(key));
+    const selectedKeys = this.normalizeKeys(
+      this.props.value === undefined ? this.state.selectedKeys : this.props.value,
+    ).filter((key) => !keys.has(key));
 
     this.handleChange(selectedKeys);
   };
@@ -272,7 +280,11 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
             </HeroAutocomplete.Trigger>
             {description ? <p className="text-base text-muted">{description}</p> : null}
             {errorMessage ? <p className="text-base text-danger">{errorMessage}</p> : null}
-            <HeroAutocomplete.Popover className={popoverClassName}>
+            <HeroAutocomplete.Popover
+              className={popoverClassName}
+              maxHeight={320}
+              UNSTABLE_portalContainer={this.state.portalContainer ?? undefined}
+            >
               <AutocompleteFilterContent
                 emptyContent={emptyContent}
                 itemClassName={itemClassName}
