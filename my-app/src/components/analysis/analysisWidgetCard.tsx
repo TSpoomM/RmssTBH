@@ -91,7 +91,7 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
   };
 
   private renderChartTypeSwitch() {
-    const { isPending, language, metric, widget } = this.props;
+    const { language, metric, widget } = this.props;
     const t = getDictionary(language);
 
     return (
@@ -116,7 +116,6 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
                   ? "bg-accent text-accent-foreground shadow-sm"
                   : "text-muted hover:bg-accent-soft hover:text-accent",
               )}
-              disabled={isPending}
               title={chartTypeLabel}
               type="button"
               onClick={() =>
@@ -136,7 +135,6 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
       canMoveLeft,
       canMoveRight,
       index,
-      isPending,
       language,
       onMove,
       onRemove,
@@ -151,7 +149,7 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
         <button
           aria-label={t.moveLeft}
           className={iconButtonClassName}
-          disabled={isPending || !canMoveLeft}
+          disabled={!canMoveLeft}
           title={t.moveLeft}
           type="button"
           onClick={() => onMove(index, -1)}
@@ -161,7 +159,7 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
         <button
           aria-label={t.moveRight}
           className={iconButtonClassName}
-          disabled={isPending || !canMoveRight}
+          disabled={!canMoveRight}
           title={t.moveRight}
           type="button"
           onClick={() => onMove(index, 1)}
@@ -171,7 +169,6 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
         <button
           aria-label={isWide ? t.collapse : t.expand}
           className={iconButtonClassName}
-          disabled={isPending}
           title={isWide ? t.collapse : t.expand}
           type="button"
           onClick={() => onToggleSpan(index)}
@@ -184,7 +181,6 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
             iconButtonClassName,
             "hover:border-danger hover:text-danger",
           )}
-          disabled={isPending}
           title={t.remove}
           type="button"
           onClick={() => onRemove(index)}
@@ -211,7 +207,6 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
                 borderColor="separator"
                 borderRadius="lg"
                 className="min-w-0 sm:w-64"
-                isDisabled={isPending}
                 options={buildMetricOptions(language)}
                 selectedKey={metric.id}
                 triggerClassName="bg-field-background"
@@ -238,6 +233,14 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
               language={language}
               metric={metric}
             />
+          </div>
+        ) : isPending ? (
+          <div
+            aria-label={language === "th" ? "กำลังโหลดกราฟ" : "Loading chart"}
+            className="grid min-h-[220px] place-items-center rounded-xl border border-separator bg-surface-secondary text-sm text-muted"
+            role="status"
+          >
+            {language === "th" ? "กำลังโหลดกราฟ…" : "Loading chart…"}
           </div>
         ) : (
           <div className="grid min-h-[220px] place-items-center rounded-xl border border-dashed border-danger/60 text-sm font-semibold text-danger">

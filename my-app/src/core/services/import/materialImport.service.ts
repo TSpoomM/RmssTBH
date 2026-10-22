@@ -22,8 +22,8 @@ const batchTable = "`tb_material_imports`";
 const materialTable = `\`${materialTableName}\``;
 const batchColumn = "rmss_import_batch_id";
 const legacyRowId = "rmss_record_id";
-const maxRows = 10000;
-const maxFileBytes = 5 * 1024 * 1024;
+const maxRows = 50000;
+const maxFileBytes = 25 * 1024 * 1024;
 const quote = (name: string) => `\`${name.replaceAll("`", "``")}\``;
 
 export class MaterialImportService {
