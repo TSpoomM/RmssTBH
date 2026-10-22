@@ -88,7 +88,7 @@ const getChartOptions = (
         overflow: "justify",
         padding: stacked ? 4 : 6,
         style: {
-          color: stacked ? "rgba(255, 253, 244, 0.68)" : "var(--foreground)",
+          color: stacked ? "rgba(255, 255, 255, 0.8)" : "var(--foreground)",
           fontSize: stacked ? "12px" : "13px",
           fontWeight: stacked ? "600" : "700",
           textOutline: "none",
