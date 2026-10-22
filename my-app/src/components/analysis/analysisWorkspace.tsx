@@ -1,8 +1,7 @@
 "use client";
 
-import { Component, useTransition } from "react";
+import { Component, useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import clsx from "clsx";
 
 import { AnalysisSavedViews } from "@/src/components/analysis/analysisSavedViews";
 import { AnalysisWidgetCard } from "@/src/components/analysis/analysisWidgetCard";
@@ -159,10 +158,7 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
     return (
       <div
         aria-busy={isPending}
-        className={clsx(
-          "grid min-w-0 grid-cols-1 gap-4 transition-opacity duration-200 xl:grid-cols-2",
-          isPending && "pointer-events-none opacity-50",
-        )}
+        className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2"
       >
         {items.map((item, index) => {
           const metric = getAnalysisMetric(item.widget.metricId);
@@ -201,7 +197,6 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
     return (
       <div className="flex min-w-0 flex-col gap-5">
         <AnalysisWorkspaceBar
-          isPending={isPending}
           language={language}
           maxWidgets={maxAnalysisWidgets}
           widgetCount={items.length}
@@ -212,7 +207,7 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
             borderColor="separator"
             borderRadius="lg"
             className="min-w-0 lg:w-72"
-            isDisabled={isPending || items.length >= maxAnalysisWidgets}
+            isDisabled={items.length >= maxAnalysisWidgets}
             label={t.addChart}
             options={buildAddMetricOptions(language)}
             placeholder={t.addChartPlaceholder}
@@ -232,7 +227,6 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
 
         {items.length === 0 ? (
           <AnalysisEmptyState
-            isPending={isPending}
             language={language}
             onApplyPreset={this.handleApplyPreset}
           />
@@ -253,8 +247,27 @@ export function AnalysisWorkspace(props: AnalysisWorkspaceProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  const [items, setItems] = useState(props.items);
+  const itemsRef = useRef(props.items);
+
+  useEffect(() => {
+    itemsRef.current = props.items;
+    setItems(props.items);
+  }, [props.items]);
 
   const handleCommit = (widgets: AnalysisWidgetModel[]) => {
+    // Reflect edits immediately. Reuse data for an existing metric while the
+    // server loads any newly added metric and confirms the URL change.
+    const nextItems = widgets.map((widget) => ({
+      widget,
+      dataset:
+        itemsRef.current.find((item) => item.widget.metricId === widget.metricId)
+          ?.dataset ?? null,
+    }));
+
+    itemsRef.current = nextItems;
+    setItems(nextItems);
+
     startTransition(() => {
       router.replace(
         `${pathname}${buildAnalysisQuery(widgets, new URLSearchParams(searchParams))}`,
@@ -266,6 +279,7 @@ export function AnalysisWorkspace(props: AnalysisWorkspaceProps) {
   return (
     <WorkspaceComponent
       {...props}
+      items={items}
       currentSearch={searchParams.toString()}
       isPending={isPending}
       onCommit={handleCommit}

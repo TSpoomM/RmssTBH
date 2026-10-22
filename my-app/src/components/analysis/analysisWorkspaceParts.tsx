@@ -14,7 +14,6 @@ import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisWorkspaceBarProps = {
   children: ReactNode;
-  isPending: boolean;
   language: LanguageMode;
   maxWidgets: number;
   onClearAll: () => void;
@@ -36,7 +35,7 @@ export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
   }
 
   render() {
-    const { children, isPending, language, onClearAll, widgetCount } =
+    const { children, language, onClearAll, widgetCount } =
       this.props;
     const t = getDictionary(language).analysis.workspaceBar;
 
@@ -60,7 +59,6 @@ export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
           {widgetCount > 0 ? (
             <button
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-separator px-3 text-sm font-semibold text-muted transition-colors hover:border-danger hover:text-danger disabled:opacity-40"
-              disabled={isPending}
               type="button"
               onClick={onClearAll}
             >
@@ -79,7 +77,6 @@ export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
 }
 
 type AnalysisEmptyStateProps = {
-  isPending: boolean;
   language: LanguageMode;
   onApplyPreset: (preset: AnalysisPresetModel) => void;
 };
@@ -93,7 +90,6 @@ export class AnalysisEmptyState extends Component<AnalysisEmptyStateProps> {
       <button
         key={preset.id}
         className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-separator bg-surface-secondary/50 p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/40 disabled:opacity-40"
-        disabled={this.props.isPending}
         type="button"
         onClick={() => this.props.onApplyPreset(preset)}
       >

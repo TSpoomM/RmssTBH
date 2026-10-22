@@ -8,7 +8,6 @@ import { cached } from "@/src/lib/queryCache";
 import {
   materialTableName,
   sourceToken,
-  quantityColumnName,
   postingDateColumnName,
   monthExpression,
   factoryCodeExpression,
@@ -120,7 +119,7 @@ export class MaterialQueryService {
       SELECT ${materialExpression} AS value, NULL AS label
       FROM \`${materialTableName}\`
       GROUP BY ${materialExpression}
-      ORDER BY SUM(\`${quantityColumnName}\`) DESC
+      ORDER BY value ASC
     `);
     const monthQuery = dbPool.query<FilterOptionRow[]>(`
       SELECT DISTINCT ${monthExpression} AS value, NULL AS label
@@ -146,7 +145,9 @@ export class MaterialQueryService {
         value: row.value ?? "",
         label: this.formatFactoryLabel(row.value ?? "", row.label),
       })),
-      materials: materialRows.map((row) => row.value ?? "N/A"),
+      materials: materialRows
+        .map((row) => row.value ?? "N/A")
+        .sort((first, second) => first.localeCompare(second, "th")),
       months: monthRows.map((row) => row.value ?? "").filter(Boolean),
       dateRange: {
         firstDate: dateRangeRows[0]?.firstDate ?? null,
