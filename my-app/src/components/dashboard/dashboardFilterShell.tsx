@@ -10,6 +10,7 @@ import {
   FilterLoadingToast,
   FilterProgressBar,
 } from "@/src/components/dashboard/filterShellParts";
+import { MonthDatePicker } from "@/src/components/dashboard/monthDatePicker";
 import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Select } from "@/src/components/ui/select";
 import type {
@@ -17,7 +18,6 @@ import type {
   DashboardFilterOptions,
 } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { getDictionary, type Dictionary } from "@/src/i18n/dictionary";
-import { formatMonthLabel } from "@/src/lib/chartData";
 import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
 import type { LanguageMode } from "@/src/lib/navigation";
 
@@ -38,8 +38,6 @@ type FilterShellComponentState = {
   isOverlayOpen: boolean;
   filter: DashboardFilter;
 };
-
-const allKey = "__all__";
 
 const filterKeys: (keyof DashboardFilter)[] = [
   "factoryCodes",
@@ -134,12 +132,12 @@ class FilterShellComponent extends Component<
     this.update({ materialDescriptions: keys.length ? keys : undefined });
   };
 
-  private handleFromChange = (key: string) => {
-    this.update({ fromMonth: key === allKey ? undefined : key });
+  private handleFromChange = (month: string | undefined) => {
+    this.update({ fromMonth: month });
   };
 
-  private handleToChange = (key: string) => {
-    this.update({ toMonth: key === allKey ? undefined : key });
+  private handleToChange = (month: string | undefined) => {
+    this.update({ toMonth: month });
   };
 
   private handleReset = () => {
@@ -170,28 +168,6 @@ class FilterShellComponent extends Component<
     return monthCount
       ? fromMonth === this.getPresetFrom(monthCount)
       : !fromMonth;
-  }
-
-  private renderSelect(
-    label: string,
-    selectedKey: string | undefined,
-    allLabel: string,
-    options: { id: string; label: string }[],
-    onChange: (key: string) => void,
-  ) {
-    return (
-      <Select
-        bordered
-        borderColor="separator"
-        borderRadius="lg"
-        className="min-w-0"
-        label={label}
-        options={[{ id: allKey, label: allLabel }, ...options]}
-        selectedKey={selectedKey ?? allKey}
-        triggerClassName="bg-field-background"
-        onSelectionChange={onChange}
-      />
-    );
   }
 
   private renderMultiSelect(
@@ -270,10 +246,6 @@ class FilterShellComponent extends Component<
     const { isPending, language, options } = this.props;
     const { filter } = this.state;
     const t = this.getDictionary();
-    const monthOptions = options.months.map((month) => ({
-      id: month,
-      label: formatMonthLabel(month, language),
-    }));
     const activeCount = countActiveFilters(filter);
 
     return (
@@ -326,20 +298,22 @@ class FilterShellComponent extends Component<
                 label: material,
               })),
             )}
-            {this.renderSelect(
-              t.fromMonthLabel,
-              filter.fromMonth,
-              t.fromMonthPlaceholder,
-              monthOptions,
-              this.handleFromChange,
-            )}
-            {this.renderSelect(
-              t.toMonthLabel,
-              filter.toMonth,
-              t.toMonthPlaceholder,
-              monthOptions,
-              this.handleToChange,
-            )}
+            <MonthDatePicker
+              label={t.fromMonthLabel}
+              language={language}
+              months={options.months}
+              placeholder={t.fromMonthPlaceholder}
+              value={filter.fromMonth}
+              onChange={this.handleFromChange}
+            />
+            <MonthDatePicker
+              label={t.toMonthLabel}
+              language={language}
+              months={options.months}
+              placeholder={t.toMonthPlaceholder}
+              value={filter.toMonth}
+              onChange={this.handleToChange}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
