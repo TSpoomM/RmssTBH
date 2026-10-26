@@ -97,12 +97,6 @@ export function DashboardSummaryProvider({
   );
 }
 
-const lastDayOfMonth = (month: string) => {
-  const [year, monthNumber] = month.split("-").map(Number);
-
-  return new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
-};
-
 const formatDate = (date: string, language: LanguageMode) =>
   new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-US", {
     day: "numeric",
@@ -122,12 +116,8 @@ function SummaryDateRange() {
   const filter = parseFilterRecord(
     searchParamsToRecord(new URLSearchParams(searchParams)),
   );
-  const firstDate = filter.fromMonth
-    ? `${filter.fromMonth}-01`
-    : summary.dateRange.firstDate;
-  const lastDate = filter.toMonth
-    ? lastDayOfMonth(filter.toMonth)
-    : summary.dateRange.lastDate;
+  const firstDate = filter.fromDate ?? summary.dateRange.firstDate;
+  const lastDate = filter.toDate ?? summary.dateRange.lastDate;
   const t = getDictionary(summary.language).filterShell;
   const dateRange = firstDate && lastDate
     ? `${formatDate(firstDate, summary.language)} – ${formatDate(lastDate, summary.language)}`

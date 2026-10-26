@@ -87,14 +87,14 @@ describe("createAnalysisWidget", () => {
 describe("sanitizeAnalysisQuery", () => {
   it("keeps only the params this page understands", () => {
     const query = sanitizeAnalysisQuery(
-      "?factory=01&material=RSS3&from=2025-01&to=2025-06&w=drc-monthly.line.2&evil=1",
+      "?factory=01&material=RSS3&from=2025-01-17&to=2025-06-23&w=drc-monthly.line.2&evil=1",
     );
     const params = new URLSearchParams(query);
 
     expect(params.get("factory")).toBe("01");
     expect(params.get("material")).toBe("RSS3");
-    expect(params.get("from")).toBe("2025-01");
-    expect(params.get("to")).toBe("2025-06");
+    expect(params.get("from")).toBe("2025-01-17");
+    expect(params.get("to")).toBe("2025-06-23");
     expect(params.getAll("w")).toEqual(["drc-monthly.line.2"]);
     expect(params.has("evil")).toBe(false);
   });

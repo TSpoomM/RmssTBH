@@ -60,7 +60,7 @@ export class MaterialQueryService {
   protected getFilteredSource() {
     const conditions: string[] = [];
     const sourceParams: string[] = [];
-    const { factoryCodes, materialDescriptions, fromMonth, toMonth } =
+    const { factoryCodes, materialDescriptions, fromDate, toDate } =
       this.filter;
 
     if (factoryCodes?.length) {
@@ -77,16 +77,16 @@ export class MaterialQueryService {
       sourceParams.push(...materialDescriptions);
     }
 
-    if (fromMonth) {
+    if (fromDate) {
       conditions.push(`\`${postingDateColumnName}\` >= ?`);
-      sourceParams.push(`${fromMonth}-01`);
+      sourceParams.push(fromDate);
     }
 
-    if (toMonth) {
+    if (toDate) {
       conditions.push(
-        `\`${postingDateColumnName}\` < DATE_ADD(?, INTERVAL 1 MONTH)`,
+        `\`${postingDateColumnName}\` < DATE_ADD(?, INTERVAL 1 DAY)`,
       );
-      sourceParams.push(`${toMonth}-01`);
+      sourceParams.push(toDate);
     }
 
     if (conditions.length === 0) {

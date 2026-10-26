@@ -7,8 +7,8 @@ export type DashboardSearchParams = Promise<
 export const filterParamKeys = {
   factoryCodes: "factory",
   materialDescriptions: "material",
-  fromMonth: "from",
-  toMonth: "to",
+  fromDate: "from",
+  toDate: "to",
 } as const satisfies Record<keyof DashboardFilter, string>;
 
 const arrayFilterKeys: (keyof DashboardFilter)[] = [
@@ -16,7 +16,29 @@ const arrayFilterKeys: (keyof DashboardFilter)[] = [
   "materialDescriptions",
 ];
 
-const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+const datePattern = /^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/;
+
+const normalizeDate = (value: string | undefined, boundary: "start" | "end") => {
+  if (!value) return undefined;
+
+  // Keep existing month-only links working when users open saved dashboard URLs.
+  const candidate = /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+    ? boundary === "start"
+      ? `${value}-01`
+      : new Date(Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)), 0))
+          .toISOString()
+          .slice(0, 10)
+    : value;
+
+  if (!datePattern.test(candidate)) return undefined;
+  const [year, month, day] = candidate.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() + 1 === month &&
+    date.getUTCDate() === day
+    ? candidate
+    : undefined;
+};
 
 const readParam = (value: string | string[] | undefined) => {
   const text = Array.isArray(value) ? value[0] : value;
@@ -49,19 +71,19 @@ export const searchParamsToRecord = (params: URLSearchParams) => {
 export const parseFilterRecord = (
   params: Record<string, string | string[] | undefined>,
 ): DashboardFilter => {
-  const fromMonth = readParam(params[filterParamKeys.fromMonth]);
-  const toMonth = readParam(params[filterParamKeys.toMonth]);
+  const fromDate = readParam(params[filterParamKeys.fromDate]);
+  const toDate = readParam(params[filterParamKeys.toDate]);
   const filter: DashboardFilter = {
     factoryCodes: readParams(params[filterParamKeys.factoryCodes]),
     materialDescriptions: readParams(params[filterParamKeys.materialDescriptions]),
-    fromMonth: fromMonth && monthPattern.test(fromMonth) ? fromMonth : undefined,
-    toMonth: toMonth && monthPattern.test(toMonth) ? toMonth : undefined,
+    fromDate: normalizeDate(fromDate, "start"),
+    toDate: normalizeDate(toDate, "end"),
   };
 
   // A reversed range is almost certainly a mis-click; swap instead of
   // returning an empty dashboard.
-  if (filter.fromMonth && filter.toMonth && filter.fromMonth > filter.toMonth) {
-    [filter.fromMonth, filter.toMonth] = [filter.toMonth, filter.fromMonth];
+  if (filter.fromDate && filter.toDate && filter.fromDate > filter.toDate) {
+    [filter.fromDate, filter.toDate] = [filter.toDate, filter.fromDate];
   }
 
   return filter;

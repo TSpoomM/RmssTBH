@@ -22,6 +22,8 @@ type FilterSampleRow = RowDataPacket & {
   month: string;
 };
 
+type DateSampleRow = RowDataPacket & { date: string };
+
 type FactoryShareRow = RowDataPacket & {
   factoryCode: string | null;
   topVendor: string | null;
@@ -177,8 +179,8 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
     const filtered = new VendorSummaryService({
       factoryCodes: [sample.factoryCode],
       materialDescriptions: [sample.materialDescription],
-      fromMonth: sample.month,
-      toMonth: sample.month,
+      fromDate: `${sample.month}-01`,
+      toDate: new Date(Date.UTC(Number(sample.month.slice(0, 4)), Number(sample.month.slice(5, 7)), 0)).toISOString().slice(0, 10),
     });
     const [topVendors, byMaterial] = await Promise.all([
       filtered.getTopVendors(10),
@@ -197,6 +199,39 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
         `filtered net tons for vendor ${vendor.vendorKey}`,
       );
     });
+  });
+
+  it("includes the selected end date and excludes other days", async () => {
+    const [[sample]] = await dbPool.query<DateSampleRow[]>(`
+      SELECT DATE_FORMAT(\`Posting Date\`, '%Y-%m-%d') AS date
+      FROM \`${materialTableName}\`
+      WHERE \`Posting Date\` IS NOT NULL
+        AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
+      LIMIT 1
+    `);
+    expect(sample).toBeDefined();
+
+    const { VendorSummaryService } = await import("./vendor.service");
+    const filtered = new VendorSummaryService({
+      fromDate: sample.date,
+      toDate: sample.date,
+    });
+    const byMaterial = await filtered.getMaterialVolumeByVendor();
+    const [[raw]] = await dbPool.query<(RowDataPacket & { totalVolumeTon: number })[]>(
+      `SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+       FROM \`${materialTableName}\`
+       WHERE \`Posting Date\` >= ?
+         AND \`Posting Date\` < DATE_ADD(?, INTERVAL 1 DAY)
+         AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL`,
+      [sample.date, sample.date],
+    );
+
+    expect(byMaterial.length).toBeGreaterThan(0);
+    expectCloseVolume(
+      sumVolume(byMaterial),
+      Number(raw.totalVolumeTon),
+      `volume on ${sample.date}`,
+    );
   });
 
   // getVendorDependencyRisk()'s topVendorShare is "this factory's biggest

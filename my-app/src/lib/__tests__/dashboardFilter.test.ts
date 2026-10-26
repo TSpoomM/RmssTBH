@@ -10,34 +10,43 @@ describe("parseDashboardFilter", () => {
       Promise.resolve({
         factory: [" 01 ", "02"],
         material: "  ",
-        from: "2025-01",
+        from: "2025-01-17",
       }),
     );
 
     expect(filter).toEqual({
       factoryCodes: ["01", "02"],
       materialDescriptions: undefined,
-      fromMonth: "2025-01",
-      toMonth: undefined,
+      fromDate: "2025-01-17",
+      toDate: undefined,
     });
   });
 
-  it("drops malformed months", async () => {
+  it("drops malformed dates, including impossible calendar days", async () => {
     const filter = await parseDashboardFilter(
-      Promise.resolve({ from: "2025-13", to: "abc" }),
+      Promise.resolve({ from: "2025-02-30", to: "abc" }),
     );
 
-    expect(filter.fromMonth).toBeUndefined();
-    expect(filter.toMonth).toBeUndefined();
+    expect(filter.fromDate).toBeUndefined();
+    expect(filter.toDate).toBeUndefined();
   });
 
-  it("swaps a reversed month range", async () => {
+  it("swaps a reversed date range", async () => {
     const filter = await parseDashboardFilter(
-      Promise.resolve({ from: "2025-06", to: "2025-02" }),
+      Promise.resolve({ from: "2025-06-12", to: "2025-02-04" }),
     );
 
-    expect(filter.fromMonth).toBe("2025-02");
-    expect(filter.toMonth).toBe("2025-06");
+    expect(filter.fromDate).toBe("2025-02-04");
+    expect(filter.toDate).toBe("2025-06-12");
+  });
+
+  it("expands saved month-only links to their full date boundaries", async () => {
+    const filter = await parseDashboardFilter(
+      Promise.resolve({ from: "2024-02", to: "2024-02" }),
+    );
+
+    expect(filter.fromDate).toBe("2024-02-01");
+    expect(filter.toDate).toBe("2024-02-29");
   });
 });
 
@@ -45,7 +54,7 @@ describe("buildFilterQuery", () => {
   it("keeps unrelated params and removes cleared filters", () => {
     const query = buildFilterQuery(
       { factoryCodes: ["01"] },
-      new URLSearchParams("view=table&from=2025-01"),
+      new URLSearchParams("view=table&from=2025-01-17"),
     );
     const params = new URLSearchParams(query);
 

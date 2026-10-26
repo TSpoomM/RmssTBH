@@ -10,7 +10,7 @@ import {
   FilterLoadingToast,
   FilterProgressBar,
 } from "@/src/components/dashboard/filterShellParts";
-import { MonthDatePicker } from "@/src/components/dashboard/monthDatePicker";
+import { DatePicker } from "@/src/components/ui/datePicker";
 import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Select } from "@/src/components/ui/select";
 import type {
@@ -42,8 +42,8 @@ type FilterShellComponentState = {
 const filterKeys: (keyof DashboardFilter)[] = [
   "factoryCodes",
   "materialDescriptions",
-  "fromMonth",
-  "toMonth",
+  "fromDate",
+  "toDate",
 ];
 
 const isFilterValueActive = (value: unknown) =>
@@ -132,12 +132,12 @@ class FilterShellComponent extends Component<
     this.update({ materialDescriptions: keys.length ? keys : undefined });
   };
 
-  private handleFromChange = (month: string | undefined) => {
-    this.update({ fromMonth: month });
+  private handleFromChange = (date: string | undefined) => {
+    this.update({ fromDate: date });
   };
 
-  private handleToChange = (month: string | undefined) => {
-    this.update({ toMonth: month });
+  private handleToChange = (date: string | undefined) => {
+    this.update({ toDate: date });
   };
 
   private handleReset = () => {
@@ -148,26 +148,30 @@ class FilterShellComponent extends Component<
   private getPresetFrom(monthCount: number) {
     const { months } = this.props.options;
 
-    return months[Math.max(0, months.length - monthCount)];
+    const month = months[Math.max(0, months.length - monthCount)];
+    const firstDate = this.props.options.dateRange.firstDate;
+    if (!month) return undefined;
+    const monthStart = `${month}-01`;
+    return firstDate && firstDate > monthStart ? firstDate : monthStart;
   }
 
   private applyPreset(monthCount?: number) {
     this.update({
-      fromMonth: monthCount ? this.getPresetFrom(monthCount) : undefined,
-      toMonth: undefined,
+      fromDate: monthCount ? this.getPresetFrom(monthCount) : undefined,
+      toDate: undefined,
     });
   }
 
   private isPresetActive(monthCount?: number) {
-    const { fromMonth, toMonth } = this.state.filter;
+    const { fromDate, toDate } = this.state.filter;
 
-    if (toMonth) {
+    if (toDate) {
       return false;
     }
 
     return monthCount
-      ? fromMonth === this.getPresetFrom(monthCount)
-      : !fromMonth;
+      ? fromDate === this.getPresetFrom(monthCount)
+      : !fromDate;
   }
 
   private renderMultiSelect(
@@ -298,20 +302,22 @@ class FilterShellComponent extends Component<
                 label: material,
               })),
             )}
-            <MonthDatePicker
-              label={t.fromMonthLabel}
+            <DatePicker
+              label={t.fromDateLabel}
               language={language}
-              months={options.months}
-              placeholder={t.fromMonthPlaceholder}
-              value={filter.fromMonth}
+              minDate={options.dateRange.firstDate}
+              maxDate={options.dateRange.lastDate}
+              placeholder={t.fromDatePlaceholder}
+              value={filter.fromDate}
               onChange={this.handleFromChange}
             />
-            <MonthDatePicker
-              label={t.toMonthLabel}
+            <DatePicker
+              label={t.toDateLabel}
               language={language}
-              months={options.months}
-              placeholder={t.toMonthPlaceholder}
-              value={filter.toMonth}
+              minDate={options.dateRange.firstDate}
+              maxDate={options.dateRange.lastDate}
+              placeholder={t.toDatePlaceholder}
+              value={filter.toDate}
               onChange={this.handleToChange}
             />
           </div>
