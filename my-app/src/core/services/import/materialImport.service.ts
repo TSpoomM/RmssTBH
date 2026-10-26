@@ -2,7 +2,14 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
 import { dbPool } from "@/src/lib/db";
 import { clearQueryCache } from "@/src/lib/queryCache";
-import { parseCsv } from "@/src/lib/importCsv";
+import { normalizeImportDate } from "@/src/lib/importDate";
+import { parseImportNumber } from "@/src/lib/importNumber";
+import {
+  compareCsvHeaders,
+  decodeCsv,
+  omitLegacyDateColumn,
+  parseCsv,
+} from "@/src/lib/importCsv";
 import { materialTableName } from "@/src/core/services/summary/sql";
 
 type Column = RowDataPacket & {
@@ -22,9 +29,11 @@ const batchTable = "`tb_material_imports`";
 const materialTable = `\`${materialTableName}\``;
 const batchColumn = "rmss_import_batch_id";
 const legacyRowId = "rmss_record_id";
-const maxRows = 50000;
-const maxFileBytes = 25 * 1024 * 1024;
+const maxRows = 100000;
+const maxFileBytes = 40 * 1024 * 1024;
 const quote = (name: string) => `\`${name.replaceAll("`", "``")}\``;
+const describeColumns = (names: string[]) =>
+  `${names.slice(0, 5).join(", ")}${names.length > 5 ? ` และอีก ${names.length - 5} คอลัมน์` : ""}`;
 
 export class MaterialImportService {
   async columns() {
@@ -74,13 +83,16 @@ export class MaterialImportService {
     if (!name || name.length > 255)
       throw new Error("ชื่อ commit ต้องมี 1–255 ตัวอักษร");
     if (!file.name.toLowerCase().endsWith(".csv"))
-      throw new Error("กรุณาเลือกไฟล์ .csv");
+      throw new Error(
+        "รองรับเฉพาะไฟล์ .csv กรุณาบันทึกไฟล์ Excel เป็น CSV ก่อนนำเข้า",
+      );
     if (file.size === 0 || file.size > maxFileBytes)
-      throw new Error("ไฟล์ต้องมีขนาดไม่เกิน 5 MB และไม่เป็นไฟล์ว่าง");
+      throw new Error("ไฟล์ต้องมีขนาดไม่เกิน 40 MB และไม่เป็นไฟล์ว่าง");
     const columns = await this.columns();
+    const csvText = decodeCsv(new Uint8Array(await file.arrayBuffer()));
     let parsed: string[][];
     try {
-      parsed = parseCsv(await file.text());
+      parsed = parseCsv(csvText);
     } catch {
       throw new Error(
         "รูปแบบ CSV ไม่ถูกต้อง กรุณาตรวจเครื่องหมายคำพูดและตัวคั่น",
@@ -90,16 +102,20 @@ export class MaterialImportService {
       throw new Error("ไฟล์ต้องมีหัวคอลัมน์และข้อมูลอย่างน้อย 1 แถว");
     if (parsed.length - 1 > maxRows)
       throw new Error(`นำเข้าได้สูงสุด ${maxRows.toLocaleString()} แถวต่อไฟล์`);
-    const headers = parsed[0].map((value) => value.trim());
+    parsed = omitLegacyDateColumn(parsed);
     const expected = columns.map((column) => column.name);
-    if (
-      headers.length !== expected.length ||
-      new Set(headers).size !== headers.length ||
-      expected.some((name) => !headers.includes(name))
-    )
-      throw new Error(
-        "หัวคอลัมน์ต้องตรงกับไฟล์ตัวอย่างทุกคอลัมน์ และไม่มีคอลัมน์ซ้ำ",
-      );
+    const comparison = compareCsvHeaders(parsed[0], expected);
+    const issues = [
+      comparison.missing.length &&
+        `ขาด: ${describeColumns(comparison.missing)}`,
+      comparison.unexpected.length &&
+        `เกินหรือไม่ตรง: ${describeColumns(comparison.unexpected)}`,
+      comparison.duplicates.length &&
+        `ซ้ำ: ${describeColumns(comparison.duplicates)}`,
+    ].filter(Boolean);
+    if (issues.length)
+      throw new Error(`หัวคอลัมน์ไม่ตรงกับไฟล์ตัวอย่าง (${issues.join("; ")})`);
+    const headers = comparison.expected as string[];
     const columnByName = new Map(
       columns.map((column) => [column.name, column]),
     );
@@ -126,27 +142,30 @@ export class MaterialImportService {
             "decimal",
           ].includes(column.type)
         ) {
-          const number = Number(value);
+          const number = parseImportNumber(value);
+          if (number === null)
+            throw new Error(
+              `แถว ${index + 2}: ${column.name} ต้องเป็นตัวเลขที่ถูกต้อง (ค่าในไฟล์: ${value.slice(0, 80)})`,
+            );
           if (
-            !Number.isFinite(number) ||
-            (["int", "bigint", "tinyint", "smallint", "mediumint"].includes(
+            ["int", "bigint", "tinyint", "smallint", "mediumint"].includes(
               column.type,
             ) &&
-              !Number.isInteger(number))
+            !Number.isInteger(number)
           )
             throw new Error(
-              `แถว ${index + 2}: ${column.name} ต้องเป็นตัวเลขที่ถูกต้อง`,
+              `แถว ${index + 2}: ${column.name} เป็นทศนิยม (${value}) แต่คอลัมน์ในฐานข้อมูลยังเป็นจำนวนเต็ม`,
             );
           return number;
         }
-        if (
-          column.type === "date" &&
-          (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-            Number.isNaN(Date.parse(`${value}T00:00:00Z`)))
-        )
-          throw new Error(
-            `แถว ${index + 2}: ${column.name} ต้องเป็นวันที่ YYYY-MM-DD`,
-          );
+        if (column.type === "date") {
+          const date = normalizeImportDate(value);
+          if (!date)
+            throw new Error(
+              `แถว ${index + 2}: ${column.name} เป็นวันที่ไม่ถูกต้อง (${value})`,
+            );
+          return date;
+        }
         return value;
       });
     });

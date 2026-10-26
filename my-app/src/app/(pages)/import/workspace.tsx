@@ -6,6 +6,7 @@ import { Download, FileArchive, FileUp, Trash2, Upload } from "lucide-react";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Checkbox } from "@/src/components/ui/checkbox";
 import { Input } from "@/src/components/ui/input";
+import { Toast } from "@/src/components/ui/toast";
 import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
 import type { LanguageMode } from "@/src/lib/navigation";
 import { deleteImportBatches, importMaterialFile } from "./actions";
@@ -20,13 +21,14 @@ const copy = {
   th: {
     add: "เพิ่มชุดข้อมูล",
     help: "เลือกไฟล์ CSV หนึ่งไฟล์เพื่อเพิ่มเป็นหนึ่ง record",
-    fileHint: "CSV (UTF-8) ไม่เกิน 5 MB และ 10,000 แถวต่อไฟล์",
+    fileHint:
+      "CSV ไม่เกิน 40 MB / 100,000 แถว ใช้ Document Date; คอลัมน์ Date จะถูกข้าม (Excel ต้องบันทึกเป็น CSV ก่อน)",
     choose: "เลือกไฟล์ CSV",
     commitName: "ชื่อ commit",
     upload: "เพิ่มข้อมูล",
     template: "ดาวน์โหลดหัวคอลัมน์",
     history: "ประวัติชุดข้อมูล",
-    historyHelp: "หนึ่งรายการคือข้อมูลทั้งชุดจากไฟล์ที่นำเข้า",
+    historyHelp: "",
     selectAll: "เลือกทั้งหมดในหน้านี้",
     selected: (count: number) => `เลือก ${count} ชุด`,
     remove: "ลบชุดที่เลือก",
@@ -36,18 +38,21 @@ const copy = {
     confirm: (count: number) =>
       `ลบ ${count} ชุดข้อมูลและข้อมูลทั้งหมดในแต่ละชุดใช่หรือไม่? การลบย้อนกลับไม่ได้`,
     imported: "เพิ่มชุดข้อมูลสำเร็จ",
+    importFailed: "เพิ่มชุดข้อมูลไม่สำเร็จ",
     deleted: (count: number) => `ลบแล้ว ${count} ชุด`,
+    deleteFailed: "ลบชุดข้อมูลไม่สำเร็จ",
   },
   en: {
     add: "Add a data set",
     help: "Import one CSV file as one record",
-    fileHint: "UTF-8 CSV, up to 5 MB and 10,000 rows per file",
+    fileHint:
+      "CSV up to 40 MB / 100,000 rows. Uses Document Date; a Date column is ignored. Save Excel files as CSV first.",
     choose: "Choose CSV file",
     commitName: "Commit name",
     upload: "Add data",
     template: "Download column headers",
     history: "Data set history",
-    historyHelp: "Each item contains all data from one import",
+    historyHelp: "",
     selectAll: "Select all on this page",
     selected: (count: number) => `${count} sets selected`,
     remove: "Delete selected",
@@ -57,7 +62,9 @@ const copy = {
     confirm: (count: number) =>
       `Delete ${count} data sets and all their data? This cannot be undone.`,
     imported: "Data set added",
+    importFailed: "Could not add data set",
     deleted: (count: number) => `Deleted ${count} data sets`,
+    deleteFailed: "Could not delete data sets",
   },
 };
 
@@ -68,9 +75,6 @@ export function ImportWorkspace({ columns, language, list }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [commitName, setCommitName] = useState("new");
   const [selected, setSelected] = useState<number[]>([]);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
-    null,
-  );
   const [pending, startTransition] = useTransition();
   const visibleIds = list.batches.map((batch) => batch.id);
   const allSelected =
@@ -90,39 +94,43 @@ export function ImportWorkspace({ columns, language, list }: Props) {
 
   const upload = () => {
     if (!file || !commitName.trim()) return;
-    setMessage(null);
     startTransition(async () => {
       const form = new FormData();
       form.set("file", file);
       form.set("commitName", commitName.trim());
       const result = await importMaterialFile(form);
-      setMessage(
-        result.ok
-          ? { ok: true, text: t.imported }
-          : { ok: false, text: result.error },
-      );
       if (result.ok) {
+        Toast.alert({ status: "success", title: t.imported });
         setFile(null);
         setCommitName("new");
         if (fileRef.current) fileRef.current.value = "";
         router.refresh();
+      } else {
+        Toast.alert({
+          description: result.error,
+          status: "danger",
+          timeout: 12000,
+          title: t.importFailed,
+        });
       }
     });
   };
 
   const remove = () => {
     if (!selected.length || !window.confirm(t.confirm(selected.length))) return;
-    setMessage(null);
     startTransition(async () => {
       const result = await deleteImportBatches(selected);
-      setMessage(
-        result.ok
-          ? { ok: true, text: t.deleted(result.count) }
-          : { ok: false, text: result.error },
-      );
       if (result.ok) {
+        Toast.alert({ status: "success", title: t.deleted(result.count) });
         setSelected([]);
         router.refresh();
+      } else {
+        Toast.alert({
+          description: result.error,
+          status: "danger",
+          timeout: 12000,
+          title: t.deleteFailed,
+        });
       }
     });
   };
@@ -178,20 +186,8 @@ export function ImportWorkspace({ columns, language, list }: Props) {
         <p className="text-xs text-muted">{t.fileHint}</p>
       </Panel>
 
-      {message ? (
-        <div
-          role="status"
-          className={`rounded-xl border px-4 py-3 text-sm font-semibold ${message.ok ? "border-success bg-success-soft text-success" : "border-danger bg-danger-soft text-danger"}`}
-        >
-          {message.text}
-        </div>
-      ) : null}
-
       <Panel>
-        <PanelHeader
-          title={t.history}
-          description={`${t.historyHelp} · ${list.total.toLocaleString()}`}
-        />
+        <PanelHeader title={t.history} description={``} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Checkbox
             className="text-sm text-muted"
@@ -249,7 +245,7 @@ export function ImportWorkspace({ columns, language, list }: Props) {
                   <FileArchive size={19} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-foreground">
+                  <p className="truncate text-m font-bold text-foreground">
                     {batch.name}
                   </p>
                   <p className="text-xs text-muted">#{batch.id}</p>

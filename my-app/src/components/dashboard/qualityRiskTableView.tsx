@@ -148,9 +148,10 @@ export class QualityRiskTableView extends Component<{
                 {metrics.map((metric) => (
                   <th
                     key={metric.key}
+                    aria-sort={metric.key === "drc" ? "descending" : undefined}
                     className="border border-separator px-3 py-2 text-center font-bold"
                   >
-                    {metric.label}
+                    {metric.label}{metric.key === "drc" ? " ↓" : ""}
                   </th>
                 ))}
               </tr>

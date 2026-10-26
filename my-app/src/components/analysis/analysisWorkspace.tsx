@@ -10,7 +10,6 @@ import {
   AnalysisWorkspaceBar,
 } from "@/src/components/analysis/analysisWorkspaceParts";
 import { Autocomplete } from "@/src/components/ui/autocomplete";
-import { Toast } from "@/src/components/ui/toast";
 import {
   analysisMetricGroupOrder,
   analysisMetrics,
@@ -234,7 +233,6 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
           this.renderGrid()
         )}
 
-        <Toast />
       </div>
     );
   }

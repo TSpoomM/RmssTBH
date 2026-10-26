@@ -2,7 +2,6 @@
 
 import { Component } from "react";
 import { PageHeader } from "@/src/components/layout/pageHeader";
-import { Toast } from "@/src/components/ui/toast";
 import { ChartSections } from "./_components/chartSections";
 import { FeedbackSections } from "./_components/feedbackSections";
 import { FormSections } from "./_components/formSections";
@@ -36,7 +35,6 @@ class SandboxPage extends Component<object, SandboxPageState> {
   render() {
     return (
       <div className="mx-auto flex w-full flex-col gap-8 py-10">
-        <Toast />
         {/* Dev-only page: not worth wiring the language toggle here. */}
         <PageHeader language="th" pageKey="sandbox" />
 

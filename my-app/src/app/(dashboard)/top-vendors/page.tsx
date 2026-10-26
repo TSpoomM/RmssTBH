@@ -1,5 +1,6 @@
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { TopByFactory } from "@/src/components/dashboard/topByFactory";
+import { TopRankModeSwitch } from "@/src/components/dashboard/topRankModeSwitch";
 import { TopRankingChart } from "@/src/components/dashboard/topRankingView";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
@@ -14,11 +15,9 @@ import {
 } from "@/src/lib/dashboardFilter";
 import { decimalFormatter } from "@/src/lib/formatters";
 import { getServerLanguage } from "@/src/lib/language";
+import { parseTopRank } from "@/src/lib/topRank";
 
 export const dynamic = "force-dynamic";
-
-const topLimit = 10;
-const perFactoryLimit = 5;
 
 const percentFormatter = new Intl.NumberFormat("th-TH", {
   maximumFractionDigits: 2,
@@ -60,6 +59,7 @@ export default async function TopVendorsPage({
   const dictionary = getDictionary(language);
   const t = dictionary.pages.topVendors;
   const params = await searchParams;
+  const topLimit = parseTopRank(params.rank);
   const filter = await parseDashboardFilter(searchParams);
   const purchasing = new PurchasingSummaryService(filter);
   const vendors = new VendorSummaryService(filter);
@@ -73,7 +73,7 @@ export default async function TopVendorsPage({
   ] = await Promise.all([
     vendors.getTopVendors(topLimit),
     vendors.getMaterialVolumeByVendor(),
-    vendors.getTopVendorsByFactory(perFactoryLimit),
+    vendors.getTopVendorsByFactory(topLimit),
     purchasing.getPurchaseVolumeByFactory(),
     purchasing.getProvinceSourceVolumes(),
     purchasing.getMaterialVolumeByProvinceAndFactory(),
@@ -124,6 +124,9 @@ export default async function TopVendorsPage({
       <PageHeader language={language} pageKey="topVendors" />
 
       <div className="flex min-w-0 flex-col gap-5">
+        <div className="sticky top-14 z-30 flex justify-center bg-background/95 py-2 backdrop-blur-sm lg:top-0">
+          <TopRankModeSwitch language={language} rank={topLimit} />
+        </div>
         <KpiRow>
           <KpiTile
             detail={t.kpiShareHint(
@@ -140,7 +143,7 @@ export default async function TopVendorsPage({
               decimalFormatter.format(vendorTopTotal),
               decimalFormatter.format(totalVolumeTon),
             )}
-            label={t.kpiTopVendorShare}
+            label={t.kpiTopVendorShare(topLimit)}
             tone="success"
             unit="%"
             value={sharePercent(vendorTopTotal, totalVolumeTon)}
@@ -161,7 +164,7 @@ export default async function TopVendorsPage({
               decimalFormatter.format(provinceTopTotal),
               decimalFormatter.format(totalVolumeTon),
             )}
-            label={t.kpiTopProvinceShare}
+            label={t.kpiTopProvinceShare(topLimit)}
             tone="danger"
             unit="%"
             value={sharePercent(provinceTopTotal, totalVolumeTon)}
@@ -181,16 +184,17 @@ export default async function TopVendorsPage({
           }}
           initialMode={params.mode === "province" ? "province" : "vendor"}
           language={language}
+          rank={topLimit}
         />
 
         <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
           <Panel>
             <PanelHeader
-              description={t.pieVendorDescription}
-              title={t.pieVendorTitle}
+              description={t.pieVendorDescription(topLimit)}
+              title={t.pieVendorTitle(topLimit)}
             />
             <ThemedPieChart
-              height={440}
+              height={Math.max(440, topLimit * 28)}
               language={language}
               slices={pieSlices(
                 vendorTop,
@@ -202,11 +206,11 @@ export default async function TopVendorsPage({
           </Panel>
           <Panel>
             <PanelHeader
-              description={t.pieProvinceDescription}
-              title={t.pieProvinceTitle}
+              description={t.pieProvinceDescription(topLimit)}
+              title={t.pieProvinceTitle(topLimit)}
             />
             <ThemedPieChart
-              height={440}
+              height={Math.max(440, topLimit * 28)}
               language={language}
               slices={pieSlices(
                 provinceTop,
@@ -226,9 +230,9 @@ export default async function TopVendorsPage({
             rank: item.rank,
             totalVolumeTon: item.totalVolumeTon,
           }))}
-          description={t.byFactoryDescription}
+          description={t.byFactoryDescription(topLimit)}
           language={language}
-          title={t.byFactoryTitle}
+          title={t.byFactoryTitle(topLimit)}
         />
       </div>
     </>

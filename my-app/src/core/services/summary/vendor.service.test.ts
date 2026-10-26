@@ -109,6 +109,24 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
     });
   });
 
+  it("rank limits change the vendor list and per-factory lists", async () => {
+    const [top3, top20, factory3, factory20] = await Promise.all([
+      service.getTopVendors(3),
+      service.getTopVendors(20),
+      service.getTopVendorsByFactory(3),
+      service.getTopVendorsByFactory(20),
+    ]);
+
+    expect(top3).toHaveLength(3);
+    expect(top20).toHaveLength(20);
+    expect(top3.map((row) => row.vendorKey)).toEqual(
+      top20.slice(0, 3).map((row) => row.vendorKey),
+    );
+    expect(factory3.every((row) => row.rank <= 3)).toBe(true);
+    expect(factory20.every((row) => row.rank <= 20)).toBe(true);
+    expect(factory20.length).toBeGreaterThan(factory3.length);
+  });
+
   // getMaterialVolumeByVendor() feeds the stacked "top vendors" bar chart —
   // it groups by (vendor, material) instead of just vendor, so this checks
   // that re-aggregating it back up to one total per vendor reproduces

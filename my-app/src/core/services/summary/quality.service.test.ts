@@ -27,7 +27,12 @@ type CoverageRow = RowDataPacket & {
   inspected: number;
   average: number | string | null;
 };
-type TestedCountRow = RowDataPacket & { tested: number; withOther: number; total: number };
+type TestedCountRow = RowDataPacket & {
+  tested: number;
+  withOther: number;
+  total: number;
+  drcInspected: number;
+};
 type AverageRow = RowDataPacket & { average: number | string | null };
 
 const expectClose = (actual: number, expected: number, tolerance: number, message: string) => {
@@ -55,22 +60,15 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
 
   afterAll(() => dbPool.end());
 
-  // Recompute coverage among tested documents, grouping material lines by document.
-  // A tested document has valid DRC and at least one other non-zero result.
+  // Recompute each test's coverage across all purchase documents.
   const perDocumentAverage = (column: TestColumn) => `
-    SELECT AVG(${testExpression(column)}) AS value,
-      MAX(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN 1 ELSE 0 END) AS hasDrc,
-      MAX(CASE WHEN
-        NULLIF(\`Dirt\`, 0) IS NOT NULL OR NULLIF(\`N2\`, 0) IS NOT NULL OR
-        NULLIF(\`P0\`, 0) IS NOT NULL OR NULLIF(\`P30\`, 0) IS NOT NULL OR
-        NULLIF(\`PRI\`, 0) IS NOT NULL OR NULLIF(\`MV\`, 0) IS NOT NULL OR
-        NULLIF(\`Ash\`, 0) IS NOT NULL THEN 1 ELSE 0 END) AS hasOther
+    SELECT AVG(${testExpression(column)}) AS value
     FROM \`${materialTableName}\`
     WHERE NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
     GROUP BY NULLIF(TRIM(\`Material Document\`), '')
   `;
 
-  it("getMaterialQualityOverview's DRC coverage uses tested documents", async () => {
+  it("getMaterialQualityOverview's DRC coverage uses all documents", async () => {
     const overview = await service.getMaterialQualityOverview();
     const drcRow = overview.find((row) => row.testName === "DRC");
 
@@ -79,13 +77,11 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     const [[drcCoverage]] = await dbPool.query<CoverageRow[]>(`
       SELECT COUNT(*) AS total, COUNT(value) AS inspected, AVG(value) AS average
       FROM (${perDocumentAverage("DRC")}) per_document
-      WHERE hasDrc = 1 AND hasOther = 1
     `);
     const expectedCoverage = (drcCoverage.inspected / drcCoverage.total) * 100;
 
     expect(drcRow!.inspectedCount).toBe(drcCoverage.inspected);
     expectClose(drcRow!.coveragePercent, expectedCoverage, 0.1, "DRC coveragePercent");
-    expect(drcRow!.coveragePercent).toBe(100);
     expectClose(drcRow!.averageValue, Number(drcCoverage.average ?? 0), 0.05, "DRC averageValue");
   });
 
@@ -106,7 +102,6 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       const [[coverage]] = await dbPool.query<CoverageRow[]>(`
         SELECT COUNT(*) AS total, COUNT(value) AS inspected, AVG(value) AS average
         FROM (${perDocumentAverage(column)}) per_document
-        WHERE hasDrc = 1 AND hasOther = 1
       `);
       const expectedCoverage = (coverage.inspected / coverage.total) * 100;
 
@@ -116,9 +111,7 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     },
   );
 
-  // The total-documents KPI still counts all purchase documents. The overview
-  // coverage table counts only tested documents, so both counts are checked.
-  it("keeps the total-documents KPI separate from tested-document coverage", async () => {
+  it("uses the same all-document denominator in the KPI and overview", async () => {
     const [overview, byFactory] = await Promise.all([
       service.getMaterialQualityOverview(),
       service.getMaterialTestingOverviewByFactory(),
@@ -132,9 +125,12 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     `);
 
     expect(summedTotalCount).toBe(totalDocs.count);
-    expect(
-      byFactory.reduce((sum, row) => sum + row.testedDocumentCount, 0),
-    ).toBe(overview.find((row) => row.testName === "DRC")?.inspectedCount);
+    const drc = overview.find((row) => row.testName === "DRC");
+    expect(drc?.coveragePercent).toBeCloseTo(
+      ((drc?.inspectedCount ?? 0) / summedTotalCount) * 100,
+    );
+    expect(byFactory.reduce((sum, row) => sum + row.tests.find((test) => test.testName === "DRC")!.inspectedCount, 0))
+      .toBe(drc?.inspectedCount);
   });
 
   // testedDocumentCount requires a valid DRC and at least one of the seven
@@ -169,6 +165,7 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
         SELECT
           SUM(CASE WHEN hasDrc AND hasOther THEN 1 ELSE 0 END) AS tested,
           SUM(CASE WHEN hasOther THEN 1 ELSE 0 END) AS withOther,
+          SUM(CASE WHEN hasDrc THEN 1 ELSE 0 END) AS drcInspected,
           COUNT(*) AS total
         FROM (
           -- "Tested" means at least one row *in this document* has a non-zero
@@ -196,10 +193,11 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     expect(sample.testedDocumentCount).toBe(Number(raw?.tested ?? 0));
     expect(sample.otherTestDocumentCount).toBe(Number(raw?.withOther ?? 0));
     expect(sample.totalCount).toBe(Number(raw?.total ?? 0));
-    expect(sample.tests.find((test) => test.testName === "DRC")?.coveragePercent).toBe(100);
+    expect(sample.tests.find((test) => test.testName === "DRC")?.inspectedCount)
+      .toBe(Number(raw?.drcInspected ?? 0));
     sample.tests.forEach((test) => {
       expect(test.coveragePercent).toBeCloseTo(
-        (test.inspectedCount / sample.testedDocumentCount) * 100,
+        (test.inspectedCount / sample.totalCount) * 100,
       );
     });
   });
@@ -214,6 +212,7 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
         SELECT
           SUM(hasDrc AND hasOther) AS tested,
           SUM(hasOther) AS withOther,
+          SUM(hasDrc) AS drcInspected,
           COUNT(*) AS total
         FROM (
           SELECT
@@ -234,10 +233,11 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     );
     expect(sample.testedDocumentCount).toBe(Number(raw?.tested ?? 0));
     expect(sample.totalCount).toBe(Number(raw?.total ?? 0));
-    expect(sample.tests.find((test) => test.testName === "DRC")?.coveragePercent).toBe(100);
+    expect(sample.tests.find((test) => test.testName === "DRC")?.inspectedCount)
+      .toBe(Number(raw?.drcInspected ?? 0));
     sample.tests.forEach((test) => {
       expect(test.coveragePercent).toBeCloseTo(
-        (test.inspectedCount / sample.testedDocumentCount) * 100,
+        (test.inspectedCount / sample.totalCount) * 100,
       );
     });
   });
@@ -270,6 +270,17 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     );
 
     expectClose(sample.drc, Number(raw?.average ?? 0), 0.05, `plain-average %DRC for "${sample.provinceName}"`);
+  });
+
+  it("orders province, district, and vendor quality rows by DRC from highest to lowest", async () => {
+    const risk = await service.getMaterialQualityRisk();
+
+    for (const rows of [risk.province, risk.district, risk.vendor]) {
+      expect(rows.length).toBeGreaterThan(1);
+      for (let index = 1; index < rows.length; index += 1) {
+        expect(rows[index - 1].drc).toBeGreaterThanOrEqual(rows[index].drc);
+      }
+    }
   });
 
   it("counts tested documents in province, district, and vendor quality tables", async () => {

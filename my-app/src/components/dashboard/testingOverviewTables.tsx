@@ -149,8 +149,8 @@ export class FactoryTable extends Component<{
                     {factory.factoryLabel}
                   </span>
                   <span className="mt-1 block text-xs font-semibold opacity-75">
-                    {t.tested}{" "}
-                    {numberFormatter.format(factory.testedDocumentCount)}{" "}
+                    {t.totalDocuments}{" "}
+                    {numberFormatter.format(factory.totalCount)}{" "}
                     {t.documentsUnit}
                   </span>
                 </th>
@@ -187,7 +187,7 @@ export class FactoryTable extends Component<{
                       className="border border-separator px-4 py-3 text-center"
                       title={`${item?.testName ?? testName}: ${numberFormatter.format(
                         inspectedCount,
-                      )}/${numberFormatter.format(factory.testedDocumentCount)} ${t.documentsUnit}`}
+                      )}/${numberFormatter.format(factory.totalCount)} ${t.documentsUnit}`}
                     >
                       {inspectedCount > 0 ? (
                         <span
@@ -288,7 +288,7 @@ export class VendorTable extends Component<{
                       className="border border-separator px-4 py-3 text-center"
                       title={`${item?.testName ?? testName}: ${t.tested} ${numberFormatter.format(
                         inspectedCount,
-                      )}/${numberFormatter.format(vendor.testedDocumentCount)} ${t.documentsUnit}`}
+                      )}/${numberFormatter.format(vendor.totalCount)} ${t.documentsUnit}`}
                     >
                       {inspectedCount > 0 ? (
                         <span

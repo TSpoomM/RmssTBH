@@ -78,10 +78,8 @@ type MonthlyFactoryTestingRow = MaterialTestingFactoryOverviewRow & {
 const hasOtherTestExpression =
   "n2 IS NOT NULL OR p0 IS NOT NULL OR p30 IS NOT NULL OR pri IS NOT NULL OR mv IS NOT NULL OR dirt IS NOT NULL OR ash IS NOT NULL";
 const testedDocumentPredicate = `drc IS NOT NULL AND (${hasOtherTestExpression})`;
-const testedCount = (column: string) =>
-  `SUM(CASE WHEN ${testedDocumentPredicate} AND ${column} IS NOT NULL THEN 1 ELSE 0 END)`;
-const testedAverage = (column: string) =>
-  `AVG(CASE WHEN ${testedDocumentPredicate} THEN ${column} END)`;
+const inspectedCount = (column: string) => `COUNT(${column})`;
+const inspectedAverage = (column: string) => `AVG(${column})`;
 
 export class QualitySummaryService extends MaterialQueryService {
   async getMaterialQualityRisk(limit = 10): Promise<{
@@ -123,20 +121,16 @@ export class QualitySummaryService extends MaterialQueryService {
         GROUP BY NULLIF(TRIM(\`Material Document\`), '')
         HAVING materialDocument IS NOT NULL
       ),
-      tested_documents AS (
-        SELECT * FROM document_quality
-        WHERE ${testedDocumentPredicate}
-      ),
       total_documents AS (
         SELECT COUNT(*) AS totalCount
-        FROM tested_documents
+        FROM document_quality
       )
       SELECT
         'DRC' AS testName,
         COUNT(drc) / NULLIF(MAX(total_documents.totalCount), 0) * 100 AS coveragePercent,
         COUNT(drc) AS inspectedCount,
         AVG(drc) AS averageValue
-      FROM tested_documents
+      FROM document_quality
       CROSS JOIN total_documents
       UNION ALL
       SELECT
@@ -144,7 +138,7 @@ export class QualitySummaryService extends MaterialQueryService {
         COUNT(dirt) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
         COUNT(dirt),
         AVG(dirt)
-      FROM tested_documents
+      FROM document_quality
       CROSS JOIN total_documents
       UNION ALL
       SELECT
@@ -152,7 +146,7 @@ export class QualitySummaryService extends MaterialQueryService {
         COUNT(n2) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
         COUNT(n2),
         AVG(n2)
-      FROM tested_documents
+      FROM document_quality
       CROSS JOIN total_documents
       UNION ALL
       SELECT
@@ -160,7 +154,7 @@ export class QualitySummaryService extends MaterialQueryService {
         COUNT(p0) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
         COUNT(p0),
         AVG(p0)
-      FROM tested_documents
+      FROM document_quality
       CROSS JOIN total_documents
       UNION ALL
       SELECT
@@ -168,7 +162,7 @@ export class QualitySummaryService extends MaterialQueryService {
         COUNT(p30) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
         COUNT(p30),
         AVG(p30)
-      FROM tested_documents
+      FROM document_quality
       CROSS JOIN total_documents
       UNION ALL
       SELECT
@@ -176,7 +170,7 @@ export class QualitySummaryService extends MaterialQueryService {
         COUNT(pri) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
         COUNT(pri),
         AVG(pri)
-      FROM tested_documents
+      FROM document_quality
       CROSS JOIN total_documents
       UNION ALL
       SELECT
@@ -184,7 +178,7 @@ export class QualitySummaryService extends MaterialQueryService {
         COUNT(mv) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
         COUNT(mv),
         AVG(mv)
-      FROM tested_documents
+      FROM document_quality
       CROSS JOIN total_documents
       UNION ALL
       SELECT
@@ -192,7 +186,7 @@ export class QualitySummaryService extends MaterialQueryService {
         COUNT(ash) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
         COUNT(ash),
         AVG(ash)
-      FROM tested_documents
+      FROM document_quality
       CROSS JOIN total_documents
     `);
 
@@ -231,22 +225,22 @@ export class QualitySummaryService extends MaterialQueryService {
         SUM(CASE WHEN ${hasOtherTestExpression} THEN 1 ELSE 0 END) AS otherTestDocumentCount,
         SUM(CASE WHEN drc IS NOT NULL AND (${hasOtherTestExpression}) THEN 1 ELSE 0 END) AS testedDocumentCount,
         COUNT(*) AS totalCount,
-        ${testedCount("drc")} AS drcInspectedCount,
-        ${testedAverage("drc")} AS drcAverageValue,
-        ${testedCount("dirt")} AS dirtInspectedCount,
-        ${testedAverage("dirt")} AS dirtAverageValue,
-        ${testedCount("n2")} AS n2InspectedCount,
-        ${testedAverage("n2")} AS n2AverageValue,
-        ${testedCount("p0")} AS p0InspectedCount,
-        ${testedAverage("p0")} AS p0AverageValue,
-        ${testedCount("p30")} AS p30InspectedCount,
-        ${testedAverage("p30")} AS p30AverageValue,
-        ${testedCount("pri")} AS priInspectedCount,
-        ${testedAverage("pri")} AS priAverageValue,
-        ${testedCount("mv")} AS mvInspectedCount,
-        ${testedAverage("mv")} AS mvAverageValue,
-        ${testedCount("ash")} AS ashInspectedCount,
-        ${testedAverage("ash")} AS ashAverageValue
+        ${inspectedCount("drc")} AS drcInspectedCount,
+        ${inspectedAverage("drc")} AS drcAverageValue,
+        ${inspectedCount("dirt")} AS dirtInspectedCount,
+        ${inspectedAverage("dirt")} AS dirtAverageValue,
+        ${inspectedCount("n2")} AS n2InspectedCount,
+        ${inspectedAverage("n2")} AS n2AverageValue,
+        ${inspectedCount("p0")} AS p0InspectedCount,
+        ${inspectedAverage("p0")} AS p0AverageValue,
+        ${inspectedCount("p30")} AS p30InspectedCount,
+        ${inspectedAverage("p30")} AS p30AverageValue,
+        ${inspectedCount("pri")} AS priInspectedCount,
+        ${inspectedAverage("pri")} AS priAverageValue,
+        ${inspectedCount("mv")} AS mvInspectedCount,
+        ${inspectedAverage("mv")} AS mvAverageValue,
+        ${inspectedCount("ash")} AS ashInspectedCount,
+        ${inspectedAverage("ash")} AS ashAverageValue
       FROM document_quality
       GROUP BY factoryCode
       ORDER BY factoryCode ASC
@@ -284,22 +278,22 @@ export class QualitySummaryService extends MaterialQueryService {
           COALESCE(SUM(totalVolumeTon), 0) AS totalVolumeTon,
           SUM(CASE WHEN drc IS NOT NULL AND (${hasOtherTestExpression}) THEN 1 ELSE 0 END) AS testedDocumentCount,
           COUNT(*) AS totalCount,
-          ${testedCount("drc")} AS drcInspectedCount,
-          ${testedAverage("drc")} AS drcAverageValue,
-          ${testedCount("dirt")} AS dirtInspectedCount,
-          ${testedAverage("dirt")} AS dirtAverageValue,
-          ${testedCount("n2")} AS n2InspectedCount,
-          ${testedAverage("n2")} AS n2AverageValue,
-          ${testedCount("p0")} AS p0InspectedCount,
-          ${testedAverage("p0")} AS p0AverageValue,
-          ${testedCount("p30")} AS p30InspectedCount,
-          ${testedAverage("p30")} AS p30AverageValue,
-          ${testedCount("pri")} AS priInspectedCount,
-          ${testedAverage("pri")} AS priAverageValue,
-          ${testedCount("mv")} AS mvInspectedCount,
-          ${testedAverage("mv")} AS mvAverageValue,
-          ${testedCount("ash")} AS ashInspectedCount,
-          ${testedAverage("ash")} AS ashAverageValue
+          ${inspectedCount("drc")} AS drcInspectedCount,
+          ${inspectedAverage("drc")} AS drcAverageValue,
+          ${inspectedCount("dirt")} AS dirtInspectedCount,
+          ${inspectedAverage("dirt")} AS dirtAverageValue,
+          ${inspectedCount("n2")} AS n2InspectedCount,
+          ${inspectedAverage("n2")} AS n2AverageValue,
+          ${inspectedCount("p0")} AS p0InspectedCount,
+          ${inspectedAverage("p0")} AS p0AverageValue,
+          ${inspectedCount("p30")} AS p30InspectedCount,
+          ${inspectedAverage("p30")} AS p30AverageValue,
+          ${inspectedCount("pri")} AS priInspectedCount,
+          ${inspectedAverage("pri")} AS priAverageValue,
+          ${inspectedCount("mv")} AS mvInspectedCount,
+          ${inspectedAverage("mv")} AS mvAverageValue,
+          ${inspectedCount("ash")} AS ashInspectedCount,
+          ${inspectedAverage("ash")} AS ashAverageValue
         FROM document_quality
         GROUP BY vendorKey
         ORDER BY totalVolumeTon DESC, vendorName ASC
@@ -322,7 +316,7 @@ export class QualitySummaryService extends MaterialQueryService {
         districtSelect: `${districtExpression} AS districtName`,
         groupFields: `${provinceExpression}, ${districtExpression}`,
         having: "provinceName IS NOT NULL AND districtName IS NOT NULL",
-        orderBy: "totalVolumeTon DESC",
+        orderBy: "AVG(drc) DESC, provinceName ASC, districtName ASC",
         outerGroupFields: "provinceName, districtName",
         provinceSelect: `${provinceExpression} AS provinceName`,
         vendorSelect: "NULL AS vendorName",
@@ -331,7 +325,7 @@ export class QualitySummaryService extends MaterialQueryService {
         districtSelect: "NULL AS districtName",
         groupFields: `${provinceExpression}`,
         having: "provinceName IS NOT NULL",
-        orderBy: "totalVolumeTon DESC",
+        orderBy: "AVG(drc) DESC, provinceName ASC",
         outerGroupFields: "provinceName",
         provinceSelect: `${provinceExpression} AS provinceName`,
         vendorSelect: "NULL AS vendorName",
@@ -340,7 +334,7 @@ export class QualitySummaryService extends MaterialQueryService {
         districtSelect: "NULL AS districtName",
         groupFields: `${vendorKeyExpression}`,
         having: "vendorName IS NOT NULL",
-        orderBy: "totalVolumeTon DESC, vendorName ASC",
+        orderBy: "AVG(drc) DESC, vendorName ASC",
         outerGroupFields: "vendorName",
         provinceSelect: "NULL AS provinceName",
         vendorSelect: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendorName`,
@@ -435,8 +429,8 @@ export class QualitySummaryService extends MaterialQueryService {
       return {
         testName,
         coveragePercent:
-          testedDocumentCount > 0
-            ? (normalizedInspectedCount / testedDocumentCount) * 100
+          totalCount > 0
+            ? (normalizedInspectedCount / totalCount) * 100
             : 0,
         inspectedCount: normalizedInspectedCount,
         averageValue: toNumber(averageValue),
@@ -478,8 +472,8 @@ export class QualitySummaryService extends MaterialQueryService {
       return {
         testName,
         coveragePercent:
-          testedDocumentCount > 0
-            ? (normalizedInspectedCount / testedDocumentCount) * 100
+          totalCount > 0
+            ? (normalizedInspectedCount / totalCount) * 100
             : 0,
         inspectedCount: normalizedInspectedCount,
         averageValue: toNumber(averageValue),

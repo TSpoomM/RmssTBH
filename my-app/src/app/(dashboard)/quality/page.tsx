@@ -46,10 +46,7 @@ export default async function QualityPage({
     (sum, item) => sum + item.testedDocumentCount,
     0,
   );
-  const documentsWithOtherTests = factoryData.reduce(
-    (sum, item) => sum + item.otherTestDocumentCount,
-    0,
-  );
+  const drcCoverage = overviewData.find((item) => item.testName === "DRC");
   const lowestCoverage = [...overviewData].sort(
     (first, second) => first.coveragePercent - second.coveragePercent,
   )[0];
@@ -84,10 +81,8 @@ export default async function QualityPage({
             tone="warning"
             unit="%"
             value={
-              documentsWithOtherTests > 0
-                ? percentFormatter.format(
-                    (testedDocuments / documentsWithOtherTests) * 100,
-                  )
+              totalDocuments > 0 && drcCoverage
+                ? percentFormatter.format(drcCoverage.coveragePercent)
                 : "-"
             }
           />

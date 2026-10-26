@@ -18,7 +18,7 @@ const th = {
     },
     items: {
       purchasing: "การรับซื้อ",
-      topVendors: "TOP 10",
+      topVendors: "Top Rank",
       drc: "%DRC",
       quality: "การทดสอบ และ คุณภาพ",
       risk: "ความเสี่ยง",
@@ -69,6 +69,7 @@ const th = {
     noData: "ไม่มีข้อมูล",
   },
   drcBreakdown: {
+    pieScaleHint: "ขนาดชิ้นกราฟแสดงสัดส่วนปริมาณสุทธิของกลุ่มที่แสดง ตัวเลขแสดงค่าเฉลี่ย %DRC ถ่วงน้ำหนัก",
     noData: "ไม่มีข้อมูล %DRC",
     defaultBreakdownLabel: "%DRC เฉลี่ยตามประเภทยาง",
     barSeriesName: "%DRC เฉลี่ย",
@@ -81,8 +82,8 @@ const th = {
     province: "จังหวัด",
     district: "อำเภอ",
     vendor: "ผู้ขาย",
-    footnoteVendor: "แสดงผู้ขาย Top 15 ตามปริมาณรับซื้อสูงสุด",
-    footnoteArea: "แสดง 10 พื้นที่ที่มีปริมาณรับซื้อสูงสุดในแต่ละมุมมอง",
+    footnoteVendor: "แสดงผู้ขาย 15 อันดับที่มีค่าเฉลี่ย DRC สูงสุด เรียงจากสูงไปต่ำ",
+    footnoteArea: "แสดง 10 พื้นที่ที่มีค่าเฉลี่ย DRC สูงสุด เรียงจากสูงไปต่ำ",
     footnoteRiskColor:
       "สีในตารางเป็นเกณฑ์เฝ้าระวังเบื้องต้นของค่าเฉลี่ยแต่ละตัวชี้วัด",
     riskTable: {
@@ -93,7 +94,7 @@ const th = {
   testingOverview: {
     title: "การทดสอบ",
     description:
-      "ความครอบคลุมเทียบกับเอกสารที่มี DRC และผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ",
+      "ความครอบคลุมของแต่ละรายการทดสอบเทียบกับเอกสารรับซื้อทั้งหมด",
     modeOverview: "ภาพรวมทุกรายการ",
     modeFactory: "แยกตามโรงงาน",
     modeVendor: "ผู้ขาย",
@@ -102,6 +103,7 @@ const th = {
     inspectedCount: "จำนวนที่ตรวจ",
     average: "เฉลี่ยต่อเอกสาร",
     tested: "ตรวจ",
+    totalDocuments: "ทั้งหมด",
     documentsUnit: "เอกสาร",
     itemsUnit: "รายการ",
   },
@@ -113,11 +115,13 @@ const th = {
     noData: "ไม่มีข้อมูลรายเดือนตามตัวกรองนี้",
   },
   topRanking: {
+    rankSelectLabel: "จำนวนอันดับ",
+    rankOption: (count: number) => `Top ${count}`,
     modeVendor: "ผู้ขาย",
     modeProvince: "จังหวัด",
     ariaLabel: "โหมดการจัดอันดับ",
     description: "เรียงตามปริมาณรับซื้อรวม แยกสีตามประเภทยาง (ตัน)",
-    title: (mode: string) => `10 อันดับ${mode}สูงสุด`,
+    title: (mode: string, count: number) => `${count} อันดับ${mode}สูงสุด`,
   },
   select: {
     multiple: (count: number) => `เลือก ${count} รายการ`,
@@ -162,29 +166,40 @@ const th = {
         `${count} จังหวัดที่มีปริมาณรับซื้อสูงสุด แยกสีตามประเภทยาง (ตัน)`,
     },
     topVendors: {
-      title: "TOP 10",
+      title: "Top Rank",
       description:
-        "10 อันดับผู้ขายหรือจังหวัดตามปริมาณรับซื้อสุทธิหลังหักรายการคืน แยกตามประเภทยาง",
+        "จัดอันดับผู้ขายหรือจังหวัดตามปริมาณรับซื้อสุทธิหลังหักรายการคืน แยกตามประเภทยาง",
       kpiTopVendor: "ผู้ขายอันดับ 1",
-      kpiTopVendorShare: "ส่วนแบ่ง Top 10 ผู้ขาย",
+      kpiTopVendorShare: (count: number) => `ส่วนแบ่ง Top ${count} ผู้ขาย`,
       kpiTopProvince: "จังหวัดอันดับ 1",
-      kpiTopProvinceShare: "ส่วนแบ่ง Top 10 จังหวัด",
+      kpiTopProvinceShare: (count: number) => `ส่วนแบ่ง Top ${count} จังหวัด`,
       kpiShareHint: (part: string, total: string) =>
         `รวม ${part} ตัน จาก ${total} ตัน`,
-      pieVendorTitle: "ส่วนแบ่ง Top 10 ผู้ขาย",
-      pieVendorDescription:
-        "สัดส่วนปริมาณรับซื้อของ Top 10 เทียบกับผู้ขายรายอื่นทั้งหมด",
+      pieVendorTitle: (count: number) => `ส่วนแบ่ง Top ${count} ผู้ขาย`,
+      pieVendorDescription: (count: number) =>
+        `สัดส่วนปริมาณรับซื้อของ Top ${count} เทียบกับผู้ขายรายอื่นทั้งหมด`,
       pieVendorOthers: "ผู้ขายรายอื่น",
-      pieProvinceTitle: "ส่วนแบ่ง Top 10 จังหวัด",
-      pieProvinceDescription:
-        "สัดส่วนปริมาณรับซื้อจาก 10 จังหวัดแรก เทียบกับจังหวัดอื่นทั้งหมด",
+      pieProvinceTitle: (count: number) => `ส่วนแบ่ง Top ${count} จังหวัด`,
+      pieProvinceDescription: (count: number) =>
+        `สัดส่วนปริมาณรับซื้อจาก ${count} จังหวัดแรก เทียบกับจังหวัดอื่นทั้งหมด`,
       pieProvinceOthers: "จังหวัดอื่น",
-      byFactoryTitle: "Top 5 ผู้ขายรายโรงงาน",
-      byFactoryDescription:
-        "ผู้ขาย 5 อันดับแรกของแต่ละโรงงาน ความยาวแถบเทียบกับอันดับ 1 ของโรงงานนั้น",
+      byFactoryTitle: (count: number) => `Top ${count} ผู้ขายรายโรงงาน`,
+      byFactoryDescription: (count: number) =>
+        `ผู้ขาย ${count} อันดับแรกของแต่ละโรงงาน ความยาวแถบเทียบกับอันดับ 1 ของโรงงานนั้น`,
     },
     drc: {
       title: "%DRC",
+      trendTitle: "แนวโน้ม %DRC รายเดือน",
+      trendDescription: "ค่าเฉลี่ย %DRC ถ่วงน้ำหนักตามปริมาณสุทธิ เลือกดูผู้ขาย 10 อันดับแรก สาขา หรือประเภทยาง",
+      byVendorPieDescription: "ผู้ขาย 10 อันดับตามปริมาณสุทธิที่มีผล DRC",
+      byFactoryPieDescription: "ค่าเฉลี่ย %DRC ของแต่ละสาขา",
+      byMaterialPieDescription: "ค่าเฉลี่ย %DRC ของแต่ละประเภทยาง",
+      byProvinceTitle: "%DRC จังหวัด",
+      byProvinceDescription: "จังหวัด 10 อันดับตามปริมาณสุทธิที่มีผล DRC",
+      byDistrictTitle: "%DRC อำเภอ",
+      byDistrictDescription: "อำเภอ 10 อันดับตามปริมาณสุทธิที่มีผล DRC",
+      bySubdistrictTitle: "%DRC ตำบล",
+      bySubdistrictDescription: "ตำบล 10 อันดับตามปริมาณสุทธิที่มีผล DRC",
       description:
         "%DRC เฉลี่ยถ่วงน้ำหนักตามปริมาณ รายเดือน รายผู้ขาย และรายสาขา",
       kpiPeriod: "%DRC เฉลี่ยตามช่วงที่เลือก",
@@ -215,13 +230,13 @@ const th = {
       kpiTested: "เอกสารที่ทดสอบ",
       kpiTestedHint:
         "มี DRC ที่ใช้ได้ และผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ",
-      kpiDrcCoverage: "DRC ในเอกสารที่ทดสอบ",
+      kpiDrcCoverage: "เอกสารที่มีผล DRC",
       kpiDrcCoverageHint:
-        "จากเอกสารที่มีผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ",
+        "เอกสารที่มีผล DRC ที่ใช้ได้ เทียบกับเอกสารรับซื้อทั้งหมด",
       kpiLowestCoverage: "ครอบคลุมต่ำสุด",
       testingTitle: "ความครอบคลุมการทดสอบ",
       testingDescription:
-        "ความครอบคลุมของรายการทดสอบเทียบกับเอกสารที่มี DRC และผลตรวจอื่นที่ไม่ใช่ 0 อย่างน้อย 1 รายการ ภาพรวม รายโรงงาน และรายผู้ขาย",
+        "ความครอบคลุมของแต่ละรายการทดสอบเทียบกับเอกสารรับซื้อทั้งหมด ภาพรวม รายโรงงาน และรายผู้ขาย",
       riskTitle: "คุณภาพวัตถุดิบ",
       riskDescription: "คุณภาพวัตถุดิบเฉลี่ย แยกตามจังหวัด อำเภอ และผู้ขาย",
     },
@@ -440,7 +455,7 @@ const en: Dictionary = {
     },
     items: {
       purchasing: "Purchasing",
-      topVendors: "Top 10",
+      topVendors: "Top Rank",
       drc: "%DRC",
       quality: "Testing & Quality",
       risk: "Risk",
@@ -491,6 +506,7 @@ const en: Dictionary = {
     noData: "No data",
   },
   drcBreakdown: {
+    pieScaleHint: "Slice size shows net volume share among shown groups; labels show volume-weighted average %DRC",
     noData: "No %DRC data",
     defaultBreakdownLabel: "Average %DRC by rubber type",
     barSeriesName: "Average %DRC",
@@ -503,8 +519,8 @@ const en: Dictionary = {
     province: "Province",
     district: "District",
     vendor: "Vendor",
-    footnoteVendor: "Showing the top 15 vendors by purchase volume",
-    footnoteArea: "Showing the top 10 areas by purchase volume in each view",
+    footnoteVendor: "Showing the 15 vendors with the highest average DRC, highest first",
+    footnoteArea: "Showing the 10 areas with the highest average DRC, highest first",
     footnoteRiskColor:
       "Table colors are an initial watch threshold for each metric's average.",
     riskTable: {
@@ -515,7 +531,7 @@ const en: Dictionary = {
   testingOverview: {
     title: "Testing",
     description:
-      "Test coverage among documents with valid DRC and at least one nonzero other test result",
+      "Coverage of each test against all purchase documents",
     modeOverview: "All tests",
     modeFactory: "By factory",
     modeVendor: "By vendor",
@@ -524,6 +540,7 @@ const en: Dictionary = {
     inspectedCount: "Inspected",
     average: "Average per document",
     tested: "Tested",
+    totalDocuments: "Total",
     documentsUnit: "documents",
     itemsUnit: "items",
   },
@@ -535,12 +552,14 @@ const en: Dictionary = {
     noData: "No monthly data for this filter",
   },
   topRanking: {
+    rankSelectLabel: "Number of ranks",
+    rankOption: (count) => `Top ${count}`,
     modeVendor: "Vendors",
     modeProvince: "Provinces",
     ariaLabel: "Ranking mode",
     description:
       "Sorted by total purchase volume, colored by rubber type (tons)",
-    title: (mode) => `Top 10 ${mode} by volume`,
+    title: (mode, count) => `Top ${count} ${mode} by volume`,
   },
   select: {
     multiple: (count) => `${count} selected`,
@@ -585,28 +604,39 @@ const en: Dictionary = {
         `Top ${count} provinces by purchase volume, colored by rubber type (tons)`,
     },
     topVendors: {
-      title: "Top 10",
+      title: "Top Rank",
       description:
-        "Top 10 vendors or provinces by net purchase volume after returns, broken down by rubber type",
+        "Rank vendors or provinces by net purchase volume after returns, broken down by rubber type",
       kpiTopVendor: "#1 vendor",
-      kpiTopVendorShare: "Top 10 vendor share",
+      kpiTopVendorShare: (count) => `Top ${count} vendor share`,
       kpiTopProvince: "#1 province",
-      kpiTopProvinceShare: "Top 10 province share",
+      kpiTopProvinceShare: (count) => `Top ${count} province share`,
       kpiShareHint: (part, total) => `${part} tons of ${total} tons total`,
-      pieVendorTitle: "Top 10 vendor share",
-      pieVendorDescription:
-        "Purchase volume share of the top 10 vendors vs. everyone else",
+      pieVendorTitle: (count) => `Top ${count} vendor share`,
+      pieVendorDescription: (count) =>
+        `Purchase volume share of the top ${count} vendors vs. everyone else`,
       pieVendorOthers: "Other vendors",
-      pieProvinceTitle: "Top 10 province share",
-      pieProvinceDescription:
-        "Purchase volume share of the top 10 provinces vs. everyone else",
-      pieProvinceOthers: "Other provinces",
-      byFactoryTitle: "Top 5 vendors by factory",
-      byFactoryDescription:
-        "The top 5 vendors of each factory; bar length is relative to that factory's #1 vendor",
+      pieProvinceTitle: (count) => `Top ${count} province share`,
+      pieProvinceDescription: (count) =>
+        `Purchase volume share of the top ${count} provinces vs. everyone else`,
+      pieProvinceOthers: "Other",
+      byFactoryTitle: (count) => `Top ${count} vendors by factory`,
+      byFactoryDescription: (count) =>
+        `The top ${count} vendors of each factory; bar length is relative to that factory's #1 vendor`,
     },
     drc: {
       title: "%DRC",
+      trendTitle: "Monthly %DRC trend",
+      trendDescription: "Net volume-weighted average %DRC for the top 10 vendors, factories, or rubber types",
+      byVendorPieDescription: "Top 10 vendors by net volume with valid DRC results",
+      byFactoryPieDescription: "Average %DRC for each factory",
+      byMaterialPieDescription: "Average %DRC for each rubber type",
+      byProvinceTitle: "%DRC by province",
+      byProvinceDescription: "Top 10 provinces by net volume with valid DRC results",
+      byDistrictTitle: "%DRC by district",
+      byDistrictDescription: "Top 10 districts by net volume with valid DRC results",
+      bySubdistrictTitle: "%DRC by subdistrict",
+      bySubdistrictDescription: "Top 10 subdistricts by net volume with valid DRC results",
       description:
         "Volume-weighted average %DRC, by month, vendor, and factory",
       kpiPeriod: "Average %DRC for selected period",
@@ -638,13 +668,13 @@ const en: Dictionary = {
       kpiTotalDocuments: "Total purchase documents",
       kpiTested: "Tested documents",
       kpiTestedHint: "Has valid DRC and at least one nonzero other test result",
-      kpiDrcCoverage: "DRC in tested documents",
+      kpiDrcCoverage: "Documents with DRC results",
       kpiDrcCoverageHint:
-        "Among documents with at least one nonzero other test result",
+        "Documents with valid DRC results out of all purchase documents",
       kpiLowestCoverage: "Lowest coverage",
       testingTitle: "Test coverage",
       testingDescription:
-        "Test coverage among documents with valid DRC and a nonzero other test result, overall, by factory, and by vendor",
+        "Coverage of each test against all purchase documents, overall, by factory, and by vendor",
       riskTitle: "Raw material quality",
       riskDescription:
         "Average raw material quality, by province, district, and vendor",

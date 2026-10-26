@@ -135,19 +135,13 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
     );
   });
 
-  // getMaterialDrcByVendor(limit) first picks the top-`limit` vendors *by
-  // net volume among rows with a valid DRC reading*, then computes each one's
-  // %DRC — it is deliberately not "top vendors overall" (a vendor could ship
-  // a lot of material with no DRC test and still show up low here). This
-  // confirms the vendor_totals subquery's filter really matches the outer
-  // query's filter, by independently picking the top-5 vendors under the
-  // same condition and checking the service returns exactly that set.
+  // Pick the highest-volume vendors among rows with valid DRC readings.
   it("getMaterialDrcByVendor picks the top vendors by DRC-valid volume, not by overall volume", async () => {
     const limit = 5;
     const byVendor = await service.getMaterialDrcByVendor(limit);
     const vendorNames = new Set(byVendor.map((row) => row.name));
 
-    expect(vendorNames.size, "expected vendors to be grouped under <= limit names").toBeLessThanOrEqual(limit);
+    expect(vendorNames.size).toBeLessThanOrEqual(limit);
 
     const [rawVendors] = await dbPool.query<VendorVolumeRow[]>(
       `
@@ -239,6 +233,75 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
       Number(raw?.averageDrc ?? 0),
       `%DRC for ${sample!.month} / factory ${sample!.factoryCode}`,
     );
+  });
+
+  it("monthly vendor trend uses the same top 10 vendors as the breakdown", async () => {
+    const [monthly, byVendor] = await Promise.all([
+      service.getMonthlyDrcByVendor(),
+      service.getMaterialDrcByVendor(),
+    ]);
+    const expected = new Set(byVendor.map((row) => row.vendorKey));
+
+    expect(new Set(monthly.map((row) => row.vendorKey))).toEqual(expected);
+    expect(monthly.every((row) => row.totalVolumeTon > 0)).toBe(true);
+  });
+
+  it("monthly rubber-type trend matches a direct weighted DRC calculation", async () => {
+    const monthly = await service.getMonthlyDrcByMaterial();
+    const sample = monthly.at(-1);
+
+    expect(sample, "getMonthlyDrcByMaterial returned no rows").toBeDefined();
+
+    const [[raw]] = await dbPool.query<WeightedDrcRow[]>(
+      `
+        SELECT
+          SUM(\`${quantityColumnName}\`) / 1000 AS totalVolumeTon,
+          SUM(\`DRC\` * \`${quantityColumnName}\`) /
+            NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
+        FROM \`${materialTableName}\`
+        WHERE ${validDrcFilter}
+          AND DATE_FORMAT(\`Posting Date\`, '%Y-%m') = ?
+          AND COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') = ?
+      `,
+      [sample!.month, sample!.materialDescription],
+    );
+
+    expectCloseVolume(sample!.totalVolumeTon, Number(raw?.totalVolumeTon ?? 0), "monthly rubber-type volume");
+    expectCloseDrc(sample!.averageDrc, Number(raw?.averageDrc ?? 0), "monthly rubber-type %DRC");
+  });
+
+  it("province, district, and subdistrict pies return volume-weighted DRC", async () => {
+    for (const area of ["province", "district", "subdistrict"] as const) {
+      const rows = await service.getMaterialDrcByArea(area);
+      const names = new Set(rows.map((row) => row.name));
+
+      expect(rows.length, `${area} has no DRC rows`).toBeGreaterThan(0);
+      expect(names.size, `${area} exceeds the top 10: ${[...names].join(", ")}`).toBeLessThanOrEqual(10);
+      expect(rows.every((row) => row.totalVolumeTon > 0)).toBe(true);
+    }
+
+    const province = (await service.getMaterialDrcByArea("province"))[0];
+    const [[raw]] = await dbPool.query<WeightedDrcRow[]>(
+      `
+        SELECT
+          SUM(\`${quantityColumnName}\`) / 1000 AS totalVolumeTon,
+          SUM(\`DRC\` * \`${quantityColumnName}\`) /
+            NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
+        FROM \`${materialTableName}\`
+        WHERE ${validDrcFilter} AND NULLIF(TRIM(\`Province Name\`), '') = ?
+      `,
+      [province.name],
+    );
+    const provinceRows = (await service.getMaterialDrcByArea("province"))
+      .filter((row) => row.name === province.name);
+    const volume = sumVolume(provinceRows);
+    const weightedDrc = provinceRows.reduce(
+      (sum, row) => sum + row.averageDrc * row.totalVolumeTon,
+      0,
+    ) / volume;
+
+    expectCloseVolume(volume, Number(raw?.totalVolumeTon ?? 0), "province volume");
+    expectCloseDrc(weightedDrc, Number(raw?.averageDrc ?? 0), "province %DRC");
   });
 
   // getMaterialDrcByFactory and getMonthlyDrcByFactory apply the same

@@ -16,6 +16,7 @@ type TopRankingChartProps = {
   charts: Record<RankingMode, StackedBarData>;
   initialMode: RankingMode;
   language: LanguageMode;
+  rank: number;
 };
 
 type TopRankingChartState = {
@@ -103,10 +104,10 @@ export class TopRankingChart extends Component<
         <PanelHeader
           actions={this.renderModeSwitch()}
           description={t.description}
-          title={t.title(option.label)}
+          title={t.title(option.label, this.props.rank)}
         />
         <StackedBarChart
-          key={mode}
+          key={`${mode}-${this.props.rank}`}
           {...this.props.charts[mode]}
           labelWidth={option.labelWidth}
           language={this.props.language}

@@ -1,13 +1,15 @@
-import { DrcBreakdownExplorer } from "@/src/components/dashboard/drcBreakdownExplorer";
+import { DrcPieCard } from "@/src/components/dashboard/drcPieCard";
+import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { DrcSummaryService } from "@/src/core/services/summary/drc.service";
+import { summarizeDrcPeriod } from "@/src/core/domain/drcSummary";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { collectMonths, pivotMonthlySeries } from "@/src/lib/chartData";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
-import { summarizeDrcPeriod } from "@/src/core/domain/drcSummary";
 import { decimalFormatter } from "@/src/lib/formatters";
 import { getServerLanguage } from "@/src/lib/language";
 
@@ -28,9 +30,24 @@ export default async function DrcPage({
   const t = dictionary.pages.drc;
   const filter = await parseDashboardFilter(searchParams);
   const service = new DrcSummaryService(filter);
-  const [drcByVendor, drcByFactory] = await Promise.all([
+  const [
+    drcByVendor,
+    drcByFactory,
+    monthlyByVendor,
+    monthlyByFactory,
+    monthlyByMaterial,
+    drcByProvince,
+    drcByDistrict,
+    drcBySubdistrict,
+  ] = await Promise.all([
     service.getMaterialDrcByVendor(),
     service.getMaterialDrcByFactory(),
+    service.getMonthlyDrcByVendor(),
+    service.getMonthlyDrcByFactory(),
+    service.getMonthlyDrcByMaterial(),
+    service.getMaterialDrcByArea("province"),
+    service.getMaterialDrcByArea("district"),
+    service.getMaterialDrcByArea("subdistrict"),
   ]);
   // Same rows as the factory view, pivoted: one slice per rubber type and one
   // bar per factory.
@@ -40,6 +57,42 @@ export default async function DrcPage({
     materialDescription: row.name,
   }));
   const period = summarizeDrcPeriod(drcByFactory);
+  const months = collectMonths([
+    ...monthlyByVendor,
+    ...monthlyByFactory,
+    ...monthlyByMaterial,
+  ]);
+  const vendorKeys = [
+    ...new Set(
+      drcByVendor
+        .map((row) => row.vendorKey)
+        .filter((key): key is string => Boolean(key)),
+    ),
+  ];
+  const vendorOrder = new Map(vendorKeys.map((key, index) => [key, index]));
+  const vendorSeries = pivotMonthlySeries(
+    monthlyByVendor,
+    months,
+    (row) => row.vendorKey,
+    (row) => row.vendorName,
+    (row) => row.averageDrc,
+  ).sort(
+    (a, b) => (vendorOrder.get(a.id) ?? 10) - (vendorOrder.get(b.id) ?? 10),
+  );
+  const factorySeries = pivotMonthlySeries(
+    monthlyByFactory,
+    months,
+    (row) => row.factoryCode,
+    (row) => row.factoryLabel,
+    (row) => row.averageDrc,
+  );
+  const materialSeries = pivotMonthlySeries(
+    monthlyByMaterial,
+    months,
+    (row) => row.materialDescription,
+    (row) => row.materialDescription,
+    (row) => row.averageDrc,
+  );
 
   return (
     <>
@@ -88,30 +141,77 @@ export default async function DrcPage({
           />
         </KpiRow>
 
-        <DrcBreakdownExplorer
-          data={drcByVendor}
-          description={t.byVendorDescription}
+        <TrendChartCard
+          description={t.trendDescription}
           language={language}
-          selectHint={t.byVendorHint}
-          title={t.byVendorTitle}
+          months={months}
+          title={t.trendTitle}
+          views={[
+            {
+              id: "vendor",
+              label: t.byVendorTitle,
+              series: vendorSeries,
+              valueSuffix: "%",
+              valueDecimals: 2,
+              yAxisTitle: "%DRC",
+            },
+            {
+              id: "factory",
+              label: t.byFactoryTitle,
+              series: factorySeries,
+              valueSuffix: "%",
+              valueDecimals: 2,
+              yAxisTitle: "%DRC",
+            },
+            {
+              id: "material",
+              label: t.byMaterialTitle,
+              series: materialSeries,
+              valueSuffix: "%",
+              valueDecimals: 2,
+              yAxisTitle: "%DRC",
+            },
+          ]}
         />
 
-        <DrcBreakdownExplorer
-          data={drcByFactory}
-          description={t.byFactoryDescription}
-          language={language}
-          selectHint={t.byFactoryHint}
-          title={t.byFactoryTitle}
-        />
-
-        <DrcBreakdownExplorer
-          breakdownLabel={t.byMaterialBreakdown}
-          data={drcByMaterial}
-          description={t.byMaterialDescription}
-          language={language}
-          selectHint={t.byMaterialHint}
-          title={t.byMaterialTitle}
-        />
+        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
+          <DrcPieCard
+            data={drcByVendor}
+            description={t.byVendorPieDescription}
+            language={language}
+            title={t.byVendorTitle}
+          />
+          <DrcPieCard
+            data={drcByFactory}
+            description={t.byFactoryPieDescription}
+            language={language}
+            title={t.byFactoryTitle}
+          />
+          <DrcPieCard
+            data={drcByMaterial}
+            description={t.byMaterialPieDescription}
+            language={language}
+            title={t.byMaterialTitle}
+          />
+          <DrcPieCard
+            data={drcByProvince}
+            description={t.byProvinceDescription}
+            language={language}
+            title={t.byProvinceTitle}
+          />
+          <DrcPieCard
+            data={drcByDistrict}
+            description={t.byDistrictDescription}
+            language={language}
+            title={t.byDistrictTitle}
+          />
+          <DrcPieCard
+            data={drcBySubdistrict}
+            description={t.bySubdistrictDescription}
+            language={language}
+            title={t.bySubdistrictTitle}
+          />
+        </div>
       </div>
     </>
   );
