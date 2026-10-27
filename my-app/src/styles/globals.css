@@ -19,12 +19,9 @@ body {
   overflow-x: clip;
 }
 
-[data-slot="select-popover"] {
-  z-index: 40;
-}
-
-#app-popover-root [data-testid="underlay"] {
-  z-index: 30;
+[data-slot="select-popover"],
+[data-slot="autocomplete-popover"] {
+  z-index: 50;
 }
 
 .toast {

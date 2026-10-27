@@ -35,6 +35,7 @@ export type AutocompleteProps = Omit<
     description?: ReactNode;
     emptyContent?: ReactNode;
     errorMessage?: ReactNode;
+    formatMultipleSelection?: (count: number) => string;
     itemClassName?: string;
     label?: ReactNode;
     listBoxClassName?: string;
@@ -51,7 +52,6 @@ export type AutocompleteProps = Omit<
   };
 
 type AutocompleteState = {
-  portalContainer: Element | null;
   selectedKeys: AutocompleteKey[];
 };
 
@@ -116,19 +116,8 @@ function AutocompleteFilterContent({
 
 export class Autocomplete extends Component<AutocompleteProps, AutocompleteState> {
   state: AutocompleteState = {
-    portalContainer: null,
     selectedKeys: this.normalizeKeys(this.props.value),
   };
-
-  componentDidMount() {
-    this.setState({ portalContainer: document.getElementById("app-popover-root") });
-  }
-
-  componentDidUpdate(prevProps: AutocompleteProps) {
-    if (this.props.value !== prevProps.value) {
-      this.setState({ selectedKeys: this.normalizeKeys(this.props.value) });
-    }
-  }
 
   private normalizeKeys(
     keys: AutocompleteKey | AutocompleteKey[] | null | undefined,
@@ -192,13 +181,27 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
     this.handleChange(selectedKeys);
   };
 
-  private renderValue = ({ defaultChildren, isPlaceholder, state }: any) => {
+  private renderValue = (
+    { defaultChildren, isPlaceholder, state }: any,
+    formatMultipleSelection?: (count: number) => string,
+  ) => {
     if (this.props.selectionMode !== "multiple") {
       return defaultChildren;
     }
 
     if (isPlaceholder || state.selectedItems.length === 0) {
       return defaultChildren;
+    }
+
+    if (formatMultipleSelection) {
+      if (state.selectedItems.length > 1) {
+        return formatMultipleSelection(state.selectedItems.length);
+      }
+
+      const option = this.props.options?.find(
+        (entry) => entry.id === String(state.selectedItems[0]?.key),
+      );
+      return option ? this.getOptionText(option) : defaultChildren;
     }
 
     return (
@@ -233,6 +236,7 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
       description,
       emptyContent = "No results found",
       errorMessage,
+      formatMultipleSelection,
       itemClassName,
       label,
       listBoxClassName,
@@ -271,11 +275,14 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
             {label ? <Label className="text-base font-medium">{label}</Label> : null}
             <HeroAutocomplete.Trigger
               className={clsx(
+                "h-10 min-h-10 min-w-0 overflow-hidden",
                 borderClassNames({ bordered, borderColor, borderRadius, borderWidth }),
                 triggerClassName,
               )}
             >
-              <HeroAutocomplete.Value>{this.renderValue}</HeroAutocomplete.Value>
+              <HeroAutocomplete.Value className="min-w-0 flex-1 truncate whitespace-nowrap text-left">
+                {(valueProps) => this.renderValue(valueProps, formatMultipleSelection)}
+              </HeroAutocomplete.Value>
               <HeroAutocomplete.Indicator />
             </HeroAutocomplete.Trigger>
             {description ? <p className="text-base text-muted">{description}</p> : null}
@@ -283,7 +290,8 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
             <HeroAutocomplete.Popover
               className={popoverClassName}
               maxHeight={320}
-              UNSTABLE_portalContainer={this.state.portalContainer ?? undefined}
+              placement="bottom start"
+              shouldFlip={false}
             >
               <AutocompleteFilterContent
                 emptyContent={emptyContent}

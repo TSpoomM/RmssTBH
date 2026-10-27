@@ -54,21 +54,7 @@ export type SelectProps = Omit<
     formatMultipleSelection?: (count: number) => ReactNode;
   };
 
-type SelectState = {
-  portalContainer: Element | null;
-};
-
-export class Select extends Component<SelectProps, SelectState> {
-  state: SelectState = {
-    portalContainer: null,
-  };
-
-  componentDidMount() {
-    this.setState({
-      portalContainer: document.getElementById("app-popover-root"),
-    });
-  }
-
+export class Select extends Component<SelectProps> {
   private getOptionText(option: SelectOption) {
     return option.textValue ?? String(option.label);
   }
@@ -154,7 +140,7 @@ export class Select extends Component<SelectProps, SelectState> {
             ) : null}
             <HeroSelect.Trigger
               className={clsx(
-                "min-w-0",
+                "h-10 min-h-10 min-w-0 overflow-hidden",
                 borderClassNames({
                   bordered,
                   borderColor,
@@ -194,7 +180,8 @@ export class Select extends Component<SelectProps, SelectState> {
             <HeroSelect.Popover
               className={popoverClassName}
               maxHeight={320}
-              UNSTABLE_portalContainer={this.state.portalContainer ?? undefined}
+              placement="bottom start"
+              shouldFlip={false}
               children={
                 <ListBox
                   className={listBoxClassName}

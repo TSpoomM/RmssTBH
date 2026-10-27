@@ -57,8 +57,6 @@ export default async function RootLayout({
               </div>
             </main>
           </div>
-          {/* Outside the flex row so popovers are not laid out as a zero-width column. */}
-          <div id="app-popover-root" className="relative z-50" />
         </Providers>
       </body>
     </html>

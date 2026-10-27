@@ -57,6 +57,7 @@ const countActiveFilters = (filter: DashboardFilter) =>
   filterKeys.filter((key) => isFilterValueActive(filter[key])).length;
 
 const periodPresetMonths = [3, 6, 12];
+const emptySelection: string[] = [];
 
 class FilterShellComponent extends Component<
   FilterShellComponentProps,
@@ -236,6 +237,7 @@ class FilterShellComponent extends Component<
         borderColor="separator"
         borderRadius="lg"
         className="min-w-0"
+        formatMultipleSelection={this.getDictionary().selectMultiple}
         isDisabled={isDisabled}
         label={label}
         options={options}
@@ -243,7 +245,7 @@ class FilterShellComponent extends Component<
         searchPlaceholder={searchPlaceholder}
         selectionMode="multiple"
         triggerClassName="bg-field-background"
-        value={selectedKeys ?? []}
+        value={selectedKeys ?? emptySelection}
         onChange={(keys) =>
           onChange(Array.isArray(keys) ? keys.map(String) : [])
         }

@@ -52,7 +52,7 @@ export class DatePicker extends Component<DatePickerProps> {
           onChange={this.handleChange}
         >
           <Label className="text-base font-medium">{label}</Label>
-          <Group className="flex min-h-10 items-center rounded-lg border border-separator bg-field-background text-field-foreground focus-within:border-accent">
+          <Group className="flex h-10 min-h-10 items-center rounded-lg border border-separator bg-field-background text-field-foreground focus-within:border-accent">
             <HeroDatePicker.Trigger className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2 text-left text-sm">
               <span
                 className={
@@ -76,7 +76,11 @@ export class DatePicker extends Component<DatePickerProps> {
               </button>
             ) : null}
           </Group>
-          <HeroDatePicker.Popover className="z-50 border border-separator bg-overlay text-overlay-foreground shadow-lg">
+          <HeroDatePicker.Popover
+            className="z-50 border border-separator bg-overlay text-overlay-foreground shadow-lg"
+            placement="bottom start"
+            shouldFlip={false}
+          >
             <Calendar
               maxValue={lastDate}
               minValue={firstDate}
