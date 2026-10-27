@@ -1,8 +1,8 @@
 "use client";
 
 import { Component } from "react";
-import clsx from "clsx";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
+import { DataTable, type DataTableColumn } from "@/src/components/ui/dataTable";
 import type {
   VendorDependencyRiskLevel,
   VendorDependencyRiskModel,
@@ -36,6 +36,36 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
       medium: "text-warning",
       high: "text-danger",
     };
+    const columns: DataTableColumn<VendorDependencyRiskModel>[] = [
+      {
+        key: "factory",
+        label: t.tableFactory,
+        sortValue: (row) => row.factoryLabel,
+        render: (row) => <span className="font-bold text-[var(--table-header)]">{row.factoryLabel}</span>,
+      },
+      {
+        key: "vendor",
+        label: t.tableTopVendor,
+        sortValue: (row) => row.topVendor,
+        render: (row) => <span className="block max-w-[28rem] truncate">{row.topVendor}</span>,
+      },
+      {
+        key: "share",
+        label: t.tableTopVendorShare,
+        align: "center",
+        cellClassName: "text-center tabular-nums",
+        sortValue: (row) => row.topVendorShare,
+        render: (row) => `${percentFormatter.format(row.topVendorShare)}%`,
+      },
+      {
+        key: "risk",
+        label: t.tableRiskLevel,
+        align: "center",
+        cellClassName: "text-center font-bold",
+        sortValue: (row) => ({ low: 0, medium: 1, high: 2 })[row.riskLevel],
+        render: (row) => <span className={riskClassName[row.riskLevel]}>{riskLabel[row.riskLevel]}</span>,
+      },
+    ];
 
     return (
       <Panel>
@@ -44,56 +74,13 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
           title={this.props.title ?? t.tableTitle}
         />
 
-        <div className="min-w-0 overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
-                <th className="border border-separator px-4 py-3 font-bold">
-                  {t.tableFactory}
-                </th>
-                <th className="border border-separator px-4 py-3 font-bold">
-                  {t.tableTopVendor}
-                </th>
-                <th className="border border-separator px-4 py-3 text-center font-bold">
-                  {t.tableTopVendorShare}
-                </th>
-                <th className="border border-separator px-4 py-3 text-center font-bold">
-                  {t.tableRiskLevel}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {this.props.data.map((item, index) => (
-                <tr
-                  key={item.factoryCode}
-                  className={
-                    index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
-                  }
-                >
-                  <td className="border border-separator px-4 py-3 font-bold text-[var(--table-header)]">
-                    {item.factoryLabel}
-                  </td>
-                  <td className="border border-separator px-4 py-3">
-                    <span className="block max-w-[28rem] truncate">
-                      {item.topVendor}
-                    </span>
-                  </td>
-                  <td className="border border-separator px-4 py-3 text-center tabular-nums">
-                    {percentFormatter.format(item.topVendorShare)}%
-                  </td>
-                  <td
-                    className={clsx(
-                      "border border-separator px-4 py-3 text-center font-bold",
-                      riskClassName[item.riskLevel],
-                    )}
-                  >
-                    {riskLabel[item.riskLevel]}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={columns}
+          defaultCellClassName="px-4 py-3"
+          minWidth={900}
+          rowKey={(row) => row.factoryCode}
+          rows={this.props.data}
+        />
 
         <p className="text-xs italic leading-6 text-muted sm:text-sm">
           {t.footnote}

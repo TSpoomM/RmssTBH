@@ -1,6 +1,7 @@
 "use client";
 
 import { Component } from "react";
+import { DataTable, type DataTableColumn } from "@/src/components/ui/dataTable";
 import type { AnalysisMetricModel } from "@/src/core/models/analysis/analysisMetric.model";
 import {
   formatMetricValue,
@@ -16,110 +17,70 @@ type AnalysisDataTableProps = {
   metric: AnalysisMetricModel;
 };
 
-const headerClassName =
-  "border border-separator bg-[var(--table-header)] px-3 py-2.5 text-left font-bold text-[var(--table-header-foreground)]";
-const cellClassName = "border border-separator px-3 py-2.5";
+const headerClassName = "bg-[var(--table-header)] text-[var(--table-header-foreground)]";
 
 export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
-  private renderRankingTable(
-    items: { name: string; value: number }[],
-    metric: AnalysisMetricModel,
-    language: LanguageMode,
-  ) {
+  render() {
+    const { dataset, language, metric } = this.props;
     const t = getDictionary(language).analysis.dataTable;
     const unit = getMetricUnitText(metric.unit, language);
 
-    return (
-      <table className="w-full min-w-[420px] border-collapse text-left text-sm">
-        <thead>
-          <tr>
-            <th className={`${headerClassName} w-16 text-center`}>{t.rank}</th>
-            <th className={headerClassName}>{t.item}</th>
-            <th className={`${headerClassName} text-right`}>
-              {unit ? t.valueWithUnit(unit) : t.value}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item, index) => (
-            <tr
-              key={item.name}
-              className={index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"}
-            >
-              <td className={`${cellClassName} text-center tabular-nums text-muted`}>
-                {index + 1}
-              </td>
-              <td className={`${cellClassName} font-semibold`}>
-                <span className="block max-w-[26rem] truncate" title={item.name}>
-                  {item.name}
-                </span>
-              </td>
-              <td className={`${cellClassName} text-right font-bold tabular-nums`}>
-                {formatMetricValue(metric, item.value, language)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
-  }
+    if (dataset.kind === "ranking") {
+      const rows = dataset.items.map((item, index) => ({ ...item, rank: index + 1 }));
+      const columns: DataTableColumn<(typeof rows)[number]>[] = [
+        {
+          key: "rank",
+          label: t.rank,
+          align: "center",
+          headerClassName: `${headerClassName} w-16`,
+          cellClassName: "text-center tabular-nums text-muted",
+          sortValue: (row) => row.rank,
+          render: (row) => row.rank,
+        },
+        {
+          key: "item",
+          label: t.item,
+          headerClassName,
+          cellClassName: "font-semibold",
+          sortValue: (row) => row.name,
+          render: (row) => <span className="block max-w-[26rem] truncate" title={row.name}>{row.name}</span>,
+        },
+        {
+          key: "value",
+          label: unit ? t.valueWithUnit(unit) : t.value,
+          align: "right",
+          headerClassName,
+          cellClassName: "text-right font-bold tabular-nums",
+          sortValue: (row) => row.value,
+          render: (row) => formatMetricValue(metric, row.value, language),
+        },
+      ];
 
-  private renderSeriesTable(
-    categories: string[],
-    series: { name: string; data: (number | null)[] }[],
-    metric: AnalysisMetricModel,
-    language: LanguageMode,
-  ) {
-    const t = getDictionary(language).analysis.dataTable;
+      return <DataTable columns={columns} defaultCellClassName="px-3 py-2.5" minWidth={420} rowKey={(row) => row.name} rows={rows} />;
+    }
 
-    return (
-      <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-        <thead>
-          <tr>
-            <th className={headerClassName}>{t.month}</th>
-            {series.map((entry) => (
-              <th key={entry.name} className={`${headerClassName} text-right`}>
-                {entry.name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {categories.map((category, index) => (
-            <tr
-              key={category}
-              className={index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"}
-            >
-              <td className={`${cellClassName} font-semibold`}>{category}</td>
-              {series.map((entry) => (
-                <td
-                  key={entry.name}
-                  className={`${cellClassName} text-right tabular-nums`}
-                >
-                  {formatMetricValue(metric, entry.data[index] ?? null, language)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
-  }
+    const rows = dataset.categories.map((category, index) => ({ category, index }));
+    const columns: DataTableColumn<(typeof rows)[number]>[] = [
+      {
+        key: "month",
+        label: t.month,
+        headerClassName,
+        cellClassName: "font-semibold",
+        sortValue: (row) => row.category,
+        render: (row) => row.category,
+      },
+      ...dataset.series.map((entry, seriesIndex) => ({
+        key: `series-${seriesIndex}`,
+        label: entry.name,
+        align: "right" as const,
+        headerClassName,
+        cellClassName: "text-right tabular-nums",
+        sortValue: (row: (typeof rows)[number]) => entry.data[row.index],
+        render: (row: (typeof rows)[number]) =>
+          formatMetricValue(metric, entry.data[row.index] ?? null, language),
+      })),
+    ];
 
-  render() {
-    const { dataset, language, metric } = this.props;
-
-    return (
-      <div className="min-w-0 overflow-x-auto">
-        {dataset.kind === "ranking"
-          ? this.renderRankingTable(dataset.items, metric, language)
-          : this.renderSeriesTable(
-              dataset.categories,
-              dataset.series,
-              metric,
-              language,
-            )}
-      </div>
-    );
+    return <DataTable columns={columns} defaultCellClassName="px-3 py-2.5" minWidth={520} rowKey={(row) => row.category} rows={rows} />;
   }
 }

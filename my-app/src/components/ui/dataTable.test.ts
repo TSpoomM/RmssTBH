@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { nextTableSort, sortTableRows } from "./sortableTableHeader";
+import { nextTableSort, sortTableRows } from "./dataTable";
 
-describe("table sorting", () => {
+describe("DataTable sorting", () => {
   const rows = [
     { name: "A", value: 2 },
     { name: "B", value: null },
