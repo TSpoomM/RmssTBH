@@ -163,10 +163,10 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
       SELECT
         NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') AS factoryCode,
         COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
-        DATE_FORMAT(\`Posting Date\`, '%Y-%m') AS month
+        DATE_FORMAT(\`Document Date\`, '%Y-%m') AS month
       FROM \`${materialTableName}\`
       WHERE NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
-        AND \`Posting Date\` IS NOT NULL
+        AND \`Document Date\` IS NOT NULL
       GROUP BY factoryCode, materialDescription, month
       HAVING factoryCode IS NOT NULL AND SUM(\`${quantityColumnName}\`) > 0
       ORDER BY SUM(\`${quantityColumnName}\`) DESC
@@ -203,9 +203,9 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
 
   it("includes the selected end date and excludes other days", async () => {
     const [[sample]] = await dbPool.query<DateSampleRow[]>(`
-      SELECT DATE_FORMAT(\`Posting Date\`, '%Y-%m-%d') AS date
+      SELECT DATE_FORMAT(\`Document Date\`, '%Y-%m-%d') AS date
       FROM \`${materialTableName}\`
-      WHERE \`Posting Date\` IS NOT NULL
+      WHERE \`Document Date\` IS NOT NULL
         AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
       LIMIT 1
     `);
@@ -220,8 +220,8 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
     const [[raw]] = await dbPool.query<(RowDataPacket & { totalVolumeTon: number })[]>(
       `SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
        FROM \`${materialTableName}\`
-       WHERE \`Posting Date\` >= ?
-         AND \`Posting Date\` < DATE_ADD(?, INTERVAL 1 DAY)
+       WHERE \`Document Date\` >= ?
+         AND \`Document Date\` < DATE_ADD(?, INTERVAL 1 DAY)
          AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL`,
       [sample.date, sample.date],
     );

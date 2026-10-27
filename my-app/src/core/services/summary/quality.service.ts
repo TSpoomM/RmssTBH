@@ -5,6 +5,7 @@ import type {
   MaterialTestingFactoryOverviewModel,
   MaterialTestingVendorOverviewModel,
   MonthlyMaterialQualityModel,
+  MonthlyGroupedQualityModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
 import { toNumber } from "@/src/lib/formatters";
 import {
@@ -13,7 +14,8 @@ import {
   factoryCodeExpression,
   factoryNameExpression,
   monthExpression,
-  postingDateColumnName,
+  documentDateColumnName,
+  materialExpression,
   vendorKeyExpression,
   vendorNameExpression,
 } from "./sql";
@@ -98,6 +100,10 @@ type MonthlyQualityRow = RowDataPacket & {
   number | string | null
 >;
 
+type MonthlyGroupedQualityRow = MonthlyQualityRow & {
+  groupKey: string | null;
+};
+
 const hasOtherTestExpression =
   "n2 IS NOT NULL OR p0 IS NOT NULL OR p30 IS NOT NULL OR pri IS NOT NULL OR mv IS NOT NULL OR dirt IS NOT NULL OR ash IS NOT NULL";
 const testedDocumentPredicate = `drc IS NOT NULL AND (${hasOtherTestExpression})`;
@@ -119,7 +125,7 @@ export class QualitySummaryService extends MaterialQueryService {
           NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
           ${documentColumns}
         FROM ${sourceToken}
-        WHERE \`${postingDateColumnName}\` IS NOT NULL
+        WHERE \`${documentDateColumnName}\` IS NOT NULL
         GROUP BY ${monthExpression}, NULLIF(TRIM(\`Material Document\`), '')
         HAVING month IS NOT NULL AND materialDocument IS NOT NULL
       )
@@ -145,6 +151,58 @@ export class QualitySummaryService extends MaterialQueryService {
           month,
           testName: name,
           coveragePercent: totalCount > 0 ? (inspectedCount / totalCount) * 100 : 0,
+          inspectedCount,
+          averageValue: average === null ? null : toNumber(average),
+        };
+      });
+    });
+  }
+
+  async getMonthlyQualityByMaterial(): Promise<MonthlyGroupedQualityModel[]> {
+    const documentColumns = monthlyQualityTests
+      .map(({ key, expression }) => `AVG(${expression}) AS ${key}`)
+      .join(",\n          ");
+    const monthlyColumns = monthlyQualityTests
+      .map(({ key }) => `COUNT(${key}) AS ${key}Count, AVG(${key}) AS ${key}Average`)
+      .join(",\n        ");
+    const [rows] = await this.query<MonthlyGroupedQualityRow[]>(`
+      WITH document_quality AS (
+        SELECT
+          ${monthExpression} AS month,
+          ${materialExpression} AS groupKey,
+          NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
+          ${documentColumns}
+        FROM ${sourceToken}
+        WHERE \`${documentDateColumnName}\` IS NOT NULL
+        GROUP BY ${monthExpression}, ${materialExpression}, NULLIF(TRIM(\`Material Document\`), '')
+        HAVING month IS NOT NULL AND groupKey IS NOT NULL AND materialDocument IS NOT NULL
+      )
+      SELECT
+        month,
+        groupKey,
+        COUNT(*) AS totalCount,
+        ${monthlyColumns}
+      FROM document_quality
+      GROUP BY month, groupKey
+      ORDER BY month ASC, groupKey ASC
+    `);
+
+    return rows.flatMap((row) => {
+      const { month, groupKey } = row;
+      if (!month || !groupKey) return [];
+      const documentCount = toNumber(row.totalCount);
+
+      return monthlyQualityTests.map(({ name, key }) => {
+        const inspectedCount = toNumber(row[`${key}Count`]);
+        const average = row[`${key}Average`];
+
+        return {
+          month,
+          groupKey,
+          groupLabel: groupKey,
+          documentCount,
+          testName: name,
+          coveragePercent: documentCount > 0 ? inspectedCount / documentCount * 100 : 0,
           inspectedCount,
           averageValue: average === null ? null : toNumber(average),
         };

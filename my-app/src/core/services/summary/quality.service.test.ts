@@ -70,7 +70,7 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       FROM (
         SELECT AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc
         FROM \`${materialTableName}\`
-        WHERE DATE_FORMAT(\`Posting Date\`, '%Y-%m') = ?
+        WHERE DATE_FORMAT(\`Document Date\`, '%Y-%m') = ?
           AND NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
         GROUP BY NULLIF(TRIM(\`Material Document\`), '')
       ) documents
@@ -80,6 +80,39 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     expect(drc?.inspectedCount).toBe(Number(rows[0]?.inspected));
     expectClose(drc!.coveragePercent, Number(rows[0]?.inspected) / Number(rows[0]?.total) * 100, 0.01, "monthly DRC coverage");
     expectClose(drc!.averageValue ?? 0, Number(rows[0]?.average ?? 0), 0.01, "monthly DRC average");
+  });
+
+  it("monthly material trend uses each rubber type's documents", async () => {
+    const grouped = await service.getMonthlyQualityByMaterial();
+    const sample = grouped.find((row) => row.testName === "DRC" && row.inspectedCount > 0);
+    expect(sample).toBeDefined();
+
+    const [[raw]] = await dbPool.query<CoverageRow[]>(`
+      SELECT COUNT(*) AS total, COUNT(drc) AS inspected, AVG(drc) AS average
+      FROM (
+        SELECT AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc
+        FROM \`${materialTableName}\`
+        WHERE DATE_FORMAT(\`Document Date\`, '%Y-%m') = ?
+          AND COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') = ?
+          AND NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
+        GROUP BY NULLIF(TRIM(\`Material Document\`), '')
+      ) documents
+    `, [sample!.month, sample!.groupKey]);
+
+    expect(sample!.documentCount).toBe(Number(raw.total));
+    expect(sample!.inspectedCount).toBe(Number(raw.inspected));
+    expectClose(
+      sample!.coveragePercent,
+      Number(raw.inspected) / Number(raw.total) * 100,
+      0.01,
+      "material monthly DRC coverage",
+    );
+    expectClose(
+      sample!.averageValue ?? 0,
+      Number(raw.average ?? 0),
+      0.01,
+      "material monthly DRC average",
+    );
   });
 
   // Recompute each test's coverage across all purchase documents.

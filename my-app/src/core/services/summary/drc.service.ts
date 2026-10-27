@@ -9,7 +9,7 @@ import { toNumber } from "@/src/lib/formatters";
 import {
   sourceToken,
   quantityColumnName,
-  postingDateColumnName,
+  documentDateColumnName,
   monthExpression,
   factoryCodeExpression,
   factoryNameExpression,
@@ -128,7 +128,7 @@ export class DrcSummaryService extends MaterialQueryService {
         INNER JOIN vendor_totals
           ON vendor_totals.vendorKey = ${vendorKeyExpression}
         WHERE \`DRC\` BETWEEN 1 AND 100
-          AND \`${postingDateColumnName}\` IS NOT NULL
+          AND \`${documentDateColumnName}\` IS NOT NULL
         GROUP BY ${monthExpression}, ${vendorKeyExpression}
         HAVING month IS NOT NULL AND SUM(\`${quantityColumnName}\`) > 0
         ORDER BY month ASC, MAX(vendor_totals.totalVolumeTon) DESC, vendorKey ASC
@@ -155,7 +155,7 @@ export class DrcSummaryService extends MaterialQueryService {
           NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
       FROM ${sourceToken}
       WHERE \`DRC\` BETWEEN 1 AND 100
-        AND \`${postingDateColumnName}\` IS NOT NULL
+        AND \`${documentDateColumnName}\` IS NOT NULL
       GROUP BY ${monthExpression}, COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
       HAVING month IS NOT NULL AND SUM(\`${quantityColumnName}\`) > 0
       ORDER BY month ASC, materialDescription ASC
@@ -243,7 +243,7 @@ export class DrcSummaryService extends MaterialQueryService {
           NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
       FROM ${sourceToken}
       WHERE \`DRC\` BETWEEN 1 AND 100
-        AND \`${postingDateColumnName}\` IS NOT NULL
+        AND \`${documentDateColumnName}\` IS NOT NULL
       GROUP BY ${monthExpression}, ${factoryCodeExpression}
       HAVING month IS NOT NULL AND factoryCode IS NOT NULL
         AND SUM(\`${quantityColumnName}\`) > 0

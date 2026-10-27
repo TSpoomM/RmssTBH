@@ -3,7 +3,7 @@ import {
   buildFilterQuery,
   parseDashboardFilter,
 } from "@/src/lib/dashboardFilter";
-import { encodeAreaPath, normalizeAreaSelections } from "@/src/lib/areaFilter";
+import { encodeAreaPath, normalizeAreaSelections, normalizeRegionAreaSelections } from "@/src/lib/areaFilter";
 
 describe("parseDashboardFilter", () => {
   it("reads and trims params, keeping every repeated value", async () => {
@@ -18,6 +18,7 @@ describe("parseDashboardFilter", () => {
     expect(filter).toEqual({
       factoryCodes: ["01", "02"],
       materialDescriptions: undefined,
+      regions: undefined,
       provinces: undefined,
       districts: undefined,
       subdistricts: undefined,
@@ -82,6 +83,24 @@ describe("parseDashboardFilter", () => {
     expect(withoutDistrict.subdistricts).toBeUndefined();
   });
 
+  it("keeps provinces only in the selected region and clears their child areas", async () => {
+    const southDistrict = encodeAreaPath(["Songkhla", "Hat Yai"]);
+    const filter = await parseDashboardFilter(Promise.resolve({
+      region: "north",
+      province: ["Songkhla", "Chiang Mai"],
+      district: southDistrict,
+    }));
+
+    expect(filter.regions).toEqual(["north"]);
+    expect(filter.provinces).toEqual(["Chiang Mai"]);
+    expect(filter.districts).toBeUndefined();
+    expect(normalizeRegionAreaSelections(["south"], ["Songkhla"])).toEqual({
+      provinces: ["Songkhla"],
+      districts: undefined,
+      subdistricts: undefined,
+    });
+  });
+
   it("keeps only child selections within the selected parents", () => {
     const songkhlaDistrict = encodeAreaPath(["สงขลา", "หาดใหญ่"]);
     const trangDistrict = encodeAreaPath(["ตรัง", "เมืองตรัง"]);
@@ -116,6 +135,7 @@ describe("buildFilterQuery", () => {
     const query = buildFilterQuery({
       factoryCodes: ["01", "02"],
       materialDescriptions: ["RSS3"],
+      regions: ["south", "north"],
       provinces: ["สงขลา"],
       districts: ['["สงขลา","หาดใหญ่"]'],
       subdistricts: ['["สงขลา","หาดใหญ่","คอหงส์"]'],
@@ -124,6 +144,7 @@ describe("buildFilterQuery", () => {
 
     expect(params.getAll("factory")).toEqual(["01", "02"]);
     expect(params.getAll("material")).toEqual(["RSS3"]);
+    expect(params.getAll("region")).toEqual(["south", "north"]);
     expect(params.getAll("province")).toEqual(["สงขลา"]);
     expect(params.getAll("district")).toEqual(['["สงขลา","หาดใหญ่"]']);
     expect(params.getAll("subdistrict")).toEqual(['["สงขลา","หาดใหญ่","คอหงส์"]']);

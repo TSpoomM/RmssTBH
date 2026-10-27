@@ -216,8 +216,8 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
           SUM(\`DRC\` * \`${quantityColumnName}\`) / NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
         FROM \`${materialTableName}\`
         WHERE ${validDrcFilter}
-          AND \`Posting Date\` IS NOT NULL
-          AND DATE_FORMAT(\`Posting Date\`, '%Y-%m') = ?
+          AND \`Document Date\` IS NOT NULL
+          AND DATE_FORMAT(\`Document Date\`, '%Y-%m') = ?
           AND NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') = ?
       `,
       [sample!.month, sample!.factoryCode],
@@ -260,7 +260,7 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
             NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
         FROM \`${materialTableName}\`
         WHERE ${validDrcFilter}
-          AND DATE_FORMAT(\`Posting Date\`, '%Y-%m') = ?
+          AND DATE_FORMAT(\`Document Date\`, '%Y-%m') = ?
           AND COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') = ?
       `,
       [sample!.month, sample!.materialDescription],
@@ -306,8 +306,8 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
 
   // getMaterialDrcByFactory and getMonthlyDrcByFactory apply the same
   // valid DRC filter and net positive group rule, but the monthly query adds
-  // `Posting Date IS NOT NULL` on top (it has to, to group by month). If any
-  // DRC-valid rows have a blank posting date, the factory breakdown would
+  // `Document Date IS NOT NULL` on top (it has to, to group by month). If any
+  // DRC-valid rows have a blank document date, the factory breakdown would
   // include tonnage that never appears anywhere on the monthly trend line —
   // this check surfaces that gap rather than letting the two charts quietly
   // disagree on total tonnage.
@@ -321,7 +321,7 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
       sumVolume(byFactory),
       sumVolume(monthly),
       "sum(getMaterialDrcByFactory) vs sum(getMonthlyDrcByFactory) — a gap means some " +
-        "DRC-valid rows have no Posting Date and are missing from the monthly trend",
+        "DRC-valid rows have no Document Date and are missing from the monthly trend",
     );
   });
 });

@@ -2,8 +2,8 @@ export const materialTableName = "tb_materials";
 // Placeholder for the (optionally filtered) material table; see `query()`.
 export const sourceToken = "{{material_source}}";
 export const quantityColumnName = "Qty in Un. of Entry";
-export const postingDateColumnName = "Posting Date";
-export const monthExpression = `DATE_FORMAT(\`${postingDateColumnName}\`, '%Y-%m')`;
+export const documentDateColumnName = "Document Date";
+export const monthExpression = `DATE_FORMAT(\`${documentDateColumnName}\`, '%Y-%m')`;
 export const factoryCodeExpression = "NULLIF(TRIM(RIGHT(`Name 1`, 2)), '')";
 export const factoryNameExpression =
   "SUBSTRING_INDEX(SUBSTRING_INDEX(`Name 1`, ' ', 2), ' ', -1)";

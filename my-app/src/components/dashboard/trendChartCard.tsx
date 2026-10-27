@@ -1,6 +1,6 @@
 "use client";
 
-import { Component } from "react";
+import { Component, type ReactNode } from "react";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import { ThemedLineChart } from "@/src/components/charts/lineChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
@@ -10,6 +10,7 @@ import { formatMonthLabel, type TrendView } from "@/src/lib/chartData";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 type TrendChartCardProps = {
+  actions?: ReactNode;
   title: string;
   description?: string;
   language: LanguageMode;
@@ -45,6 +46,7 @@ export class TrendChartCard extends Component<
 
   render() {
     const {
+      actions,
       description,
       height = 360,
       language,
@@ -74,7 +76,8 @@ export class TrendChartCard extends Component<
       <Panel>
         <PanelHeader
           actions={
-            views.length > 1 ? (
+            actions ??
+            (views.length > 1 ? (
               <Select
                 bordered
                 borderColor="separator"
@@ -89,7 +92,7 @@ export class TrendChartCard extends Component<
                 triggerClassName="bg-field-background"
                 onSelectionChange={this.handleViewChange}
               />
-            ) : null
+            ) : null)
           }
           description={description}
           title={title}

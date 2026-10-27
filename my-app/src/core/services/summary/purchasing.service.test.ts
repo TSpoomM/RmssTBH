@@ -2,6 +2,7 @@ import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { encodeAreaPath } from "@/src/lib/areaFilter";
+import { getProvincesForRegions, getThaiRegionForProvince, thaiRegions } from "@/src/lib/thaiRegions";
 import type { PurchasingSummaryService as PurchasingSummaryServiceType } from "./purchasing.service";
 import { materialTableName, quantityColumnName } from "./sql";
 
@@ -9,8 +10,11 @@ type CountRow = RowDataPacket & { count: number };
 type TotalRow = RowDataPacket & { total: number | string | null };
 type AreaSampleRow = RowDataPacket & {
   province: string;
+  provinceLocal: string;
   district: string;
+  districtLocal: string;
   subdistrict: string;
+  subdistrictLocal: string;
 };
 
 // These compare the service's numbers against independently-written SQL and
@@ -79,22 +83,42 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
   it("area autocomplete options and combined filters target the selected location", async () => {
     const [[sample]] = await dbPool.query<AreaSampleRow[]>(`
       SELECT TRIM(\`Province Name\`) AS province,
+             TRIM(\`Province Name Local\`) AS provinceLocal,
              TRIM(\`District Name\`) AS district,
-             TRIM(\`Origin Name\`) AS subdistrict
+             TRIM(\`District Name Local\`) AS districtLocal,
+             TRIM(\`Origin Name\`) AS subdistrict,
+             TRIM(\`Origin Name Local\`) AS subdistrictLocal
       FROM \`${materialTableName}\`
       WHERE NULLIF(TRIM(\`Province Name\`), '') IS NOT NULL
         AND NULLIF(TRIM(\`District Name\`), '') IS NOT NULL
         AND NULLIF(TRIM(\`Origin Name\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`Province Name Local\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`District Name Local\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`Origin Name Local\`), '') IS NOT NULL
       LIMIT 1
     `);
     expect(sample).toBeDefined();
 
     const options = await service.getFilterOptions();
+    expect(options.provinces.filter((option) => !getThaiRegionForProvince(option.value))).toEqual([]);
+    expect(options.regions).toContainEqual({ value: "south", label: "South", localLabel: "ภาคใต้" });
     const district = encodeAreaPath([sample.province, sample.district]);
     const subdistrict = encodeAreaPath([sample.province, sample.district, sample.subdistrict]);
-    expect(options.provinces).toContain(sample.province);
-    expect(options.districts.map((item) => item.value)).toContain(district);
-    expect(options.subdistricts.map((item) => item.value)).toContain(subdistrict);
+    expect(options.provinces).toContainEqual({
+      value: sample.province,
+      label: sample.province,
+      localLabel: sample.provinceLocal,
+    });
+    expect(options.districts).toContainEqual({
+      value: district,
+      label: `${sample.district} — ${sample.province}`,
+      localLabel: `${sample.districtLocal} — ${sample.provinceLocal}`,
+    });
+    expect(options.subdistricts).toContainEqual({
+      value: subdistrict,
+      label: `${sample.subdistrict} — ${sample.district} — ${sample.province}`,
+      localLabel: `${sample.subdistrictLocal} — ${sample.districtLocal} — ${sample.provinceLocal}`,
+    });
 
     const { PurchasingSummaryService } = await import("./purchasing.service");
     const filtered = new PurchasingSummaryService({
@@ -111,6 +135,22 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
         AND NULLIF(TRIM(\`Origin Name\`), '') = ?
     `, [sample.province, sample.district, sample.subdistrict]);
     expectCloseVolume(findStat(stats, "total-volume"), Number(raw?.total ?? 0), "filtered area total");
+  });
+
+  it("region filter totals match the provinces assigned to that region", async () => {
+    const provinces = getProvincesForRegions(["south"]);
+    expect(thaiRegions.reduce((total, region) => total + region.provinces.length, 0)).toBe(77);
+    const filtered = new (await import("./purchasing.service")).PurchasingSummaryService({
+      regions: ["south"],
+    });
+    const stats = await filtered.getSummaryStats();
+    const [[raw]] = await dbPool.query<TotalRow[]>(`
+      SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
+      FROM \`${materialTableName}\`
+      WHERE NULLIF(TRIM(\`Province Name\`), '') IN (${provinces.map(() => "?").join(", ")})
+    `, provinces);
+
+    expectCloseVolume(findStat(stats, "total-volume"), Number(raw?.total ?? 0), "south region total");
   });
 
   it("vendor count matches an independent recomputation", async () => {
@@ -214,6 +254,25 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
       sumVolume(monthly),
       sumVolume(byFactory),
       "sum(getMonthlyPurchaseVolume) should equal sum(getPurchaseVolumeByFactory)",
+    );
+  });
+
+  it("monthly rubber-type volume uses Document Date and matches the source rows", async () => {
+    const monthly = await service.getMonthlyPurchaseVolumeByMaterial();
+    expect(monthly.length).toBeGreaterThan(0);
+
+    const sample = monthly[0];
+    const [[raw]] = await dbPool.query<TotalRow[]>(`
+      SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
+      FROM \`${materialTableName}\`
+      WHERE DATE_FORMAT(\`Document Date\`, '%Y-%m') = ?
+        AND COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') = ?
+    `, [sample.month, sample.materialDescription]);
+
+    expectCloseVolume(
+      sample.totalVolumeTon,
+      Number(raw?.total ?? 0),
+      `rubber type ${sample.materialDescription} in ${sample.month}`,
     );
   });
 });

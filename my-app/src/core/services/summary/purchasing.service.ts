@@ -1,6 +1,9 @@
 import type { RowDataPacket } from "mysql2";
 import type { PurchaseSummaryStat } from "@/src/core/models/dashboard/purchasingSummary.model";
-import type { MonthlyPurchaseVolumeModel } from "@/src/core/models/dashboard/monthlyVolume.model";
+import type {
+  MonthlyMaterialPurchaseVolumeModel,
+  MonthlyPurchaseVolumeModel,
+} from "@/src/core/models/dashboard/monthlyVolume.model";
 import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/provinceVolume.model";
 import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/factoryVolume.model";
 import type { ProvinceMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
@@ -9,7 +12,7 @@ import { toNumber } from "@/src/lib/formatters";
 import {
   sourceToken,
   quantityColumnName,
-  postingDateColumnName,
+  documentDateColumnName,
   monthExpression,
   factoryCodeExpression,
   factoryNameExpression,
@@ -33,6 +36,12 @@ type PurchaseVolumeByFactoryRow = RowDataPacket & {
 type MonthlyPurchaseVolumeRow = RowDataPacket & {
   factoryCode: string | null;
   factoryName: string | null;
+  month: string | null;
+  totalVolumeTon: number | string | null;
+};
+
+type MonthlyMaterialPurchaseVolumeRow = RowDataPacket & {
+  materialDescription: string | null;
   month: string | null;
   totalVolumeTon: number | string | null;
 };
@@ -128,7 +137,7 @@ export class PurchasingSummaryService extends MaterialQueryService {
         ${factoryNameExpression} AS factoryName,
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
       FROM ${sourceToken}
-      WHERE \`${postingDateColumnName}\` IS NOT NULL
+      WHERE \`${documentDateColumnName}\` IS NOT NULL
       GROUP BY ${monthExpression}, ${factoryCodeExpression}
       HAVING month IS NOT NULL AND factoryCode IS NOT NULL
       ORDER BY month ASC, factoryCode ASC
@@ -137,6 +146,25 @@ export class PurchasingSummaryService extends MaterialQueryService {
     return rows.map((row) => ({
       ...this.mapFactoryVolumeRow(row),
       month: row.month ?? "",
+    }));
+  }
+
+  async getMonthlyPurchaseVolumeByMaterial(): Promise<MonthlyMaterialPurchaseVolumeModel[]> {
+    const [rows] = await this.query<MonthlyMaterialPurchaseVolumeRow[]>(`
+      SELECT
+        ${monthExpression} AS month,
+        ${materialExpression} AS materialDescription,
+        COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+      FROM ${sourceToken}
+      WHERE \`${documentDateColumnName}\` IS NOT NULL
+      GROUP BY ${monthExpression}, ${materialExpression}
+      ORDER BY month ASC, materialDescription ASC
+    `);
+
+    return rows.map((row) => ({
+      materialDescription: row.materialDescription ?? "N/A",
+      month: row.month ?? "",
+      totalVolumeTon: toNumber(row.totalVolumeTon),
     }));
   }
 

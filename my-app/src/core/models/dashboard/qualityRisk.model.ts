@@ -42,6 +42,12 @@ export type MonthlyMaterialQualityModel = {
   averageValue: number | null;
 };
 
+export type MonthlyGroupedQualityModel = MonthlyMaterialQualityModel & {
+  groupKey: string;
+  groupLabel: string;
+  documentCount: number;
+};
+
 export type MaterialTestingFactoryOverviewModel = {
   factoryCode: string;
   factoryLabel: string;

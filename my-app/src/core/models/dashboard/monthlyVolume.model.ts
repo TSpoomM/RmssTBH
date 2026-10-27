@@ -4,3 +4,9 @@ export type MonthlyPurchaseVolumeModel = {
   month: string;
   totalVolumeTon: number;
 };
+
+export type MonthlyMaterialPurchaseVolumeModel = {
+  materialDescription: string;
+  month: string;
+  totalVolumeTon: number;
+};

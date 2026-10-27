@@ -18,7 +18,8 @@ import type {
   DashboardFilterOptions,
 } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { getDictionary, type Dictionary } from "@/src/i18n/dictionary";
-import { decodeAreaPath, encodeAreaPath, normalizeAreaSelections } from "@/src/lib/areaFilter";
+import { decodeAreaPath, encodeAreaPath, normalizeRegionAreaSelections } from "@/src/lib/areaFilter";
+import { getThaiRegionForProvince } from "@/src/lib/thaiRegions";
 import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
 import type { LanguageMode } from "@/src/lib/navigation";
 
@@ -43,6 +44,7 @@ type FilterShellComponentState = {
 const filterKeys: (keyof DashboardFilter)[] = [
   "factoryCodes",
   "materialDescriptions",
+  "regions",
   "provinces",
   "districts",
   "subdistricts",
@@ -128,7 +130,7 @@ class FilterShellComponent extends Component<
       const filter = { ...state.filter, ...patch };
       return { filter: {
         ...filter,
-        ...normalizeAreaSelections(filter.provinces, filter.districts, filter.subdistricts),
+        ...normalizeRegionAreaSelections(filter.regions, filter.provinces, filter.districts, filter.subdistricts),
       } };
     }, () => {
       this.props.onApply(this.state.filter);
@@ -141,6 +143,10 @@ class FilterShellComponent extends Component<
 
   private handleMaterialChange = (keys: string[]) => {
     this.update({ materialDescriptions: keys.length ? keys : undefined });
+  };
+
+  private handleRegionChange = (keys: string[]) => {
+    this.update({ regions: keys.length ? keys : undefined });
   };
 
   private handleProvinceChange = (keys: string[]) => {
@@ -279,6 +285,12 @@ class FilterShellComponent extends Component<
     const { filter } = this.state;
     const t = this.getDictionary();
     const activeCount = countActiveFilters(filter);
+    const selectedRegions = new Set(filter.regions ?? []);
+    const provinceOptions = selectedRegions.size
+      ? options.provinces.filter((option) =>
+          selectedRegions.has(getThaiRegionForProvince(option.value) ?? ""),
+        )
+      : options.provinces;
     const selectedProvinces = new Set(filter.provinces ?? []);
     const selectedDistricts = new Set(filter.districts ?? []);
     const districtOptions = options.districts.filter((option) => {
@@ -343,10 +355,24 @@ class FilterShellComponent extends Component<
               this.handleMaterialChange,
             )}
             {this.renderAutocomplete(
+              t.regionLabel,
+              filter.regions,
+              t.allRegions,
+              options.regions.map((region) => ({
+                id: region.value,
+                label: language === "th" ? region.localLabel : region.label,
+              })),
+              t.searchRegion,
+              this.handleRegionChange,
+            )}
+            {this.renderAutocomplete(
               t.provinceLabel,
               filter.provinces,
               t.allProvinces,
-              options.provinces.map((province) => ({ id: province, label: province })),
+              provinceOptions.map((province) => ({
+                id: province.value,
+                label: language === "th" ? province.localLabel : province.label,
+              })),
               t.searchProvince,
               this.handleProvinceChange,
             )}
@@ -354,7 +380,10 @@ class FilterShellComponent extends Component<
               t.districtLabel,
               filter.districts,
               selectedProvinces.size ? t.allDistricts : t.selectProvinceFirst,
-              districtOptions.map((district) => ({ id: district.value, label: district.label })),
+              districtOptions.map((district) => ({
+                id: district.value,
+                label: language === "th" ? district.localLabel : district.label,
+              })),
               t.searchDistrict,
               this.handleDistrictChange,
               selectedProvinces.size === 0,
@@ -363,7 +392,10 @@ class FilterShellComponent extends Component<
               t.subdistrictLabel,
               filter.subdistricts,
               selectedDistricts.size ? t.allSubdistricts : t.selectDistrictFirst,
-              subdistrictOptions.map((subdistrict) => ({ id: subdistrict.value, label: subdistrict.label })),
+              subdistrictOptions.map((subdistrict) => ({
+                id: subdistrict.value,
+                label: language === "th" ? subdistrict.localLabel : subdistrict.label,
+              })),
               t.searchSubdistrict,
               this.handleSubdistrictChange,
               selectedDistricts.size === 0,

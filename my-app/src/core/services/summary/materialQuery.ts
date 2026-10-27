@@ -2,14 +2,16 @@ import type { RowDataPacket } from "mysql2";
 import type {
   DashboardFilter,
   DashboardFilterOptions,
+  AreaFilterOption,
 } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { dbPool } from "@/src/lib/db";
 import { cached } from "@/src/lib/queryCache";
 import { decodeAreaPath, encodeAreaPath } from "@/src/lib/areaFilter";
+import { getProvincesForRegions, getThaiRegionForProvince, thaiRegions } from "@/src/lib/thaiRegions";
 import {
   materialTableName,
   sourceToken,
-  postingDateColumnName,
+  documentDateColumnName,
   monthExpression,
   factoryCodeExpression,
   factoryNameExpression,
@@ -31,8 +33,11 @@ type DateRangeRow = RowDataPacket & {
 
 type AreaOptionRow = RowDataPacket & {
   province: string | null;
+  provinceLocal: string | null;
   district: string | null;
+  districtLocal: string | null;
   subdistrict: string | null;
+  subdistrictLocal: string | null;
 };
 
 export class MaterialQueryService {
@@ -70,7 +75,7 @@ export class MaterialQueryService {
   protected getFilteredSource() {
     const conditions: string[] = [];
     const sourceParams: string[] = [];
-    const { factoryCodes, materialDescriptions, provinces, districts, subdistricts, fromDate, toDate } =
+    const { factoryCodes, materialDescriptions, regions, provinces, districts, subdistricts, fromDate, toDate } =
       this.filter;
 
     if (factoryCodes?.length) {
@@ -85,6 +90,14 @@ export class MaterialQueryService {
         `${materialExpression} IN (${materialDescriptions.map(() => "?").join(", ")})`,
       );
       sourceParams.push(...materialDescriptions);
+    }
+
+    if (regions?.length) {
+      const regionProvinces = getProvincesForRegions(regions).map((province) => province.toLowerCase());
+      conditions.push(regionProvinces.length
+        ? `LOWER(${provinceExpression}) IN (${regionProvinces.map(() => "?").join(", ")})`
+        : "1 = 0");
+      sourceParams.push(...regionProvinces);
     }
 
     if (provinces?.length) {
@@ -109,13 +122,13 @@ export class MaterialQueryService {
     }
 
     if (fromDate) {
-      conditions.push(`\`${postingDateColumnName}\` >= ?`);
+      conditions.push(`\`${documentDateColumnName}\` >= ?`);
       sourceParams.push(fromDate);
     }
 
     if (toDate) {
       conditions.push(
-        `\`${postingDateColumnName}\` < DATE_ADD(?, INTERVAL 1 DAY)`,
+        `\`${documentDateColumnName}\` < DATE_ADD(?, INTERVAL 1 DAY)`,
       );
       sourceParams.push(toDate);
     }
@@ -133,7 +146,7 @@ export class MaterialQueryService {
   // Options ignore the active filter, so they are shared by every page and
   // request instead of re-scanning the table on each filter change.
   getFilterOptions(): Promise<DashboardFilterOptions> {
-    return cached("filter-options-with-areas-and-date-range", () => this.loadFilterOptions());
+    return cached("filter-options-with-regions-and-local-areas-and-document-date-range", () => this.loadFilterOptions());
   }
 
   private async loadFilterOptions(): Promise<DashboardFilterOptions> {
@@ -155,8 +168,11 @@ export class MaterialQueryService {
     const areaQuery = dbPool.query<AreaOptionRow[]>(`
       SELECT DISTINCT
         ${provinceExpression} AS province,
+        NULLIF(TRIM(\`Province Name Local\`), '') AS provinceLocal,
         ${districtExpression} AS district,
-        ${subdistrictExpression} AS subdistrict
+        NULLIF(TRIM(\`District Name Local\`), '') AS districtLocal,
+        ${subdistrictExpression} AS subdistrict,
+        NULLIF(TRIM(\`Origin Name Local\`), '') AS subdistrictLocal
       FROM \`${materialTableName}\`
       WHERE ${provinceExpression} IS NOT NULL
       ORDER BY province ASC, district ASC, subdistrict ASC
@@ -164,13 +180,13 @@ export class MaterialQueryService {
     const monthQuery = dbPool.query<FilterOptionRow[]>(`
       SELECT DISTINCT ${monthExpression} AS value, NULL AS label
       FROM \`${materialTableName}\`
-      WHERE \`${postingDateColumnName}\` IS NOT NULL
+      WHERE \`${documentDateColumnName}\` IS NOT NULL
       ORDER BY value ASC
     `);
     const dateRangeQuery = dbPool.query<DateRangeRow[]>(`
       SELECT
-        DATE_FORMAT(MIN(\`${postingDateColumnName}\`), '%Y-%m-%d') AS firstDate,
-        DATE_FORMAT(MAX(\`${postingDateColumnName}\`), '%Y-%m-%d') AS lastDate
+        DATE_FORMAT(MIN(\`${documentDateColumnName}\`), '%Y-%m-%d') AS firstDate,
+        DATE_FORMAT(MAX(\`${documentDateColumnName}\`), '%Y-%m-%d') AS lastDate
       FROM \`${materialTableName}\`
     `);
     const [[factoryRows], [materialRows], [areaRows], [monthRows], [dateRangeRows]] = await Promise.all([
@@ -181,19 +197,33 @@ export class MaterialQueryService {
       dateRangeQuery,
     ]);
 
-    const provinces = new Set<string>();
-    const districts = new Map<string, string>();
-    const subdistricts = new Map<string, string>();
-    areaRows.forEach(({ province, district, subdistrict }) => {
+    const provinces = new Map<string, AreaFilterOption>();
+    const districts = new Map<string, AreaFilterOption>();
+    const subdistricts = new Map<string, AreaFilterOption>();
+    areaRows.forEach(({ province, provinceLocal, district, districtLocal, subdistrict, subdistrictLocal }) => {
       if (!province) return;
-      provinces.add(province);
+      const localProvince = provinceLocal || province;
+      if (!provinces.has(province) || provinceLocal) {
+        provinces.set(province, { value: province, label: province, localLabel: localProvince });
+      }
       if (!district) return;
-      districts.set(encodeAreaPath([province, district]), `${district} — ${province}`);
+      const districtValue = encodeAreaPath([province, district]);
+      if (!districts.has(districtValue) || districtLocal) {
+        districts.set(districtValue, {
+          value: districtValue,
+          label: `${district} — ${province}`,
+          localLabel: `${districtLocal || district} — ${localProvince}`,
+        });
+      }
       if (!subdistrict) return;
-      subdistricts.set(
-        encodeAreaPath([province, district, subdistrict]),
-        `${subdistrict} — ${district} — ${province}`,
-      );
+      const subdistrictValue = encodeAreaPath([province, district, subdistrict]);
+      if (!subdistricts.has(subdistrictValue) || subdistrictLocal) {
+        subdistricts.set(subdistrictValue, {
+          value: subdistrictValue,
+          label: `${subdistrict} — ${district} — ${province}`,
+          localLabel: `${subdistrictLocal || subdistrict} — ${districtLocal || district} — ${localProvince}`,
+        });
+      }
     });
 
     return {
@@ -204,9 +234,14 @@ export class MaterialQueryService {
       materials: materialRows
         .map((row) => row.value ?? "N/A")
         .sort((first, second) => first.localeCompare(second, "th")),
-      provinces: [...provinces].sort((first, second) => first.localeCompare(second, "th")),
-      districts: [...districts].map(([value, label]) => ({ value, label })),
-      subdistricts: [...subdistricts].map(([value, label]) => ({ value, label })),
+      regions: thaiRegions
+        .filter((region) => [...provinces.keys()].some((province) =>
+          getThaiRegionForProvince(province) === region.value,
+        ))
+        .map(({ value, label, localLabel }) => ({ value, label, localLabel })),
+      provinces: [...provinces.values()].sort((first, second) => first.label.localeCompare(second.label, "en")),
+      districts: [...districts.values()],
+      subdistricts: [...subdistricts.values()],
       months: monthRows.map((row) => row.value ?? "").filter(Boolean),
       dateRange: {
         firstDate: dateRangeRows[0]?.firstDate ?? null,

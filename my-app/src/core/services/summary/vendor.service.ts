@@ -12,7 +12,7 @@ import { toNumber } from "@/src/lib/formatters";
 import {
   sourceToken,
   quantityColumnName,
-  postingDateColumnName,
+  documentDateColumnName,
   monthExpression,
   factoryCodeExpression,
   factoryNameExpression,
@@ -290,7 +290,7 @@ export class VendorSummaryService extends MaterialQueryService {
           ${vendorKeyExpression} AS vendorKey,
           COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
         FROM ${sourceToken}
-        WHERE \`${postingDateColumnName}\` IS NOT NULL
+        WHERE \`${documentDateColumnName}\` IS NOT NULL
         GROUP BY ${monthExpression}, ${factoryCodeExpression}, ${vendorKeyExpression}
         HAVING month IS NOT NULL AND factoryCode IS NOT NULL AND vendorKey IS NOT NULL
       ),

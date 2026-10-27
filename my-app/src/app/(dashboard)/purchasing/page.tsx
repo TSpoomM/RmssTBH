@@ -34,12 +34,14 @@ export default async function PurchasingPage({
   const [
     summaryStats,
     monthlyVolume,
+    monthlyVolumeByMaterial,
     volumeByFactory,
     volumeByMaterial,
     materialVolumeByProvince,
   ] = await Promise.all([
     service.getSummaryStats(),
     service.getMonthlyPurchaseVolume(),
+    service.getMonthlyPurchaseVolumeByMaterial(),
     service.getPurchaseVolumeByFactory(),
     service.getVolumeByMaterial(),
     service.getMaterialVolumeByProvinceAndFactory(),
@@ -50,6 +52,13 @@ export default async function PurchasingPage({
     months,
     (row) => row.factoryCode,
     (row) => row.factoryLabel,
+    (row) => row.totalVolumeTon,
+  );
+  const materialSeries = pivotMonthlySeries(
+    monthlyVolumeByMaterial,
+    months,
+    (row) => row.materialDescription,
+    (row) => row.materialDescription,
     (row) => row.totalVolumeTon,
   );
   const totalSeries = {
@@ -103,6 +112,14 @@ export default async function PurchasingPage({
               id: "factory",
               label: t.trendByFactory,
               series: factorySeries,
+              valueSuffix: dictionary.charts.tonSuffix,
+              valueDecimals: 2,
+              yAxisTitle: t.tonAxis,
+            },
+            {
+              id: "material",
+              label: t.trendByMaterial,
+              series: materialSeries,
               valueSuffix: dictionary.charts.tonSuffix,
               valueDecimals: 2,
               yAxisTitle: t.tonAxis,

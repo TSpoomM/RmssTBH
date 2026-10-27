@@ -1,11 +1,11 @@
 import { MaterialQualityRiskTable } from "@/src/components/dashboard/qualityRiskTable";
 import { MaterialTestingOverview } from "@/src/components/dashboard/testingOverview";
-import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
+import { QualityTrendCharts } from "@/src/components/dashboard/qualityTrendCharts";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { QualitySummaryService } from "@/src/core/services/summary/quality.service";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { collectMonths, pivotMonthlySeries } from "@/src/lib/chartData";
+import { collectMonths } from "@/src/lib/chartData";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
@@ -36,28 +36,16 @@ export default async function QualityPage({
     vendorData,
     materialQualityRisk,
     monthlyQuality,
+    monthlyQualityByMaterial,
   ] = await Promise.all([
     service.getMaterialQualityOverview(),
     service.getMaterialTestingOverviewByFactory(),
     service.getMaterialTestingOverviewByVendor(),
     service.getMaterialQualityRisk(),
     service.getMonthlyMaterialQuality(),
+    service.getMonthlyQualityByMaterial(),
   ]);
   const months = collectMonths(monthlyQuality);
-  const coverageSeries = pivotMonthlySeries(
-    monthlyQuality,
-    months,
-    (row) => row.testName,
-    (row) => row.testName,
-    (row) => row.coveragePercent,
-  );
-  const averageSeries = pivotMonthlySeries(
-    monthlyQuality,
-    months,
-    (row) => row.testName,
-    (row) => row.testName,
-    (row) => row.averageValue,
-  );
   const totalDocuments = factoryData.reduce(
     (sum, item) => sum + item.totalCount,
     0,
@@ -119,35 +107,11 @@ export default async function QualityPage({
           />
         </KpiRow>
 
-        <TrendChartCard
-          description={t.testingTrendDescription}
+        <QualityTrendCharts
+          byMaterial={monthlyQualityByMaterial}
           language={language}
           months={months}
-          title={t.testingTrendTitle}
-          views={[{
-            id: "coverage",
-            label: t.testingTrendTitle,
-            series: coverageSeries,
-            valueDecimals: 2,
-            valueSuffix: "%",
-            yAxisTitle: "%",
-            yMin: 0,
-            yMax: 100,
-          }]}
-        />
-
-        <TrendChartCard
-          description={t.qualityTrendDescription}
-          language={language}
-          months={months}
-          title={t.qualityTrendTitle}
-          views={[{
-            id: "average",
-            label: t.qualityTrendTitle,
-            series: averageSeries,
-            valueDecimals: 2,
-            yAxisTitle: dictionary.testingOverview.average,
-          }]}
+          overall={monthlyQuality}
         />
 
         <MaterialTestingOverview

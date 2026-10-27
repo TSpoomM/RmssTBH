@@ -1,6 +1,7 @@
 export type DashboardFilter = {
   factoryCodes?: string[];
   materialDescriptions?: string[];
+  regions?: string[];
   provinces?: string[];
   districts?: string[];
   subdistricts?: string[];
@@ -8,12 +9,19 @@ export type DashboardFilter = {
   toDate?: string;
 };
 
+export type AreaFilterOption = {
+  value: string;
+  label: string;
+  localLabel: string;
+};
+
 export type DashboardFilterOptions = {
   factories: { value: string; label: string }[];
   materials: string[];
-  provinces: string[];
-  districts: { value: string; label: string }[];
-  subdistricts: { value: string; label: string }[];
+  regions: AreaFilterOption[];
+  provinces: AreaFilterOption[];
+  districts: AreaFilterOption[];
+  subdistricts: AreaFilterOption[];
   months: string[];
   dateRange: { firstDate: string | null; lastDate: string | null };
 };
