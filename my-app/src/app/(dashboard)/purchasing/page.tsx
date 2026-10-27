@@ -61,6 +61,19 @@ export default async function PurchasingPage({
         .reduce((sum, row) => sum + row.totalVolumeTon, 0),
     ),
   };
+  const excludingThungsong = monthlyVolume.filter(
+    (row) => row.factoryCode !== "H1",
+  );
+  const excludingThungsongSeries = {
+    id: "__excluding_thungsong__",
+    name: t.trendExcludingThungsong,
+    data: months.map((month) => {
+      const rows = excludingThungsong.filter((row) => row.month === month);
+      return rows.length
+        ? rows.reduce((sum, row) => sum + row.totalVolumeTon, 0)
+        : null;
+    }),
+  };
 
   return (
     <>
@@ -97,7 +110,7 @@ export default async function PurchasingPage({
             {
               id: "total",
               label: t.trendTotal,
-              series: [totalSeries],
+              series: [totalSeries, excludingThungsongSeries],
               valueSuffix: dictionary.charts.tonSuffix,
               valueDecimals: 2,
               yAxisTitle: t.tonAxis,
