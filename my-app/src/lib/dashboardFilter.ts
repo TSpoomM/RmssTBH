@@ -1,4 +1,5 @@
 import type { DashboardFilter } from "@/src/core/models/dashboard/dashboardFilter.model";
+import { decodeAreaPath, normalizeAreaSelections } from "@/src/lib/areaFilter";
 
 export type DashboardSearchParams = Promise<
   Record<string, string | string[] | undefined>
@@ -7,6 +8,9 @@ export type DashboardSearchParams = Promise<
 export const filterParamKeys = {
   factoryCodes: "factory",
   materialDescriptions: "material",
+  provinces: "province",
+  districts: "district",
+  subdistricts: "subdistrict",
   fromDate: "from",
   toDate: "to",
 } as const satisfies Record<keyof DashboardFilter, string>;
@@ -14,6 +18,9 @@ export const filterParamKeys = {
 const arrayFilterKeys: (keyof DashboardFilter)[] = [
   "factoryCodes",
   "materialDescriptions",
+  "provinces",
+  "districts",
+  "subdistricts",
 ];
 
 const datePattern = /^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/;
@@ -76,9 +83,21 @@ export const parseFilterRecord = (
   const filter: DashboardFilter = {
     factoryCodes: readParams(params[filterParamKeys.factoryCodes]),
     materialDescriptions: readParams(params[filterParamKeys.materialDescriptions]),
+    provinces: readParams(params[filterParamKeys.provinces]),
+    districts: readParams(params[filterParamKeys.districts])?.filter((value) =>
+      decodeAreaPath(value, 2),
+    ),
+    subdistricts: readParams(params[filterParamKeys.subdistricts])?.filter((value) =>
+      decodeAreaPath(value, 3),
+    ),
     fromDate: normalizeDate(fromDate, "start"),
     toDate: normalizeDate(toDate, "end"),
   };
+
+  Object.assign(
+    filter,
+    normalizeAreaSelections(filter.provinces, filter.districts, filter.subdistricts),
+  );
 
   // A reversed range is almost certainly a mis-click; swap instead of
   // returning an empty dashboard.

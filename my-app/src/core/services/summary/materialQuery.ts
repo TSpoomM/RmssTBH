@@ -5,6 +5,7 @@ import type {
 } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { dbPool } from "@/src/lib/db";
 import { cached } from "@/src/lib/queryCache";
+import { decodeAreaPath, encodeAreaPath } from "@/src/lib/areaFilter";
 import {
   materialTableName,
   sourceToken,
@@ -13,6 +14,9 @@ import {
   factoryCodeExpression,
   factoryNameExpression,
   materialExpression,
+  provinceExpression,
+  districtExpression,
+  subdistrictExpression,
 } from "./sql";
 
 type FilterOptionRow = RowDataPacket & {
@@ -23,6 +27,12 @@ type FilterOptionRow = RowDataPacket & {
 type DateRangeRow = RowDataPacket & {
   firstDate: string | null;
   lastDate: string | null;
+};
+
+type AreaOptionRow = RowDataPacket & {
+  province: string | null;
+  district: string | null;
+  subdistrict: string | null;
 };
 
 export class MaterialQueryService {
@@ -60,7 +70,7 @@ export class MaterialQueryService {
   protected getFilteredSource() {
     const conditions: string[] = [];
     const sourceParams: string[] = [];
-    const { factoryCodes, materialDescriptions, fromDate, toDate } =
+    const { factoryCodes, materialDescriptions, provinces, districts, subdistricts, fromDate, toDate } =
       this.filter;
 
     if (factoryCodes?.length) {
@@ -75,6 +85,27 @@ export class MaterialQueryService {
         `${materialExpression} IN (${materialDescriptions.map(() => "?").join(", ")})`,
       );
       sourceParams.push(...materialDescriptions);
+    }
+
+    if (provinces?.length) {
+      conditions.push(`${provinceExpression} IN (${provinces.map(() => "?").join(", ")})`);
+      sourceParams.push(...provinces);
+    }
+
+    const districtPaths = districts?.map((value) => decodeAreaPath(value, 2)).filter(
+      (path): path is string[] => path !== null,
+    ) ?? [];
+    if (districtPaths.length) {
+      conditions.push(`(${provinceExpression}, ${districtExpression}) IN (${districtPaths.map(() => "(?, ?)").join(", ")})`);
+      sourceParams.push(...districtPaths.flat());
+    }
+
+    const subdistrictPaths = subdistricts?.map((value) => decodeAreaPath(value, 3)).filter(
+      (path): path is string[] => path !== null,
+    ) ?? [];
+    if (subdistrictPaths.length) {
+      conditions.push(`(${provinceExpression}, ${districtExpression}, ${subdistrictExpression}) IN (${subdistrictPaths.map(() => "(?, ?, ?)").join(", ")})`);
+      sourceParams.push(...subdistrictPaths.flat());
     }
 
     if (fromDate) {
@@ -102,7 +133,7 @@ export class MaterialQueryService {
   // Options ignore the active filter, so they are shared by every page and
   // request instead of re-scanning the table on each filter change.
   getFilterOptions(): Promise<DashboardFilterOptions> {
-    return cached("filter-options-with-date-range", () => this.loadFilterOptions());
+    return cached("filter-options-with-areas-and-date-range", () => this.loadFilterOptions());
   }
 
   private async loadFilterOptions(): Promise<DashboardFilterOptions> {
@@ -121,6 +152,15 @@ export class MaterialQueryService {
       GROUP BY ${materialExpression}
       ORDER BY value ASC
     `);
+    const areaQuery = dbPool.query<AreaOptionRow[]>(`
+      SELECT DISTINCT
+        ${provinceExpression} AS province,
+        ${districtExpression} AS district,
+        ${subdistrictExpression} AS subdistrict
+      FROM \`${materialTableName}\`
+      WHERE ${provinceExpression} IS NOT NULL
+      ORDER BY province ASC, district ASC, subdistrict ASC
+    `);
     const monthQuery = dbPool.query<FilterOptionRow[]>(`
       SELECT DISTINCT ${monthExpression} AS value, NULL AS label
       FROM \`${materialTableName}\`
@@ -133,12 +173,28 @@ export class MaterialQueryService {
         DATE_FORMAT(MAX(\`${postingDateColumnName}\`), '%Y-%m-%d') AS lastDate
       FROM \`${materialTableName}\`
     `);
-    const [[factoryRows], [materialRows], [monthRows], [dateRangeRows]] = await Promise.all([
+    const [[factoryRows], [materialRows], [areaRows], [monthRows], [dateRangeRows]] = await Promise.all([
       factoryQuery,
       materialQuery,
+      areaQuery,
       monthQuery,
       dateRangeQuery,
     ]);
+
+    const provinces = new Set<string>();
+    const districts = new Map<string, string>();
+    const subdistricts = new Map<string, string>();
+    areaRows.forEach(({ province, district, subdistrict }) => {
+      if (!province) return;
+      provinces.add(province);
+      if (!district) return;
+      districts.set(encodeAreaPath([province, district]), `${district} — ${province}`);
+      if (!subdistrict) return;
+      subdistricts.set(
+        encodeAreaPath([province, district, subdistrict]),
+        `${subdistrict} — ${district} — ${province}`,
+      );
+    });
 
     return {
       factories: factoryRows.map((row) => ({
@@ -148,6 +204,9 @@ export class MaterialQueryService {
       materials: materialRows
         .map((row) => row.value ?? "N/A")
         .sort((first, second) => first.localeCompare(second, "th")),
+      provinces: [...provinces].sort((first, second) => first.localeCompare(second, "th")),
+      districts: [...districts].map(([value, label]) => ({ value, label })),
+      subdistricts: [...subdistricts].map(([value, label]) => ({ value, label })),
       months: monthRows.map((row) => row.value ?? "").filter(Boolean),
       dateRange: {
         firstDate: dateRangeRows[0]?.firstDate ?? null,

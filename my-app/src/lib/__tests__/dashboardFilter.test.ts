@@ -3,6 +3,7 @@ import {
   buildFilterQuery,
   parseDashboardFilter,
 } from "@/src/lib/dashboardFilter";
+import { encodeAreaPath, normalizeAreaSelections } from "@/src/lib/areaFilter";
 
 describe("parseDashboardFilter", () => {
   it("reads and trims params, keeping every repeated value", async () => {
@@ -17,6 +18,9 @@ describe("parseDashboardFilter", () => {
     expect(filter).toEqual({
       factoryCodes: ["01", "02"],
       materialDescriptions: undefined,
+      provinces: undefined,
+      districts: undefined,
+      subdistricts: undefined,
       fromDate: "2025-01-17",
       toDate: undefined,
     });
@@ -48,6 +52,51 @@ describe("parseDashboardFilter", () => {
     expect(filter.fromDate).toBe("2024-02-01");
     expect(filter.toDate).toBe("2024-02-29");
   });
+
+  it("reads area selections and ignores malformed paths", async () => {
+    const filter = await parseDashboardFilter(Promise.resolve({
+      province: [" สงขลา ", "ตรัง"],
+      district: ['["สงขลา","หาดใหญ่"]', "invalid"],
+      subdistrict: '["สงขลา","หาดใหญ่","คอหงส์"]',
+    }));
+
+    expect(filter.provinces).toEqual(["สงขลา", "ตรัง"]);
+    expect(filter.districts).toEqual(['["สงขลา","หาดใหญ่"]']);
+    expect(filter.subdistricts).toEqual(['["สงขลา","หาดใหญ่","คอหงส์"]']);
+  });
+
+  it("requires a selected parent area for district and subdistrict links", async () => {
+    const district = encodeAreaPath(["สงขลา", "หาดใหญ่"]);
+    const subdistrict = encodeAreaPath(["สงขลา", "หาดใหญ่", "คอหงส์"]);
+    const withoutProvince = await parseDashboardFilter(Promise.resolve({
+      district,
+      subdistrict,
+    }));
+    expect(withoutProvince.districts).toBeUndefined();
+    expect(withoutProvince.subdistricts).toBeUndefined();
+
+    const withoutDistrict = await parseDashboardFilter(Promise.resolve({
+      province: "สงขลา",
+      subdistrict,
+    }));
+    expect(withoutDistrict.subdistricts).toBeUndefined();
+  });
+
+  it("keeps only child selections within the selected parents", () => {
+    const songkhlaDistrict = encodeAreaPath(["สงขลา", "หาดใหญ่"]);
+    const trangDistrict = encodeAreaPath(["ตรัง", "เมืองตรัง"]);
+    const songkhlaSubdistrict = encodeAreaPath(["สงขลา", "หาดใหญ่", "คอหงส์"]);
+    const trangSubdistrict = encodeAreaPath(["ตรัง", "เมืองตรัง", "ทับเที่ยง"]);
+
+    expect(normalizeAreaSelections(
+      ["สงขลา"],
+      [songkhlaDistrict, trangDistrict],
+      [songkhlaSubdistrict, trangSubdistrict],
+    )).toEqual({
+      districts: [songkhlaDistrict],
+      subdistricts: [songkhlaSubdistrict],
+    });
+  });
 });
 
 describe("buildFilterQuery", () => {
@@ -67,10 +116,16 @@ describe("buildFilterQuery", () => {
     const query = buildFilterQuery({
       factoryCodes: ["01", "02"],
       materialDescriptions: ["RSS3"],
+      provinces: ["สงขลา"],
+      districts: ['["สงขลา","หาดใหญ่"]'],
+      subdistricts: ['["สงขลา","หาดใหญ่","คอหงส์"]'],
     });
     const params = new URLSearchParams(query);
 
     expect(params.getAll("factory")).toEqual(["01", "02"]);
     expect(params.getAll("material")).toEqual(["RSS3"]);
+    expect(params.getAll("province")).toEqual(["สงขลา"]);
+    expect(params.getAll("district")).toEqual(['["สงขลา","หาดใหญ่"]']);
+    expect(params.getAll("subdistrict")).toEqual(['["สงขลา","หาดใหญ่","คอหงส์"]']);
   });
 });

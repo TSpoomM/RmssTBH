@@ -18,6 +18,7 @@ import type {
   DashboardFilterOptions,
 } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { getDictionary, type Dictionary } from "@/src/i18n/dictionary";
+import { decodeAreaPath, encodeAreaPath, normalizeAreaSelections } from "@/src/lib/areaFilter";
 import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
 import type { LanguageMode } from "@/src/lib/navigation";
 
@@ -42,6 +43,9 @@ type FilterShellComponentState = {
 const filterKeys: (keyof DashboardFilter)[] = [
   "factoryCodes",
   "materialDescriptions",
+  "provinces",
+  "districts",
+  "subdistricts",
   "fromDate",
   "toDate",
 ];
@@ -119,7 +123,13 @@ class FilterShellComponent extends Component<
   }
 
   private update(patch: Partial<DashboardFilter>) {
-    this.setState((state) => ({ filter: { ...state.filter, ...patch } }), () => {
+    this.setState((state) => {
+      const filter = { ...state.filter, ...patch };
+      return { filter: {
+        ...filter,
+        ...normalizeAreaSelections(filter.provinces, filter.districts, filter.subdistricts),
+      } };
+    }, () => {
       this.props.onApply(this.state.filter);
     });
   }
@@ -130,6 +140,18 @@ class FilterShellComponent extends Component<
 
   private handleMaterialChange = (keys: string[]) => {
     this.update({ materialDescriptions: keys.length ? keys : undefined });
+  };
+
+  private handleProvinceChange = (keys: string[]) => {
+    this.update({ provinces: keys.length ? keys : undefined });
+  };
+
+  private handleDistrictChange = (keys: string[]) => {
+    this.update({ districts: keys.length ? keys : undefined });
+  };
+
+  private handleSubdistrictChange = (keys: string[]) => {
+    this.update({ subdistricts: keys.length ? keys : undefined });
   };
 
   private handleFromChange = (date: string | undefined) => {
@@ -199,11 +221,14 @@ class FilterShellComponent extends Component<
     );
   }
 
-  private renderMaterialAutocomplete(
+  private renderAutocomplete(
     label: string,
     selectedKeys: string[] | undefined,
     placeholder: string,
     options: { id: string; label: string }[],
+    searchPlaceholder: string,
+    onChange: (keys: string[]) => void,
+    isDisabled = false,
   ) {
     return (
       <Autocomplete
@@ -211,15 +236,16 @@ class FilterShellComponent extends Component<
         borderColor="separator"
         borderRadius="lg"
         className="min-w-0"
+        isDisabled={isDisabled}
         label={label}
         options={options}
         placeholder={placeholder}
-        searchPlaceholder={this.props.language === "th" ? "ค้นหาประเภทยาง…" : "Search rubber types…"}
+        searchPlaceholder={searchPlaceholder}
         selectionMode="multiple"
         triggerClassName="bg-field-background"
         value={selectedKeys ?? []}
         onChange={(keys) =>
-          this.handleMaterialChange(Array.isArray(keys) ? keys.map(String) : [])
+          onChange(Array.isArray(keys) ? keys.map(String) : [])
         }
       />
     );
@@ -251,6 +277,16 @@ class FilterShellComponent extends Component<
     const { filter } = this.state;
     const t = this.getDictionary();
     const activeCount = countActiveFilters(filter);
+    const selectedProvinces = new Set(filter.provinces ?? []);
+    const selectedDistricts = new Set(filter.districts ?? []);
+    const districtOptions = options.districts.filter((option) => {
+      const path = decodeAreaPath(option.value, 2);
+      return path && selectedProvinces.has(path[0]);
+    });
+    const subdistrictOptions = options.subdistricts.filter((option) => {
+      const path = decodeAreaPath(option.value, 3);
+      return path && selectedDistricts.has(encodeAreaPath(path.slice(0, 2)));
+    });
 
     return (
       <section
@@ -293,7 +329,7 @@ class FilterShellComponent extends Component<
               })),
               this.handleFactoryChange,
             )}
-            {this.renderMaterialAutocomplete(
+            {this.renderAutocomplete(
               t.materialLabel,
               filter.materialDescriptions,
               t.allMaterials,
@@ -301,6 +337,34 @@ class FilterShellComponent extends Component<
                 id: material,
                 label: material,
               })),
+              t.searchMaterial,
+              this.handleMaterialChange,
+            )}
+            {this.renderAutocomplete(
+              t.provinceLabel,
+              filter.provinces,
+              t.allProvinces,
+              options.provinces.map((province) => ({ id: province, label: province })),
+              t.searchProvince,
+              this.handleProvinceChange,
+            )}
+            {this.renderAutocomplete(
+              t.districtLabel,
+              filter.districts,
+              selectedProvinces.size ? t.allDistricts : t.selectProvinceFirst,
+              districtOptions.map((district) => ({ id: district.value, label: district.label })),
+              t.searchDistrict,
+              this.handleDistrictChange,
+              selectedProvinces.size === 0,
+            )}
+            {this.renderAutocomplete(
+              t.subdistrictLabel,
+              filter.subdistricts,
+              selectedDistricts.size ? t.allSubdistricts : t.selectDistrictFirst,
+              subdistrictOptions.map((subdistrict) => ({ id: subdistrict.value, label: subdistrict.label })),
+              t.searchSubdistrict,
+              this.handleSubdistrictChange,
+              selectedDistricts.size === 0,
             )}
             <DatePicker
               label={t.fromDateLabel}

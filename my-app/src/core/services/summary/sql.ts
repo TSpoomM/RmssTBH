@@ -9,6 +9,9 @@ export const factoryNameExpression =
   "SUBSTRING_INDEX(SUBSTRING_INDEX(`Name 1`, ' ', 2), ' ', -1)";
 export const materialExpression =
   "COALESCE(NULLIF(TRIM(`Material Description`), ''), 'N/A')";
+export const provinceExpression = "NULLIF(TRIM(`Province Name`), '')";
+export const districtExpression = "NULLIF(TRIM(`District Name`), '')";
+export const subdistrictExpression = "NULLIF(TRIM(`Origin Name`), '')";
 export const vendorKeyExpression = "NULLIF(TRIM(`Vendor`), '')";
 export const vendorNameExpression = "MIN(NULLIF(TRIM(`Vendor Name`), ''))";
 export const testedDocumentExpression = `

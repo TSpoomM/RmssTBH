@@ -1,11 +1,17 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { encodeAreaPath } from "@/src/lib/areaFilter";
 import type { PurchasingSummaryService as PurchasingSummaryServiceType } from "./purchasing.service";
 import { materialTableName, quantityColumnName } from "./sql";
 
 type CountRow = RowDataPacket & { count: number };
 type TotalRow = RowDataPacket & { total: number | string | null };
+type AreaSampleRow = RowDataPacket & {
+  province: string;
+  district: string;
+  subdistrict: string;
+};
 
 // These compare the service's numbers against independently-written SQL and
 // against each other, so they need a real database. Skip rather than fail
@@ -68,6 +74,43 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
     const expected = Number(raw?.total ?? 0);
 
     expect(totalVolume).toBe(expected);
+  });
+
+  it("area autocomplete options and combined filters target the selected location", async () => {
+    const [[sample]] = await dbPool.query<AreaSampleRow[]>(`
+      SELECT TRIM(\`Province Name\`) AS province,
+             TRIM(\`District Name\`) AS district,
+             TRIM(\`Origin Name\`) AS subdistrict
+      FROM \`${materialTableName}\`
+      WHERE NULLIF(TRIM(\`Province Name\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`District Name\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`Origin Name\`), '') IS NOT NULL
+      LIMIT 1
+    `);
+    expect(sample).toBeDefined();
+
+    const options = await service.getFilterOptions();
+    const district = encodeAreaPath([sample.province, sample.district]);
+    const subdistrict = encodeAreaPath([sample.province, sample.district, sample.subdistrict]);
+    expect(options.provinces).toContain(sample.province);
+    expect(options.districts.map((item) => item.value)).toContain(district);
+    expect(options.subdistricts.map((item) => item.value)).toContain(subdistrict);
+
+    const { PurchasingSummaryService } = await import("./purchasing.service");
+    const filtered = new PurchasingSummaryService({
+      provinces: [sample.province],
+      districts: [district],
+      subdistricts: [subdistrict],
+    });
+    const stats = await filtered.getSummaryStats();
+    const [[raw]] = await dbPool.query<TotalRow[]>(`
+      SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
+      FROM \`${materialTableName}\`
+      WHERE NULLIF(TRIM(\`Province Name\`), '') = ?
+        AND NULLIF(TRIM(\`District Name\`), '') = ?
+        AND NULLIF(TRIM(\`Origin Name\`), '') = ?
+    `, [sample.province, sample.district, sample.subdistrict]);
+    expectCloseVolume(findStat(stats, "total-volume"), Number(raw?.total ?? 0), "filtered area total");
   });
 
   it("vendor count matches an independent recomputation", async () => {
