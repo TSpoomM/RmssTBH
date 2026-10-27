@@ -34,6 +34,14 @@ export type MaterialQualityOverviewModel = {
   averageValue: number;
 };
 
+export type MonthlyMaterialQualityModel = {
+  month: string;
+  testName: string;
+  coveragePercent: number;
+  inspectedCount: number;
+  averageValue: number | null;
+};
+
 export type MaterialTestingFactoryOverviewModel = {
   factoryCode: string;
   factoryLabel: string;

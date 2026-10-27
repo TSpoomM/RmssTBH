@@ -236,6 +236,10 @@ const th = {
         "เอกสารที่มีผล DRC ที่ใช้ได้ เทียบกับเอกสารรับซื้อทั้งหมด",
       kpiLowestCoverage: "ครอบคลุมต่ำสุด",
       testingTitle: "ความครอบคลุมการทดสอบ",
+      testingTrendTitle: "แนวโน้มความครอบคลุมการทดสอบรายเดือน",
+      testingTrendDescription: "สัดส่วนเอกสารที่มีผลทดสอบแต่ละรายการในแต่ละเดือน (%)",
+      qualityTrendTitle: "แนวโน้มค่าคุณภาพเฉลี่ยรายเดือน",
+      qualityTrendDescription: "ค่าเฉลี่ยของผลทดสอบทั้ง 8 รายการในแต่ละเดือน",
       testingDescription:
         "ความครอบคลุมของแต่ละรายการทดสอบเทียบกับเอกสารรับซื้อทั้งหมด ภาพรวม รายโรงงาน และรายผู้ขาย",
       riskTitle: "คุณภาพวัตถุดิบ",
@@ -675,6 +679,10 @@ const en: Dictionary = {
         "Documents with valid DRC results out of all purchase documents",
       kpiLowestCoverage: "Lowest coverage",
       testingTitle: "Test coverage",
+      testingTrendTitle: "Monthly test coverage trend",
+      testingTrendDescription: "Share of purchase documents with each test result by month (%)",
+      qualityTrendTitle: "Monthly average quality trend",
+      qualityTrendDescription: "Monthly averages for all 8 tests across purchase documents",
       testingDescription:
         "Coverage of each test against all purchase documents, overall, by factory, and by vendor",
       riskTitle: "Raw material quality",

@@ -60,6 +60,28 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
 
   afterAll(() => dbPool.end());
 
+  it("monthly DRC trend matches document-level values", async () => {
+    const monthly = await service.getMonthlyMaterialQuality();
+    const month = monthly[0]?.month;
+    expect(month).toBeDefined();
+
+    const [rows] = await dbPool.query<CoverageRow[]>(`
+      SELECT COUNT(*) AS total, COUNT(drc) AS inspected, AVG(drc) AS average
+      FROM (
+        SELECT AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc
+        FROM \`${materialTableName}\`
+        WHERE DATE_FORMAT(\`Posting Date\`, '%Y-%m') = ?
+          AND NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
+        GROUP BY NULLIF(TRIM(\`Material Document\`), '')
+      ) documents
+    `, [month]);
+    const drc = monthly.find((row) => row.month === month && row.testName === "DRC");
+
+    expect(drc?.inspectedCount).toBe(Number(rows[0]?.inspected));
+    expectClose(drc!.coveragePercent, Number(rows[0]?.inspected) / Number(rows[0]?.total) * 100, 0.01, "monthly DRC coverage");
+    expectClose(drc!.averageValue ?? 0, Number(rows[0]?.average ?? 0), 0.01, "monthly DRC average");
+  });
+
   // Recompute each test's coverage across all purchase documents.
   const perDocumentAverage = (column: TestColumn) => `
     SELECT AVG(${testExpression(column)}) AS value

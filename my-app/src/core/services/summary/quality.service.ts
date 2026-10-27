@@ -4,6 +4,7 @@ import type {
   MaterialQualityRiskModel,
   MaterialTestingFactoryOverviewModel,
   MaterialTestingVendorOverviewModel,
+  MonthlyMaterialQualityModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
 import { toNumber } from "@/src/lib/formatters";
 import {
@@ -11,6 +12,8 @@ import {
   quantityColumnName,
   factoryCodeExpression,
   factoryNameExpression,
+  monthExpression,
+  postingDateColumnName,
   vendorKeyExpression,
   vendorNameExpression,
 } from "./sql";
@@ -75,6 +78,26 @@ type MonthlyFactoryTestingRow = MaterialTestingFactoryOverviewRow & {
   month: string | null;
 };
 
+const monthlyQualityTests = [
+  { name: "DRC", key: "drc", expression: "CASE WHEN `DRC` BETWEEN 1 AND 100 THEN `DRC` END" },
+  { name: "Dirt", key: "dirt", expression: "NULLIF(`Dirt`, 0)" },
+  { name: "N2", key: "n2", expression: "NULLIF(`N2`, 0)" },
+  { name: "P0", key: "p0", expression: "NULLIF(`P0`, 0)" },
+  { name: "P30", key: "p30", expression: "NULLIF(`P30`, 0)" },
+  { name: "PRI", key: "pri", expression: "NULLIF(`PRI`, 0)" },
+  { name: "MV", key: "mv", expression: "NULLIF(`MV`, 0)" },
+  { name: "Ash", key: "ash", expression: "NULLIF(`Ash`, 0)" },
+] as const;
+
+type MonthlyQualityKey = (typeof monthlyQualityTests)[number]["key"];
+type MonthlyQualityRow = RowDataPacket & {
+  month: string | null;
+  totalCount: number | string | null;
+} & Record<
+  `${MonthlyQualityKey}Count` | `${MonthlyQualityKey}Average`,
+  number | string | null
+>;
+
 const hasOtherTestExpression =
   "n2 IS NOT NULL OR p0 IS NOT NULL OR p30 IS NOT NULL OR pri IS NOT NULL OR mv IS NOT NULL OR dirt IS NOT NULL OR ash IS NOT NULL";
 const testedDocumentPredicate = `drc IS NOT NULL AND (${hasOtherTestExpression})`;
@@ -82,6 +105,53 @@ const inspectedCount = (column: string) => `COUNT(${column})`;
 const inspectedAverage = (column: string) => `AVG(${column})`;
 
 export class QualitySummaryService extends MaterialQueryService {
+  async getMonthlyMaterialQuality(): Promise<MonthlyMaterialQualityModel[]> {
+    const documentColumns = monthlyQualityTests
+      .map(({ key, expression }) => `AVG(${expression}) AS ${key}`)
+      .join(",\n          ");
+    const monthlyColumns = monthlyQualityTests
+      .map(({ key }) => `COUNT(${key}) AS ${key}Count, AVG(${key}) AS ${key}Average`)
+      .join(",\n        ");
+    const [rows] = await this.query<MonthlyQualityRow[]>(`
+      WITH document_quality AS (
+        SELECT
+          ${monthExpression} AS month,
+          NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
+          ${documentColumns}
+        FROM ${sourceToken}
+        WHERE \`${postingDateColumnName}\` IS NOT NULL
+        GROUP BY ${monthExpression}, NULLIF(TRIM(\`Material Document\`), '')
+        HAVING month IS NOT NULL AND materialDocument IS NOT NULL
+      )
+      SELECT
+        month,
+        COUNT(*) AS totalCount,
+        ${monthlyColumns}
+      FROM document_quality
+      GROUP BY month
+      ORDER BY month ASC
+    `);
+
+    return rows.flatMap((row) => {
+      const month = row.month;
+      if (!month) return [];
+      const totalCount = toNumber(row.totalCount);
+
+      return monthlyQualityTests.map(({ name, key }) => {
+        const inspectedCount = toNumber(row[`${key}Count`]);
+        const average = row[`${key}Average`];
+
+        return {
+          month,
+          testName: name,
+          coveragePercent: totalCount > 0 ? (inspectedCount / totalCount) * 100 : 0,
+          inspectedCount,
+          averageValue: average === null ? null : toNumber(average),
+        };
+      });
+    });
+  }
+
   async getMaterialQualityRisk(limit = 10): Promise<{
     province: MaterialQualityRiskModel[];
     district: MaterialQualityRiskModel[];
