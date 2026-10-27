@@ -2,6 +2,12 @@
 
 import { Component } from "react";
 import clsx from "clsx";
+import {
+  nextTableSort,
+  SortableTableHeader,
+  sortTableRows,
+  type TableSort,
+} from "@/src/components/dashboard/sortableTableHeader";
 import type {
   MaterialQualityOverviewModel,
   MaterialTestingFactoryOverviewModel,
@@ -51,33 +57,35 @@ const getCoverageRisk = (value: number): RiskLevel => {
 export class OverviewTable extends Component<{
   language: LanguageMode;
   overviewData: MaterialQualityOverviewModel[];
-}> {
+}, { sort: TableSort | null }> {
+  state: { sort: TableSort | null } = { sort: null };
+
+  private handleSort = (key: string) => {
+    this.setState((state) => ({ sort: nextTableSort(state.sort, key) }));
+  };
+
   render() {
     const { language, overviewData } = this.props;
 
     const t = getDictionary(language).testingOverview;
+    const sortedRows = sortTableRows(overviewData, this.state.sort, (row, key) => {
+      if (key === "testName") return row.testName;
+      if (key === "coveragePercent") return row.coveragePercent;
+      return row.inspectedCount > 0 ? row.averageValue : null;
+    });
 
     return (
       <div className="min-w-0 overflow-x-auto">
         <table className="w-full min-w-[760px] border-collapse text-left text-sm">
           <thead>
             <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
-              <th className="border border-separator px-4 py-3 font-bold">
-                {t.testName}
-              </th>
-              <th className="border border-separator px-4 py-3 text-center font-bold">
-                {t.coverage}
-              </th>
-              <th className="border border-separator px-4 py-3 text-right font-bold">
-                {t.inspectedCount}
-              </th>
-              <th className="border border-separator px-4 py-3 text-right font-bold">
-                {t.average}
-              </th>
+              <SortableTableHeader className="border border-separator px-4 py-3 font-bold" label={t.testName} onSort={this.handleSort} sort={this.state.sort} sortKey="testName" />
+              <SortableTableHeader align="center" className="border border-separator px-4 py-3 font-bold" label={t.coverage} onSort={this.handleSort} sort={this.state.sort} sortKey="coveragePercent" />
+              <SortableTableHeader align="right" className="border border-separator px-4 py-3 font-bold" label={t.average} onSort={this.handleSort} sort={this.state.sort} sortKey="averageValue" />
             </tr>
           </thead>
           <tbody>
-            {overviewData.map((item, index) => {
+            {sortedRows.map((item, index) => {
               const coverageRisk = getCoverageRisk(item.coveragePercent);
 
               return (
@@ -101,9 +109,6 @@ export class OverviewTable extends Component<{
                     </span>
                   </td>
                   <td className="border border-separator px-4 py-3 text-right text-base font-bold tabular-nums">
-                    {numberFormatter.format(item.inspectedCount)}
-                  </td>
-                  <td className="border border-separator px-4 py-3 text-right text-base font-bold tabular-nums">
                     {item.inspectedCount > 0
                       ? formatTestAverageValue(item.testName, item.averageValue)
                       : "-"}
@@ -122,7 +127,13 @@ export class FactoryTable extends Component<{
   factoryData: MaterialTestingFactoryOverviewModel[];
   language: LanguageMode;
   overviewData: MaterialQualityOverviewModel[];
-}> {
+}, { sort: TableSort | null }> {
+  state: { sort: TableSort | null } = { sort: null };
+
+  private handleSort = (key: string) => {
+    this.setState((state) => ({ sort: nextTableSort(state.sort, key) }));
+  };
+
   render() {
     const { factoryData, language, overviewData } = this.props;
 
@@ -131,34 +142,41 @@ export class FactoryTable extends Component<{
       overviewData.length > 0
         ? overviewData.map((item) => item.testName)
         : (factoryData[0]?.tests.map((item) => item.testName) ?? []);
+    const sortedTestRows = sortTableRows(testRows, this.state.sort, (testName, key) => {
+      if (key === "testName") return testName;
+      const test = factoryData.find((factory) => factory.factoryCode === key)
+        ?.tests.find((item) => item.testName === testName);
+      return test?.inspectedCount ? test.coveragePercent : null;
+    });
 
     return (
       <div className="min-w-0 overflow-x-auto">
         <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
           <thead>
             <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
-              <th className="sticky left-0 z-10 border border-separator bg-[var(--table-header)] px-4 py-3 font-bold">
-                {t.testName}
-              </th>
+              <SortableTableHeader className="sticky left-0 z-10 border border-separator bg-[var(--table-header)] px-4 py-3 font-bold" label={t.testName} onSort={this.handleSort} sort={this.state.sort} sortKey="testName" />
               {factoryData.map((factory) => (
-                <th
+                <SortableTableHeader
                   key={factory.factoryCode}
+                  align="center"
                   className="min-w-36 border border-separator px-4 py-3 text-center font-bold"
-                >
-                  <span className="block leading-snug">
+                  sortKey={factory.factoryCode}
+                  sort={this.state.sort}
+                  onSort={this.handleSort}
+                  label={<span><span className="block leading-snug">
                     {factory.factoryLabel}
                   </span>
                   <span className="mt-1 block text-xs font-semibold opacity-75">
                     {t.totalDocuments}{" "}
                     {numberFormatter.format(factory.totalCount)}{" "}
                     {t.documentsUnit}
-                  </span>
-                </th>
+                  </span></span>}
+                />
               ))}
             </tr>
           </thead>
           <tbody>
-            {testRows.map((testName, index) => (
+            {sortedTestRows.map((testName, index) => (
               <tr
                 key={testName}
                 className={
@@ -219,7 +237,13 @@ export class VendorTable extends Component<{
   language: LanguageMode;
   overviewData: MaterialQualityOverviewModel[];
   vendorData: MaterialTestingVendorOverviewModel[];
-}> {
+}, { sort: TableSort | null }> {
+  state: { sort: TableSort | null } = { sort: null };
+
+  private handleSort = (key: string) => {
+    this.setState((state) => ({ sort: nextTableSort(state.sort, key) }));
+  };
+
   render() {
     const { language, overviewData, vendorData } = this.props;
 
@@ -228,30 +252,33 @@ export class VendorTable extends Component<{
       overviewData.length > 0
         ? overviewData.map((item) => item.testName)
         : (vendorData[0]?.tests.map((item) => item.testName) ?? []);
+    const sortedVendors = sortTableRows(vendorData, this.state.sort, (vendor, key) => {
+      if (key === "vendorName") return vendor.vendorName;
+      const test = vendor.tests.find((item) => item.testName === key);
+      return test?.inspectedCount ? test.coveragePercent : null;
+    });
 
     return (
       <div className="min-w-0 overflow-x-auto">
         <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
           <thead>
             <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
-              <th className="sticky left-0 z-10 border border-separator bg-[var(--table-header)] px-4 py-3 font-bold">
-                {getDictionary(language).qualityMetrics.vendor}
-              </th>
-              <th className="border border-separator px-4 py-3 text-right font-bold">
-                {t.tested}
-              </th>
+              <SortableTableHeader className="sticky left-0 z-10 border border-separator bg-[var(--table-header)] px-4 py-3 font-bold" label={getDictionary(language).qualityMetrics.vendor} onSort={this.handleSort} sort={this.state.sort} sortKey="vendorName" />
               {testRows.map((testName) => (
-                <th
+                <SortableTableHeader
                   key={testName}
+                  align="center"
                   className="min-w-28 border border-separator px-4 py-3 text-center font-bold"
-                >
-                  {testName}
-                </th>
+                  label={testName}
+                  onSort={this.handleSort}
+                  sort={this.state.sort}
+                  sortKey={testName}
+                />
               ))}
             </tr>
           </thead>
           <tbody>
-            {vendorData.map((vendor, index) => (
+            {sortedVendors.map((vendor, index) => (
               <tr
                 key={vendor.vendorKey}
                 className={
@@ -270,9 +297,6 @@ export class VendorTable extends Component<{
                   <span className="mt-1 block text-xs font-semibold text-muted">
                     {numberFormatter.format(vendor.totalCount)} {t.documentsUnit}
                   </span>
-                </td>
-                <td className="border border-separator px-4 py-3 text-right font-bold tabular-nums">
-                  {numberFormatter.format(vendor.testedDocumentCount)}
                 </td>
                 {testRows.map((testName) => {
                   const item = vendor.tests.find(

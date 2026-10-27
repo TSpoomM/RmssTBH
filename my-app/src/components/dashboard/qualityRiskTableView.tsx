@@ -3,6 +3,12 @@
 import { Component } from "react";
 import clsx from "clsx";
 import {
+  nextTableSort,
+  SortableTableHeader,
+  sortTableRows,
+  type TableSort,
+} from "@/src/components/dashboard/sortableTableHeader";
+import {
   getQualityRisk,
   type QualityMetricKey,
   type QualityRiskLevel,
@@ -99,11 +105,29 @@ export class QualityRiskTableView extends Component<{
   language: LanguageMode;
   mode: MaterialQualityAreaType;
   rows: MaterialQualityRiskModel[];
-}> {
+}, { mode: MaterialQualityAreaType; sort: TableSort | null }> {
+  state: { mode: MaterialQualityAreaType; sort: TableSort | null } = {
+    mode: this.props.mode,
+    sort: null,
+  };
+
+  private handleSort = (key: string) => {
+    const currentSort = this.state.mode === this.props.mode ? this.state.sort : null;
+    this.setState({ mode: this.props.mode, sort: nextTableSort(currentSort, key) });
+  };
+
   render() {
     const { language, mode, rows } = this.props;
 
     const t = getDictionary(language).qualityMetrics;
+    const sort = this.state.mode === mode ? this.state.sort : null;
+    const sortedRows = sortTableRows(rows, sort, (row, key) => {
+      if (key === "districtName") return row.districtName;
+      if (key === "provinceName") return row.provinceName;
+      if (key === "vendorName") return row.vendorName;
+      if (key === "documentCount") return row.documentCount;
+      return row[key as QualityMetricKey];
+    });
 
     const getRowKey = (item: MaterialQualityRiskModel, index: number) => {
       if (item.areaType === "vendor") {
@@ -120,44 +144,33 @@ export class QualityRiskTableView extends Component<{
             <thead>
               <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
                 {mode === "province" ? (
-                  <th className="border border-separator px-3 py-2 font-bold">
-                    {t.province}
-                  </th>
+                  <SortableTableHeader className="border border-separator px-3 py-2 font-bold" label={t.province} onSort={this.handleSort} sort={sort} sortKey="provinceName" />
                 ) : null}
                 {mode === "district" ? (
                   <>
-                    <th className="border border-separator px-3 py-2 font-bold">
-                      {t.district}
-                    </th>
-                    <th className="border border-separator px-3 py-2 font-bold">
-                      {t.province}
-                    </th>
+                    <SortableTableHeader className="border border-separator px-3 py-2 font-bold" label={t.district} onSort={this.handleSort} sort={sort} sortKey="districtName" />
+                    <SortableTableHeader className="border border-separator px-3 py-2 font-bold" label={t.province} onSort={this.handleSort} sort={sort} sortKey="provinceName" />
                   </>
                 ) : null}
                 {mode === "vendor" ? (
-                  <th className="border border-separator px-3 py-2 font-bold">
-                    {t.vendor}
-                  </th>
+                  <SortableTableHeader className="border border-separator px-3 py-2 font-bold" label={t.vendor} onSort={this.handleSort} sort={sort} sortKey="vendorName" />
                 ) : null}
-                <th className="border border-separator px-3 py-2 text-right font-bold">
-                  {t.document}
-                </th>
-                <th className="border border-separator px-3 py-2 text-right font-bold">
-                  {t.tested}
-                </th>
+                <SortableTableHeader align="right" className="border border-separator px-3 py-2 font-bold" label={t.document} onSort={this.handleSort} sort={sort} sortKey="documentCount" />
                 {metrics.map((metric) => (
-                  <th
+                  <SortableTableHeader
                     key={metric.key}
-                    aria-sort={metric.key === "drc" ? "descending" : undefined}
+                    align="center"
                     className="border border-separator px-3 py-2 text-center font-bold"
-                  >
-                    {metric.label}{metric.key === "drc" ? " ↓" : ""}
-                  </th>
+                    label={metric.label}
+                    onSort={this.handleSort}
+                    sort={sort}
+                    sortKey={metric.key}
+                  />
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((item, index) => (
+              {sortedRows.map((item, index) => (
                 <tr
                   key={getRowKey(item, index)}
                   className={
@@ -188,9 +201,6 @@ export class QualityRiskTableView extends Component<{
                   ) : null}
                   <td className="border border-separator px-3 py-2 text-right tabular-nums">
                     {numberFormatter.format(item.documentCount)}
-                  </td>
-                  <td className="border border-separator px-3 py-2 text-right tabular-nums">
-                    {numberFormatter.format(item.testedDocumentCount)}
                   </td>
                   {metrics.map((metric) => {
                     const metricRisk = getQualityRisk(

@@ -82,8 +82,8 @@ const th = {
     province: "จังหวัด",
     district: "อำเภอ",
     vendor: "ผู้ขาย",
-    footnoteVendor: "แสดงผู้ขาย 15 อันดับที่มีค่าเฉลี่ย DRC สูงสุด เรียงจากสูงไปต่ำ",
-    footnoteArea: "แสดง 10 พื้นที่ที่มีค่าเฉลี่ย DRC สูงสุด เรียงจากสูงไปต่ำ",
+    footnoteVendor: "แสดงผู้ขาย 15 อันดับที่มีค่าเฉลี่ย DRC สูงสุด",
+    footnoteArea: "แสดง 10 พื้นที่ที่มีค่าเฉลี่ย DRC สูงสุด",
     footnoteRiskColor:
       "สีในตารางเป็นเกณฑ์เฝ้าระวังเบื้องต้นของค่าเฉลี่ยแต่ละตัวชี้วัด",
     riskTable: {
@@ -524,8 +524,8 @@ const en: Dictionary = {
     province: "Province",
     district: "District",
     vendor: "Vendor",
-    footnoteVendor: "Showing the 15 vendors with the highest average DRC, highest first",
-    footnoteArea: "Showing the 10 areas with the highest average DRC, highest first",
+    footnoteVendor: "Showing the 15 vendors with the highest average DRC",
+    footnoteArea: "Showing the 10 areas with the highest average DRC",
     footnoteRiskColor:
       "Table colors are an initial watch threshold for each metric's average.",
     riskTable: {
