@@ -8,6 +8,8 @@ import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
 import { getDictionary } from "@/src/i18n/dictionary";
 import type { LanguageMode } from "@/src/lib/navigation";
+import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
+import { MaterialLabel } from "@/src/components/ui/materialLabel";
 
 type DrcPieCardProps = {
   data: MaterialDrcSummaryModel[];
@@ -94,7 +96,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
         data: summaries.map((item, index) => ({
           color: highchartsChartColors[index % highchartsChartColors.length],
           custom: { drc: item.averageDrc },
-          name: item.name,
+          name: formatMaterialLabelMarkup(item.name),
           y: item.totalVolumeTon,
         })),
       }],
@@ -139,7 +141,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
                     className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: highchartsChartColors[index % highchartsChartColors.length] }}
                   />
-                  <span className="min-w-0 flex-1 break-words text-foreground">{item.name}</span>
+                  <span className="min-w-0 flex-1 break-words text-foreground"><MaterialLabel name={item.name} /></span>
                   <strong className="shrink-0 text-foreground">{formatDrc(item.averageDrc)}</strong>
                 </div>
               ))}

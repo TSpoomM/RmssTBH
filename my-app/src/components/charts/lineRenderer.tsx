@@ -8,6 +8,7 @@ import { LineSeries } from "@highcharts/react/series/Line";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import type { ThemedLineChartProps } from "@/src/components/charts/lineChart";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 const markerSymbols = [
   "circle",
@@ -208,7 +209,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
             <LineSeries
               key={item.name}
               color={color}
-              name={item.name}
+              name={formatMaterialLabelMarkup(item.name)}
               data={item.data}
               options={{
                 dashStyle: item.dashed ? "ShortDash" : "Solid",

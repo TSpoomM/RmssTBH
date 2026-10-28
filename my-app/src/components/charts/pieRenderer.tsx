@@ -8,6 +8,7 @@ import { PieSeries } from "@highcharts/react/series/Pie";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import type { ThemedPieChartProps } from "@/src/components/charts/pieChart";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 const basePieChartOptions: ChartOptions = {
   chart: {
@@ -116,7 +117,7 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
             color:
               slice.color ??
               highchartsChartColors[index % highchartsChartColors.length],
-            name: slice.name,
+            name: formatMaterialLabelMarkup(slice.name),
             y: slice.value,
           }))}
           options={{

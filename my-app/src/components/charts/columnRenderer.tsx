@@ -9,6 +9,7 @@ import {
   highchartsChartColors,
   type ThemedColumnChartProps,
 } from "@/src/components/charts/columnChart";
+import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 const baseColumnChartOptions: ChartOptions = {
   chart: {
@@ -159,7 +160,7 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
           symbolRadius={3}
         />
         <XAxis
-          categories={categories}
+          categories={categories.map(formatMaterialLabelMarkup)}
           gridLineWidth={0}
           labels={{
             style: {
@@ -223,7 +224,7 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
                   highchartsChartColors[index % highchartsChartColors.length])
                 : item.color
             }
-            name={item.name}
+            name={formatMaterialLabelMarkup(item.name)}
             data={item.data}
           />
         ))}

@@ -129,10 +129,6 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
     return Array.isArray(keys) ? keys.map((key) => String(key)) : [String(keys)];
   }
 
-  private getOptionText(option: AutocompleteOption) {
-    return option.textValue ?? String(option.label);
-  }
-
   private getSelectedValue() {
     const { selectionMode = "single", value } = this.props;
     const selectedKeys = value === undefined ? this.state.selectedKeys : this.normalizeKeys(value);
@@ -201,7 +197,7 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
       const option = this.props.options?.find(
         (entry) => entry.id === String(state.selectedItems[0]?.key),
       );
-      return option ? this.getOptionText(option) : defaultChildren;
+      return option ? option.label : defaultChildren;
     }
 
     return (
@@ -216,7 +212,7 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
 
             return (
               <Tag id={option.id} key={option.id}>
-                {this.getOptionText(option)}
+                {option.label}
               </Tag>
             );
           })}

@@ -2,6 +2,8 @@
 
 import { Component } from "react";
 import { DataTable, type DataTableColumn } from "@/src/components/ui/dataTable";
+import { formatMaterialLabel } from "@/src/lib/materialLabel";
+import { MaterialLabel } from "@/src/components/ui/materialLabel";
 import type { AnalysisMetricModel } from "@/src/core/models/analysis/analysisMetric.model";
 import {
   formatMetricValue,
@@ -43,7 +45,7 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
           headerClassName,
           cellClassName: "font-semibold",
           sortValue: (row) => row.name,
-          render: (row) => <span className="block max-w-[26rem] truncate" title={row.name}>{row.name}</span>,
+          render: (row) => <span className="block max-w-[26rem] truncate" title={formatMaterialLabel(row.name)}><MaterialLabel name={row.name} /></span>,
         },
         {
           key: "value",
@@ -71,7 +73,7 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
       },
       ...dataset.series.map((entry, seriesIndex) => ({
         key: `series-${seriesIndex}`,
-        label: entry.name,
+        label: <MaterialLabel name={entry.name} />,
         align: "right" as const,
         headerClassName,
         cellClassName: "text-right tabular-nums",

@@ -11,7 +11,7 @@ import {
   FilterProgressBar,
 } from "@/src/components/dashboard/filterShellParts";
 import { DatePicker } from "@/src/components/ui/datePicker";
-import { Autocomplete } from "@/src/components/ui/autocomplete";
+import { Autocomplete, type AutocompleteOption } from "@/src/components/ui/autocomplete";
 import { Select } from "@/src/components/ui/select";
 import type {
   DashboardFilter,
@@ -22,6 +22,8 @@ import { decodeAreaPath, encodeAreaPath, normalizeRegionAreaSelections } from "@
 import { getThaiRegionForProvince } from "@/src/lib/thaiRegions";
 import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
 import type { LanguageMode } from "@/src/lib/navigation";
+import { formatMaterialLabel } from "@/src/lib/materialLabel";
+import { MaterialLabel } from "@/src/components/ui/materialLabel";
 
 type DashboardFilterShellProps = {
   children: ReactNode;
@@ -232,7 +234,7 @@ class FilterShellComponent extends Component<
     label: string,
     selectedKeys: string[] | undefined,
     placeholder: string,
-    options: { id: string; label: string }[],
+    options: AutocompleteOption[],
     searchPlaceholder: string,
     onChange: (keys: string[]) => void,
     isDisabled = false,
@@ -349,7 +351,8 @@ class FilterShellComponent extends Component<
               t.allMaterials,
               options.materials.map((material) => ({
                 id: material,
-                label: material,
+                label: <MaterialLabel name={material} />,
+                textValue: formatMaterialLabel(material),
               })),
               t.searchMaterial,
               this.handleMaterialChange,

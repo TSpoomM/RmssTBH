@@ -6,6 +6,7 @@ import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import { getDictionary } from "@/src/i18n/dictionary";
 import type { StackedBarData } from "@/src/lib/chartData";
 import type { LanguageMode } from "@/src/lib/navigation";
+import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 type StackedBarChartProps = StackedBarData & {
   labelWidth?: number;
@@ -136,7 +137,7 @@ export class StackedBarChart extends Component<
       series: series.map((item, index) => ({
         color: highchartsChartColors[index % highchartsChartColors.length],
         data: item.data,
-        name: item.name,
+        name: formatMaterialLabelMarkup(item.name),
         type: "bar",
         events: {
           show: this.syncAllSeriesVisible,

@@ -6,6 +6,7 @@ import {
   highchartsChartColors,
   type ThemedRankedBarChartProps,
 } from "@/src/components/charts/rankedBarChart";
+import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChartProps> {
   private chart?: Highcharts.Chart;
@@ -111,7 +112,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
             color:
               item.color ??
               highchartsChartColors[index % highchartsChartColors.length],
-            name: item.name,
+            name: formatMaterialLabelMarkup(item.name),
             y: item.value,
           })),
           dataLabels: {

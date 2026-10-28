@@ -24,6 +24,14 @@ body {
   z-index: 50;
 }
 
+th .tnr-label {
+  color: var(--tnr-label-on-header);
+}
+
+th .fsc-label {
+  color: var(--fsc-label-on-header);
+}
+
 .toast {
   border-width: 1px;
   box-shadow: 0 18px 45px rgba(15, 36, 23, 0.16);
@@ -115,6 +123,10 @@ body {
   --success-hover: #196340;
   --success-soft: #e0f0e5;
   --warning: #9e650f;
+  --tnr-label: #c2410c;
+  --tnr-label-on-header: #ffd38a;
+  --fsc-label: #1d4ed8;
+  --fsc-label-on-header: #bfdbfe;
   --warning-foreground: #ffffff;
   --warning-hover: #80510c;
   --warning-soft: #f7edd9;
@@ -182,6 +194,10 @@ body {
   --success-hover: #8ed1a5;
   --success-soft: #244533;
   --warning: #d7b574;
+  --tnr-label: #ffb454;
+  --tnr-label-on-header: #773000;
+  --fsc-label: #93c5fd;
+  --fsc-label-on-header: #1e40af;
   --warning-foreground: #30230f;
   --warning-hover: #e6c88e;
   --warning-soft: #493e28;
