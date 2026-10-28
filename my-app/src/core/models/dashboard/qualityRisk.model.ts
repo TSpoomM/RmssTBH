@@ -1,9 +1,10 @@
-export type MaterialQualityAreaType = "province" | "district" | "vendor";
+export type MaterialQualityAreaType = "province" | "district" | "subdistrict" | "vendor";
 
 export type MaterialQualityRiskModel = {
   areaType: MaterialQualityAreaType;
   provinceName: string;
   districtName?: string;
+  subdistrictName?: string;
   vendorName?: string;
   documentCount: number;
   testedDocumentCount: number;

@@ -17,24 +17,59 @@ type StackedBarChartProps = StackedBarData & {
 const formatValue = (value: number) =>
   value.toLocaleString("th-TH", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 
-export class StackedBarChart extends Component<StackedBarChartProps> {
+export class StackedBarChart extends Component<
+  StackedBarChartProps,
+  { allSeriesVisible: boolean }
+> {
   private chart?: Highcharts.Chart;
   private containerRef = createRef<HTMLDivElement>();
   private mounted = false;
+  private updatingAllSeries = false;
+  state = { allSeriesVisible: true };
 
   componentDidMount() {
     this.mounted = true;
     this.renderChart();
   }
 
-  componentDidUpdate() {
-    this.renderChart();
+  componentDidUpdate(previousProps: StackedBarChartProps) {
+    if (
+      previousProps.categories !== this.props.categories ||
+      previousProps.series !== this.props.series ||
+      previousProps.labelWidth !== this.props.labelWidth ||
+      previousProps.language !== this.props.language ||
+      previousProps.valueSuffix !== this.props.valueSuffix ||
+      previousProps.xAxisTitle !== this.props.xAxisTitle
+    ) {
+      this.renderChart();
+    }
   }
 
   componentWillUnmount() {
     this.mounted = false;
     this.destroyChart();
   }
+
+  private syncAllSeriesVisible = () => {
+    if (this.updatingAllSeries || !this.chart) return;
+    this.setState({
+      allSeriesVisible: this.chart.series.every((item) => item.visible),
+    });
+  };
+
+  private toggleAllSeries = () => {
+    const chart = this.chart;
+    if (!chart) return;
+
+    const visible = !chart.series.every((item) => item.visible);
+    this.updatingAllSeries = true;
+    chart.series.forEach((item) => {
+      if (item.visible !== visible) item.setVisible(visible, false);
+    });
+    this.updatingAllSeries = false;
+    chart.redraw();
+    this.setState({ allSeriesVisible: visible });
+  };
 
   private getOptions(): Highcharts.Options {
     const {
@@ -103,6 +138,10 @@ export class StackedBarChart extends Component<StackedBarChartProps> {
         data: item.data,
         name: item.name,
         type: "bar",
+        events: {
+          show: this.syncAllSeriesVisible,
+          hide: this.syncAllSeriesVisible,
+        },
       })),
       title: {
         text: "",
@@ -194,6 +233,9 @@ export class StackedBarChart extends Component<StackedBarChartProps> {
     container.replaceChildren();
 
     this.chart = Highcharts.chart(container, this.getOptions());
+    if (!this.state.allSeriesVisible) {
+      this.setState({ allSeriesVisible: true });
+    }
   }
 
   private destroyChart() {
@@ -222,6 +264,25 @@ export class StackedBarChart extends Component<StackedBarChartProps> {
       );
     }
 
-    return <div className="min-w-0" ref={this.containerRef} />;
+    const t = getDictionary(this.props.language ?? "th").charts;
+
+    return (
+      <>
+        <div className="min-w-0" ref={this.containerRef} />
+        {this.props.series.length > 1 ? (
+          <div className="flex justify-center pt-2">
+            <button
+              className="rounded-md border border-separator bg-surface px-3 py-1.5 text-xs font-semibold text-accent hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              type="button"
+              onClick={this.toggleAllSeries}
+            >
+              {this.state.allSeriesVisible
+                ? t.deselectAllStacks
+                : t.selectAllStacks}
+            </button>
+          </div>
+        ) : null}
+      </>
+    );
   }
 }

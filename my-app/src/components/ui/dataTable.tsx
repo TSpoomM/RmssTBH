@@ -23,6 +23,7 @@ type DataTableProps<T> = {
   columns: DataTableColumn<T>[];
   rowKey: (row: T, index: number) => string;
   minWidth?: number;
+  rowLimit?: number;
   className?: string;
   defaultHeaderClassName?: string;
   defaultCellClassName?: string;
@@ -57,6 +58,16 @@ export function sortTableRows<T>(
   });
 }
 
+export function selectTableRows<T>(
+  rows: T[],
+  sort: TableSort | null,
+  getValue: (row: T, key: string) => number | string | null | undefined,
+  limit?: number,
+): T[] {
+  const sortedRows = sortTableRows(rows, sort, getValue);
+  return limit === undefined ? sortedRows : sortedRows.slice(0, limit);
+}
+
 export class DataTable<T> extends Component<DataTableProps<T>, { sort: TableSort | null }> {
   state: { sort: TableSort | null } = { sort: null };
 
@@ -70,12 +81,16 @@ export class DataTable<T> extends Component<DataTableProps<T>, { sort: TableSort
       columns,
       rowKey,
       minWidth,
+      rowLimit,
       className,
       defaultHeaderClassName,
       defaultCellClassName,
     } = this.props;
-    const sortedRows = sortTableRows(rows, this.state.sort, (row, key) =>
-      columns.find((column) => column.key === key)?.sortValue(row),
+    const visibleRows = selectTableRows(
+      rows,
+      this.state.sort,
+      (row, key) => columns.find((column) => column.key === key)?.sortValue(row),
+      rowLimit,
     );
 
     return (
@@ -120,7 +135,7 @@ export class DataTable<T> extends Component<DataTableProps<T>, { sort: TableSort
             </tr>
           </thead>
           <tbody>
-            {sortedRows.map((row, index) => (
+            {visibleRows.map((row, index) => (
               <tr
                 key={rowKey(row, index)}
                 className={index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"}

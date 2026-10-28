@@ -1,12 +1,21 @@
 "use client";
 
-import { Component } from "react";
+import { Component, createRef } from "react";
 import { Chart, Legend, Tooltip, XAxis, YAxis } from "@highcharts/react";
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
-import type { ChartOptions } from "@highcharts/react";
+import type { ChartOptions, HighchartsReactRefObject } from "@highcharts/react";
 import { LineSeries } from "@highcharts/react/series/Line";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import type { ThemedLineChartProps } from "@/src/components/charts/lineChart";
+import { getDictionary } from "@/src/i18n/dictionary";
+
+const markerSymbols = [
+  "circle",
+  "square",
+  "diamond",
+  "triangle",
+  "triangle-down",
+] as const;
 
 const baseLineChartOptions: ChartOptions = {
   chart: {
@@ -27,10 +36,10 @@ const baseLineChartOptions: ChartOptions = {
     line: {
       connectNulls: false,
       lineWidth: 3,
+      softThreshold: false,
       marker: {
         enabled: true,
         radius: 4,
-        symbol: "circle",
         states: {
           hover: {
             radiusPlus: 2,
@@ -52,10 +61,38 @@ const baseLineChartOptions: ChartOptions = {
 };
 
 export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
+  private chartRef = createRef<HighchartsReactRefObject>();
+  private updatingAllSeries = false;
+  state = { allSeriesVisible: true };
+
+  private syncAllSeriesVisible = () => {
+    if (this.updatingAllSeries) return;
+    const chart = this.chartRef.current?.chart;
+    if (chart) {
+      this.setState({ allSeriesVisible: chart.series.every((item) => item.visible) });
+    }
+  };
+
+  private toggleAllSeries = () => {
+    const chart = this.chartRef.current?.chart;
+    if (!chart) return;
+
+    const visible = !chart.series.every((item) => item.visible);
+    const changedSeries = chart.series.filter((item) => item.visible !== visible);
+    if (changedSeries.length === 0) return;
+
+    this.updatingAllSeries = true;
+    changedSeries.forEach((item) => item.setVisible(visible, false));
+    this.updatingAllSeries = false;
+    chart.redraw();
+    this.setState({ allSeriesVisible: visible });
+  };
+
   render() {
     const {
       categories,
       height = 420,
+      language = "th",
       legendEnabled,
       plotLines = [],
       series,
@@ -68,8 +105,8 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
     } = this.props;
     const shouldShowLegend = legendEnabled ?? series.length > 1;
 
-    return (
-      <Chart height={height} options={baseLineChartOptions}>
+    const chart = (
+      <Chart ref={this.chartRef} height={height} options={baseLineChartOptions}>
         <Accessibility />
         <Legend
           align="center"
@@ -109,6 +146,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
           allowDecimals={valueDecimals !== undefined && valueDecimals > 0}
           gridLineColor="var(--separator)"
           gridLineDashStyle="Dash"
+          tickPixelInterval={45}
           labels={{
             style: {
               color: "var(--muted)",
@@ -116,8 +154,11 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
             },
           }}
           max={yMax}
-          maxPadding={0.16}
+          maxPadding={0.08}
           min={yMin}
+          minPadding={0.08}
+          startOnTick={false}
+          endOnTick={false}
           plotLines={plotLines.map((line) => ({
             color: line.color,
             dashStyle: "LongDash",
@@ -149,7 +190,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
           borderRadius={8}
           borderWidth={1}
           shadow={false}
-          shared
+          shared={false}
           style={{
             color: "var(--overlay-foreground)",
             fontSize: "13px",
@@ -157,22 +198,56 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
           valueDecimals={valueDecimals}
           valueSuffix={valueSuffix}
         />
-        {series.map((item, index) => (
-          <LineSeries
-            key={item.name}
-            color={
-              item.color ??
-              highchartsChartColors[index % highchartsChartColors.length]
-            }
-            name={item.name}
-            data={item.data}
-            options={{
-              dashStyle: item.dashed ? "ShortDash" : "Solid",
-              lineWidth: item.dashed ? 2.5 : 3,
-            }}
-          />
-        ))}
+        {series.map((item, index) => {
+          const color =
+            item.color ??
+            highchartsChartColors[index % highchartsChartColors.length];
+          const isOutlined = Math.floor(index / markerSymbols.length) % 2 === 1;
+
+          return (
+            <LineSeries
+              key={item.name}
+              color={color}
+              name={item.name}
+              data={item.data}
+              options={{
+                dashStyle: item.dashed ? "ShortDash" : "Solid",
+                lineWidth: item.dashed ? 2.5 : 3,
+                events: {
+                  show: this.syncAllSeriesVisible,
+                  hide: this.syncAllSeriesVisible,
+                },
+                marker: {
+                  symbol: markerSymbols[index % markerSymbols.length],
+                  radius: isOutlined ? 5 : 4,
+                  fillColor: isOutlined ? "var(--surface)" : color,
+                  lineColor: color,
+                  lineWidth: isOutlined ? 2 : 0,
+                },
+              }}
+            />
+          );
+        })}
       </Chart>
+    );
+
+    return (
+      <>
+        {chart}
+        {shouldShowLegend && series.length > 1 ? (
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            <button
+              className="rounded-md border border-separator bg-surface px-3 py-1.5 text-xs font-semibold text-accent hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              type="button"
+              onClick={this.toggleAllSeries}
+            >
+              {this.state.allSeriesVisible
+                ? getDictionary(language).charts.deselectAllSeries
+                : getDictionary(language).charts.selectAllSeries}
+            </button>
+          </div>
+        ) : null}
+      </>
     );
   }
 }

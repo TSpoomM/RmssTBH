@@ -96,8 +96,6 @@ export default async function RiskPage({
               valueSuffix: "%",
               valueDecimals: 2,
               yAxisTitle: t.trendYAxis,
-              yMin: 0,
-              yMax: 100,
               plotLines: [
                 { value: 50, label: t.plotLineHigh, color: "var(--danger)" },
                 { value: 30, label: t.plotLineMedium, color: "var(--warning)" },

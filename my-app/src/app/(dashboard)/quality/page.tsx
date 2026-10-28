@@ -41,7 +41,7 @@ export default async function QualityPage({
     service.getMaterialQualityOverview(),
     service.getMaterialTestingOverviewByFactory(),
     service.getMaterialTestingOverviewByVendor(),
-    service.getMaterialQualityRisk(),
+    service.getMaterialQualityRisk(null),
     service.getMonthlyMaterialQuality(),
     service.getMonthlyQualityByMaterial(),
   ]);
@@ -128,6 +128,7 @@ export default async function QualityPage({
           districtData={materialQualityRisk.district}
           language={language}
           provinceData={materialQualityRisk.province}
+          subdistrictData={materialQualityRisk.subdistrict}
           title={t.riskTitle}
           vendorData={materialQualityRisk.vendor}
         />

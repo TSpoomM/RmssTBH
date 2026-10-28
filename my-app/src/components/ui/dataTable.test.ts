@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextTableSort, sortTableRows } from "./dataTable";
+import { nextTableSort, selectTableRows, sortTableRows } from "./dataTable";
 
 describe("DataTable sorting", () => {
   const rows = [
@@ -22,5 +22,19 @@ describe("DataTable sorting", () => {
     expect(sortTableRows(rows, normal, (row) => row.value).map((row) => row.name))
       .toEqual(["A", "B", "C"]);
     expect(rows.map((row) => row.name)).toEqual(["A", "B", "C"]);
+  });
+
+  it("sorts the full data set before keeping the top rows", () => {
+    const allRows = Array.from({ length: 12 }, (_, index) => ({
+      name: `Vendor ${index + 1}`,
+      volume: 12 - index,
+      dirt: index === 11 ? 99 : index,
+    }));
+
+    expect(selectTableRows(allRows, null, (row, key) => row[key as "volume" | "dirt"], 10))
+      .toHaveLength(10);
+    expect(selectTableRows(allRows, { key: "dirt", direction: "descending" },
+      (row, key) => row[key as "volume" | "dirt"], 10)[0].name)
+      .toBe("Vendor 12");
   });
 });

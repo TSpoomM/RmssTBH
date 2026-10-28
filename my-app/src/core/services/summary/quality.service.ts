@@ -1,5 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 import type {
+  MaterialQualityAreaType,
   MaterialQualityOverviewModel,
   MaterialQualityRiskModel,
   MaterialTestingFactoryOverviewModel,
@@ -24,6 +25,7 @@ import { MaterialQueryService } from "./materialQuery";
 type MaterialQualityRiskRow = RowDataPacket & {
   provinceName: string | null;
   districtName?: string | null;
+  subdistrictName?: string | null;
   vendorName?: string | null;
   documentCount: number | string | null;
   testedDocumentCount: number | string | null;
@@ -210,14 +212,16 @@ export class QualitySummaryService extends MaterialQueryService {
     });
   }
 
-  async getMaterialQualityRisk(limit = 10): Promise<{
+  async getMaterialQualityRisk(limit: number | null = 10): Promise<{
     province: MaterialQualityRiskModel[];
     district: MaterialQualityRiskModel[];
+    subdistrict: MaterialQualityRiskModel[];
     vendor: MaterialQualityRiskModel[];
   }> {
     const provinceRows = await this.getMaterialQualityRows("province", limit);
     const districtRows = await this.getMaterialQualityRows("district", limit);
-    const vendorRows = await this.getMaterialQualityRows("vendor", 15);
+    const subdistrictRows = await this.getMaterialQualityRows("subdistrict", limit);
+    const vendorRows = await this.getMaterialQualityRows("vendor", limit);
 
     return {
       province: provinceRows.map((row) =>
@@ -225,6 +229,9 @@ export class QualitySummaryService extends MaterialQueryService {
       ),
       district: districtRows.map((row) =>
         this.mapMaterialQualityRow(row, "district"),
+      ),
+      subdistrict: subdistrictRows.map((row) =>
+        this.mapMaterialQualityRow(row, "subdistrict"),
       ),
       vendor: vendorRows.map((row) =>
         this.mapMaterialQualityRow(row, "vendor"),
@@ -434,14 +441,16 @@ export class QualitySummaryService extends MaterialQueryService {
   }
 
   private async getMaterialQualityRows(
-    areaType: "province" | "district" | "vendor",
-    limit?: number,
+    areaType: MaterialQualityAreaType,
+    limit: number | null,
   ) {
     const provinceExpression = "NULLIF(TRIM(`Province Name`), '')";
     const districtExpression = "NULLIF(TRIM(`District Name`), '')";
+    const subdistrictExpression = "NULLIF(TRIM(`Origin Name`), '')";
     const areaConfig = {
       district: {
         districtSelect: `${districtExpression} AS districtName`,
+        subdistrictSelect: "NULL AS subdistrictName",
         groupFields: `${provinceExpression}, ${districtExpression}`,
         having: "provinceName IS NOT NULL AND districtName IS NOT NULL",
         orderBy: "AVG(drc) DESC, provinceName ASC, districtName ASC",
@@ -451,6 +460,7 @@ export class QualitySummaryService extends MaterialQueryService {
       },
       province: {
         districtSelect: "NULL AS districtName",
+        subdistrictSelect: "NULL AS subdistrictName",
         groupFields: `${provinceExpression}`,
         having: "provinceName IS NOT NULL",
         orderBy: "AVG(drc) DESC, provinceName ASC",
@@ -458,11 +468,22 @@ export class QualitySummaryService extends MaterialQueryService {
         provinceSelect: `${provinceExpression} AS provinceName`,
         vendorSelect: "NULL AS vendorName",
       },
+      subdistrict: {
+        districtSelect: `${districtExpression} AS districtName`,
+        subdistrictSelect: `${subdistrictExpression} AS subdistrictName`,
+        groupFields: `${provinceExpression}, ${districtExpression}, ${subdistrictExpression}`,
+        having: "provinceName IS NOT NULL AND districtName IS NOT NULL AND subdistrictName IS NOT NULL",
+        orderBy: "AVG(drc) DESC, provinceName ASC, districtName ASC, subdistrictName ASC",
+        outerGroupFields: "provinceName, districtName, subdistrictName",
+        provinceSelect: `${provinceExpression} AS provinceName`,
+        vendorSelect: "NULL AS vendorName",
+      },
       vendor: {
         districtSelect: "NULL AS districtName",
+        subdistrictSelect: "NULL AS subdistrictName",
         groupFields: `${vendorKeyExpression}`,
         having: "vendorName IS NOT NULL",
-        orderBy: "AVG(drc) DESC, vendorName ASC",
+        orderBy: "totalVolumeTon DESC, vendorName ASC",
         outerGroupFields: "vendorName",
         provinceSelect: "NULL AS provinceName",
         vendorSelect: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression}) AS vendorName`,
@@ -475,6 +496,7 @@ export class QualitySummaryService extends MaterialQueryService {
           SELECT
             ${areaConfig.provinceSelect},
             ${areaConfig.districtSelect},
+            ${areaConfig.subdistrictSelect},
             ${areaConfig.vendorSelect},
             NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
             COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
@@ -494,6 +516,7 @@ export class QualitySummaryService extends MaterialQueryService {
         SELECT
           MIN(provinceName) AS provinceName,
           MIN(districtName) AS districtName,
+          MIN(subdistrictName) AS subdistrictName,
           MIN(vendorName) AS vendorName,
           COUNT(*) AS documentCount,
           SUM(CASE WHEN ${testedDocumentPredicate} THEN 1 ELSE 0 END) AS testedDocumentCount,
@@ -520,12 +543,13 @@ export class QualitySummaryService extends MaterialQueryService {
 
   private mapMaterialQualityRow(
     row: MaterialQualityRiskRow,
-    areaType: "province" | "district" | "vendor",
+    areaType: MaterialQualityAreaType,
   ): MaterialQualityRiskModel {
     return {
       areaType,
       provinceName: row.provinceName ?? "-",
       districtName: row.districtName ?? undefined,
+      subdistrictName: row.subdistrictName ?? undefined,
       vendorName: row.vendorName ?? undefined,
       documentCount: toNumber(row.documentCount),
       testedDocumentCount: toNumber(row.testedDocumentCount),

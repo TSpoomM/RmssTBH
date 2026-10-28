@@ -106,6 +106,7 @@ export class TrendChartCard extends Component<
                 formatMonthLabel(month, language),
               )}
               height={height}
+              language={language}
               legendEnabled={series.length > 1}
               plotLines={view.plotLines}
               series={series}

@@ -77,6 +77,10 @@ const th = {
     selectMultiple: (count: number) => `เลือก ${count} รายการ`,
   },
   charts: {
+    selectAllSeries: "แสดงทุกเส้น",
+    deselectAllSeries: "ซ่อนทุกเส้น",
+    selectAllStacks: "แสดงทั้งหมด",
+    deselectAllStacks: "ซ่อนทั้งหมด",
     shareLabel: "สัดส่วน",
     tonUnit: "ตัน",
     tonSuffix: " ตัน",
@@ -96,14 +100,15 @@ const th = {
     tested: "ตรวจ",
     province: "จังหวัด",
     district: "อำเภอ",
+    subdistrict: "ตำบล",
     vendor: "ผู้ขาย",
-    footnoteVendor: "แสดงผู้ขาย 15 อันดับที่มีค่าเฉลี่ย DRC สูงสุด",
-    footnoteArea: "แสดง 10 พื้นที่ที่มีค่าเฉลี่ย DRC สูงสุด",
+    footnoteVendor: "แสดง 10 ผู้ขายแรกตามคอลัมน์ที่เรียง (ค่าเริ่มต้น: ยอดซื้อสูงสุด)",
+    footnoteArea: "แสดง 10 พื้นที่แรกตามคอลัมน์ที่เรียง (ค่าเริ่มต้น: DRC สูงสุด)",
     footnoteRiskColor:
       "สีในตารางเป็นเกณฑ์เฝ้าระวังเบื้องต้นของค่าเฉลี่ยแต่ละตัวชี้วัด",
     riskTable: {
       title: "คุณภาพวัตถุดิบ",
-      description: "ตารางความเสี่ยงคุณภาพเฉลี่ย แยกตามจังหวัดและอำเภอ",
+      description: "ตารางความเสี่ยงคุณภาพเฉลี่ย แยกตามจังหวัด อำเภอ และตำบล",
     },
   },
   testingOverview: {
@@ -134,6 +139,8 @@ const th = {
     rankOption: (count: number) => `Top ${count}`,
     modeVendor: "ผู้ขาย",
     modeProvince: "จังหวัด",
+    modeDistrict: "อำเภอ",
+    modeSubdistrict: "ตำบล",
     ariaLabel: "โหมดการจัดอันดับ",
     description: "เรียงตามปริมาณรับซื้อรวม แยกสีตามประเภทยาง (ตัน)",
     title: (mode: string, count: number) => `${count} อันดับ${mode}สูงสุด`,
@@ -181,6 +188,12 @@ const th = {
       provinceTitle: "แหล่งที่มาวัตถุดิบตามจังหวัด",
       provinceDescription: (count: number) =>
         `${count} จังหวัดที่มีปริมาณรับซื้อสูงสุด แยกสีตามประเภทยาง (ตัน)`,
+      districtTitle: "แหล่งที่มาวัตถุดิบตามอำเภอ",
+      districtDescription: (count: number) =>
+        `${count} อำเภอที่มีปริมาณรับซื้อสูงสุด แยกสีตามประเภทยาง (ตัน)`,
+      subdistrictTitle: "แหล่งที่มาวัตถุดิบตามตำบล",
+      subdistrictDescription: (count: number) =>
+        `${count} ตำบลที่มีปริมาณรับซื้อสูงสุด แยกสีตามประเภทยาง (ตัน)`,
     },
     topVendors: {
       title: "Top Rank",
@@ -263,7 +276,7 @@ const th = {
       testingDescription:
         "ความครอบคลุมของแต่ละรายการทดสอบเทียบกับเอกสารรับซื้อทั้งหมด ภาพรวม รายโรงงาน และรายผู้ขาย",
       riskTitle: "คุณภาพวัตถุดิบ",
-      riskDescription: "คุณภาพวัตถุดิบเฉลี่ย แยกตามจังหวัด อำเภอ และผู้ขาย",
+      riskDescription: "คุณภาพวัตถุดิบเฉลี่ย แยกตามจังหวัด อำเภอ ตำบล และผู้ขาย",
     },
     risk: {
       title: "ความเสี่ยงการพึ่งพาผู้ขาย",
@@ -539,6 +552,10 @@ const en: Dictionary = {
     selectMultiple: (count) => `${count} selected`,
   },
   charts: {
+    selectAllSeries: "Show all lines",
+    deselectAllSeries: "Hide all lines",
+    selectAllStacks: "Show all",
+    deselectAllStacks: "Hide all",
     shareLabel: "Share",
     tonUnit: "tons",
     tonSuffix: " tons",
@@ -558,14 +575,15 @@ const en: Dictionary = {
     tested: "Tested",
     province: "Province",
     district: "District",
+    subdistrict: "Subdistrict",
     vendor: "Vendor",
-    footnoteVendor: "Showing the 15 vendors with the highest average DRC",
-    footnoteArea: "Showing the 10 areas with the highest average DRC",
+    footnoteVendor: "Showing the first 10 vendors by the sorted column (default: highest purchase volume)",
+    footnoteArea: "Showing the first 10 areas by the sorted column (default: highest DRC)",
     footnoteRiskColor:
       "Table colors are an initial watch threshold for each metric's average.",
     riskTable: {
       title: "Raw material quality",
-      description: "Average quality risk table, by province and district",
+      description: "Average quality risk table, by province, district, and subdistrict",
     },
   },
   testingOverview: {
@@ -596,6 +614,8 @@ const en: Dictionary = {
     rankOption: (count) => `Top ${count}`,
     modeVendor: "Vendors",
     modeProvince: "Provinces",
+    modeDistrict: "Districts",
+    modeSubdistrict: "Subdistricts",
     ariaLabel: "Ranking mode",
     description:
       "Sorted by total purchase volume, colored by rubber type (tons)",
@@ -644,6 +664,12 @@ const en: Dictionary = {
       provinceTitle: "Raw material sources by province",
       provinceDescription: (count) =>
         `Top ${count} provinces by purchase volume, colored by rubber type (tons)`,
+      districtTitle: "Raw material sources by district",
+      districtDescription: (count) =>
+        `Top ${count} districts by purchase volume, colored by rubber type (tons)`,
+      subdistrictTitle: "Raw material sources by subdistrict",
+      subdistrictDescription: (count) =>
+        `Top ${count} subdistricts by purchase volume, colored by rubber type (tons)`,
     },
     topVendors: {
       title: "Top Rank",
@@ -727,7 +753,7 @@ const en: Dictionary = {
         "Coverage of each test against all purchase documents, overall, by factory, and by vendor",
       riskTitle: "Raw material quality",
       riskDescription:
-        "Average raw material quality, by province, district, and vendor",
+        "Average raw material quality, by province, district, subdistrict, and vendor",
     },
     risk: {
       title: "Vendor Dependency Risk",

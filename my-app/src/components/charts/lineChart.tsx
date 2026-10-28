@@ -3,6 +3,7 @@
 import { Component } from "react";
 import dynamic from "next/dynamic";
 import type { TrendPlotLine } from "@/src/lib/chartData";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 export type ThemedLineChartSeries = {
   name: string;
@@ -14,6 +15,7 @@ export type ThemedLineChartSeries = {
 export type ThemedLineChartProps = {
   categories: string[];
   height?: number;
+  language?: LanguageMode;
   legendEnabled?: boolean;
   plotLines?: TrendPlotLine[];
   series: ThemedLineChartSeries[];

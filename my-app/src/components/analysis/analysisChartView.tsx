@@ -123,6 +123,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
         <ThemedLineChart
           categories={dataset.categories}
           height={height}
+          language={language}
           series={dataset.series}
           valueDecimals={2}
           valueSuffix={valueSuffix}

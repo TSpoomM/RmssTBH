@@ -76,8 +76,6 @@ class QualityTrendCard extends Component<QualityTrendCardProps, QualityTrendCard
       valueDecimals: 2,
       valueSuffix: isCoverage ? "%" : undefined,
       yAxisTitle: isCoverage ? "%" : getDictionary(language).testingOverview.average,
-      yMin: isCoverage ? 0 : undefined,
-      yMax: isCoverage ? 100 : undefined,
     };
 
     return (

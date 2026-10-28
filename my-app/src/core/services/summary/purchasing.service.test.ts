@@ -244,6 +244,27 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
     );
   });
 
+  it("district and subdistrict source volumes match rows with complete area paths", async () => {
+    for (const areaType of ["district", "subdistrict"] as const) {
+      const rows = await service.getMaterialVolumeByAreaAndFactory(areaType);
+      const [[raw]] = await dbPool.query<TotalRow[]>(`
+        SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
+        FROM \`${materialTableName}\`
+        WHERE NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') IS NOT NULL
+          AND NULLIF(TRIM(\`Province Name\`), '') IS NOT NULL
+          AND NULLIF(TRIM(\`District Name\`), '') IS NOT NULL
+          ${areaType === "subdistrict" ? "AND NULLIF(TRIM(`Origin Name`), '') IS NOT NULL" : ""}
+      `);
+
+      expect(rows.length).toBeGreaterThan(0);
+      expectCloseVolume(sumVolume(rows), Number(raw?.total ?? 0), `${areaType} source volume`);
+      expect(rows.every((row) => row.provinceName !== "-" && row.districtName !== "-")).toBe(true);
+      if (areaType === "subdistrict") {
+        expect(rows.every((row) => Boolean(row.subdistrictName))).toBe(true);
+      }
+    }
+  });
+
   it("per-factory volumes add up to the same total as the monthly-by-factory breakdown", async () => {
     const [byFactory, monthly] = await Promise.all([
       service.getPurchaseVolumeByFactory(),

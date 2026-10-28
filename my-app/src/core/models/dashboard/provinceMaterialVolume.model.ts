@@ -4,3 +4,8 @@ export type ProvinceMaterialVolumeModel = {
   materialDescription: string;
   totalVolumeTon: number;
 };
+
+export type AreaMaterialVolumeModel = ProvinceMaterialVolumeModel & {
+  districtName: string;
+  subdistrictName?: string;
+};

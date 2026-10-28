@@ -327,18 +327,35 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     expectClose(sample.drc, Number(raw?.average ?? 0), 0.05, `plain-average %DRC for "${sample.provinceName}"`);
   });
 
-  it("orders province, district, and vendor quality rows by DRC from highest to lowest", async () => {
+  it("defaults to 10 areas by DRC and 10 vendors by purchase volume", async () => {
     const risk = await service.getMaterialQualityRisk();
 
-    for (const rows of [risk.province, risk.district, risk.vendor]) {
+    for (const rows of [risk.province, risk.district, risk.subdistrict]) {
       expect(rows.length).toBeGreaterThan(1);
+      expect(rows.length).toBeLessThanOrEqual(10);
       for (let index = 1; index < rows.length; index += 1) {
         expect(rows[index - 1].drc).toBeGreaterThanOrEqual(rows[index].drc);
       }
     }
+    expect(risk.vendor).toHaveLength(10);
+    for (let index = 1; index < risk.vendor.length; index += 1) {
+      expect(risk.vendor[index - 1].totalVolumeTon)
+        .toBeGreaterThanOrEqual(risk.vendor[index].totalVolumeTon);
+    }
   });
 
-  it("counts tested documents in province, district, and vendor quality tables", async () => {
+  it("can return all quality rows so another column can rank beyond the default top 10", async () => {
+    const limited = await service.getMaterialQualityRisk();
+    const all = await service.getMaterialQualityRisk(null);
+
+    for (const mode of ["province", "district", "subdistrict", "vendor"] as const) {
+      expect(all[mode].length).toBeGreaterThanOrEqual(limited[mode].length);
+      expect(all[mode].slice(0, 10)).toEqual(limited[mode]);
+    }
+    expect(all.vendor.length).toBeGreaterThan(10);
+  });
+
+  it("counts tested documents in province, district, subdistrict, and vendor quality tables", async () => {
     const risk = await service.getMaterialQualityRisk();
     const samples = [
       {
@@ -350,6 +367,11 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
         row: risk.district[0],
         condition: "NULLIF(TRIM(`Province Name`), '') = ? AND NULLIF(TRIM(`District Name`), '') = ?",
         params: [risk.district[0].provinceName, risk.district[0].districtName],
+      },
+      {
+        row: risk.subdistrict[0],
+        condition: "NULLIF(TRIM(`Province Name`), '') = ? AND NULLIF(TRIM(`District Name`), '') = ? AND NULLIF(TRIM(`Origin Name`), '') = ?",
+        params: [risk.subdistrict[0].provinceName, risk.subdistrict[0].districtName, risk.subdistrict[0].subdistrictName],
       },
       {
         row: risk.vendor[0],

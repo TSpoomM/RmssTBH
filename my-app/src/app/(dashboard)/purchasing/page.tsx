@@ -1,6 +1,6 @@
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
-import { ProvinceSourceVolumeChart } from "@/src/components/dashboard/provinceVolumeChart";
+import { MaterialSourceVolumeChart } from "@/src/components/dashboard/provinceVolumeChart";
 import { presentPurchasingStats } from "@/src/components/dashboard/purchasingStats";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
@@ -38,6 +38,8 @@ export default async function PurchasingPage({
     volumeByFactory,
     volumeByMaterial,
     materialVolumeByProvince,
+    materialVolumeByDistrict,
+    materialVolumeBySubdistrict,
   ] = await Promise.all([
     service.getSummaryStats(),
     service.getMonthlyPurchaseVolume(),
@@ -45,6 +47,8 @@ export default async function PurchasingPage({
     service.getPurchaseVolumeByFactory(),
     service.getVolumeByMaterial(),
     service.getMaterialVolumeByProvinceAndFactory(),
+    service.getMaterialVolumeByAreaAndFactory("district"),
+    service.getMaterialVolumeByAreaAndFactory("subdistrict"),
   ]);
   const months = collectMonths(monthlyVolume);
   const factorySeries = pivotMonthlySeries(
@@ -168,9 +172,11 @@ export default async function PurchasingPage({
           </Panel>
         </div>
 
-        <ProvinceSourceVolumeChart
+        <MaterialSourceVolumeChart
           language={language}
           materialVolumeByProvince={materialVolumeByProvince}
+          materialVolumeByDistrict={materialVolumeByDistrict}
+          materialVolumeBySubdistrict={materialVolumeBySubdistrict}
         />
       </div>
     </>

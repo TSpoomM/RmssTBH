@@ -6,7 +6,7 @@ import type {
 } from "@/src/core/models/dashboard/monthlyVolume.model";
 import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/provinceVolume.model";
 import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/factoryVolume.model";
-import type { ProvinceMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
+import type { AreaMaterialVolumeModel, ProvinceMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import type { MaterialVolumeModel } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { toNumber } from "@/src/lib/formatters";
 import {
@@ -51,6 +51,11 @@ type ProvinceMaterialVolumeRow = RowDataPacket & {
   provinceName: string | null;
   materialDescription: string | null;
   totalVolumeTon: number | string | null;
+};
+
+type AreaMaterialVolumeRow = ProvinceMaterialVolumeRow & {
+  districtName: string | null;
+  subdistrictName: string | null;
 };
 
 type ProvinceSourceVolumeRow = RowDataPacket & {
@@ -189,6 +194,43 @@ export class PurchasingSummaryService extends MaterialQueryService {
     return rows.map((row) => ({
       factoryCode: row.factoryCode ?? "N/A",
       provinceName: row.provinceName ?? "-",
+      materialDescription: row.materialDescription ?? "N/A",
+      totalVolumeTon: toNumber(row.totalVolumeTon),
+    }));
+  }
+
+  async getMaterialVolumeByAreaAndFactory(
+    areaType: "district" | "subdistrict",
+  ): Promise<AreaMaterialVolumeModel[]> {
+    const province = "NULLIF(TRIM(`Province Name`), '')";
+    const district = "NULLIF(TRIM(`District Name`), '')";
+    const subdistrict = "NULLIF(TRIM(`Origin Name`), '')";
+    const includeSubdistrict = areaType === "subdistrict";
+    const [rows] = await this.query<AreaMaterialVolumeRow[]>(`
+      SELECT
+        ${factoryCodeExpression} AS factoryCode,
+        ${province} AS provinceName,
+        ${district} AS districtName,
+        ${includeSubdistrict ? subdistrict : "NULL"} AS subdistrictName,
+        ${materialExpression} AS materialDescription,
+        COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+      FROM ${sourceToken}
+      GROUP BY
+        ${factoryCodeExpression}, ${province}, ${district},
+        ${includeSubdistrict ? `${subdistrict},` : ""}
+        ${materialExpression}
+      HAVING factoryCode IS NOT NULL
+        AND provinceName IS NOT NULL
+        AND districtName IS NOT NULL
+        ${includeSubdistrict ? "AND subdistrictName IS NOT NULL" : ""}
+      ORDER BY provinceName ASC, districtName ASC, subdistrictName ASC, totalVolumeTon DESC
+    `);
+
+    return rows.map((row) => ({
+      factoryCode: row.factoryCode ?? "N/A",
+      provinceName: row.provinceName ?? "-",
+      districtName: row.districtName ?? "-",
+      subdistrictName: row.subdistrictName ?? undefined,
       materialDescription: row.materialDescription ?? "N/A",
       totalVolumeTon: toNumber(row.totalVolumeTon),
     }));

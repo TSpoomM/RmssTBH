@@ -16,6 +16,7 @@ type MaterialQualityRiskTableProps = {
   districtData: MaterialQualityRiskModel[];
   language: LanguageMode;
   provinceData: MaterialQualityRiskModel[];
+  subdistrictData: MaterialQualityRiskModel[];
   title?: string;
   vendorData: MaterialQualityRiskModel[];
 };
@@ -45,6 +46,10 @@ export class MaterialQualityRiskTable extends Component<
 
     if (this.state.mode === "district") {
       return this.props.districtData;
+    }
+
+    if (this.state.mode === "subdistrict") {
+      return this.props.subdistrictData;
     }
 
     return this.props.vendorData;
@@ -81,6 +86,7 @@ export class MaterialQualityRiskTable extends Component<
             <div className="inline-flex w-fit flex-wrap rounded-lg border border-separator bg-surface-secondary p-1">
               {this.renderModeButton(t.qualityMetrics.province, "province")}
               {this.renderModeButton(t.qualityMetrics.district, "district")}
+              {this.renderModeButton(t.qualityMetrics.subdistrict, "subdistrict")}
               {this.renderModeButton(t.qualityMetrics.vendor, "vendor")}
             </div>
           }

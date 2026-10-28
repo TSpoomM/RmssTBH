@@ -51,7 +51,7 @@ export class QualityRiskTableView extends Component<{
       </span>
     );
     const nameColumn = (
-      key: "provinceName" | "districtName" | "vendorName",
+      key: "provinceName" | "districtName" | "subdistrictName" | "vendorName",
       label: string,
     ): DataTableColumn<MaterialQualityRiskModel> => ({
       key,
@@ -74,6 +74,22 @@ export class QualityRiskTableView extends Component<{
       columns.push(nameColumn("provinceName", t.province));
     } else if (mode === "district") {
       columns.push(nameColumn("districtName", t.district));
+      columns.push({
+        key: "provinceName",
+        label: t.province,
+        sortValue: (row) => row.provinceName,
+        cellClassName: "text-muted",
+        render: (row) => row.provinceName,
+      });
+    } else if (mode === "subdistrict") {
+      columns.push(nameColumn("subdistrictName", t.subdistrict));
+      columns.push({
+        key: "districtName",
+        label: t.district,
+        sortValue: (row) => row.districtName,
+        cellClassName: "text-muted",
+        render: (row) => row.districtName ?? "-",
+      });
       columns.push({
         key: "provinceName",
         label: t.province,
@@ -107,10 +123,11 @@ export class QualityRiskTableView extends Component<{
           key={mode}
           className={clsx("text-xs sm:text-sm", mode === "vendor" && "table-fixed")}
           columns={columns}
-          minWidth={1180}
+          minWidth={mode === "subdistrict" ? 1320 : 1180}
+          rowLimit={10}
           rowKey={(row, index) => mode === "vendor"
             ? `${row.vendorName ?? "unknown"}-${index}`
-            : `${row.provinceName}-${row.districtName ?? "all"}`}
+            : `${row.provinceName}-${row.districtName ?? "all"}-${row.subdistrictName ?? "all"}`}
           rows={rows}
         />
         <p className="text-xs italic leading-6 text-muted sm:text-sm">

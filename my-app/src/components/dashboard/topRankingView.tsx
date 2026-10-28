@@ -10,7 +10,7 @@ import { getDictionary } from "@/src/i18n/dictionary";
 import type { LanguageMode } from "@/src/lib/navigation";
 import type { StackedBarData } from "@/src/lib/chartData";
 
-export type RankingMode = "vendor" | "province";
+export type RankingMode = "vendor" | "province" | "district" | "subdistrict";
 
 type TopRankingChartProps = {
   charts: Record<RankingMode, StackedBarData>;
@@ -54,6 +54,8 @@ export class TopRankingChart extends Component<
     return [
       { id: "vendor" as const, label: t.modeVendor, icon: Store, labelWidth: 320 },
       { id: "province" as const, label: t.modeProvince, icon: MapPin, labelWidth: 180 },
+      { id: "district" as const, label: t.modeDistrict, icon: MapPin, labelWidth: 260 },
+      { id: "subdistrict" as const, label: t.modeSubdistrict, icon: MapPin, labelWidth: 340 },
     ];
   }
 
@@ -63,7 +65,7 @@ export class TopRankingChart extends Component<
     return (
       <div
         aria-label={t.ariaLabel}
-        className="inline-flex w-fit rounded-xl border border-separator bg-surface-secondary p-1"
+        className="inline-flex max-w-full flex-wrap justify-center rounded-xl border border-separator bg-surface-secondary p-1"
         role="group"
       >
         {this.getModeOptions().map((option) => {

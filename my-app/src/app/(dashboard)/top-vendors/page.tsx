@@ -7,8 +7,10 @@ import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
+import type { AreaMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { buildStackedBarData } from "@/src/lib/chartData";
+import { encodeAreaPath } from "@/src/lib/areaFilter";
+import { buildStackedBarData, type StackedBarData } from "@/src/lib/chartData";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
@@ -50,6 +52,39 @@ const pieSlices = (
 const rankLabels = (categories: string[]) =>
   categories.map((name, index) => `${index + 1}. ${name}`);
 
+const buildAreaRanking = (
+  rows: AreaMaterialVolumeModel[],
+  getPath: (row: AreaMaterialVolumeModel) => string[] | null,
+  limit: number,
+): StackedBarData => {
+  const areas = rows.flatMap((row) => {
+    const path = getPath(row);
+    return path ? [{ ...row, key: encodeAreaPath(path), label: [...path].reverse().join(" — ") }] : [];
+  });
+  const totals = new Map<string, { label: string; volume: number }>();
+
+  areas.forEach((row) => {
+    const current = totals.get(row.key);
+    totals.set(row.key, {
+      label: row.label,
+      volume: (current?.volume ?? 0) + row.totalVolumeTon,
+    });
+  });
+
+  const top = [...totals]
+    .sort((first, second) => second[1].volume - first[1].volume)
+    .slice(0, limit);
+  const stacked = buildStackedBarData(
+    areas,
+    top.map(([key]) => key),
+    (row) => row.key,
+    (row) => row.materialDescription,
+    (row) => row.totalVolumeTon,
+  );
+
+  return { ...stacked, categories: rankLabels(top.map(([, area]) => area.label)) };
+};
+
 export default async function TopVendorsPage({
   searchParams,
 }: {
@@ -70,6 +105,8 @@ export default async function TopVendorsPage({
     volumeByFactory,
     provinceVolumes,
     materialVolumeByProvince,
+    materialVolumeByDistrict,
+    materialVolumeBySubdistrict,
   ] = await Promise.all([
     vendors.getTopVendors(topLimit),
     vendors.getMaterialVolumeByVendor(),
@@ -77,6 +114,8 @@ export default async function TopVendorsPage({
     purchasing.getPurchaseVolumeByFactory(),
     purchasing.getProvinceSourceVolumes(),
     purchasing.getMaterialVolumeByProvinceAndFactory(),
+    purchasing.getMaterialVolumeByAreaAndFactory("district"),
+    purchasing.getMaterialVolumeByAreaAndFactory("subdistrict"),
   ]);
   const totalVolumeTon = sumVolume(volumeByFactory);
 
@@ -181,8 +220,24 @@ export default async function TopVendorsPage({
               ...provinceStacked,
               categories: rankLabels(provinceStacked.categories),
             },
+            district: buildAreaRanking(
+              materialVolumeByDistrict,
+              (row) => [row.provinceName, row.districtName],
+              topLimit,
+            ),
+            subdistrict: buildAreaRanking(
+              materialVolumeBySubdistrict,
+              (row) => row.subdistrictName
+                ? [row.provinceName, row.districtName, row.subdistrictName]
+                : null,
+              topLimit,
+            ),
           }}
-          initialMode={params.mode === "province" ? "province" : "vendor"}
+          initialMode={
+            params.mode === "province" || params.mode === "district" || params.mode === "subdistrict"
+              ? params.mode
+              : "vendor"
+          }
           language={language}
           rank={topLimit}
         />
