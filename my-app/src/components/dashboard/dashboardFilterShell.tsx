@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component, createRef, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
@@ -268,7 +270,7 @@ class FilterShellComponent extends Component<
     const isActive = this.isPresetActive(monthCount);
 
     return (
-      <button
+      <Button.Native
         key={label}
         aria-pressed={isActive}
         className={clsx(
@@ -281,7 +283,7 @@ class FilterShellComponent extends Component<
         onClick={() => this.applyPreset(monthCount)}
       >
         {label}
-      </button>
+      </Button.Native>
     );
   }
 
@@ -326,14 +328,14 @@ class FilterShellComponent extends Component<
               onReset={this.handleReset}
             />
             {isFloating ? (
-              <button
+              <Button.Native
                 aria-label={language === "th" ? "ปิดตัวกรอง" : "Close filters"}
                 className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-accent-soft"
                 type="button"
                 onClick={this.toggleOverlay}
               >
                 <X size={18} />
-              </button>
+              </Button.Native>
             ) : null}
           </div>
 
@@ -448,7 +450,7 @@ class FilterShellComponent extends Component<
         {this.renderFilterPanel(false)}
 
         {isAwayFromTop && !isOverlayOpen ? (
-          <button
+          <Button.Native
             aria-expanded={false}
             aria-label={t.header.title}
             className="fixed right-4 top-16 z-40 flex size-12 items-center justify-center rounded-xl border border-accent/30 bg-surface text-accent shadow-lg lg:right-8 lg:top-4"
@@ -461,12 +463,12 @@ class FilterShellComponent extends Component<
                 {activeCount}
               </span>
             ) : null}
-          </button>
+          </Button.Native>
         ) : null}
 
         {isAwayFromTop && isOverlayOpen ? (
           <div className="fixed inset-0 z-40">
-            <button
+            <Button.Native
               aria-label={language === "th" ? "ปิดตัวกรอง" : "Close filters"}
               className="absolute inset-0 bg-black/20"
               type="button"

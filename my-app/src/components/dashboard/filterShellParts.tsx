@@ -10,6 +10,7 @@ import {
   Undo2,
 } from "lucide-react";
 import type { Dictionary } from "@/src/i18n/dictionary";
+import { Button } from "@/src/components/ui/button";
 
 type FilterShellDictionary = Dictionary["filterShell"];
 
@@ -39,15 +40,16 @@ export class FilterHeader extends Component<{
             </p>
           </div>
         </div>
-        <button
+        <Button
+          bordered borderColor="separator" borderRadius="lg" variant="outline"
           className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-separator px-3 text-sm font-semibold text-muted transition-colors hover:border-danger hover:text-danger disabled:opacity-40"
-          disabled={isResetDisabled}
+          isDisabled={isResetDisabled}
           type="button"
           onClick={onReset}
         >
           <RotateCcw size={15} />
           <span className="hidden sm:inline">{t.header.reset}</span>
-        </button>
+        </Button>
       </div>
     );
   }
@@ -70,23 +72,25 @@ export class FilterActions extends Component<{
             {t.dirtyHint}
           </span>
         ) : null}
-        <button
+        <Button
+          bordered borderColor="separator" borderRadius="xl" variant="outline"
           className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-separator px-4 text-sm font-semibold text-muted transition-colors hover:text-foreground disabled:opacity-40"
-          disabled={isPending || !isDirty}
+          isDisabled={isPending || !isDirty}
           type="button"
           onClick={onDiscard}
         >
           <Undo2 size={16} />
           {t.discard}
-        </button>
-        <button
+        </Button>
+        <Button
+          borderRadius="xl" variant="primary"
           className={clsx(
             "inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-sm font-bold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
             isDirty
               ? "bg-accent text-accent-foreground hover:bg-accent-hover"
               : "bg-surface-tertiary text-muted",
           )}
-          disabled={isPending || !isDirty}
+          isDisabled={isPending || !isDirty}
           type="button"
           onClick={onApply}
         >
@@ -96,7 +100,7 @@ export class FilterActions extends Component<{
             <Check size={16} strokeWidth={2.6} />
           )}
           {t.apply}
-        </button>
+        </Button>
       </div>
     );
   }

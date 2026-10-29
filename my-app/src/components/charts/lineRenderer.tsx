@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component, createRef } from "react";
 import { Chart, Legend, Tooltip, XAxis, YAxis } from "@highcharts/react";
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
@@ -237,7 +239,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
         {chart}
         {shouldShowLegend && series.length > 1 ? (
           <div className="flex flex-wrap justify-center gap-2 pt-2">
-            <button
+            <Button.Native
               className="rounded-md border border-separator bg-surface px-3 py-1.5 text-xs font-semibold text-accent hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               type="button"
               onClick={this.toggleAllSeries}
@@ -245,7 +247,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
               {this.state.allSeriesVisible
                 ? getDictionary(language).charts.deselectAllSeries
                 : getDictionary(language).charts.selectAllSeries}
-            </button>
+            </Button.Native>
           </div>
         ) : null}
       </>

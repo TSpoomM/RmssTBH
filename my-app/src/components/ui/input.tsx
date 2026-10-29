@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, type ReactNode } from "react";
+import { Component, forwardRef, type ComponentPropsWithRef, type ReactNode } from "react";
 import {
   Description,
   FieldError,
@@ -36,7 +36,15 @@ export type InputProps = Omit<TextFieldProps, "children"> & {
   wrapperProps?: InputGroupProps;
 } & BorderProps;
 
+// File inputs need the native FileList and ref, but still enter through the
+// shared input module so upload controls can use the same API surface.
+const FileInput = forwardRef<HTMLInputElement, Omit<ComponentPropsWithRef<"input">, "type">>(
+  (props, ref) => <input ref={ref} type="file" {...props} />,
+);
+FileInput.displayName = "FileInput";
+
 export class Input extends Component<InputProps> {
+  static readonly File = FileInput;
   render() {
     const {
       className,

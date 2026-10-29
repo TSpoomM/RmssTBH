@@ -1,10 +1,12 @@
 "use client";
 
-import { Component, type ChangeEvent } from "react";
+import { Component } from "react";
 import clsx from "clsx";
 import { Bookmark, Check, LoaderCircle, Save, Trash2 } from "lucide-react";
 
 import { Select } from "@/src/components/ui/select";
+import { Button } from "@/src/components/ui/button";
+import { Input } from "@/src/components/ui/input";
 import { Toast } from "@/src/components/ui/toast";
 import { DashboardNavigationContext, type DashboardNavigation } from "@/src/components/ui/dashboardNavigationContext";
 import type { AnalysisViewModel } from "@/src/core/models/analysis/analysisWidget.model";
@@ -87,10 +89,6 @@ class SavedViewsComponent extends Component<
     }
   };
 
-  private handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-    this.setState({ name: event.target.value });
-  };
-
   private handleSave = async () => {
     const name = this.state.name.trim();
     const t = this.getT();
@@ -138,20 +136,21 @@ class SavedViewsComponent extends Component<
     const t = this.getT();
 
     return (
-      <button
+      <Button
+        bordered borderColor="separator" borderRadius="xl" variant="outline"
         className={clsx(
           buttonClassName,
           isConfirmingDelete &&
             "border-danger text-danger hover:border-danger hover:text-danger",
         )}
-        disabled={this.isBusy()}
+        isDisabled={this.isBusy()}
         title={t.deleteTitle(view.name)}
         type="button"
         onClick={this.handleDelete}
       >
         <Trash2 size={16} />
         {isConfirmingDelete ? t.deleteConfirm : t.delete}
-      </button>
+      </Button>
     );
   }
 
@@ -202,31 +201,29 @@ class SavedViewsComponent extends Component<
         {openView ? this.renderDeleteButton(openView) : null}
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <label className="sr-only" htmlFor="analysis-view-name">
-            {t.nameLabel}
-          </label>
-          <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-separator bg-field-background px-3 sm:max-w-52">
-            <Bookmark className="shrink-0 text-muted" size={16} />
-            <input
-              className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground outline-none placeholder:font-normal placeholder:text-field-placeholder"
-              disabled={isBusy}
-              id="analysis-view-name"
-              maxLength={80}
-              placeholder={t.namePlaceholder}
-              type="text"
-              value={name}
-              onChange={this.handleNameChange}
-            />
-          </div>
-          <button
+          <Input
+            aria-label={t.nameLabel}
+            bordered borderColor="separator" borderRadius="xl" variant="primary"
+            className="min-w-0 flex-1 sm:max-w-52"
+            inputClassName="min-w-0 text-sm font-semibold placeholder:font-normal"
+            inputProps={{ id: "analysis-view-name", maxLength: 80 }}
+            isDisabled={isBusy}
+            placeholder={t.namePlaceholder}
+            prefix={<Bookmark className="shrink-0 text-muted" size={16} />}
+            value={name}
+            wrapperProps={{ className: "h-10 bg-field-background" }}
+            onChange={(name) => this.setState({ name })}
+          />
+          <Button
+            borderRadius="xl" variant="primary"
             className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-accent-foreground shadow-sm transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={isBusy}
+            isDisabled={isBusy}
             type="button"
             onClick={this.handleSave}
           >
             {this.renderSaveIcon()}
             {t.save}
-          </button>
+          </Button>
         </div>
       </div>
     );

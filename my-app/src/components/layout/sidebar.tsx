@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component } from "react";
 import Image from "next/image";
 import NextLink from "next/link";
@@ -196,14 +198,14 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
       const next = language === "th" ? "en" : "th";
 
       return (
-        <button
+        <Button.Native
           aria-label="Switch language"
           className="grid size-10 place-items-center rounded-xl text-xs font-bold text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
           type="button"
           onClick={() => setLanguage(next)}
         >
           {language === "th" ? "ไทย" : "EN"}
-        </button>
+        </Button.Native>
       );
     }
 
@@ -217,7 +219,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
           const isActive = language === option.key;
 
           return (
-            <button
+            <Button.Native
               key={option.key}
               aria-pressed={isActive}
               className={clsx(
@@ -230,7 +232,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
               onClick={() => setLanguage(option.key)}
             >
               {option.label}
-            </button>
+            </Button.Native>
           );
         })}
       </div>
@@ -265,7 +267,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
 
     return (
       <div className="flex justify-end">
-        <button
+        <Button.Native
           aria-label={isCollapsed ? t.expandMenu : t.collapseMenu}
           className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
           type="button"
@@ -276,7 +278,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
           ) : (
             <PanelLeftClose size={17} />
           )}
-        </button>
+        </Button.Native>
       </div>
     );
   }
@@ -305,7 +307,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
         {/* Mobile: top bar + slide-in drawer */}
         <header className="sticky top-0 z-40 flex h-14 items-center justify-between bg-[var(--sidebar)] px-4 lg:hidden">
           {this.renderBrand(false)}
-          <button
+          <Button.Native
             aria-expanded={isMobileOpen}
             aria-label={t.openMenu}
             className="grid size-10 place-items-center rounded-xl text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
@@ -313,12 +315,12 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
             onClick={this.openMobile}
           >
             <Menu size={22} />
-          </button>
+          </Button.Native>
         </header>
 
         {isMobileOpen ? (
           <div className="fixed inset-0 z-50 lg:hidden">
-            <button
+            <Button.Native
               aria-label={t.closeMenu}
               className="absolute inset-0 bg-black/45"
               type="button"
@@ -327,14 +329,14 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
             <aside className="relative flex h-full w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-[var(--sidebar)] px-4 py-5 shadow-2xl">
               <div className="flex items-center justify-between gap-2">
                 {this.renderBrand(false)}
-                <button
+                <Button.Native
                   aria-label={t.closeMenu}
                   className="grid size-10 shrink-0 place-items-center rounded-xl text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
                   type="button"
                   onClick={this.closeMobile}
                 >
                   <X size={20} />
-                </button>
+                </Button.Native>
               </div>
               {this.renderControls(false)}
               <div className="flex-1">{this.renderNav(false)}</div>

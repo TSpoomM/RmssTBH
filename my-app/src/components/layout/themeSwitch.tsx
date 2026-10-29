@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import clsx from "clsx";
@@ -25,7 +27,7 @@ class ThemeSwitchView extends Component<ThemeSwitchViewProps> {
     }
 
     return (
-      <button
+      <Button.Native
         aria-label={`Switch to ${isLight ? "dark" : "light"} mode`}
         className={clsx(
           "px-px transition-opacity hover:opacity-80 cursor-pointer",
@@ -36,7 +38,7 @@ class ThemeSwitchView extends Component<ThemeSwitchViewProps> {
         onClick={onToggle}
       >
         {isLight ? <Sun size={size} /> : <Moon size={size} />}
-      </button>
+      </Button.Native>
     );
   }
 }

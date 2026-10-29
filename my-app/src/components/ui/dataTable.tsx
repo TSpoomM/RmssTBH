@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component, type ReactNode } from "react";
 import clsx from "clsx";
 
@@ -127,7 +129,7 @@ export class DataTable<T> extends Component<
                       column.headerClassName,
                     )}
                   >
-                    <button
+                    <Button.Native
                       className={clsx(
                         "flex w-full items-center gap-1.5 text-inherit hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current",
                         column.align === "center"
@@ -147,7 +149,7 @@ export class DataTable<T> extends Component<
                             ? "↓"
                             : "↕"}
                       </span>
-                    </button>
+                    </Button.Native>
                   </th>
                 );
               })}

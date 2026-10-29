@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component } from "react";
 import clsx from "clsx";
 import {
@@ -106,7 +108,7 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
           const chartTypeLabel = t.analysis.chartTypes[chartType];
 
           return (
-            <button
+            <Button.Native
               key={chartType}
               aria-label={chartTypeLabel}
               aria-pressed={isActive}
@@ -123,7 +125,7 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
               }
             >
               <Icon size={17} strokeWidth={2.2} />
-            </button>
+            </Button.Native>
           );
         })}
       </div>
@@ -146,7 +148,7 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
 
     return (
       <div className="flex items-center gap-1.5">
-        <button
+        <Button.Native
           aria-label={t.moveLeft}
           className={iconButtonClassName}
           disabled={!canMoveLeft}
@@ -155,8 +157,8 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
           onClick={() => onMove(index, -1)}
         >
           <MoveLeft size={16} />
-        </button>
-        <button
+        </Button.Native>
+        <Button.Native
           aria-label={t.moveRight}
           className={iconButtonClassName}
           disabled={!canMoveRight}
@@ -165,8 +167,8 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
           onClick={() => onMove(index, 1)}
         >
           <MoveRight size={16} />
-        </button>
-        <button
+        </Button.Native>
+        <Button.Native
           aria-label={isWide ? t.collapse : t.expand}
           className={iconButtonClassName}
           title={isWide ? t.collapse : t.expand}
@@ -174,8 +176,8 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
           onClick={() => onToggleSpan(index)}
         >
           {isWide ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-        </button>
-        <button
+        </Button.Native>
+        <Button.Native
           aria-label={t.remove}
           className={clsx(
             iconButtonClassName,
@@ -186,7 +188,7 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
           onClick={() => onRemove(index)}
         >
           <Trash2 size={16} />
-        </button>
+        </Button.Native>
       </div>
     );
   }

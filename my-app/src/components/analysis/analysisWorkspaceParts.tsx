@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component, type ReactNode } from "react";
 import { LayoutGrid, Plus, RotateCcw, Sparkles } from "lucide-react";
 
@@ -57,14 +59,14 @@ export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
             </div>
           </div>
           {widgetCount > 0 ? (
-            <button
+            <Button.Native
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-separator px-3 text-sm font-semibold text-muted transition-colors hover:border-danger hover:text-danger disabled:opacity-40"
               type="button"
               onClick={onClearAll}
             >
               <RotateCcw size={15} />
               {t.clearAll}
-            </button>
+            </Button.Native>
           ) : null}
         </div>
 
@@ -87,7 +89,7 @@ export class AnalysisEmptyState extends Component<AnalysisEmptyStateProps> {
     const t = getDictionary(language).analysis.emptyState;
 
     return (
-      <button
+      <Button.Native
         key={preset.id}
         className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-separator bg-surface-secondary/50 p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/40 disabled:opacity-40"
         type="button"
@@ -103,7 +105,7 @@ export class AnalysisEmptyState extends Component<AnalysisEmptyStateProps> {
         <span className="text-xs font-semibold text-muted">
           {t.chartsCount(preset.widgets.length)}
         </span>
-      </button>
+      </Button.Native>
     );
   }
 

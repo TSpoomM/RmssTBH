@@ -1,6 +1,7 @@
 "use client";
 
 import { Component } from "react";
+import { Button } from "@/src/components/ui/button";
 
 type ErrorProps = {
   error: Error;
@@ -24,14 +25,15 @@ export default class Error extends Component<ErrorProps> {
     return (
       <div>
         <h2>Something went wrong!</h2>
-        <button
+        <Button
+          variant="primary"
           onClick={
             // Attempt to recover by trying to re-render the segment
             () => this.props.reset()
           }
         >
           Try again
-        </button>
+        </Button>
       </div>
     );
   }

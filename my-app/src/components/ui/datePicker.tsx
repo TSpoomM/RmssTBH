@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component } from "react";
 import { Calendar, DatePicker as HeroDatePicker, I18nProvider, Label } from "@heroui/react";
 import { parseDate, type CalendarDate } from "@internationalized/date";
@@ -64,7 +66,7 @@ export class DatePicker extends Component<DatePickerProps> {
               <HeroDatePicker.TriggerIndicator className="shrink-0 text-muted" />
             </HeroDatePicker.Trigger>
             {value ? (
-              <button
+              <Button.Native
                 aria-label={
                   language === "th" ? `ล้างค่า${label}` : `Clear ${label}`
                 }
@@ -73,7 +75,7 @@ export class DatePicker extends Component<DatePickerProps> {
                 onClick={this.handleClear}
               >
                 <X size={14} />
-              </button>
+              </Button.Native>
             ) : null}
           </Group>
           <HeroDatePicker.Popover

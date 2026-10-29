@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component } from "react";
 import clsx from "clsx";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
@@ -47,7 +49,7 @@ export class MaterialTestingOverview extends Component<
     const isActive = this.state.mode === mode;
 
     return (
-      <button
+      <Button.Native
         key={mode}
         className={clsx(
           "rounded-md px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm",
@@ -59,7 +61,7 @@ export class MaterialTestingOverview extends Component<
         onClick={() => this.setMode(mode)}
       >
         {label}
-      </button>
+      </Button.Native>
     );
   }
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Download, FileArchive, FileUp, Trash2, Upload } from "lucide-react";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Checkbox } from "@/src/components/ui/checkbox";
+import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Toast } from "@/src/components/ui/toast";
 import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
@@ -156,14 +157,15 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
           title={t.add}
           description={t.help}
           actions={
-            <button
-              className="inline-flex items-center gap-2 rounded-xl border border-separator px-3 py-2 text-sm font-semibold text-accent hover:bg-surface-secondary"
+            <Button
+              bordered borderColor="separator" borderRadius="xl" variant="outline"
+              className="text-accent"
               onClick={this.downloadTemplate}
               type="button"
             >
               <Download size={16} />
               {t.template}
-            </button>
+            </Button>
           }
         />
         <Input
@@ -179,23 +181,23 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
             <span className="min-w-0 truncate text-sm font-semibold text-foreground">
               {file?.name ?? t.choose}
             </span>
-            <input
+            <Input.File
               ref={this.fileRef}
               accept=".csv,text/csv"
               className="sr-only"
-              type="file"
               onChange={(event) => this.setState({ file: event.target.files?.[0] ?? null })}
             />
           </label>
-          <button
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={!file || !commitName.trim() || pending}
+          <Button
+            borderRadius="xl" variant="primary"
+            className="h-auto px-5 py-3 font-bold"
+            isDisabled={!file || !commitName.trim() || pending}
             onClick={this.upload}
             type="button"
           >
             <Upload size={17} />
             {t.upload}
-          </button>
+          </Button>
         </div>
         <p className="text-xs text-muted">{t.fileHint}</p>
       </Panel>
@@ -222,15 +224,16 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
             <span className="text-sm text-muted">
               {t.selected(selected.length)}
             </span>
-            <button
-              className="inline-flex items-center gap-2 rounded-xl bg-danger px-4 py-2 text-sm font-bold text-danger-foreground hover:bg-danger-hover disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!selected.length || pending}
+            <Button
+              borderRadius="xl" variant="danger"
+              className="font-bold"
+              isDisabled={!selected.length || pending}
               onClick={this.remove}
               type="button"
             >
               <Trash2 size={16} />
               {t.remove}
-            </button>
+            </Button>
           </div>
         </div>
         {list.batches.length ? (

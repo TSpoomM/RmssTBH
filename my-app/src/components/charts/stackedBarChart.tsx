@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
+
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
@@ -272,7 +274,7 @@ export class StackedBarChart extends Component<
         <div className="min-w-0" ref={this.containerRef} />
         {this.props.series.length > 1 ? (
           <div className="flex justify-center pt-2">
-            <button
+            <Button.Native
               className="rounded-md border border-separator bg-surface px-3 py-1.5 text-xs font-semibold text-accent hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               type="button"
               onClick={this.toggleAllSeries}
@@ -280,7 +282,7 @@ export class StackedBarChart extends Component<
               {this.state.allSeriesVisible
                 ? t.deselectAllStacks
                 : t.selectAllStacks}
-            </button>
+            </Button.Native>
           </div>
         ) : null}
       </>
