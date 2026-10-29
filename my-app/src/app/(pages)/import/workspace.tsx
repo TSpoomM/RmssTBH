@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { Component, createRef } from "react";
+import Link from "next/link";
 import { Download, FileArchive, FileUp, Trash2, Upload } from "lucide-react";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Checkbox } from "@/src/components/ui/checkbox";
@@ -68,20 +68,19 @@ const copy = {
   },
 };
 
-export function ImportWorkspace({ columns, language, list }: Props) {
-  const t = copy[language];
-  const router = useRouter();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [commitName, setCommitName] = useState("new");
-  const [selected, setSelected] = useState<number[]>([]);
-  const [pending, startTransition] = useTransition();
-  const visibleIds = list.batches.map((batch) => batch.id);
-  const allSelected =
-    visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
+type ImportWorkspaceState = {
+  file: File | null;
+  commitName: string;
+  selected: number[];
+  pending: boolean;
+};
 
-  const downloadTemplate = () => {
-    const csv = `\uFEFF${columns.map((column) => `"${column.replaceAll('"', '""')}"`).join(",")}\r\n`;
+export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
+  state: ImportWorkspaceState = { file: null, commitName: "new", selected: [], pending: false };
+  private fileRef = createRef<HTMLInputElement>();
+
+  private downloadTemplate = () => {
+    const csv = `\uFEFF${this.props.columns.map((column) => `"${column.replaceAll('"', '""')}"`).join(",")}\r\n`;
     const url = URL.createObjectURL(
       new Blob([csv], { type: "text/csv;charset=utf-8" }),
     );
@@ -92,19 +91,21 @@ export function ImportWorkspace({ columns, language, list }: Props) {
     URL.revokeObjectURL(url);
   };
 
-  const upload = () => {
+  private upload = async () => {
+    const { file, commitName } = this.state;
     if (!file || !commitName.trim()) return;
-    startTransition(async () => {
+    const t = copy[this.props.language];
+    this.setState({ pending: true });
+    try {
       const form = new FormData();
       form.set("file", file);
       form.set("commitName", commitName.trim());
       const result = await importMaterialFile(form);
       if (result.ok) {
         Toast.alert({ status: "success", title: t.imported });
-        setFile(null);
-        setCommitName("new");
-        if (fileRef.current) fileRef.current.value = "";
-        router.refresh();
+        this.setState({ file: null, commitName: "new" });
+        if (this.fileRef.current) this.fileRef.current.value = "";
+        window.location.reload();
       } else {
         Toast.alert({
           description: result.error,
@@ -113,17 +114,22 @@ export function ImportWorkspace({ columns, language, list }: Props) {
           title: t.importFailed,
         });
       }
-    });
+    } finally {
+      this.setState({ pending: false });
+    }
   };
 
-  const remove = () => {
+  private remove = async () => {
+    const { selected } = this.state;
+    const t = copy[this.props.language];
     if (!selected.length || !window.confirm(t.confirm(selected.length))) return;
-    startTransition(async () => {
+    this.setState({ pending: true });
+    try {
       const result = await deleteImportBatches(selected);
       if (result.ok) {
         Toast.alert({ status: "success", title: t.deleted(result.count) });
-        setSelected([]);
-        router.refresh();
+        this.setState({ selected: [] });
+        window.location.reload();
       } else {
         Toast.alert({
           description: result.error,
@@ -132,10 +138,18 @@ export function ImportWorkspace({ columns, language, list }: Props) {
           title: t.deleteFailed,
         });
       }
-    });
+    } finally {
+      this.setState({ pending: false });
+    }
   };
 
-  return (
+  render() {
+    const { language, list } = this.props;
+    const { file, commitName, selected, pending } = this.state;
+    const t = copy[language];
+    const visibleIds = list.batches.map((batch) => batch.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
+    return (
     <div className="flex flex-col gap-5">
       <Panel>
         <PanelHeader
@@ -144,7 +158,7 @@ export function ImportWorkspace({ columns, language, list }: Props) {
           actions={
             <button
               className="inline-flex items-center gap-2 rounded-xl border border-separator px-3 py-2 text-sm font-semibold text-accent hover:bg-surface-secondary"
-              onClick={downloadTemplate}
+              onClick={this.downloadTemplate}
               type="button"
             >
               <Download size={16} />
@@ -157,7 +171,7 @@ export function ImportWorkspace({ columns, language, list }: Props) {
           inputProps={{ maxLength: 255 }}
           label={t.commitName}
           value={commitName}
-          onChange={setCommitName}
+          onChange={(commitName) => this.setState({ commitName })}
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="flex min-h-24 flex-1 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-field-border bg-surface-secondary px-4 py-3 hover:border-accent">
@@ -166,17 +180,17 @@ export function ImportWorkspace({ columns, language, list }: Props) {
               {file?.name ?? t.choose}
             </span>
             <input
-              ref={fileRef}
+              ref={this.fileRef}
               accept=".csv,text/csv"
               className="sr-only"
               type="file"
-              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              onChange={(event) => this.setState({ file: event.target.files?.[0] ?? null })}
             />
           </label>
           <button
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             disabled={!file || !commitName.trim() || pending}
-            onClick={upload}
+            onClick={this.upload}
             type="button"
           >
             <Upload size={17} />
@@ -197,11 +211,9 @@ export function ImportWorkspace({ columns, language, list }: Props) {
             }
             isDisabled={!visibleIds.length || pending}
             onChange={(checked) =>
-              setSelected((current) =>
-                checked
-                  ? [...new Set([...current, ...visibleIds])]
-                  : current.filter((id) => !visibleIds.includes(id)),
-              )
+              this.setState((state) => ({ selected: checked
+                ? [...new Set([...state.selected, ...visibleIds])]
+                : state.selected.filter((id) => !visibleIds.includes(id)) }))
             }
           >
             {t.selectAll}
@@ -213,7 +225,7 @@ export function ImportWorkspace({ columns, language, list }: Props) {
             <button
               className="inline-flex items-center gap-2 rounded-xl bg-danger px-4 py-2 text-sm font-bold text-danger-foreground hover:bg-danger-hover disabled:cursor-not-allowed disabled:opacity-50"
               disabled={!selected.length || pending}
-              onClick={remove}
+              onClick={this.remove}
               type="button"
             >
               <Trash2 size={16} />
@@ -234,11 +246,9 @@ export function ImportWorkspace({ columns, language, list }: Props) {
                   isSelected={selected.includes(batch.id)}
                   isDisabled={pending}
                   onChange={(checked) =>
-                    setSelected((current) =>
-                      checked
-                        ? [...current, batch.id]
-                        : current.filter((id) => id !== batch.id),
-                    )
+                    this.setState((state) => ({ selected: checked
+                      ? [...state.selected, batch.id]
+                      : state.selected.filter((id) => id !== batch.id) }))
                   }
                 />
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
@@ -274,25 +284,26 @@ export function ImportWorkspace({ columns, language, list }: Props) {
               : "0"}
           </span>
           <div className="flex gap-2">
-            <button
-              className="rounded-lg border border-separator px-3 py-2 disabled:opacity-40"
-              disabled={list.page <= 1}
-              onClick={() => router.push(`/import?page=${list.page - 1}`)}
-              type="button"
+            <Link
+              className="rounded-lg border border-separator px-3 py-2 aria-disabled:opacity-40"
+              aria-disabled={list.page <= 1}
+              href={list.page <= 1 ? "#" : `/import?page=${list.page - 1}`}
+              onClick={(event) => { if (list.page <= 1) event.preventDefault(); }}
             >
               {t.previous}
-            </button>
-            <button
-              className="rounded-lg border border-separator px-3 py-2 disabled:opacity-40"
-              disabled={list.page * list.size >= list.total}
-              onClick={() => router.push(`/import?page=${list.page + 1}`)}
-              type="button"
+            </Link>
+            <Link
+              className="rounded-lg border border-separator px-3 py-2 aria-disabled:opacity-40"
+              aria-disabled={list.page * list.size >= list.total}
+              href={list.page * list.size >= list.total ? "#" : `/import?page=${list.page + 1}`}
+              onClick={(event) => { if (list.page * list.size >= list.total) event.preventDefault(); }}
             >
               {t.next}
-            </button>
+            </Link>
           </div>
         </div>
       </Panel>
     </div>
-  );
+    );
+  }
 }

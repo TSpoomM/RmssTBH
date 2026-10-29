@@ -15,13 +15,13 @@ type StackedBarChartProps = StackedBarData & {
   xAxisTitle?: string;
 };
 
-const formatValue = (value: number) =>
-  value.toLocaleString("th-TH", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
-
 export class StackedBarChart extends Component<
   StackedBarChartProps,
   { allSeriesVisible: boolean }
 > {
+  static formatValue(value: number) {
+    return value.toLocaleString("th-TH", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+  }
   private chart?: Highcharts.Chart;
   private containerRef = createRef<HTMLDivElement>();
   private mounted = false;
@@ -163,13 +163,13 @@ export class StackedBarChart extends Component<
           const total = points.reduce((sum, point) => sum + (point.y ?? 0), 0);
           const lines = points.map(
             (point) =>
-              `<span style="color:${point.color}">●</span> ${point.series.name}: <b>${formatValue(point.y ?? 0)}${valueSuffix}</b>`,
+              `<span style="color:${point.color}">●</span> ${point.series.name}: <b>${StackedBarChart.formatValue(point.y ?? 0)}${valueSuffix}</b>`,
           );
 
           return [
             `<b>${this.x}</b>`,
             ...lines,
-            `${t.total} <b>${formatValue(total)}${valueSuffix}</b>`,
+            `${t.total} <b>${StackedBarChart.formatValue(total)}${valueSuffix}</b>`,
           ].join("<br/>");
         },
       },
@@ -203,7 +203,7 @@ export class StackedBarChart extends Component<
         stackLabels: {
           enabled: true,
           formatter: function () {
-            return formatValue(this.total ?? 0);
+            return StackedBarChart.formatValue(this.total ?? 0);
           },
           style: {
             color: "var(--foreground)",

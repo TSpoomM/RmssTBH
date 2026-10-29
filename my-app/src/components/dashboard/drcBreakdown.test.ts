@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type Highcharts from "highcharts";
-import {
-  buildDrcBarOptions,
-  summarizeByEntity,
-} from "@/src/components/dashboard/drcBreakdown";
-import { summarizeDrcPeriod } from "@/src/core/domain/drcSummary";
+import { DrcBreakdown } from "@/src/components/dashboard/drcBreakdown";
+import { DrcSummary } from "@/src/core/domain/drcSummary";
 
 const row = (name: string, averageDrc: number, totalVolumeTon: number) => ({
   name,
@@ -15,8 +12,8 @@ const row = (name: string, averageDrc: number, totalVolumeTon: number) => ({
 
 describe("buildDrcBarOptions", () => {
   it("sizes bars by DRC on a 0–100 scale and retains net volume in each point", () => {
-    const options = buildDrcBarOptions(
-      summarizeByEntity([row("A", 50, 1000), row("B", 90, 10)]),
+    const options = DrcBreakdown.buildBarOptions(
+      DrcSummary.summarizeByEntity([row("A", 50, 1000), row("B", 90, 10)]),
       "A",
       () => undefined,
       "Average %DRC",
@@ -43,7 +40,7 @@ describe("buildDrcBarOptions", () => {
 
 describe("summarizeByEntity", () => {
   it("ranks entities by weighted average DRC, highest first", () => {
-    const result = summarizeByEntity([
+    const result = DrcSummary.summarizeByEntity([
       row("A", 50, 1000),
       row("B", 62, 10),
       row("C", 58, 500),
@@ -57,7 +54,7 @@ describe("summarizeByEntity", () => {
 
 describe("summarizeDrcPeriod", () => {
   it("uses all filtered material rows for the weighted average, volume, and factory ranking", () => {
-    const result = summarizeDrcPeriod([
+    const result = DrcSummary.summarizePeriod([
       row("Factory A", 50, 100),
       row("Factory A", 70, 100),
       row("Factory B", 80, 10),
@@ -71,7 +68,7 @@ describe("summarizeDrcPeriod", () => {
   });
 
   it("does not invent a DRC percentage when the selected period has no results", () => {
-    const result = summarizeDrcPeriod([]);
+    const result = DrcSummary.summarizePeriod([]);
 
     expect(result.averageDrc).toBeNull();
     expect(result.totalVolumeTon).toBe(0);

@@ -1,15 +1,15 @@
 "use client";
 
-import { Component, useEffect, useRef, useState, useTransition } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Component } from "react";
 
-import { AnalysisSavedViews } from "@/src/components/analysis/analysisSavedViews";
+import { AnalysisSavedViews, type AnalysisSavedViewActions } from "@/src/components/analysis/analysisSavedViews";
 import { AnalysisWidgetCard } from "@/src/components/analysis/analysisWidgetCard";
 import {
   AnalysisEmptyState,
   AnalysisWorkspaceBar,
 } from "@/src/components/analysis/analysisWorkspaceParts";
 import { Autocomplete } from "@/src/components/ui/autocomplete";
+import { DashboardNavigationContext, type DashboardNavigation } from "@/src/components/ui/dashboardNavigationContext";
 import {
   analysisMetricGroupOrder,
   analysisMetrics,
@@ -37,7 +37,7 @@ import {
 } from "@/src/lib/analysisWidgets";
 import type { LanguageMode } from "@/src/lib/navigation";
 
-type AnalysisWorkspaceProps = {
+type AnalysisWorkspaceProps = AnalysisSavedViewActions & {
   items: AnalysisWidgetView[];
   language: LanguageMode;
   savedViews: AnalysisViewModel[];
@@ -49,25 +49,23 @@ type WorkspaceComponentProps = AnalysisWorkspaceProps & {
   onCommit: (widgets: AnalysisWidgetModel[]) => void;
 };
 
-const buildAddMetricOptions = (language: LanguageMode) => [
-  ...analysisMetricGroupOrder.flatMap((group) =>
-    analysisMetrics
-      .filter((metric) => metric.group === group)
-      .map((metric) => {
-        const groupLabel = getMetricGroupLabel(group, language);
-        const label = getMetricLabel(metric, language);
-
-        return {
-          description: `${groupLabel} · ${getMetricDescription(metric, language)}`,
-          id: metric.id,
-          label,
-          textValue: `${groupLabel} ${label}`,
-        };
-      }),
-  ),
-];
-
 class WorkspaceComponent extends Component<WorkspaceComponentProps> {
+  private static buildAddMetricOptions(language: LanguageMode) {
+    return analysisMetricGroupOrder.flatMap((group) =>
+      analysisMetrics
+        .filter((metric) => metric.group === group)
+        .map((metric) => {
+          const groupLabel = getMetricGroupLabel(group, language);
+          const label = getMetricLabel(metric, language);
+          return {
+            description: `${groupLabel} · ${getMetricDescription(metric, language)}`,
+            id: metric.id,
+            label,
+            textValue: `${groupLabel} ${label}`,
+          };
+        }),
+    );
+  }
   private getWidgets() {
     return this.props.items.map((item) => item.widget);
   }
@@ -208,7 +206,7 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
             className="min-w-0 lg:w-72"
             isDisabled={items.length >= maxAnalysisWidgets}
             label={t.addChart}
-            options={buildAddMetricOptions(language)}
+            options={WorkspaceComponent.buildAddMetricOptions(language)}
             placeholder={t.addChartPlaceholder}
             searchPlaceholder={language === "th" ? "ค้นหากราฟ…" : "Search charts…"}
             value={null}
@@ -218,9 +216,11 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
 
           <AnalysisSavedViews
             currentSearch={currentSearch}
+            deleteView={this.props.deleteView}
             isDisabled={isPending}
             language={language}
             savedViews={savedViews}
+            saveView={this.props.saveView}
           />
         </AnalysisWorkspaceBar>
 
@@ -240,47 +240,46 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
 
 // Widgets live in the URL, so the server can load exactly the metrics on screen
 // and a saved view is just a query string.
-export function AnalysisWorkspace(props: AnalysisWorkspaceProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
-  const [items, setItems] = useState(props.items);
-  const itemsRef = useRef(props.items);
+export class AnalysisWorkspace extends Component<AnalysisWorkspaceProps, { items: AnalysisWidgetView[]; isPending: boolean }> {
+  static contextType = DashboardNavigationContext;
+  declare context: DashboardNavigation | null;
+  state = { items: this.props.items, isPending: false };
 
-  useEffect(() => {
-    itemsRef.current = props.items;
-    setItems(props.items);
-  }, [props.items]);
+  componentDidUpdate(prevProps: AnalysisWorkspaceProps) {
+    if (prevProps.items !== this.props.items) {
+      this.setState({ items: this.props.items, isPending: false });
+    }
+  }
 
-  const handleCommit = (widgets: AnalysisWidgetModel[]) => {
+  private handleCommit = (widgets: AnalysisWidgetModel[]) => {
     // Reflect edits immediately. Reuse data for an existing metric while the
     // server loads any newly added metric and confirms the URL change.
     const nextItems = widgets.map((widget) => ({
       widget,
       dataset:
-        itemsRef.current.find((item) => item.widget.metricId === widget.metricId)
+        this.state.items.find((item) => item.widget.metricId === widget.metricId)
           ?.dataset ?? null,
     }));
 
-    itemsRef.current = nextItems;
-    setItems(nextItems);
-
-    startTransition(() => {
-      router.replace(
-        `${pathname}${buildAnalysisQuery(widgets, new URLSearchParams(searchParams))}`,
-        { scroll: false },
-      );
-    });
+    const navigation = this.context;
+    const nextQuery = buildAnalysisQuery(widgets, new URLSearchParams(navigation?.searchParams));
+    const currentSearch = navigation?.searchParams.toString() ?? "";
+    this.setState({ items: nextItems, isPending: nextQuery !== (currentSearch ? `?${currentSearch}` : "") });
+    navigation?.router.replace(
+      `${navigation.pathname}${nextQuery}`,
+      { scroll: false },
+    );
   };
 
-  return (
-    <WorkspaceComponent
-      {...props}
-      items={items}
-      currentSearch={searchParams.toString()}
-      isPending={isPending}
-      onCommit={handleCommit}
-    />
-  );
+  render() {
+    return (
+      <WorkspaceComponent
+        {...this.props}
+        items={this.state.items}
+        currentSearch={this.context?.searchParams.toString() ?? ""}
+        isPending={this.state.isPending}
+        onCommit={this.handleCommit}
+      />
+    );
+  }
 }

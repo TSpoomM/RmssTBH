@@ -11,7 +11,7 @@ import {
 } from "@heroui/react";
 import type { CardProps as HeroCardProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
+import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 type ContentAlign = "start" | "center" | "end" | "stretch";
 type ContentDirection = "row" | "column";
@@ -79,7 +79,7 @@ export class Card extends Component<CardProps> {
       <HeroCard
         className={clsx(
           "bg-surface shadow-[0_10px_30px_rgba(15,36,23,0.08)]",
-          borderClassNames({ bordered, borderColor, borderRadius, borderWidth }),
+          BorderStyles.classNames({ bordered, borderColor, borderRadius, borderWidth }),
           className,
         )}
         {...props}

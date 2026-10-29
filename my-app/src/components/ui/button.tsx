@@ -4,7 +4,7 @@ import { Component, type ReactNode } from "react";
 import { Button as HeroButton, ButtonRoot } from "@heroui/react";
 import type { ButtonProps as HeroButtonProps, ButtonRootProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
+import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 export type ButtonProps = Omit<HeroButtonProps, "children" | "title"> &
   BorderProps & {
@@ -37,7 +37,7 @@ export class Button extends Component<ButtonProps> {
         className={clsx(
           "text-base font-medium transition-transform",
           bordered || borderColor || borderWidth || borderRadius
-            ? borderClassNames({ bordered, borderColor, borderRadius, borderWidth })
+            ? BorderStyles.classNames({ bordered, borderColor, borderRadius, borderWidth })
             : null,
           className,
         )}

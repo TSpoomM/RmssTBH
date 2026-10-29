@@ -3,7 +3,8 @@
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
-import { formatDrc, summarizeByEntity } from "@/src/components/dashboard/drcBreakdown";
+import { DrcBreakdown } from "@/src/components/dashboard/drcBreakdown";
+import { DrcSummary } from "@/src/core/domain/drcSummary";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
 import { getDictionary } from "@/src/i18n/dictionary";
@@ -54,7 +55,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
     this.destroyChart();
     container.replaceChildren();
 
-    const summaries = summarizeByEntity(this.props.data).sort(
+    const summaries = DrcSummary.summarizeByEntity(this.props.data).sort(
       (first, second) => second.totalVolumeTon - first.totalVolumeTon,
     );
     if (summaries.length === 0) return;
@@ -80,7 +81,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
             distance: 12,
             formatter: function () {
               const drc = (this.options.custom as { drc: number }).drc;
-              return formatDrc(drc);
+              return DrcBreakdown.format(drc);
             },
             style: {
               color: "var(--foreground)",
@@ -110,7 +111,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
           const volume = this.y?.toLocaleString("th-TH", {
             maximumFractionDigits: 2,
           });
-          return `${this.key}: <b>${formatDrc(drc)}</b><br/>${volume} ${tonUnit}`;
+          return `${this.key}: <b>${DrcBreakdown.format(drc)}</b><br/>${volume} ${tonUnit}`;
         },
         style: { color: "var(--overlay-foreground)", fontSize: "13px" },
       },
@@ -118,7 +119,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
   }
 
   render() {
-    const summaries = summarizeByEntity(this.props.data).sort(
+    const summaries = DrcSummary.summarizeByEntity(this.props.data).sort(
       (first, second) => second.totalVolumeTon - first.totalVolumeTon,
     );
     const t = getDictionary(this.props.language).drcBreakdown;
@@ -142,7 +143,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
                     style={{ backgroundColor: highchartsChartColors[index % highchartsChartColors.length] }}
                   />
                   <span className="min-w-0 flex-1 break-words text-foreground"><MaterialLabel name={item.name} /></span>
-                  <strong className="shrink-0 text-foreground">{formatDrc(item.averageDrc)}</strong>
+                  <strong className="shrink-0 text-foreground">{DrcBreakdown.format(item.averageDrc)}</strong>
                 </div>
               ))}
             </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextTableSort, selectTableRows, sortTableRows } from "./dataTable";
+import { TableRows } from "./dataTable";
 
 describe("DataTable sorting", () => {
   const rows = [
@@ -9,17 +9,17 @@ describe("DataTable sorting", () => {
   ];
 
   it("cycles through descending, ascending, and original order", () => {
-    const descending = nextTableSort(null, "value");
-    expect(sortTableRows(rows, descending, (row) => row.value).map((row) => row.name))
+    const descending = TableRows.nextSort(null, "value");
+    expect(TableRows.sort(rows, descending, (row) => row.value).map((row) => row.name))
       .toEqual(["C", "A", "B"]);
 
-    const ascending = nextTableSort(descending, "value");
-    expect(sortTableRows(rows, ascending, (row) => row.value).map((row) => row.name))
+    const ascending = TableRows.nextSort(descending, "value");
+    expect(TableRows.sort(rows, ascending, (row) => row.value).map((row) => row.name))
       .toEqual(["A", "C", "B"]);
 
-    const normal = nextTableSort(ascending, "value");
+    const normal = TableRows.nextSort(ascending, "value");
     expect(normal).toBeNull();
-    expect(sortTableRows(rows, normal, (row) => row.value).map((row) => row.name))
+    expect(TableRows.sort(rows, normal, (row) => row.value).map((row) => row.name))
       .toEqual(["A", "B", "C"]);
     expect(rows.map((row) => row.name)).toEqual(["A", "B", "C"]);
   });
@@ -31,9 +31,9 @@ describe("DataTable sorting", () => {
       dirt: index === 11 ? 99 : index,
     }));
 
-    expect(selectTableRows(allRows, null, (row, key) => row[key as "volume" | "dirt"], 10))
+    expect(TableRows.select(allRows, null, (row, key) => row[key as "volume" | "dirt"], 10))
       .toHaveLength(10);
-    expect(selectTableRows(allRows, { key: "dirt", direction: "descending" },
+    expect(TableRows.select(allRows, { key: "dirt", direction: "descending" },
       (row, key) => row[key as "volume" | "dirt"], 10)[0].name)
       .toBe("Vendor 12");
   });

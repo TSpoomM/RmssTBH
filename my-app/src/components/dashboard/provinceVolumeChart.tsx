@@ -1,6 +1,7 @@
 "use client";
 
 import { Component } from "react";
+import Link from "next/link";
 import clsx from "clsx";
 import { StackedBarChart } from "@/src/components/charts/stackedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
@@ -9,30 +10,26 @@ import type {
   ProvinceMaterialVolumeModel,
 } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { buildDashboardModeHref, type AreaMode } from "@/src/lib/dashboardMode";
 import { buildStackedBarData } from "@/src/lib/chartData";
 import type { LanguageMode } from "@/src/lib/navigation";
 
-type AreaMode = "province" | "district" | "subdistrict";
-
 type MaterialSourceVolumeChartProps = {
   language: LanguageMode;
+  mode: AreaMode;
+  searchParams: Record<string, string | string[] | undefined>;
   materialVolumeByProvince: ProvinceMaterialVolumeModel[];
   materialVolumeByDistrict: AreaMaterialVolumeModel[];
   materialVolumeBySubdistrict: AreaMaterialVolumeModel[];
   maxAreas?: number;
 };
 
-export class MaterialSourceVolumeChart extends Component<
-  MaterialSourceVolumeChartProps,
-  { mode: AreaMode }
-> {
-  state: { mode: AreaMode } = { mode: "province" };
-
+export class MaterialSourceVolumeChart extends Component<MaterialSourceVolumeChartProps> {
   private renderModeButton(label: string, mode: AreaMode) {
-    const isActive = this.state.mode === mode;
+    const isActive = this.props.mode === mode;
 
     return (
-      <button
+      <Link
         key={mode}
         className={clsx(
           "rounded-md px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm",
@@ -40,23 +37,24 @@ export class MaterialSourceVolumeChart extends Component<
             ? "bg-accent text-accent-foreground shadow-sm"
             : "text-muted hover:text-foreground",
         )}
-        type="button"
-        onClick={() => this.setState({ mode })}
+        href={buildDashboardModeHref("/purchasing", this.props.searchParams, mode, "province")}
+        prefetch={false}
+        scroll={false}
       >
         {label}
-      </button>
+      </Link>
     );
   }
 
   render() {
     const {
       language,
+      mode,
       materialVolumeByProvince,
       materialVolumeByDistrict,
       materialVolumeBySubdistrict,
       maxAreas = 15,
     } = this.props;
-    const { mode } = this.state;
     const t = getDictionary(language);
     const rows = mode === "province"
       ? materialVolumeByProvince.map((item) => ({

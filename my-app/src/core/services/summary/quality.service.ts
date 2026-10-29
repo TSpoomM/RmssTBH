@@ -42,11 +42,11 @@ type MaterialQualityRiskRow = RowDataPacket & {
 };
 
 type MaterialQualityOverviewRow = RowDataPacket & {
-  testName: string;
-  coveragePercent: number | string | null;
-  inspectedCount: number | string | null;
-  averageValue: number | string | null;
-};
+  totalCount: number | string | null;
+} & Record<
+  `${MonthlyQualityKey}Count` | `${MonthlyQualityKey}Average`,
+  number | string | null
+>;
 
 type MaterialTestingFactoryOverviewRow = RowDataPacket & {
   factoryCode: string | null;
@@ -218,10 +218,12 @@ export class QualitySummaryService extends MaterialQueryService {
     subdistrict: MaterialQualityRiskModel[];
     vendor: MaterialQualityRiskModel[];
   }> {
-    const provinceRows = await this.getMaterialQualityRows("province", limit);
-    const districtRows = await this.getMaterialQualityRows("district", limit);
-    const subdistrictRows = await this.getMaterialQualityRows("subdistrict", limit);
-    const vendorRows = await this.getMaterialQualityRows("vendor", limit);
+    const [provinceRows, districtRows, subdistrictRows, vendorRows] = await Promise.all([
+      this.getMaterialQualityRows("province", limit),
+      this.getMaterialQualityRows("district", limit),
+      this.getMaterialQualityRows("subdistrict", limit),
+      this.getMaterialQualityRows("vendor", limit),
+    ]);
 
     return {
       province: provinceRows.map((row) =>
@@ -239,98 +241,36 @@ export class QualitySummaryService extends MaterialQueryService {
     };
   }
 
+  // Aggregate every test in one pass. Separate UNION branches cause MariaDB to
+  // re-scan and rebuild document_quality for each test.
   async getMaterialQualityOverview(): Promise<MaterialQualityOverviewModel[]> {
     const [rows] = await this.query<MaterialQualityOverviewRow[]>(`
       WITH document_quality AS (
         SELECT
           NULLIF(TRIM(\`Material Document\`), '') AS materialDocument,
-          AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc,
-          AVG(NULLIF(\`Dirt\`, 0)) AS dirt,
-          AVG(NULLIF(\`N2\`, 0)) AS n2,
-          AVG(NULLIF(\`P0\`, 0)) AS p0,
-          AVG(NULLIF(\`P30\`, 0)) AS p30,
-          AVG(NULLIF(\`PRI\`, 0)) AS pri,
-          AVG(NULLIF(\`MV\`, 0)) AS mv,
-          AVG(NULLIF(\`Ash\`, 0)) AS ash
+          ${monthlyQualityTests.map(({ key, expression }) => `AVG(${expression}) AS ${key}`).join(",\n          ")}
         FROM ${sourceToken}
         GROUP BY NULLIF(TRIM(\`Material Document\`), '')
         HAVING materialDocument IS NOT NULL
-      ),
-      total_documents AS (
-        SELECT COUNT(*) AS totalCount
-        FROM document_quality
       )
       SELECT
-        'DRC' AS testName,
-        COUNT(drc) / NULLIF(MAX(total_documents.totalCount), 0) * 100 AS coveragePercent,
-        COUNT(drc) AS inspectedCount,
-        AVG(drc) AS averageValue
+        COUNT(*) AS totalCount,
+        ${monthlyQualityTests.map(({ key }) => `COUNT(${key}) AS ${key}Count, AVG(${key}) AS ${key}Average`).join(",\n        ")}
       FROM document_quality
-      CROSS JOIN total_documents
-      UNION ALL
-      SELECT
-        'Dirt',
-        COUNT(dirt) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
-        COUNT(dirt),
-        AVG(dirt)
-      FROM document_quality
-      CROSS JOIN total_documents
-      UNION ALL
-      SELECT
-        'N2',
-        COUNT(n2) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
-        COUNT(n2),
-        AVG(n2)
-      FROM document_quality
-      CROSS JOIN total_documents
-      UNION ALL
-      SELECT
-        'P0',
-        COUNT(p0) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
-        COUNT(p0),
-        AVG(p0)
-      FROM document_quality
-      CROSS JOIN total_documents
-      UNION ALL
-      SELECT
-        'P30',
-        COUNT(p30) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
-        COUNT(p30),
-        AVG(p30)
-      FROM document_quality
-      CROSS JOIN total_documents
-      UNION ALL
-      SELECT
-        'PRI',
-        COUNT(pri) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
-        COUNT(pri),
-        AVG(pri)
-      FROM document_quality
-      CROSS JOIN total_documents
-      UNION ALL
-      SELECT
-        'MV',
-        COUNT(mv) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
-        COUNT(mv),
-        AVG(mv)
-      FROM document_quality
-      CROSS JOIN total_documents
-      UNION ALL
-      SELECT
-        'Ash',
-        COUNT(ash) / NULLIF(MAX(total_documents.totalCount), 0) * 100,
-        COUNT(ash),
-        AVG(ash)
-      FROM document_quality
-      CROSS JOIN total_documents
     `);
 
-    return rows.map((row) => ({
-      testName: row.testName,
-      coveragePercent: toNumber(row.coveragePercent),
-      inspectedCount: toNumber(row.inspectedCount),
-      averageValue: toNumber(row.averageValue),
-    }));
+    const overview = rows[0];
+    const totalCount = toNumber(overview?.totalCount);
+
+    return monthlyQualityTests.map(({ name, key }) => {
+      const inspectedCount = toNumber(overview?.[`${key}Count`]);
+      return {
+        testName: name,
+        coveragePercent: totalCount ? inspectedCount / totalCount * 100 : 0,
+        inspectedCount,
+        averageValue: toNumber(overview?.[`${key}Average`]),
+      };
+    });
   }
 
   async getMaterialTestingOverviewByFactory(): Promise<

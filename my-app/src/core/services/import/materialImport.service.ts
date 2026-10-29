@@ -2,14 +2,9 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
 import { dbPool } from "@/src/lib/db";
 import { clearQueryCache } from "@/src/lib/queryCache";
-import { normalizeImportDate } from "@/src/lib/importDate";
-import { parseImportNumber } from "@/src/lib/importNumber";
-import {
-  compareCsvHeaders,
-  decodeCsv,
-  omitLegacyDateColumn,
-  parseCsv,
-} from "@/src/lib/importCsv";
+import { ImportDate } from "@/src/lib/importDate";
+import { ImportNumber } from "@/src/lib/importNumber";
+import { ImportCsv } from "@/src/lib/importCsv";
 import { materialTableName } from "@/src/core/services/summary/sql";
 
 type Column = RowDataPacket & {
@@ -89,10 +84,10 @@ export class MaterialImportService {
     if (file.size === 0 || file.size > maxFileBytes)
       throw new Error("ไฟล์ต้องมีขนาดไม่เกิน 40 MB และไม่เป็นไฟล์ว่าง");
     const columns = await this.columns();
-    const csvText = decodeCsv(new Uint8Array(await file.arrayBuffer()));
+    const csvText = ImportCsv.decode(new Uint8Array(await file.arrayBuffer()));
     let parsed: string[][];
     try {
-      parsed = parseCsv(csvText);
+      parsed = ImportCsv.parse(csvText);
     } catch {
       throw new Error(
         "รูปแบบ CSV ไม่ถูกต้อง กรุณาตรวจเครื่องหมายคำพูดและตัวคั่น",
@@ -102,9 +97,9 @@ export class MaterialImportService {
       throw new Error("ไฟล์ต้องมีหัวคอลัมน์และข้อมูลอย่างน้อย 1 แถว");
     if (parsed.length - 1 > maxRows)
       throw new Error(`นำเข้าได้สูงสุด ${maxRows.toLocaleString()} แถวต่อไฟล์`);
-    parsed = omitLegacyDateColumn(parsed);
+    parsed = ImportCsv.omitLegacyDateColumn(parsed);
     const expected = columns.map((column) => column.name);
-    const comparison = compareCsvHeaders(parsed[0], expected);
+    const comparison = ImportCsv.compareHeaders(parsed[0], expected);
     const issues = [
       comparison.missing.length &&
         `ขาด: ${describeColumns(comparison.missing)}`,
@@ -142,7 +137,7 @@ export class MaterialImportService {
             "decimal",
           ].includes(column.type)
         ) {
-          const number = parseImportNumber(value);
+          const number = ImportNumber.parse(value);
           if (number === null)
             throw new Error(
               `แถว ${index + 2}: ${column.name} ต้องเป็นตัวเลขที่ถูกต้อง (ค่าในไฟล์: ${value.slice(0, 80)})`,
@@ -159,7 +154,7 @@ export class MaterialImportService {
           return number;
         }
         if (column.type === "date") {
-          const date = normalizeImportDate(value);
+          const date = ImportDate.normalize(value);
           if (!date)
             throw new Error(
               `แถว ${index + 2}: ${column.name} เป็นวันที่ไม่ถูกต้อง (${value})`,

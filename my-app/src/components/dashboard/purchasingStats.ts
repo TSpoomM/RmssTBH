@@ -42,23 +42,25 @@ const statPresentation = {
   }
 >;
 
-export function presentPurchasingStats(
-  stats: PurchaseSummaryStat[],
-  language: LanguageMode,
-): DashboardStatModel[] {
-  const t = getDictionary(language).pages.purchasing;
+export class PurchasingStats {
+  static present(
+    stats: PurchaseSummaryStat[],
+    language: LanguageMode,
+  ): DashboardStatModel[] {
+    const t = getDictionary(language).pages.purchasing;
 
-  return stats.map(({ id, value }) => {
-    const { dictionaryKey, tone, formatter } = statPresentation[id];
-    const copy = t[dictionaryKey];
+    return stats.map(({ id, value }) => {
+      const { dictionaryKey, tone, formatter } = statPresentation[id];
+      const copy = t[dictionaryKey];
 
-    return new DashboardStatModel({
-      id,
-      value: formatter.format(value),
-      unit: copy.unit,
-      label: copy.label,
-      description: copy.description,
-      tone,
+      return new DashboardStatModel({
+        id,
+        value: formatter.format(value),
+        unit: copy.unit,
+        label: copy.label,
+        description: copy.description,
+        tone,
+      });
     });
-  });
+  }
 }

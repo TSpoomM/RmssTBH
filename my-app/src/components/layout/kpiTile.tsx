@@ -1,13 +1,11 @@
 "use client";
 
-import { Component, createContext, useContext, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { Component, createContext, type ReactNode } from "react";
 import clsx from "clsx";
 import { CalendarDays } from "lucide-react";
-import type { DashboardFilterOptions } from "@/src/core/models/dashboard/dashboardFilter.model";
+import type { DashboardFilter, DashboardFilterOptions } from "@/src/core/models/dashboard/dashboardFilter.model";
 import type { DashboardStatTone } from "@/src/core/models/dashboard/dashboardStat.model";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 export type KpiTileProps = {
@@ -84,52 +82,53 @@ type SummaryContextValue = {
 };
 
 const DashboardSummaryContext = createContext<SummaryContextValue | null>(null);
+export const DashboardSelectionContext = createContext<DashboardFilter>({});
 
-export function DashboardSummaryProvider({
-  children,
-  dateRange,
-  language,
-}: SummaryContextValue & { children: ReactNode }) {
-  return (
-    <DashboardSummaryContext.Provider value={{ dateRange, language }}>
-      {children}
-    </DashboardSummaryContext.Provider>
-  );
+export class DashboardSummaryProvider extends Component<SummaryContextValue & { children: ReactNode }> {
+  render() {
+    const { children, dateRange, language } = this.props;
+    return (
+      <DashboardSummaryContext.Provider value={{ dateRange, language }}>
+        {children}
+      </DashboardSummaryContext.Provider>
+    );
+  }
 }
 
-const formatDate = (date: string, language: LanguageMode) =>
-  new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-US", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T00:00:00Z`));
-
-function SummaryDateRange() {
-  const summary = useContext(DashboardSummaryContext);
-  const searchParams = useSearchParams();
-
-  if (!summary) {
-    return null;
+class SummaryDateRange extends Component {
+  private static formatDate(date: string, language: LanguageMode) {
+    return new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-US", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${date}T00:00:00Z`));
   }
-
-  const filter = parseFilterRecord(
-    searchParamsToRecord(new URLSearchParams(searchParams)),
-  );
-  const firstDate = filter.fromDate ?? summary.dateRange.firstDate;
-  const lastDate = filter.toDate ?? summary.dateRange.lastDate;
-  const t = getDictionary(summary.language).filterShell;
-  const dateRange = firstDate && lastDate
-    ? `${formatDate(firstDate, summary.language)} – ${formatDate(lastDate, summary.language)}`
-    : t.dateRangeEmpty;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-separator/70 bg-surface-secondary px-4 py-2.5 text-sm">
-      <CalendarDays aria-hidden className="shrink-0 text-accent" size={17} />
-      <span className="font-semibold text-muted">{t.dateRangeLabel}</span>
-      <span className="font-bold tabular-nums text-foreground">{dateRange}</span>
-    </div>
-  );
+  render() {
+    return (
+      <DashboardSummaryContext.Consumer>
+        {(summary) => summary && (
+          <DashboardSelectionContext.Consumer>
+            {(filter) => {
+              const firstDate = filter.fromDate ?? summary.dateRange.firstDate;
+              const lastDate = filter.toDate ?? summary.dateRange.lastDate;
+              const t = getDictionary(summary.language).filterShell;
+              const dateRange = firstDate && lastDate
+                ? `${SummaryDateRange.formatDate(firstDate, summary.language)} – ${SummaryDateRange.formatDate(lastDate, summary.language)}`
+                : t.dateRangeEmpty;
+              return (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-separator/70 bg-surface-secondary px-4 py-2.5 text-sm">
+                  <CalendarDays aria-hidden className="shrink-0 text-accent" size={17} />
+                  <span className="font-semibold text-muted">{t.dateRangeLabel}</span>
+                  <span className="font-bold tabular-nums text-foreground">{dateRange}</span>
+                </div>
+              );
+            }}
+          </DashboardSelectionContext.Consumer>
+        )}
+      </DashboardSummaryContext.Consumer>
+    );
+  }
 }
 
 export class KpiRow extends Component<{ children: ReactNode }> {

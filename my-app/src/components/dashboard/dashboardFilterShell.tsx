@@ -11,6 +11,9 @@ import {
   FilterProgressBar,
 } from "@/src/components/dashboard/filterShellParts";
 import { DatePicker } from "@/src/components/ui/datePicker";
+import { MaterialFilter } from "@/src/components/dashboard/materialFilter";
+import { DashboardSelectionContext } from "@/src/components/layout/kpiTile";
+import { DashboardNavigationContext } from "@/src/components/ui/dashboardNavigationContext";
 import { Autocomplete, type AutocompleteOption } from "@/src/components/ui/autocomplete";
 import { Select } from "@/src/components/ui/select";
 import type {
@@ -22,8 +25,6 @@ import { decodeAreaPath, encodeAreaPath, normalizeRegionAreaSelections } from "@
 import { getThaiRegionForProvince } from "@/src/lib/thaiRegions";
 import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
 import type { LanguageMode } from "@/src/lib/navigation";
-import { formatMaterialLabel } from "@/src/lib/materialLabel";
-import { MaterialLabel } from "@/src/components/ui/materialLabel";
 
 type DashboardFilterShellProps = {
   children: ReactNode;
@@ -54,12 +55,6 @@ const filterKeys: (keyof DashboardFilter)[] = [
   "toDate",
 ];
 
-const isFilterValueActive = (value: unknown) =>
-  Array.isArray(value) ? value.length > 0 : Boolean(value);
-
-const countActiveFilters = (filter: DashboardFilter) =>
-  filterKeys.filter((key) => isFilterValueActive(filter[key])).length;
-
 const periodPresetMonths = [3, 6, 12];
 const emptySelection: string[] = [];
 
@@ -67,6 +62,12 @@ class FilterShellComponent extends Component<
   FilterShellComponentProps,
   FilterShellComponentState
 > {
+  private static countActiveFilters(filter: DashboardFilter) {
+    return filterKeys.filter((key) => {
+      const value = filter[key];
+      return Array.isArray(value) ? value.length > 0 : Boolean(value);
+    }).length;
+  }
   private topPanelRef = createRef<HTMLElement>();
 
   state: FilterShellComponentState = {
@@ -224,7 +225,8 @@ class FilterShellComponent extends Component<
         placeholder={placeholder}
         selectedKeys={selectedKeys ?? []}
         selectionMode="multiple"
-        triggerClassName="bg-field-background"
+        triggerClassName="bg-field-background shadow-none"
+        variant="primary"
         onMultiSelectionChange={onChange}
       />
     );
@@ -252,7 +254,8 @@ class FilterShellComponent extends Component<
         placeholder={placeholder}
         searchPlaceholder={searchPlaceholder}
         selectionMode="multiple"
-        triggerClassName="bg-field-background"
+        triggerClassName="bg-field-background shadow-none"
+        variant="primary"
         value={selectedKeys ?? emptySelection}
         onChange={(keys) =>
           onChange(Array.isArray(keys) ? keys.map(String) : [])
@@ -286,7 +289,7 @@ class FilterShellComponent extends Component<
     const { isPending, language, options } = this.props;
     const { filter } = this.state;
     const t = this.getDictionary();
-    const activeCount = countActiveFilters(filter);
+    const activeCount = FilterShellComponent.countActiveFilters(filter);
     const selectedRegions = new Set(filter.regions ?? []);
     const provinceOptions = selectedRegions.size
       ? options.provinces.filter((option) =>
@@ -345,18 +348,14 @@ class FilterShellComponent extends Component<
               })),
               this.handleFactoryChange,
             )}
-            {this.renderAutocomplete(
-              t.materialLabel,
-              filter.materialDescriptions,
-              t.allMaterials,
-              options.materials.map((material) => ({
-                id: material,
-                label: <MaterialLabel name={material} />,
-                textValue: formatMaterialLabel(material),
-              })),
-              t.searchMaterial,
-              this.handleMaterialChange,
-            )}
+            <MaterialFilter
+              label={t.materialLabel}
+              placeholder={t.allMaterials}
+              materials={options.materials}
+              selected={filter.materialDescriptions ?? []}
+              formatMultipleSelection={t.selectMultiple}
+              onChange={this.handleMaterialChange}
+            />
             {this.renderAutocomplete(
               t.regionLabel,
               filter.regions,
@@ -442,7 +441,7 @@ class FilterShellComponent extends Component<
     const { children, isPending, language } = this.props;
     const { filter, isAwayFromTop, isOverlayOpen } = this.state;
     const t = this.getDictionary();
-    const activeCount = countActiveFilters(filter);
+    const activeCount = FilterShellComponent.countActiveFilters(filter);
 
     return (
       <div className="flex min-w-0 flex-col gap-5">
@@ -511,11 +510,15 @@ export function DashboardFilterShell(props: DashboardFilterShellProps) {
   };
 
   return (
-    <FilterShellComponent
-      {...props}
-      filter={filter}
-      isPending={isPending}
-      onApply={handleApply}
-    />
+    <DashboardNavigationContext.Provider value={{ router, pathname, searchParams }}>
+      <DashboardSelectionContext.Provider value={filter}>
+        <FilterShellComponent
+          {...props}
+          filter={filter}
+          isPending={isPending}
+          onApply={handleApply}
+        />
+      </DashboardSelectionContext.Provider>
+    </DashboardNavigationContext.Provider>
   );
 }

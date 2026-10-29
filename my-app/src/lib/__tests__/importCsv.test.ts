@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
-import {
-  compareCsvHeaders,
-  decodeCsv,
-  omitLegacyDateColumn,
-  parseCsv,
-} from "../importCsv";
+import { ImportCsv } from "../importCsv";
 
 describe("parseCsv", () => {
   it("reads BOM, quoted commas, escaped quotes, and embedded newlines", () => {
     expect(
-      parseCsv('\uFEFFName,Note\r\n"A,B","line 1\nline ""2"""\r\n'),
+      ImportCsv.parse('\uFEFFName,Note\r\n"A,B","line 1\nline ""2"""\r\n'),
     ).toEqual([
       ["Name", "Note"],
       ["A,B", 'line 1\nline "2"'],
@@ -17,15 +12,15 @@ describe("parseCsv", () => {
   });
 
   it("rejects an unfinished quoted value", () => {
-    expect(() => parseCsv('Name\n"unfinished')).toThrow();
+    expect(() => ImportCsv.parse('Name\n"unfinished')).toThrow();
   });
 
   it("reads semicolon and tab separated Excel exports", () => {
-    expect(parseCsv('Name;Note\r\n"A;B";one\r\n')).toEqual([
+    expect(ImportCsv.parse('Name;Note\r\n"A;B";one\r\n')).toEqual([
       ["Name", "Note"],
       ["A;B", "one"],
     ]);
-    expect(parseCsv("Name\tNote\r\nA\tone\r\n")).toEqual([
+    expect(ImportCsv.parse("Name\tNote\r\nA\tone\r\n")).toEqual([
       ["Name", "Note"],
       ["A", "one"],
     ]);
@@ -39,11 +34,11 @@ describe("decodeCsv", () => {
       0xfe,
       ...Buffer.from("Name,จังหวัด\r\nA,กรุงเทพ\r\n", "utf16le"),
     ]);
-    expect(parseCsv(decodeCsv(bytes))[1]).toEqual(["A", "กรุงเทพ"]);
+    expect(ImportCsv.parse(ImportCsv.decode(bytes))[1]).toEqual(["A", "กรุงเทพ"]);
   });
 
   it("identifies a renamed Excel workbook", () => {
-    expect(() => decodeCsv(new Uint8Array([0x50, 0x4b, 0x03, 0x04]))).toThrow(
+    expect(() => ImportCsv.decode(new Uint8Array([0x50, 0x4b, 0x03, 0x04]))).toThrow(
       "Excel",
     );
   });
@@ -52,7 +47,7 @@ describe("decodeCsv", () => {
 describe("compareCsvHeaders", () => {
   it("maps whitespace and case variants to database column names", () => {
     expect(
-      compareCsvHeaders(
+      ImportCsv.compareHeaders(
         [" posting   date ", "VENDOR"],
         ["Posting Date", "Vendor"],
       ),
@@ -66,7 +61,7 @@ describe("compareCsvHeaders", () => {
 
   it("reports missing, extra, and duplicate columns", () => {
     expect(
-      compareCsvHeaders(
+      ImportCsv.compareHeaders(
         ["Vendor", " vendor ", "Other"],
         ["Vendor", "Province"],
       ),
@@ -79,7 +74,7 @@ describe("compareCsvHeaders", () => {
   });
 
   it("maps the observed %DRC and repeated Order Unit headers", () => {
-    const comparison = compareCsvHeaders(
+    const comparison = ImportCsv.compareHeaders(
       ["Plant", "%DRC", "Order Unit", "Order Unit", "Document Date"],
       ["Plant", "DRC", "Order Unit", "Order Unit1", "Document Date"],
     );
@@ -92,7 +87,7 @@ describe("compareCsvHeaders", () => {
   });
 
   it("does not replace an existing DRC or Order Unit1 column", () => {
-    const comparison = compareCsvHeaders(
+    const comparison = ImportCsv.compareHeaders(
       ["DRC", "%DRC", "Order Unit", "Order Unit1", "Order Unit"],
       ["DRC", "Order Unit", "Order Unit1"],
     );
@@ -107,19 +102,19 @@ describe("omitLegacyDateColumn", () => {
       ["Plant", " Date ", "Document Date"],
       ["A", "2025-01-01", "2025-02-03"],
     ];
-    const cleaned = omitLegacyDateColumn(rows);
+    const cleaned = ImportCsv.omitLegacyDateColumn(rows);
     expect(cleaned).toEqual([
       ["Plant", "Document Date"],
       ["A", "2025-02-03"],
     ]);
     expect(
-      compareCsvHeaders(cleaned[0], ["Plant", "Document Date"]).unexpected,
+      ImportCsv.compareHeaders(cleaned[0], ["Plant", "Document Date"]).unexpected,
     ).toEqual([]);
   });
 
   it("rejects a row with a different column count before removing Date", () => {
     expect(() =>
-      omitLegacyDateColumn([
+      ImportCsv.omitLegacyDateColumn([
         ["Plant", "Document Date", "Date"],
         ["A", "2025-02-03"],
       ]),
@@ -128,6 +123,6 @@ describe("omitLegacyDateColumn", () => {
 
   it("leaves duplicate Date headers for header validation", () => {
     const rows = [["Document Date", "Date", " date "]];
-    expect(omitLegacyDateColumn(rows)).toBe(rows);
+    expect(ImportCsv.omitLegacyDateColumn(rows)).toBe(rows);
   });
 });

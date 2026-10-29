@@ -2,12 +2,8 @@
 
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
-import {
-  buildDrcBarOptions,
-  formatDrc,
-  summarizeByEntity,
-  type EntitySummary,
-} from "@/src/components/dashboard/drcBreakdown";
+import { DrcBreakdown, type EntitySummary } from "@/src/components/dashboard/drcBreakdown";
+import { DrcSummary } from "@/src/core/domain/drcSummary";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
@@ -73,7 +69,7 @@ export class DrcBreakdownExplorer extends Component<
 
   private renderChart() {
     const container = this.containerRef.current;
-    const summaries = summarizeByEntity(this.props.data);
+    const summaries = DrcSummary.summarizeByEntity(this.props.data);
 
     if (!this.mounted || !container || summaries.length === 0) {
       return;
@@ -84,7 +80,7 @@ export class DrcBreakdownExplorer extends Component<
 
     this.chart = Highcharts.chart(
       container,
-      buildDrcBarOptions(
+      DrcBreakdown.buildBarOptions(
         summaries,
         this.getSelected(summaries)?.name,
         this.handleSelect,
@@ -110,7 +106,7 @@ export class DrcBreakdownExplorer extends Component<
   }
 
   render() {
-    const summaries = summarizeByEntity(this.props.data);
+    const summaries = DrcSummary.summarizeByEntity(this.props.data);
     const selected = this.getSelected(summaries);
 
     const t = getDictionary(this.props.language).drcBreakdown;
@@ -151,7 +147,7 @@ export class DrcBreakdownExplorer extends Component<
                 {selected?.name}
               </p>
               <span className="shrink-0 text-lg font-extrabold text-accent">
-                {selected ? formatDrc(selected.averageDrc) : "-"}
+                {selected ? DrcBreakdown.format(selected.averageDrc) : "-"}
               </span>
             </div>
             <p className="text-sm text-muted">

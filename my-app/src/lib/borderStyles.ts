@@ -45,19 +45,24 @@ const borderWidthClass: Record<BorderWidth, string> = {
   thick: "border-4",
 };
 
-export function borderClassNames({
-  bordered = true,
-  borderColor = "separator",
-  borderRadius,
-  borderWidth = "thin",
-}: BorderProps) {
-  if (!bordered || borderWidth === "none") {
-    return clsx(borderWidthClass.none, borderRadius && borderRadiusClass[borderRadius]);
-  }
+export class BorderStyles {
+  static classNames({
+    bordered = true,
+    borderColor = "separator",
+    borderRadius,
+    borderWidth = "thin",
+  }: BorderProps) {
+    if (!bordered || borderWidth === "none") {
+      return clsx(
+        borderWidthClass.none,
+        borderRadius && borderRadiusClass[borderRadius],
+      );
+    }
 
-  return clsx(
-    borderWidthClass[borderWidth],
-    borderColorClass[borderColor],
-    borderRadius && borderRadiusClass[borderRadius],
-  );
+    return clsx(
+      borderWidthClass[borderWidth],
+      borderColorClass[borderColor],
+      borderRadius && borderRadiusClass[borderRadius],
+    );
+  }
 }

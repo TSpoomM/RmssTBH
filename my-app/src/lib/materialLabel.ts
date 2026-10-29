@@ -1,6 +1,6 @@
 export const materialMarkerSymbols = {
   tnr: "ᵀᴺᴿ",
-  fsc: "ᶠˢᶜ",
+  fsc: "FSC",
 } as const;
 
 export type MaterialMarker = keyof typeof materialMarkerSymbols;
@@ -13,7 +13,12 @@ export const getMaterialLabelParts = (name: string): {
   name: string;
   markers: MaterialMarker[];
 } => {
-  const plainName = name.replace(markerPrefixPattern, "");
+  const hadTnrPrefix = name.startsWith(materialMarkerSymbols.tnr);
+  let plainName = name.replace(markerPrefixPattern, "");
+  // An uppercase FSC marker can precede a raw name that itself starts with FSC.
+  if ((hadTnrPrefix || /^FSC\s+FSC\b/i.test(plainName)) && /^FSC\s+/i.test(plainName)) {
+    plainName = plainName.replace(/^FSC\s+/i, "");
+  }
   const markers: MaterialMarker[] = [];
 
   if (traceablePattern.test(plainName) || name.includes(materialMarkerSymbols.tnr)) {
@@ -47,7 +52,9 @@ export const formatMaterialLabelMarkup = (name: string): string => {
   if (!parts.markers.length) return parts.name;
 
   const markers = parts.markers.map((marker) =>
-    `<span style="color:var(--${marker}-label);font-weight:800">${materialMarkerSymbols[marker]}</span>`,
+    marker === "fsc"
+      ? `<span style="color:var(--fsc-label);font-weight:800;font-size:0.75em;baseline-shift:super">${materialMarkerSymbols.fsc}</span>`
+      : `<span style="color:var(--tnr-label);font-weight:800">${materialMarkerSymbols.tnr}</span>`,
   );
   return `${markers.join(" ")} ${escapeHtml(parts.name)}`;
 };

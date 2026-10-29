@@ -19,7 +19,7 @@ import type {
   TextFieldProps,
 } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
+import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 export type InputProps = Omit<TextFieldProps, "children"> & {
   description?: ReactNode;
@@ -66,7 +66,7 @@ export class Input extends Component<InputProps> {
         <HeroInputGroup
           {...wrapperProps}
           className={clsx(
-            borderClassNames({ bordered, borderColor, borderRadius, borderWidth }),
+            BorderStyles.classNames({ bordered, borderColor, borderRadius, borderWidth }),
             wrapperProps?.className,
           )}
           variant={variant}

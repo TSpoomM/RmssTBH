@@ -1,4 +1,5 @@
 import { AnalysisPageView } from "@/src/components/analysis/analysisPageView";
+import { deleteAnalysisView, saveAnalysisView } from "./actions";
 import { getAnalysisMetric } from "@/src/core/domain/analysisMetrics";
 import type {
   AnalysisViewModel,
@@ -64,9 +65,11 @@ export default async function AnalysisPage({
 
   return (
     <AnalysisPageView
+      deleteView={deleteAnalysisView}
       items={items}
       language={language}
       savedViews={savedViews}
+      saveView={saveAnalysisView}
     />
   );
 }

@@ -10,7 +10,7 @@ import {
 } from "@heroui/react";
 import type { SelectProps as HeroSelectProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
+import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 export type SelectOption = {
   id: string;
@@ -141,7 +141,7 @@ export class Select extends Component<SelectProps> {
             <HeroSelect.Trigger
               className={clsx(
                 "h-10 min-h-10 min-w-0 overflow-hidden",
-                borderClassNames({
+                BorderStyles.classNames({
                   bordered,
                   borderColor,
                   borderRadius,

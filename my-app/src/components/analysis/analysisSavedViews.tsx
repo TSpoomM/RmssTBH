@@ -1,22 +1,24 @@
 "use client";
 
-import { Component, useTransition, type ChangeEvent } from "react";
-import { useRouter } from "next/navigation";
+import { Component, type ChangeEvent } from "react";
 import clsx from "clsx";
 import { Bookmark, Check, LoaderCircle, Save, Trash2 } from "lucide-react";
 
 import { Select } from "@/src/components/ui/select";
 import { Toast } from "@/src/components/ui/toast";
+import { DashboardNavigationContext, type DashboardNavigation } from "@/src/components/ui/dashboardNavigationContext";
 import type { AnalysisViewModel } from "@/src/core/models/analysis/analysisWidget.model";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { sanitizeAnalysisQuery } from "@/src/lib/analysisWidgets";
 import type { LanguageMode } from "@/src/lib/navigation";
-import {
-  deleteAnalysisView,
-  saveAnalysisView,
-} from "@/src/app/(dashboard)/analysis/actions";
 
-type AnalysisSavedViewsProps = {
+export type AnalysisViewActionResult = { ok: true } | { ok: false; error: string };
+export type AnalysisSavedViewActions = {
+  saveView: (name: string, search: string, language: LanguageMode) => Promise<AnalysisViewActionResult>;
+  deleteView: (id: number, language: LanguageMode) => Promise<AnalysisViewActionResult>;
+};
+
+type AnalysisSavedViewsProps = AnalysisSavedViewActions & {
   currentSearch: string;
   isDisabled: boolean;
   language: LanguageMode;
@@ -231,23 +233,34 @@ class SavedViewsComponent extends Component<
   }
 }
 
-export function AnalysisSavedViews(props: AnalysisSavedViewsProps) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const t = getDictionary(props.language).analysis.savedViews;
+export class AnalysisSavedViews extends Component<AnalysisSavedViewsProps, { isPending: boolean }> {
+  static contextType = DashboardNavigationContext;
+  declare context: DashboardNavigation | null;
+  state = { isPending: false };
 
-  const handleLoad = (view: AnalysisViewModel) => {
-    startTransition(() => {
-      router.replace(`/analysis${view.query}`, { scroll: false });
-    });
+  componentDidUpdate(prevProps: AnalysisSavedViewsProps) {
+    if (prevProps.currentSearch !== this.props.currentSearch || prevProps.savedViews !== this.props.savedViews) {
+      if (this.state.isPending) this.setState({ isPending: false });
+    }
+  }
+
+  private handleLoad = (view: AnalysisViewModel) => {
+    if (sanitizeAnalysisQuery(this.props.currentSearch) === view.query) {
+      this.context?.router.refresh();
+      return;
+    }
+    this.setState({ isPending: true });
+    this.context?.router.replace(`/analysis${view.query}`, { scroll: false });
   };
 
-  const handleSave = async (name: string) => {
-    const result = await saveAnalysisView(name, props.currentSearch, props.language);
+  private handleSave = async (name: string) => {
+    const t = getDictionary(this.props.language).analysis.savedViews;
+    this.setState({ isPending: true });
+    const result = await this.props.saveView(name, this.props.currentSearch, this.props.language);
 
     if (!result.ok) {
       Toast.alert({ status: "danger", title: result.error });
-
+      this.setState({ isPending: false });
       return false;
     }
 
@@ -256,17 +269,19 @@ export function AnalysisSavedViews(props: AnalysisSavedViewsProps) {
       title: t.savedTitle,
       description: t.savedDescription(name),
     });
-    startTransition(() => router.refresh());
+    this.context?.router.refresh();
 
     return true;
   };
 
-  const handleDelete = async (view: AnalysisViewModel) => {
-    const result = await deleteAnalysisView(view.id, props.language);
+  private handleDelete = async (view: AnalysisViewModel) => {
+    const t = getDictionary(this.props.language).analysis.savedViews;
+    this.setState({ isPending: true });
+    const result = await this.props.deleteView(view.id, this.props.language);
 
     if (!result.ok) {
       Toast.alert({ status: "danger", title: result.error });
-
+      this.setState({ isPending: false });
       return false;
     }
 
@@ -275,18 +290,20 @@ export function AnalysisSavedViews(props: AnalysisSavedViewsProps) {
       title: t.deletedTitle,
       description: t.deletedDescription(view.name),
     });
-    startTransition(() => router.refresh());
+    this.context?.router.refresh();
 
     return true;
   };
 
-  return (
-    <SavedViewsComponent
-      {...props}
-      isPending={isPending}
-      onDelete={handleDelete}
-      onLoad={handleLoad}
-      onSave={handleSave}
-    />
-  );
+  render() {
+    return (
+      <SavedViewsComponent
+        {...this.props}
+        isPending={this.state.isPending}
+        onDelete={this.handleDelete}
+        onLoad={this.handleLoad}
+        onSave={this.handleSave}
+      />
+    );
+  }
 }

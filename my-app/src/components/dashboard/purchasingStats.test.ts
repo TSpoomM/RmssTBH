@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { presentPurchasingStats } from "./purchasingStats";
+import { PurchasingStats } from "./purchasingStats";
 
 const stats = [
   { id: "total-volume" as const, value: 1234.5 },
@@ -10,8 +10,8 @@ const stats = [
 
 describe("presentPurchasingStats", () => {
   it("keeps KPI order, formatting, tones, and localized text", () => {
-    const thai = presentPurchasingStats(stats, "th");
-    const english = presentPurchasingStats(stats, "en");
+    const thai = PurchasingStats.present(stats, "th");
+    const english = PurchasingStats.present(stats, "en");
 
     expect(thai.map((stat) => stat.id)).toEqual(stats.map((stat) => stat.id));
     expect(thai.map((stat) => stat.value)).toEqual([

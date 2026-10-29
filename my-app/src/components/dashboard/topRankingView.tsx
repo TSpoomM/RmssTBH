@@ -1,53 +1,27 @@
 "use client";
 
 import { Component } from "react";
+import Link from "next/link";
 import clsx from "clsx";
 import { MapPin, Store } from "lucide-react";
 
 import { StackedBarChart } from "@/src/components/charts/stackedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { buildDashboardModeHref, type RankingMode } from "@/src/lib/dashboardMode";
 import type { LanguageMode } from "@/src/lib/navigation";
 import type { StackedBarData } from "@/src/lib/chartData";
 
-export type RankingMode = "vendor" | "province" | "district" | "subdistrict";
-
 type TopRankingChartProps = {
   charts: Record<RankingMode, StackedBarData>;
-  initialMode: RankingMode;
+  mode: RankingMode;
   language: LanguageMode;
   rank: number;
+  searchParams: Record<string, string | string[] | undefined>;
 };
 
-type TopRankingChartState = {
-  mode: RankingMode;
-};
-
-// Both charts arrive precomputed from the server, so switching is instant.
-// The mode is mirrored into the URL (?mode=) so a refresh or a new filter
-// keeps it.
-export class TopRankingChart extends Component<
-  TopRankingChartProps,
-  TopRankingChartState
-> {
-  state: TopRankingChartState = {
-    mode: this.props.initialMode,
-  };
-
-  private setMode(mode: RankingMode) {
-    this.setState({ mode });
-
-    const url = new URL(window.location.href);
-
-    if (mode === "vendor") {
-      url.searchParams.delete("mode");
-    } else {
-      url.searchParams.set("mode", mode);
-    }
-
-    window.history.replaceState(null, "", url);
-  }
-
+// Mode changes request only the selected ranking data from the server.
+export class TopRankingChart extends Component<TopRankingChartProps> {
   private getModeOptions() {
     const t = getDictionary(this.props.language).topRanking;
 
@@ -69,11 +43,11 @@ export class TopRankingChart extends Component<
         role="group"
       >
         {this.getModeOptions().map((option) => {
-          const isActive = this.state.mode === option.id;
+          const isActive = this.props.mode === option.id;
           const Icon = option.icon;
 
           return (
-            <button
+            <Link
               key={option.id}
               aria-pressed={isActive}
               className={clsx(
@@ -82,12 +56,13 @@ export class TopRankingChart extends Component<
                   ? "bg-accent text-accent-foreground shadow-sm"
                   : "text-muted hover:bg-accent-soft hover:text-accent",
               )}
-              type="button"
-              onClick={() => this.setMode(option.id)}
+              href={buildDashboardModeHref("/top-vendors", this.props.searchParams, option.id, "vendor")}
+              prefetch={false}
+              scroll={false}
             >
               <Icon size={16} strokeWidth={2.3} />
               {option.label}
-            </button>
+            </Link>
           );
         })}
       </div>
@@ -95,7 +70,7 @@ export class TopRankingChart extends Component<
   }
 
   render() {
-    const { mode } = this.state;
+    const { mode } = this.props;
     const t = getDictionary(this.props.language).topRanking;
     const chartsT = getDictionary(this.props.language).charts;
     const options = this.getModeOptions();

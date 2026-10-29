@@ -1,4 +1,5 @@
 import type { RowDataPacket } from "mysql2";
+import { cache } from "react";
 import type {
   DashboardFilter,
   DashboardFilterOptions,
@@ -40,6 +41,26 @@ type AreaOptionRow = RowDataPacket & {
   subdistrictLocal: string | null;
 };
 
+type RevisionRow = RowDataPacket & {
+  batchCount: number | string;
+  latestBatchId: number | string;
+  batchIdSum: number | string;
+};
+
+// The import batches live in the shared database, so every app instance sees
+// a new cache key after an import or deletion commits. React deduplicates this
+// check within a server render while each new request reads the current value.
+const getMaterialRevision = cache(async () => {
+  const [[row]] = await dbPool.query<RevisionRow[]>(`
+    SELECT COUNT(*) AS batchCount,
+      COALESCE(MAX(id), 0) AS latestBatchId,
+      COALESCE(SUM(id), 0) AS batchIdSum
+    FROM tb_material_imports
+  `);
+
+  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}`;
+});
+
 export class MaterialQueryService {
   constructor(protected readonly filter: DashboardFilter = {}) {}
 
@@ -67,7 +88,8 @@ export class MaterialQueryService {
 
     const finalSql = segments.join(source);
 
-    return cached(JSON.stringify([finalSql, orderedParams]), () =>
+    const revision = await getMaterialRevision();
+    return cached(JSON.stringify([revision, finalSql, orderedParams]), () =>
       dbPool.query<T>(finalSql, orderedParams),
     );
   }
@@ -143,10 +165,10 @@ export class MaterialQueryService {
     };
   }
 
-  // Options ignore the active filter, so they are shared by every page and
-  // request instead of re-scanning the table on each filter change.
-  getFilterOptions(): Promise<DashboardFilterOptions> {
-    return cached("filter-options-with-regions-and-local-areas-and-document-date-range", () => this.loadFilterOptions());
+  // Options ignore the active filter, but change when import batches change.
+  async getFilterOptions(): Promise<DashboardFilterOptions> {
+    const revision = await getMaterialRevision();
+    return cached(`filter-options-with-regions-and-local-areas-and-document-date-range:${revision}`, () => this.loadFilterOptions());
   }
 
   private async loadFilterOptions(): Promise<DashboardFilterOptions> {

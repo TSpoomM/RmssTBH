@@ -9,11 +9,10 @@ import {
   SearchField,
   Tag,
   TagGroup,
-  useFilter,
 } from "@heroui/react";
 import type { AutocompleteProps as HeroAutocompleteProps } from "@heroui/react";
 import clsx from "clsx";
-import { borderClassNames, type BorderProps } from "@/src/lib/borderStyles";
+import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 export type AutocompleteOption = {
   id: string;
@@ -64,18 +63,21 @@ type AutocompleteFilterContentProps = {
   searchPlaceholder: string;
 };
 
-function AutocompleteFilterContent({
-  emptyContent,
-  itemClassName,
-  listBoxClassName,
-  options,
-  searchLabel,
-  searchPlaceholder,
-}: AutocompleteFilterContentProps) {
-  const { contains } = useFilter({ sensitivity: "base" });
+class AutocompleteFilterContent extends Component<AutocompleteFilterContentProps> {
+  private collator = new Intl.Collator(undefined, { usage: "search", sensitivity: "base" });
 
-  return (
-    <HeroAutocomplete.Filter filter={contains}>
+  private contains = (text: string, query: string) => {
+    if (!query) return true;
+    for (let index = 0; index <= text.length - query.length; index++) {
+      if (this.collator.compare(text.slice(index, index + query.length), query) === 0) return true;
+    }
+    return false;
+  };
+
+  render() {
+    const { emptyContent, itemClassName, listBoxClassName, options, searchLabel, searchPlaceholder } = this.props;
+    return (
+    <HeroAutocomplete.Filter filter={this.contains}>
       <SearchField
         aria-label={searchLabel}
         autoFocus
@@ -111,7 +113,8 @@ function AutocompleteFilterContent({
         ))}
       </ListBox>
     </HeroAutocomplete.Filter>
-  );
+    );
+  }
 }
 
 export class Autocomplete extends Component<AutocompleteProps, AutocompleteState> {
@@ -272,7 +275,7 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
             <HeroAutocomplete.Trigger
               className={clsx(
                 "h-10 min-h-10 min-w-0 overflow-hidden",
-                borderClassNames({ bordered, borderColor, borderRadius, borderWidth }),
+                BorderStyles.classNames({ bordered, borderColor, borderRadius, borderWidth }),
                 triggerClassName,
               )}
             >
