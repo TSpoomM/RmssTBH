@@ -3,6 +3,7 @@
 import { Component, type ReactNode } from "react";
 import { Dropdown, Label } from "@heroui/react";
 import { ChevronDown } from "lucide-react";
+import clsx from "clsx";
 
 export type SubmenuDropdownOption = {
   id: string;
@@ -45,10 +46,10 @@ export class SubmenuDropdown extends Component<SubmenuDropdownProps> {
       <Dropdown>
         <Dropdown.Trigger
           aria-label={label}
-          className="flex h-10 min-h-10 min-w-0 items-center justify-between gap-2 rounded-lg border border-separator bg-field-background px-3 text-left"
+          className="material-filter-trigger flex h-10 min-h-10 min-w-0 items-center justify-between gap-2 rounded-lg border border-separator bg-field-background px-3 text-left text-sm text-field-foreground shadow-none transition-colors hover:border-[var(--field-border-hover)] hover:bg-[var(--field-hover)] data-[focus-visible=true]:border-[var(--field-border-focus)] data-[focus-visible=true]:bg-[var(--field-focus)]"
         >
-          <span className="min-w-0 flex-1 truncate">{selectedLabel}</span>
-          <ChevronDown className="shrink-0" size={16} />
+          <span className={clsx("min-w-0 flex-1 truncate", selectedKeys.length === 0 && "text-field-placeholder")}>{selectedLabel}</span>
+          <ChevronDown className="shrink-0 text-muted" size={16} />
         </Dropdown.Trigger>
         <Dropdown.Popover placement="bottom start" className="max-h-80 overflow-y-auto">
           <Dropdown.Menu aria-label={label}>

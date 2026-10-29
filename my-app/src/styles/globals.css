@@ -24,6 +24,11 @@ body {
   z-index: 50;
 }
 
+.material-filter-trigger:active,
+.material-filter-trigger[data-pressed="true"] {
+  transform: none;
+}
+
 th .tnr-label {
   color: var(--tnr-label-on-header);
 }
