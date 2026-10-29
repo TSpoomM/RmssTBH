@@ -3,7 +3,7 @@
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
-import { DrcBreakdown } from "@/src/components/dashboard/drcBreakdown";
+import { DrcBreakdown } from "@/src/components/drc/drcBreakdown";
 import { DrcSummary } from "@/src/core/domain/drcSummary";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";

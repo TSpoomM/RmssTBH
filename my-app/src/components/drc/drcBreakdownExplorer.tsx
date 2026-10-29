@@ -2,7 +2,7 @@
 
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
-import { DrcBreakdown, type EntitySummary } from "@/src/components/dashboard/drcBreakdown";
+import { DrcBreakdown, type EntitySummary } from "@/src/components/drc/drcBreakdown";
 import { DrcSummary } from "@/src/core/domain/drcSummary";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";

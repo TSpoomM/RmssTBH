@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { application } from "@/src/core/application";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { navigationIcons } from "./navigationIcons";
+import { navigationIcons } from "../../components/layout/navigationIcons";
 
 describe("navigation metadata", () => {
   it("has localized labels and an icon for every registered page", () => {

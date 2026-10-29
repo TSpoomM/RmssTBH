@@ -1,7 +1,7 @@
 "use client";
 
 import { Component } from "react";
-import { DrcPieCard } from "@/src/components/dashboard/drcPieCard";
+import { DrcPieCard } from "@/src/components/drc/drcPieCard";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";

@@ -2,7 +2,7 @@
 
 import { Component } from "react";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
-import { VendorDependencyRiskTable } from "@/src/components/dashboard/vendorRiskTable";
+import { VendorDependencyRiskTable } from "@/src/components/risk/vendorRiskTable";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import type { VendorDependencyRiskLevel } from "@/src/core/models/dashboard/vendorRisk.model";

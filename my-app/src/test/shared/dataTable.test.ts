@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TableRows } from "./dataTable";
+import { TableRows } from "../../components/ui/dataTable";
 
 describe("DataTable sorting", () => {
   const rows = [

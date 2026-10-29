@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type Highcharts from "highcharts";
-import { DrcBreakdown } from "@/src/components/dashboard/drcBreakdown";
+import { DrcBreakdown } from "@/src/components/drc/drcBreakdown";
 import { DrcSummary } from "@/src/core/domain/drcSummary";
 
 const row = (name: string, averageDrc: number, totalVolumeTon: number) => ({

@@ -4,7 +4,7 @@ import { Button } from "@/src/components/ui/button";
 
 import { Component } from "react";
 import clsx from "clsx";
-import { QualityRiskTableView } from "@/src/components/dashboard/qualityRiskTableView";
+import { QualityRiskTableView } from "@/src/components/quality/qualityRiskTableView";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type {
   MaterialQualityAreaType,

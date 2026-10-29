@@ -1,4 +1,4 @@
-import { QualityPageView } from "@/src/components/dashboard/qualityPageView";
+import { QualityPageView } from "@/src/components/quality/qualityPageView";
 import { QualitySummaryService } from "@/src/core/services/summary/quality.service";
 import { parseDashboardFilter, type DashboardSearchParams } from "@/src/lib/dashboardFilter";
 import { getServerLanguage } from "@/src/lib/language";

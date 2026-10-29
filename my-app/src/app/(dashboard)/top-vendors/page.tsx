@@ -1,4 +1,4 @@
-import { TopVendorsPageView } from "@/src/components/dashboard/topVendorsPageView";
+import { TopVendorsPageView } from "@/src/components/topRank/topVendorsPageView";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
 import { parseDashboardFilter, type DashboardSearchParams } from "@/src/lib/dashboardFilter";

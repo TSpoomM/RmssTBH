@@ -1,9 +1,9 @@
 "use client";
 
 import { Component } from "react";
-import { MaterialQualityRiskTable } from "@/src/components/dashboard/qualityRiskTable";
-import { MaterialTestingOverview } from "@/src/components/dashboard/testingOverview";
-import { QualityTrendCharts } from "@/src/components/dashboard/qualityTrendCharts";
+import { MaterialQualityRiskTable } from "@/src/components/quality/qualityRiskTable";
+import { MaterialTestingOverview } from "@/src/components/quality/testingOverview";
+import { QualityTrendCharts } from "@/src/components/quality/qualityTrendCharts";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import type { QualitySummaryService } from "@/src/core/services/summary/quality.service";

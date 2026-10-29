@@ -3,8 +3,8 @@
 import { Component } from "react";
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
-import { MaterialSourceVolumeChart } from "@/src/components/dashboard/provinceVolumeChart";
-import { PurchasingStats } from "@/src/components/dashboard/purchasingStats";
+import { MaterialSourceVolumeChart } from "@/src/components/purchase/provinceVolumeChart";
+import { PurchasingStats } from "@/src/components/purchase/purchasingStats";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";

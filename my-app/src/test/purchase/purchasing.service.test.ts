@@ -3,8 +3,8 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { encodeAreaPath } from "@/src/lib/areaFilter";
 import { getProvincesForRegions, getThaiRegionForProvince, thaiRegions } from "@/src/lib/thaiRegions";
-import type { PurchasingSummaryService as PurchasingSummaryServiceType } from "./purchasing.service";
-import { materialTableName, quantityColumnName } from "./sql";
+import type { PurchasingSummaryService as PurchasingSummaryServiceType } from "../../core/services/summary/purchasing.service";
+import { materialTableName, quantityColumnName } from "../../core/services/summary/sql";
 
 type CountRow = RowDataPacket & { count: number };
 type TotalRow = RowDataPacket & { total: number | string | null };
@@ -58,7 +58,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
 
   beforeAll(async () => {
     const [{ PurchasingSummaryService }, dbModule] = await Promise.all([
-      import("./purchasing.service"),
+      import("../../core/services/summary/purchasing.service"),
       import("@/src/lib/db"),
     ]);
 
@@ -120,7 +120,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
       localLabel: `${sample.subdistrictLocal} — ${sample.districtLocal} — ${sample.provinceLocal}`,
     });
 
-    const { PurchasingSummaryService } = await import("./purchasing.service");
+    const { PurchasingSummaryService } = await import("../../core/services/summary/purchasing.service");
     const filtered = new PurchasingSummaryService({
       provinces: [sample.province],
       districts: [district],
@@ -140,7 +140,7 @@ describe.skipIf(!hasDb)("PurchasingSummaryService — purchasing page numbers", 
   it("region filter totals match the provinces assigned to that region", async () => {
     const provinces = getProvincesForRegions(["south"]);
     expect(thaiRegions.reduce((total, region) => total + region.provinces.length, 0)).toBe(77);
-    const filtered = new (await import("./purchasing.service")).PurchasingSummaryService({
+    const filtered = new (await import("../../core/services/summary/purchasing.service")).PurchasingSummaryService({
       regions: ["south"],
     });
     const stats = await filtered.getSummaryStats();

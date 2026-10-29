@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMaterialLabel, formatMaterialLabelMarkup } from "../materialLabel";
+import { formatMaterialLabel, formatMaterialLabelMarkup } from "../../lib/materialLabel";
 
 describe("formatMaterialLabel", () => {
   it("adds a superscript TNR marker for traceble and traceable rubber types", () => {

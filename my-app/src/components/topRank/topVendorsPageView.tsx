@@ -2,9 +2,9 @@
 
 import { Component } from "react";
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
-import { TopByFactory } from "@/src/components/dashboard/topByFactory";
-import { TopRankModeSwitch } from "@/src/components/dashboard/topRankModeSwitch";
-import { TopRankingChart } from "@/src/components/dashboard/topRankingView";
+import { TopByFactory } from "@/src/components/topRank/topByFactory";
+import { TopRankModeSwitch } from "@/src/components/topRank/topRankModeSwitch";
+import { TopRankingChart } from "@/src/components/topRank/topRankingView";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { PageHeader } from "@/src/components/layout/pageHeader";

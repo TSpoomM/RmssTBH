@@ -1,4 +1,4 @@
-import { DrcPageView } from "@/src/components/dashboard/drcPageView";
+import { DrcPageView } from "@/src/components/drc/drcPageView";
 import { DrcSummaryService } from "@/src/core/services/summary/drc.service";
 import { parseDashboardFilter, type DashboardSearchParams } from "@/src/lib/dashboardFilter";
 import { getServerLanguage } from "@/src/lib/language";

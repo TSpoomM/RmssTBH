@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ImportDate } from "../importDate";
+import { ImportDate } from "../../lib/importDate";
 
 describe("normalizeImportDate", () => {
   it("accepts ISO dates and Excel date-time exports", () => {

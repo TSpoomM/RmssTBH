@@ -1,4 +1,4 @@
-import { PurchasingPageView } from "@/src/components/dashboard/purchasingPageView";
+import { PurchasingPageView } from "@/src/components/purchase/purchasingPageView";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import { parseDashboardFilter, type DashboardSearchParams } from "@/src/lib/dashboardFilter";
 import { parseAreaMode } from "@/src/lib/dashboardMode";

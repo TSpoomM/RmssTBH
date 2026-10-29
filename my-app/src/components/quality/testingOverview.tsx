@@ -9,7 +9,7 @@ import {
   FactoryTable,
   OverviewTable,
   VendorTable,
-} from "@/src/components/dashboard/testingOverviewTables";
+} from "@/src/components/quality/testingOverviewTables";
 import type {
   MaterialQualityOverviewModel,
   MaterialTestingFactoryOverviewModel,

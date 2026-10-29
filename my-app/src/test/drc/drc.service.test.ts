@@ -1,8 +1,8 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { DrcSummaryService as DrcSummaryServiceType } from "./drc.service";
-import { materialTableName, quantityColumnName } from "./sql";
+import type { DrcSummaryService as DrcSummaryServiceType } from "../../core/services/summary/drc.service";
+import { materialTableName, quantityColumnName } from "../../core/services/summary/sql";
 
 // Backs the "%DRC" page: the monthly trend, and the three vendor/factory/
 // material breakdown pies. All three queries share the same validity filter
@@ -59,7 +59,7 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
 
   beforeAll(async () => {
     const [{ DrcSummaryService }, dbModule] = await Promise.all([
-      import("./drc.service"),
+      import("../../core/services/summary/drc.service"),
       import("@/src/lib/db"),
     ]);
 

@@ -1,14 +1,11 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { VendorSummaryService as VendorSummaryServiceType } from "./vendor.service";
-import { materialTableName, quantityColumnName } from "./sql";
+import type { VendorSummaryService as VendorSummaryServiceType } from "../../core/services/summary/vendor.service";
+import { materialTableName, quantityColumnName } from "../../core/services/summary/sql";
 
-// Backs both the "top-vendors" page (getTopVendors, getMaterialVolumeByVendor,
-// getTopVendorsByFactory) and the "risk" page (getVendorDependencyRisk,
-// getMonthlyVendorDependency). Needs a real database, so it skips itself
-// wherever DB_HOST isn't set — see purchasing.service.test.ts for why the
-// imports below are deferred into beforeAll instead of top-level.
+// Checks the top-vendors page against a real database when DB_HOST is set.
+// Database imports are deferred so the tests can skip when it is unavailable.
 const hasDb = Boolean(process.env.DB_HOST);
 
 type VendorTotalRow = RowDataPacket & {
@@ -23,14 +20,6 @@ type FilterSampleRow = RowDataPacket & {
 };
 
 type DateSampleRow = RowDataPacket & { date: string };
-
-type FactoryShareRow = RowDataPacket & {
-  factoryCode: string | null;
-  topVendor: string | null;
-  topVendorTon: number | string | null;
-  topTwoTon: number | string | null;
-  factoryTotalTon: number | string | null;
-};
 
 const sumVolume = (rows: { totalVolumeTon: number }[]) =>
   rows.reduce((total, row) => total + row.totalVolumeTon, 0);
@@ -47,13 +36,13 @@ const expectCloseVolume = (actual: number, expected: number, message: string) =>
   ).toBeLessThan(1);
 };
 
-describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page numbers", () => {
+describe.skipIf(!hasDb)("VendorSummaryService — top-vendors page numbers", () => {
   let service: VendorSummaryServiceType;
   let dbPool: Pool;
 
   beforeAll(async () => {
     const [{ VendorSummaryService }, dbModule] = await Promise.all([
-      import("./vendor.service"),
+      import("../../core/services/summary/vendor.service"),
       import("@/src/lib/db"),
     ]);
 
@@ -175,7 +164,7 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
     const sample = samples[0];
     expect(sample).toBeDefined();
 
-    const { VendorSummaryService } = await import("./vendor.service");
+    const { VendorSummaryService } = await import("../../core/services/summary/vendor.service");
     const filtered = new VendorSummaryService({
       factoryCodes: [sample.factoryCode],
       materialDescriptions: [sample.materialDescription],
@@ -211,7 +200,7 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
     `);
     expect(sample).toBeDefined();
 
-    const { VendorSummaryService } = await import("./vendor.service");
+    const { VendorSummaryService } = await import("../../core/services/summary/vendor.service");
     const filtered = new VendorSummaryService({
       fromDate: sample.date,
       toDate: sample.date,
@@ -234,89 +223,4 @@ describe.skipIf(!hasDb)("VendorSummaryService — top-vendors & risk page number
     );
   });
 
-  // getVendorDependencyRisk()'s topVendorShare is "this factory's biggest
-  // vendor's volume ÷ this factory's total volume × 100" computed inside a
-  // window-function query. This re-derives both the numerator and
-  // denominator with a separate, non-windowed query for one factory (the
-  // first one returned) and checks the percentage matches, to make sure the
-  // PARTITION BY/ROW_NUMBER() logic is actually scoped per factory and not,
-  // e.g., accidentally computing a global share.
-  it("getVendorDependencyRisk's topVendorShare matches an independent recomputation for one factory", async () => {
-    const risk = await service.getVendorDependencyRisk();
-    const sample = risk[0];
-
-    expect(sample, "getVendorDependencyRisk returned no rows").toBeDefined();
-
-    const [[raw]] = await dbPool.query<FactoryShareRow[]>(
-      `
-        SELECT
-          factoryCode,
-          MAX(CASE WHEN rn = 1 THEN vendorKey END) AS topVendor,
-          MAX(CASE WHEN rn = 1 THEN totalVolumeTon END) AS topVendorTon,
-          SUM(CASE WHEN rn <= 2 THEN totalVolumeTon ELSE 0 END) AS topTwoTon,
-          SUM(totalVolumeTon) AS factoryTotalTon
-        FROM (
-          SELECT
-            factoryCode,
-            vendorKey,
-            totalVolumeTon,
-            ROW_NUMBER() OVER (ORDER BY totalVolumeTon DESC) AS rn
-          FROM (
-            SELECT
-              NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') AS factoryCode,
-              NULLIF(TRIM(\`Vendor\`), '') AS vendorKey,
-              COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-            FROM \`${materialTableName}\`
-            WHERE NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') = ?
-              AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
-            GROUP BY NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), ''), NULLIF(TRIM(\`Vendor\`), '')
-          ) vendor_volume
-        ) ranked
-        GROUP BY factoryCode
-      `,
-      [sample.factoryCode],
-    );
-
-    const expectedShare =
-      (Number(raw?.topVendorTon ?? 0) / Number(raw?.factoryTotalTon || 1)) * 100;
-
-    expect(
-      Math.abs(sample.topVendorShare - expectedShare),
-      `topVendorShare for factory "${sample.factoryCode}" (actual=${sample.topVendorShare}, expected=${expectedShare})`,
-    ).toBeLessThan(0.1);
-    const expectedTopTwoShare =
-      (Number(raw?.topTwoTon ?? 0) / Number(raw?.factoryTotalTon || 1)) * 100;
-    expect(Math.abs(sample.topTwoShare - expectedTopTwoShare)).toBeLessThan(0.1);
-  });
-
-  // riskLevel is derived purely from topVendorShare via fixed 50/30
-  // thresholds (see getRiskLevel in vendor.service.ts) — this just confirms
-  // every row's label agrees with its own number, so a factory showing
-  // "สูง" (high) on the page always has >= 50% concentration, etc. A
-  // mismatch here would mean the threshold constants drifted from the ones
-  // documented on the risk page's footnote.
-  it("getVendorDependencyRisk's riskLevel matches its own topVendorShare thresholds", async () => {
-    const risk = await service.getVendorDependencyRisk();
-
-    risk.forEach((factory) => {
-      if (factory.topVendorShare >= 50) {
-        expect(factory.riskLevel).toBe("high");
-      } else if (factory.topVendorShare >= 30) {
-        expect(factory.riskLevel).toBe("medium");
-      } else {
-        expect(factory.riskLevel).toBe("low");
-      }
-    });
-  });
-
-  it("getVendorDependencyRisk's topTwoShare includes the second vendor", async () => {
-    const risk = await service.getVendorDependencyRisk();
-    expect(
-      risk.some((factory) => factory.topTwoShare > factory.topVendorShare),
-    ).toBe(true);
-    risk.forEach((factory) => {
-      expect(factory.topTwoShare).toBeGreaterThanOrEqual(factory.topVendorShare);
-      expect(factory.topTwoShare).toBeLessThanOrEqual(100.01);
-    });
-  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ImportCsv } from "../importCsv";
+import { ImportCsv } from "../../lib/importCsv";
 
 describe("parseCsv", () => {
   it("reads BOM, quoted commas, escaped quotes, and embedded newlines", () => {

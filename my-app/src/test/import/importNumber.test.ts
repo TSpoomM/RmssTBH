@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ImportNumber } from "../importNumber";
+import { ImportNumber } from "../../lib/importNumber";
 
 describe("parseImportNumber", () => {
   it("accepts a normal decimal", () => {

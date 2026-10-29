@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PurchasingStats } from "./purchasingStats";
+import { PurchasingStats } from "../../components/purchase/purchasingStats";
 
 const stats = [
   { id: "total-volume" as const, value: 1234.5 },

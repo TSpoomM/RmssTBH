@@ -1,8 +1,8 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { QualitySummaryService as QualitySummaryServiceType } from "./quality.service";
-import { materialTableName } from "./sql";
+import type { QualitySummaryService as QualitySummaryServiceType } from "../../core/services/summary/quality.service";
+import { materialTableName } from "../../core/services/summary/sql";
 
 // Backs the "quality" page: the 4 KPI tiles (total documents, tested %, DRC
 // coverage, lowest coverage), the test-coverage overview, and the
@@ -50,7 +50,7 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
 
   beforeAll(async () => {
     const [{ QualitySummaryService }, dbModule] = await Promise.all([
-      import("./quality.service"),
+      import("../../core/services/summary/quality.service"),
       import("@/src/lib/db"),
     ]);
 
