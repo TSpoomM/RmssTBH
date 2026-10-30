@@ -55,8 +55,7 @@ export class MaterialImportService {
       Math.min(Math.ceil(total / size) || 1, Math.floor(page) || 1),
     );
     const [rows] = await dbPool.query<BatchRow[]>(
-      `SELECT id,
-        CASE WHEN is_initial = TRUE AND name = 'ข้อมูลเริ่มต้น' THEN 'new' ELSE name END AS name,
+      `SELECT id, name,
         row_count AS rowCount, created_at AS createdAt
        FROM ${batchTable} ORDER BY id DESC LIMIT ? OFFSET ?`,
       [size, (safePage - 1) * size],

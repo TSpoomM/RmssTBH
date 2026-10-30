@@ -5,6 +5,8 @@ import { ImportWorkspace } from "./workspace";
 
 type PageProps = { searchParams: Promise<{ page?: string }> };
 
+export const dynamic = "force-dynamic";
+
 export default async function ImportPage({ searchParams }: PageProps) {
   const [{ page }, language] = await Promise.all([
     searchParams,
