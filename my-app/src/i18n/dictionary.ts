@@ -88,7 +88,7 @@ const th = {
     noData: "ไม่มีข้อมูล",
   },
   drcBreakdown: {
-    pieScaleHint: "ขนาดชิ้นกราฟแสดงสัดส่วนปริมาณสุทธิของกลุ่มที่แสดง ตัวเลขแสดงค่าเฉลี่ย %DRC ถ่วงน้ำหนัก",
+    pieScaleHint: "ชิ้นกราฟเรียงตามสัดส่วนปริมาณสุทธิจากมากไปน้อย รายการด้านล่างเรียงตาม %DRC เฉลี่ยถ่วงน้ำหนัก",
     noData: "ไม่มีข้อมูล %DRC",
     defaultBreakdownLabel: "%DRC เฉลี่ยตามประเภทยาง",
     barSeriesName: "%DRC เฉลี่ย",
@@ -563,7 +563,7 @@ const en: Dictionary = {
     noData: "No data",
   },
   drcBreakdown: {
-    pieScaleHint: "Slice size shows net volume share among shown groups; labels show volume-weighted average %DRC",
+    pieScaleHint: "Pie slices are ordered by net volume share, largest first. The list below is ranked by volume-weighted average %DRC",
     noData: "No %DRC data",
     defaultBreakdownLabel: "Average %DRC by rubber type",
     barSeriesName: "Average %DRC",

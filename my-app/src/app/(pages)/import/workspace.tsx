@@ -9,8 +9,10 @@ import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Toast } from "@/src/components/ui/toast";
 import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
+import type { ImportProgressEvent } from "@/src/core/models/import/importProgress.model";
 import type { LanguageMode } from "@/src/lib/navigation";
-import { deleteImportBatches, importMaterialFile } from "./actions";
+import { deleteImportBatches } from "./actions";
+import { UploadProgressModal, uploadNetworkError, type UploadPhase } from "./uploadProgressModal";
 
 type Props = {
   columns: string[];
@@ -21,10 +23,10 @@ type Props = {
 const copy = {
   th: {
     add: "เพิ่มชุดข้อมูล",
-    help: "เลือกไฟล์ CSV หนึ่งไฟล์เพื่อเพิ่มเป็นหนึ่ง record",
+    help: "เลือกไฟล์ CSV หรือ Excel หนึ่งไฟล์เพื่อเพิ่มเป็นหนึ่ง record",
     fileHint:
-      "CSV ไม่เกิน 40 MB / 100,000 แถว ใช้ Document Date; คอลัมน์ Date จะถูกข้าม (Excel ต้องบันทึกเป็น CSV ก่อน)",
-    choose: "เลือกไฟล์ CSV",
+      "รองรับไฟล์ CSV หรือ Excel ใช้ Document Date; คอลัมน์ที่ไม่ตรงกับฐานข้อมูลและคอลัมน์ Date จะถูกข้าม ส่วน %DRC จะบันทึกลง DRC",
+    choose: "เลือกไฟล์ CSV หรือ Excel",
     commitName: "ชื่อ commit",
     upload: "เพิ่มข้อมูล",
     template: "ดาวน์โหลดหัวคอลัมน์",
@@ -38,17 +40,15 @@ const copy = {
     next: "ถัดไป",
     confirm: (count: number) =>
       `ลบ ${count} ชุดข้อมูลและข้อมูลทั้งหมดในแต่ละชุดใช่หรือไม่? การลบย้อนกลับไม่ได้`,
-    imported: "เพิ่มชุดข้อมูลสำเร็จ",
-    importFailed: "เพิ่มชุดข้อมูลไม่สำเร็จ",
     deleted: (count: number) => `ลบแล้ว ${count} ชุด`,
     deleteFailed: "ลบชุดข้อมูลไม่สำเร็จ",
   },
   en: {
     add: "Add a data set",
-    help: "Import one CSV file as one record",
+    help: "Import one CSV or Excel file as one record",
     fileHint:
-      "CSV up to 40 MB / 100,000 rows. Uses Document Date; a Date column is ignored. Save Excel files as CSV first.",
-    choose: "Choose CSV file",
+      "Supports CSV or Excel. Uses Document Date; unmatched columns and Date are ignored. %DRC maps to DRC.",
+    choose: "Choose CSV or Excel file",
     commitName: "Commit name",
     upload: "Add data",
     template: "Download column headers",
@@ -62,8 +62,6 @@ const copy = {
     next: "Next",
     confirm: (count: number) =>
       `Delete ${count} data sets and all their data? This cannot be undone.`,
-    imported: "Data set added",
-    importFailed: "Could not add data set",
     deleted: (count: number) => `Deleted ${count} data sets`,
     deleteFailed: "Could not delete data sets",
   },
@@ -74,10 +72,20 @@ type ImportWorkspaceState = {
   commitName: string;
   selected: number[];
   pending: boolean;
+  uploadPhase: UploadPhase | null;
+  uploadProgress: number;
+  uploadError: string;
+  uploadFileName: string;
+  processedRows: number;
+  totalRows: number;
 };
 
 export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
-  state: ImportWorkspaceState = { file: null, commitName: "new", selected: [], pending: false };
+  state: ImportWorkspaceState = {
+    file: null, commitName: "new", selected: [], pending: false,
+    uploadPhase: null, uploadProgress: 0, uploadError: "", uploadFileName: "",
+    processedRows: 0, totalRows: 0,
+  };
   private fileRef = createRef<HTMLInputElement>();
 
   private downloadTemplate = () => {
@@ -92,31 +100,86 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
     URL.revokeObjectURL(url);
   };
 
-  private upload = async () => {
+  private upload = () => {
     const { file, commitName } = this.state;
     if (!file || !commitName.trim()) return;
-    const t = copy[this.props.language];
-    this.setState({ pending: true });
-    try {
-      const form = new FormData();
-      form.set("file", file);
-      form.set("commitName", commitName.trim());
-      const result = await importMaterialFile(form);
-      if (result.ok) {
-        Toast.alert({ status: "success", title: t.imported });
-        this.setState({ file: null, commitName: "new" });
-        if (this.fileRef.current) this.fileRef.current.value = "";
-        window.location.reload();
-      } else {
-        Toast.alert({
-          description: result.error,
-          status: "danger",
-          timeout: 12000,
-          title: t.importFailed,
-        });
+    const form = new FormData();
+    form.set("file", file);
+    form.set("commitName", commitName.trim());
+    const request = new XMLHttpRequest();
+    request.open("POST", "/api/import");
+    request.responseType = "text";
+    this.setState({
+      pending: true, uploadPhase: "uploading", uploadProgress: 0,
+      uploadError: "", uploadFileName: file.name, processedRows: 0, totalRows: 0,
+    });
+
+    let responseOffset = 0;
+    let responseBuffer = "";
+    let terminal = false;
+    const readProgress = () => {
+      responseBuffer += request.responseText.slice(responseOffset);
+      responseOffset = request.responseText.length;
+      let newline = responseBuffer.indexOf("\n");
+      while (newline !== -1) {
+        const line = responseBuffer.slice(0, newline);
+        responseBuffer = responseBuffer.slice(newline + 1);
+        try {
+          const event = JSON.parse(line) as ImportProgressEvent;
+          if (event.stage === "complete") {
+            terminal = true;
+            this.setState({ pending: false, uploadPhase: "success", uploadProgress: 100 });
+          } else if (event.stage === "error") {
+            terminal = true;
+            this.setState({
+              pending: false, uploadPhase: "error", uploadProgress: event.percent,
+              uploadError: event.error ?? uploadNetworkError(this.props.language),
+            });
+          } else if (event.stage === "reading" || event.stage === "validating" || event.stage === "saving") {
+            this.setState({
+              uploadPhase: event.stage,
+              uploadProgress: event.percent,
+              processedRows: event.processedRows ?? 0,
+              totalRows: event.totalRows ?? 0,
+            });
+          }
+        } catch {
+          // A non-stream response is handled when the request ends.
+        }
+        newline = responseBuffer.indexOf("\n");
       }
-    } finally {
-      this.setState({ pending: false });
+    };
+
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        this.setState({ uploadProgress: Math.min(20, Math.round(event.loaded / event.total * 20)) });
+      }
+    };
+    request.upload.onload = () => this.setState({ uploadPhase: "reading", uploadProgress: 20 });
+    request.onprogress = readProgress;
+    request.onload = () => {
+      readProgress();
+      if (terminal) return;
+      let error = uploadNetworkError(this.props.language);
+      try {
+        const response = JSON.parse(request.responseText) as { error?: string };
+        error = response.error ?? error;
+      } catch { /* Response was not JSON. */ }
+      this.setState({ pending: false, uploadPhase: "error", uploadError: `${error} (HTTP ${request.status})` });
+    };
+    request.onerror = () => this.setState({
+      pending: false, uploadPhase: "error", uploadError: uploadNetworkError(this.props.language),
+    });
+    request.send(form);
+  };
+
+  private closeUploadModal = () => {
+    if (this.state.uploadPhase === "success") {
+      this.setState({ file: null, commitName: "new", uploadPhase: null });
+      if (this.fileRef.current) this.fileRef.current.value = "";
+      window.location.reload();
+    } else {
+      this.setState({ uploadPhase: null });
     }
   };
 
@@ -152,6 +215,18 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
     const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
     return (
     <div className="flex flex-col gap-5">
+      {this.state.uploadPhase ? (
+        <UploadProgressModal
+          language={language}
+          fileName={this.state.uploadFileName}
+          phase={this.state.uploadPhase}
+          progress={this.state.uploadProgress}
+          processedRows={this.state.processedRows}
+          totalRows={this.state.totalRows}
+          error={this.state.uploadError}
+          onClose={this.closeUploadModal}
+        />
+      ) : null}
       <Panel>
         <PanelHeader
           title={t.add}
@@ -183,7 +258,7 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
             </span>
             <Input.File
               ref={this.fileRef}
-              accept=".csv,text/csv"
+              accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="sr-only"
               onChange={(event) => this.setState({ file: event.target.files?.[0] ?? null })}
             />

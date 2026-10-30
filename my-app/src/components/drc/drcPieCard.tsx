@@ -11,6 +11,7 @@ import { getDictionary } from "@/src/i18n/dictionary";
 import type { LanguageMode } from "@/src/lib/navigation";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 import { MaterialLabel } from "@/src/components/ui/materialLabel";
+import { decimalFormatter } from "@/src/lib/formatters";
 
 type DrcPieCardProps = {
   data: MaterialDrcSummaryModel[];
@@ -55,12 +56,10 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
     this.destroyChart();
     container.replaceChildren();
 
-    const summaries = DrcSummary.summarizeByEntity(this.props.data).sort(
-      (first, second) => second.totalVolumeTon - first.totalVolumeTon,
-    );
+    const summaries = DrcSummary.summarizeByEntity(this.props.data)
+      .sort((first, second) => second.totalVolumeTon - first.totalVolumeTon);
     if (summaries.length === 0) return;
 
-    const t = getDictionary(this.props.language).drcBreakdown;
     const tonUnit = getDictionary(this.props.language).charts.tonUnit;
     this.chart = Highcharts.chart(container, {
       accessibility: { enabled: false },
@@ -80,8 +79,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
             enabled: true,
             distance: 12,
             formatter: function () {
-              const drc = (this.options.custom as { drc: number }).drc;
-              return DrcBreakdown.format(drc);
+              return `${(this.percentage ?? 0).toLocaleString("th-TH", { maximumFractionDigits: 1 })}%`;
             },
             style: {
               color: "var(--foreground)",
@@ -92,7 +90,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
         },
       },
       series: [{
-        name: t.barSeriesName,
+        name: tonUnit,
         type: "pie",
         data: summaries.map((item, index) => ({
           color: highchartsChartColors[index % highchartsChartColors.length],
@@ -111,7 +109,10 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
           const volume = this.y?.toLocaleString("th-TH", {
             maximumFractionDigits: 2,
           });
-          return `${this.key}: <b>${DrcBreakdown.format(drc)}</b><br/>${volume} ${tonUnit}`;
+          const share = this.percentage?.toLocaleString("th-TH", {
+            maximumFractionDigits: 2,
+          });
+          return `${this.key}: <b>${DrcBreakdown.format(drc)}</b><br/>${volume} ${tonUnit} (${share}%)`;
         },
         style: { color: "var(--overlay-foreground)", fontSize: "13px" },
       },
@@ -119,10 +120,10 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
   }
 
   render() {
-    const summaries = DrcSummary.summarizeByEntity(this.props.data).sort(
-      (first, second) => second.totalVolumeTon - first.totalVolumeTon,
-    );
-    const t = getDictionary(this.props.language).drcBreakdown;
+    const summaries = DrcSummary.summarizeByEntity(this.props.data);
+    const dictionary = getDictionary(this.props.language);
+    const t = dictionary.drcBreakdown;
+    const maxDrc = Math.max(...summaries.map((item) => item.averageDrc), 1);
 
     return (
       <Panel>
@@ -135,17 +136,30 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
           <>
             <div ref={this.containerRef} className="min-w-0" />
             <p className="mb-3 text-xs text-muted">{t.pieScaleHint}</p>
-            <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-              {summaries.map((item, index) => (
-                <div key={item.name} className="flex min-w-0 items-start gap-2 text-sm">
-                  <span
-                    className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: highchartsChartColors[index % highchartsChartColors.length] }}
-                  />
-                  <span className="min-w-0 flex-1 break-words text-foreground"><MaterialLabel name={item.name} /></span>
-                  <strong className="shrink-0 text-foreground">{DrcBreakdown.format(item.averageDrc)}</strong>
-                </div>
-              ))}
+            <div className="rounded-xl border border-separator/70 bg-surface-secondary/50 p-3.5">
+              <ol className="flex flex-col gap-2">
+                {summaries.map((item, index) => (
+                  <li key={item.name} className="min-w-0">
+                    <div className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="min-w-0 truncate font-semibold text-foreground" title={item.name}>
+                        <span className="mr-1.5 text-muted">{index + 1}.</span>
+                        <MaterialLabel name={item.name} />
+                      </span>
+                      <span className="flex shrink-0 items-baseline gap-2 font-bold tabular-nums text-foreground">
+                        <span>{decimalFormatter.format(item.totalVolumeTon)} {dictionary.charts.tonUnit}</span>
+                        <span className="text-muted">·</span>
+                        <span>{DrcBreakdown.format(item.averageDrc)}</span>
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-tertiary">
+                      <div
+                        className="h-full rounded-full bg-accent"
+                        style={{ width: `${Math.max(0, item.averageDrc / maxDrc) * 100}%` }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </>
         )}

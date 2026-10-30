@@ -95,11 +95,7 @@ export class ImportCsv {
     if (dateColumns.length !== 1) return rows;
 
     const dateIndex = dateColumns[0];
-    return rows.map((row, index) => {
-      if (row.length !== header.length)
-        throw new Error(`แถว ${index + 1}: จำนวนคอลัมน์ไม่ตรงกับหัวตาราง`);
-      return row.filter((_, columnIndex) => columnIndex !== dateIndex);
-    });
+    return rows.map((row) => row.filter((_, columnIndex) => columnIndex !== dateIndex));
   }
 
   static compareHeaders(headers: string[], expected: string[]) {
@@ -130,9 +126,9 @@ export class ImportCsv {
         if (orderUnitSeen) normalized = "order unit1";
         orderUnitSeen = true;
       }
-      if (seen.has(normalized)) duplicates.push(header || "(ว่าง)");
-      seen.add(normalized);
       const canonical = expectedByName.get(normalized);
+      if (canonical && seen.has(normalized)) duplicates.push(header || "(ว่าง)");
+      if (canonical) seen.add(normalized);
       if (!canonical) unexpected.push(header || "(ว่าง)");
       return canonical;
     });
@@ -141,5 +137,20 @@ export class ImportCsv {
     );
 
     return { duplicates, expected: matched, missing, unexpected };
+  }
+
+  static selectColumns(
+    headers: string[],
+    columns: { name: string; nullable: "YES" | "NO"; defaultValue: unknown }[],
+  ) {
+    const comparison = this.compareHeaders(headers, columns.map((column) => column.name));
+    return {
+      mapped: comparison.expected.flatMap((name, index) => name ? [{ name, index }] : []),
+      missingRequired: columns
+        .filter((column) => column.nullable === "NO" && column.defaultValue === null)
+        .map((column) => column.name)
+        .filter((name) => comparison.missing.includes(name)),
+      duplicates: comparison.duplicates,
+    };
   }
 }

@@ -38,7 +38,7 @@ export class TopRankModeSwitch extends Component<{
           key={option}
           aria-current={rank === option ? "page" : undefined}
           className={clsx(
-            "h-9 shrink-0 rounded-lg px-4 text-sm font-bold transition-colors",
+            "inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-4 text-center text-sm font-bold transition-colors",
             rank === option
               ? "bg-accent text-accent-foreground shadow-sm"
               : "text-muted hover:bg-accent-soft hover:text-accent",

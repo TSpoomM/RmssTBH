@@ -96,6 +96,38 @@ describe("compareCsvHeaders", () => {
   });
 });
 
+describe("selectImportColumns", () => {
+  const columns = [
+    { name: "Plant", nullable: "NO" as const, defaultValue: null },
+    { name: "DRC", nullable: "YES" as const, defaultValue: null },
+    { name: "Document Date", nullable: "YES" as const, defaultValue: null },
+    { name: "Source", nullable: "NO" as const, defaultValue: "manual" },
+  ];
+
+  it("keeps only matching columns even when the file has extra or repeated unknown headers", () => {
+    expect(ImportCsv.selectColumns(
+      ["Other", "Plant", "%DRC", "Other", "Document Date"],
+      columns,
+    )).toEqual({
+      mapped: [
+        { name: "Plant", index: 1 },
+        { name: "DRC", index: 2 },
+        { name: "Document Date", index: 4 },
+      ],
+      missingRequired: [],
+      duplicates: [],
+    });
+  });
+
+  it("still reports missing required columns and duplicate matching columns", () => {
+    expect(ImportCsv.selectColumns(["DRC", "DRC", "Other"], columns)).toEqual({
+      mapped: [{ name: "DRC", index: 0 }, { name: "DRC", index: 1 }],
+      missingRequired: ["Plant"],
+      duplicates: ["DRC"],
+    });
+  });
+});
+
 describe("omitLegacyDateColumn", () => {
   it("removes Date and its values while keeping Document Date", () => {
     const rows = [
@@ -112,13 +144,24 @@ describe("omitLegacyDateColumn", () => {
     ).toEqual([]);
   });
 
-  it("rejects a row with a different column count before removing Date", () => {
-    expect(() =>
-      ImportCsv.omitLegacyDateColumn([
-        ["Plant", "Document Date", "Date"],
-        ["A", "2025-02-03"],
-      ]),
-    ).toThrow("แถว 2");
+  it("accepts data rows with extra ignored columns", () => {
+    expect(ImportCsv.omitLegacyDateColumn([
+      ["Plant", "Date", "DRC"],
+      ["H1", "2024-01-01", "72", "unused"],
+    ])).toEqual([
+      ["Plant", "DRC"],
+      ["H1", "72", "unused"],
+    ]);
+  });
+
+  it("keeps shorter data rows when the omitted Date cell is absent", () => {
+    expect(ImportCsv.omitLegacyDateColumn([
+      ["Plant", "Document Date", "Date"],
+      ["A", "2025-02-03"],
+    ])).toEqual([
+      ["Plant", "Document Date"],
+      ["A", "2025-02-03"],
+    ]);
   });
 
   it("leaves duplicate Date headers for header validation", () => {
