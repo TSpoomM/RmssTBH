@@ -1,27 +1,37 @@
 "use client";
 
 import { Component } from "react";
+import { Plus, X } from "lucide-react";
+import { Modal } from "@heroui/react";
 
-import { AnalysisSavedViews, type AnalysisSavedViewActions } from "@/src/components/analysis/analysisSavedViews";
+import {
+  AnalysisSavedViews,
+  type AnalysisSavedViewActions,
+} from "@/src/components/analysis/analysisSavedViews";
 import { AnalysisWidgetCard } from "@/src/components/analysis/analysisWidgetCard";
 import {
   AnalysisEmptyState,
   AnalysisWorkspaceBar,
 } from "@/src/components/analysis/analysisWorkspaceParts";
-import { Autocomplete } from "@/src/components/ui/autocomplete";
-import { DashboardNavigationContext, type DashboardNavigation } from "@/src/components/ui/dashboardNavigationContext";
+import { Select } from "@/src/components/ui/select";
 import {
-  analysisMetricGroupOrder,
-  analysisMetrics,
+  chartDimensionOptions,
+  chartMeasureOptions,
+  getChartAxes,
+  getChartMetricId,
+  getChartTypes,
+  type ChartDimension,
+  type ChartMeasure,
+} from "@/src/components/analysis/chartBuilderOptions";
+import {
+  DashboardNavigationContext,
+  type DashboardNavigation,
+} from "@/src/components/ui/dashboardNavigationContext";
+import {
   getAnalysisMetric,
   getDefaultChartType,
 } from "@/src/core/domain/analysisMetrics";
 import type { AnalysisChartType } from "@/src/core/models/analysis/analysisMetric.model";
-import {
-  getMetricDescription,
-  getMetricGroupLabel,
-  getMetricLabel,
-} from "@/src/components/analysis/metricPresentation";
 import type {
   AnalysisPresetModel,
   AnalysisViewModel,
@@ -36,6 +46,7 @@ import {
   maxAnalysisWidgets,
 } from "@/src/lib/analysisWidgets";
 import type { LanguageMode } from "@/src/lib/navigation";
+import { Button } from "../ui/button";
 
 type AnalysisWorkspaceProps = AnalysisSavedViewActions & {
   items: AnalysisWidgetView[];
@@ -49,23 +60,23 @@ type WorkspaceComponentProps = AnalysisWorkspaceProps & {
   onCommit: (widgets: AnalysisWidgetModel[]) => void;
 };
 
-class WorkspaceComponent extends Component<WorkspaceComponentProps> {
-  private static buildAddMetricOptions(language: LanguageMode) {
-    return analysisMetricGroupOrder.flatMap((group) =>
-      analysisMetrics
-        .filter((metric) => metric.group === group)
-        .map((metric) => {
-          const groupLabel = getMetricGroupLabel(group, language);
-          const label = getMetricLabel(metric, language);
-          return {
-            description: `${groupLabel} · ${getMetricDescription(metric, language)}`,
-            id: metric.id,
-            label,
-            textValue: `${groupLabel} ${label}`,
-          };
-        }),
-    );
-  }
+type BuilderState = {
+  open: boolean;
+  measure: ChartMeasure;
+  dimension: ChartDimension;
+  chartType: AnalysisChartType;
+};
+
+class WorkspaceComponent extends Component<
+  WorkspaceComponentProps,
+  BuilderState
+> {
+  state: BuilderState = {
+    open: false,
+    measure: "volume",
+    dimension: "month",
+    chartType: "line",
+  };
   private getWidgets() {
     return this.props.items.map((item) => item.widget);
   }
@@ -78,16 +89,33 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
     );
   }
 
-  private handleAddMetric = (metricId: string | number | (string | number)[] | null) => {
-    if (typeof metricId !== "string") {
-      return;
-    }
+  private handleMeasure = (value: string) => {
+    const measure = value as ChartMeasure;
+    const dimension = chartDimensionOptions(measure, this.props.language)[0].id;
+    this.setState({
+      measure,
+      dimension,
+      chartType: getChartTypes(measure, dimension)[0],
+    });
+  };
 
-    const widget = createAnalysisWidget(metricId);
+  private handleDimension = (value: string) => {
+    const dimension = value as ChartDimension;
+    this.setState({
+      dimension,
+      chartType: getChartTypes(this.state.measure, dimension)[0],
+    });
+  };
 
-    if (widget) {
-      this.props.onCommit([...this.getWidgets(), widget]);
-    }
+  private handleAddChart = () => {
+    const metricId = getChartMetricId(this.state.measure, this.state.dimension);
+    const widget = metricId && createAnalysisWidget(metricId);
+    if (!widget) return;
+    this.props.onCommit([
+      ...this.getWidgets(),
+      { ...widget, chartType: this.state.chartType },
+    ]);
+    this.setState({ open: false });
   };
 
   private handleChangeMetric = (index: number, metricId: string) => {
@@ -188,7 +216,8 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
   }
 
   render() {
-    const { currentSearch, isPending, items, language, savedViews } = this.props;
+    const { currentSearch, isPending, items, language, savedViews } =
+      this.props;
     const t = getDictionary(language).analysis.workspaceBar;
 
     return (
@@ -199,20 +228,14 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
           widgetCount={items.length}
           onClearAll={this.handleClearAll}
         >
-          <Autocomplete
-            bordered
-            borderColor="separator"
-            borderRadius="lg"
-            className="min-w-0 lg:w-72"
+          <Button
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-bold text-accent-foreground disabled:opacity-40"
             isDisabled={items.length >= maxAnalysisWidgets}
-            label={t.addChart}
-            options={WorkspaceComponent.buildAddMetricOptions(language)}
-            placeholder={t.addChartPlaceholder}
-            searchPlaceholder={language === "th" ? "ค้นหากราฟ…" : "Search charts…"}
-            value={null}
-            triggerClassName="bg-field-background"
-            onChange={this.handleAddMetric}
-          />
+            onClick={() => this.setState((state) => ({ open: !state.open }))}
+          >
+            <Plus size={17} />
+            {t.addChart}
+          </Button>
 
           <AnalysisSavedViews
             currentSearch={currentSearch}
@@ -224,6 +247,91 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
           />
         </AnalysisWorkspaceBar>
 
+        <Modal.Backdrop
+          isOpen={this.state.open}
+          onOpenChange={(open) => this.setState({ open })}
+        >
+          <Modal.Container size="lg" placement="center" scroll="inside">
+            <Modal.Dialog>
+              <div className="p-4 sm:p-6">
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <Modal.Heading className="font-bold text-foreground">
+                      {language === "th" ? "สร้างกราฟใหม่" : "Create a chart"}
+                    </Modal.Heading>
+                    <p className="text-sm text-muted">
+                      {language === "th"
+                        ? "เลือกค่าที่อยากดู สิ่งที่ใช้เปรียบเทียบ และรูปแบบกราฟ"
+                        : "Choose a value, what to compare, and a chart type."}
+                    </p>
+                  </div>
+                  <Button
+                    aria-label={language === "th" ? "ปิด" : "Close"}
+                    className="rounded-lg p-2 text-muted hover:bg-surface-secondary"
+                    onClick={() => this.setState({ open: false })}
+                  >
+                    <X size={18} />
+                  </Button>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Select
+                    bordered
+                    borderColor="separator"
+                    label={language === "th" ? "1. ดูค่าอะไร" : "1. Value"}
+                    options={chartMeasureOptions(language)}
+                    selectedKey={this.state.measure}
+                    onSelectionChange={this.handleMeasure}
+                  />
+                  <Select
+                    bordered
+                    borderColor="separator"
+                    label={
+                      language === "th" ? "2. เทียบตามอะไร" : "2. Compare by"
+                    }
+                    options={chartDimensionOptions(
+                      this.state.measure,
+                      language,
+                    )}
+                    selectedKey={this.state.dimension}
+                    onSelectionChange={this.handleDimension}
+                  />
+                  <Select
+                    bordered
+                    borderColor="separator"
+                    label={
+                      language === "th" ? "3. รูปแบบกราฟ" : "3. Chart type"
+                    }
+                    options={getChartTypes(
+                      this.state.measure,
+                      this.state.dimension,
+                    ).map((id) => ({
+                      id,
+                      label: getDictionary(language).analysis.chartTypes[id],
+                    }))}
+                    selectedKey={this.state.chartType}
+                    onSelectionChange={(value) =>
+                      this.setState({ chartType: value as AnalysisChartType })
+                    }
+                  />
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-secondary px-4 py-3 text-sm text-muted">
+                  <span>
+                    {this.state.chartType === "kpi"
+                      ? `${language === "th" ? "ค่าที่แสดง" : "Value shown"}: ${getChartAxes(this.state.measure, this.state.dimension, this.state.chartType, language).vertical}`
+                      : `${this.state.chartType === "pie" ? (language === "th" ? "ชิ้นกราฟ / ค่า" : "Slices / Value") : this.state.chartType === "table" ? (language === "th" ? "แถว / ค่า" : "Rows / Value") : language === "th" ? "แนวนอน / แนวตั้ง" : "Horizontal / Vertical"}: ${Object.values(getChartAxes(this.state.measure, this.state.dimension, this.state.chartType, language)).join(" / ")}`}
+                  </span>
+                  <Button
+                    className="rounded-lg bg-accent px-4 py-2 font-bold text-accent-foreground"
+                    onClick={this.handleAddChart}
+                  >
+                    {language === "th" ? "เพิ่มกราฟ" : "Add chart"}
+                  </Button>
+                </div>
+              </div>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+
         {items.length === 0 ? (
           <AnalysisEmptyState
             language={language}
@@ -232,7 +340,6 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
         ) : (
           this.renderGrid()
         )}
-
       </div>
     );
   }
@@ -240,7 +347,10 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps> {
 
 // Widgets live in the URL, so the server can load exactly the metrics on screen
 // and a saved view is just a query string.
-export class AnalysisWorkspace extends Component<AnalysisWorkspaceProps, { items: AnalysisWidgetView[]; isPending: boolean }> {
+export class AnalysisWorkspace extends Component<
+  AnalysisWorkspaceProps,
+  { items: AnalysisWidgetView[]; isPending: boolean }
+> {
   static contextType = DashboardNavigationContext;
   declare context: DashboardNavigation | null;
   state = { items: this.props.items, isPending: false };
@@ -257,18 +367,24 @@ export class AnalysisWorkspace extends Component<AnalysisWorkspaceProps, { items
     const nextItems = widgets.map((widget) => ({
       widget,
       dataset:
-        this.state.items.find((item) => item.widget.metricId === widget.metricId)
-          ?.dataset ?? null,
+        this.state.items.find(
+          (item) => item.widget.metricId === widget.metricId,
+        )?.dataset ?? null,
     }));
 
     const navigation = this.context;
-    const nextQuery = buildAnalysisQuery(widgets, new URLSearchParams(navigation?.searchParams));
-    const currentSearch = navigation?.searchParams.toString() ?? "";
-    this.setState({ items: nextItems, isPending: nextQuery !== (currentSearch ? `?${currentSearch}` : "") });
-    navigation?.router.replace(
-      `${navigation.pathname}${nextQuery}`,
-      { scroll: false },
+    const nextQuery = buildAnalysisQuery(
+      widgets,
+      new URLSearchParams(navigation?.searchParams),
     );
+    const currentSearch = navigation?.searchParams.toString() ?? "";
+    this.setState({
+      items: nextItems,
+      isPending: nextQuery !== (currentSearch ? `?${currentSearch}` : ""),
+    });
+    navigation?.router.replace(`${navigation.pathname}${nextQuery}`, {
+      scroll: false,
+    });
   };
 
   render() {
