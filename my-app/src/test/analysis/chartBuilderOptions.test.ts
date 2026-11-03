@@ -26,6 +26,13 @@ describe("chart builder", () => {
     expect(getChartTypes("drc", "month")).toContain("line");
   });
 
+  it("lets %DRC be compared by the same things as volume", () => {
+    const dimensions = (measure: "volume" | "drc") =>
+      chartDimensionOptions(measure, "en").map(({ id }) => id);
+
+    expect(dimensions("drc")).toEqual(dimensions("volume"));
+  });
+
   it("puts the measure on the horizontal axis for bar charts", () => {
     expect(getChartAxes("volume", "factory", "bar", "en")).toEqual({
       horizontal: "Purchase volume",

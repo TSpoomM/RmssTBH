@@ -2,7 +2,12 @@ import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { DrcSummaryService as DrcSummaryServiceType } from "../../core/services/summary/drc.service";
-import { materialTableName, quantityColumnName } from "../../core/services/summary/sql";
+import {
+  buildDrcLineSource,
+  cancelledDrcLineQuery,
+  quantityColumnName,
+  validDrcPredicate,
+} from "../../core/services/summary/sql";
 
 // Backs the "%DRC" page: the monthly trend, and the three vendor/factory/
 // material breakdown pies. All three queries share the same validity filter
@@ -13,10 +18,11 @@ import { materialTableName, quantityColumnName } from "../../core/services/summa
 // the service/db imports are deferred into beforeAll).
 const hasDb = Boolean(process.env.DB_HOST);
 
-// `DRC` is the lab-measured dry rubber content percentage on each line; valid
-// readings are 1–100, and 0/blank/out-of-range values are excluded by every
-// DRC query (see the shared `WHERE \`DRC\` BETWEEN 1 AND 100` in drc.service.ts).
-const validDrcFilter = `\`DRC\` BETWEEN 1 AND 100`;
+// `lineDrc` is each line's quantity over its gross weight, read from the
+// batch-netted lines built in beforeAll (cancelled lines already removed);
+// valid readings are 1–100, and 0/blank/out-of-range values are excluded by
+// every DRC query.
+const validDrcFilter = validDrcPredicate;
 
 type WeightedDrcRow = RowDataPacket & {
   totalVolumeTon: number | string | null;
@@ -56,7 +62,10 @@ const expectCloseDrc = (actual: number, expected: number, message: string) => {
 describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
   let service: DrcSummaryServiceType;
   let dbPool: Pool;
+  let drcLineSource: string;
 
+  // Finding the cancelled lines ranks every cancelled batch, which is slow on
+  // the shared database, hence the longer hook timeout.
   beforeAll(async () => {
     const [{ DrcSummaryService }, dbModule] = await Promise.all([
       import("../../core/services/summary/drc.service"),
@@ -65,7 +74,12 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
 
     service = new DrcSummaryService();
     dbPool = dbModule.dbPool;
-  });
+
+    const [cancelledLines] = await dbPool.query<(RowDataPacket & { rmss_record_id: number })[]>(
+      cancelledDrcLineQuery,
+    );
+    drcLineSource = buildDrcLineSource(cancelledLines.map((row) => row.rmss_record_id));
+  }, 120_000);
 
   afterAll(() => dbPool.end());
 
@@ -112,8 +126,8 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
         FROM (
           SELECT
             SUM(\`${quantityColumnName}\`) AS netQty,
-            SUM(\`DRC\` * \`${quantityColumnName}\`) AS weightedDrc
-          FROM \`${materialTableName}\`
+            SUM(lineDrc * \`${quantityColumnName}\`) AS weightedDrc
+          FROM ${drcLineSource} AS drc_lines
           WHERE ${validDrcFilter}
             AND NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') = ?
           GROUP BY COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
@@ -148,7 +162,7 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
         SELECT
           COALESCE(MIN(NULLIF(TRIM(\`Vendor Name\`), '')), NULLIF(TRIM(\`Vendor\`), '')) AS vendorKey,
           COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
-        FROM \`${materialTableName}\`
+        FROM ${drcLineSource} AS drc_lines
         WHERE ${validDrcFilter}
           AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
         GROUP BY NULLIF(TRIM(\`Vendor\`), '')
@@ -170,7 +184,7 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
         NULLIF(TRIM(\`Vendor\`), '') AS vendorKey,
         COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') AS materialDescription,
         SUM(\`${quantityColumnName}\`) / 1000 AS totalVolumeTon
-      FROM \`${materialTableName}\`
+      FROM ${drcLineSource} AS drc_lines
       WHERE ${validDrcFilter}
       GROUP BY NULLIF(TRIM(\`Vendor\`), ''),
         COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A')
@@ -213,8 +227,8 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
       `
         SELECT
           COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
-          SUM(\`DRC\` * \`${quantityColumnName}\`) / NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
-        FROM \`${materialTableName}\`
+          SUM(lineDrc * \`${quantityColumnName}\`) / NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
+        FROM ${drcLineSource} AS drc_lines
         WHERE ${validDrcFilter}
           AND \`Document Date\` IS NOT NULL
           AND DATE_FORMAT(\`Document Date\`, '%Y-%m') = ?
@@ -256,9 +270,9 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
       `
         SELECT
           SUM(\`${quantityColumnName}\`) / 1000 AS totalVolumeTon,
-          SUM(\`DRC\` * \`${quantityColumnName}\`) /
+          SUM(lineDrc * \`${quantityColumnName}\`) /
             NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
-        FROM \`${materialTableName}\`
+        FROM ${drcLineSource} AS drc_lines
         WHERE ${validDrcFilter}
           AND DATE_FORMAT(\`Document Date\`, '%Y-%m') = ?
           AND COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') = ?
@@ -285,9 +299,9 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
       `
         SELECT
           SUM(\`${quantityColumnName}\`) / 1000 AS totalVolumeTon,
-          SUM(\`DRC\` * \`${quantityColumnName}\`) /
+          SUM(lineDrc * \`${quantityColumnName}\`) /
             NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
-        FROM \`${materialTableName}\`
+        FROM ${drcLineSource} AS drc_lines
         WHERE ${validDrcFilter} AND NULLIF(TRIM(\`Province Name\`), '') = ?
       `,
       [province.name],

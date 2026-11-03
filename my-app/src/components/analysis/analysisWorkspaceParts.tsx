@@ -123,7 +123,7 @@ export class AnalysisEmptyState extends Component<AnalysisEmptyStateProps> {
           <p className="max-w-xl text-sm text-muted">{t.description}</p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {analysisPresets.map((preset) => this.renderPresetButton(preset))}
         </div>
       </Panel>

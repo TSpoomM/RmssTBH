@@ -45,20 +45,23 @@ type RevisionRow = RowDataPacket & {
   batchCount: number | string;
   latestBatchId: number | string;
   batchIdSum: number | string;
+  rowCountSum: number | string;
 };
 
 // The import batches live in the shared database, so every app instance sees
-// a new cache key after an import or deletion commits. React deduplicates this
+// a new cache key after an import, deletion or data cleaning (which lowers a
+// batch's row count) commits. React deduplicates this
 // check within a server render while each new request reads the current value.
-const getMaterialRevision = cache(async () => {
+export const getMaterialRevision = cache(async () => {
   const [[row]] = await dbPool.query<RevisionRow[]>(`
     SELECT COUNT(*) AS batchCount,
       COALESCE(MAX(id), 0) AS latestBatchId,
-      COALESCE(SUM(id), 0) AS batchIdSum
+      COALESCE(SUM(id), 0) AS batchIdSum,
+      COALESCE(SUM(row_count), 0) AS rowCountSum
     FROM tb_material_imports
   `);
 
-  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}`;
+  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}:${row.rowCountSum}`;
 });
 
 export class MaterialQueryService {
@@ -68,7 +71,7 @@ export class MaterialQueryService {
     sql: string,
     params: unknown[] = [],
   ) {
-    const { source, sourceParams } = this.getFilteredSource();
+    const { source, sourceParams } = await this.getFilteredSource();
     const segments = sql.split(sourceToken);
     const orderedParams: unknown[] = [];
     let paramIndex = 0;
@@ -94,7 +97,12 @@ export class MaterialQueryService {
     );
   }
 
-  protected getFilteredSource() {
+  // The rows the dashboard filter applies to; a service may swap in derived rows.
+  protected async getBaseSource() {
+    return `\`${materialTableName}\``;
+  }
+
+  protected async getFilteredSource() {
     const conditions: string[] = [];
     const sourceParams: string[] = [];
     const { factoryCodes, materialDescriptions, regions, provinces, districts, subdistricts, fromDate, toDate } =
@@ -155,12 +163,14 @@ export class MaterialQueryService {
       sourceParams.push(toDate);
     }
 
+    const baseSource = await this.getBaseSource();
+
     if (conditions.length === 0) {
-      return { source: `\`${materialTableName}\``, sourceParams };
+      return { source: baseSource, sourceParams };
     }
 
     return {
-      source: `(SELECT * FROM \`${materialTableName}\` WHERE ${conditions.join(" AND ")}) AS \`${materialTableName}\``,
+      source: `(SELECT * FROM ${baseSource} WHERE ${conditions.join(" AND ")}) AS \`${materialTableName}\``,
       sourceParams,
     };
   }

@@ -1,59 +1,41 @@
 import type { AnalysisMetricModel } from "@/src/core/models/analysis/analysisMetric.model";
 import type {
   AnalysisDataset,
+  AnalysisPeriod,
   AnalysisRankingDataset,
   AnalysisSeriesDataset,
+  AnalysisWidgetSettings,
 } from "@/src/core/models/analysis/analysisWidget.model";
 import type { DashboardFilter } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { DrcSummaryService } from "@/src/core/services/summary/drc.service";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import { QualitySummaryService } from "@/src/core/services/summary/quality.service";
 import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
-import {
-  collectMonths,
-  formatMonthLabel,
-  pivotMonthlySeries,
-} from "@/src/lib/chartData";
+import { formatMonthLabel } from "@/src/lib/chartData";
 import type { LanguageMode } from "@/src/lib/navigation";
 
-const maxRankingItems = 12;
+/** Pool size that covers every vendor, for rankings that must see them all. */
+const allEntities = 1000;
 
-type ValueAccessors<T> = {
-  getValue: (row: T) => number | null;
-  /** Volume weight, for metrics whose values are weighted averages. */
-  getWeight?: (row: T) => number;
-};
+/** One entity's value, with the volume weighting it when it is an average. */
+type RankRow = { name: string; value: number | null; weight?: number };
 
-type RankingOptions<T> = ValueAccessors<T> & {
-  getName: (row: T) => string;
-  limit?: number;
-};
-
-type SeriesOptions<T> = ValueAccessors<T> & {
-  getKey: (row: T) => string;
-  getName: (row: T) => string;
-};
+/** One entity's value for one month. */
+type SeriesRow = RankRow & { month: string; key: string };
 
 const isUsable = (value: number | null): value is number =>
   value !== null && Number.isFinite(value);
 
-const sumOf = <T>(rows: T[], { getValue }: ValueAccessors<T>) =>
-  rows.reduce((total, row) => {
-    const value = getValue(row);
+const sumOf = (rows: RankRow[]) =>
+  rows.reduce((total, row) => (isUsable(row.value) ? total + row.value : total), 0);
 
-    return isUsable(value) ? total + value : total;
-  }, 0);
-
-// Volume-weighted when a weight is given, so a %DRC average matches the figure
-// the dedicated pages show; a plain mean otherwise.
-const averageOf = <T>(rows: T[], { getValue, getWeight }: ValueAccessors<T>) => {
+// Volume-weighted when rows carry a weight, so a %DRC average matches the
+// figure the dedicated pages show; a plain mean otherwise.
+const averageOf = (rows: RankRow[]) => {
   let weightedSum = 0;
   let weightTotal = 0;
 
-  rows.forEach((row) => {
-    const value = getValue(row);
-    const weight = getWeight ? getWeight(row) : 1;
-
+  rows.forEach(({ value, weight = 1 }) => {
     if (!isUsable(value) || weight <= 0) {
       return;
     }
@@ -65,73 +47,141 @@ const averageOf = <T>(rows: T[], { getValue, getWeight }: ValueAccessors<T>) => 
   return weightTotal > 0 ? weightedSum / weightTotal : null;
 };
 
-const summarize = <T>(
-  rows: T[],
-  metric: AnalysisMetricModel,
-  accessors: ValueAccessors<T>,
-) =>
-  metric.aggregate === "sum"
-    ? sumOf(rows, accessors)
-    : averageOf(rows, accessors);
+const foldOf = (metric: AnalysisMetricModel, rows: RankRow[]) =>
+  metric.additive ? sumOf(rows) : averageOf(rows);
+
+/** Total weight of the rows, so a folded average can be weighted again. */
+const weightOf = (rows: RankRow[]) =>
+  rows.some((row) => row.weight !== undefined)
+    ? rows.reduce((total, row) => total + (row.weight ?? 0), 0)
+    : undefined;
+
+const groupBy = <T>(rows: T[], getKey: (row: T) => string) => {
+  const groups = new Map<string, T[]>();
+
+  rows.forEach((row) => {
+    const key = getKey(row);
+
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  });
+
+  return groups;
+};
+
+const compareNames = (first: string, second: string) =>
+  first.localeCompare(second, "th");
 
 // Rows may repeat a name (e.g. one row per vendor *and* rubber type), so values
 // are folded per name before ranking. Volumes add up; averages are weighted.
-const buildRanking = <T>(
-  rows: T[],
+export const buildRanking = (
+  rows: RankRow[],
   metric: AnalysisMetricModel,
-  { getName, getValue, getWeight, limit = maxRankingItems }: RankingOptions<T>,
+  { limit, sort }: Pick<AnalysisWidgetSettings, "limit" | "sort">,
 ): AnalysisRankingDataset => {
-  const byName = new Map<string, T[]>();
-
-  rows.forEach((row) => {
-    const name = getName(row) || "-";
-
-    byName.set(name, [...(byName.get(name) ?? []), row]);
-  });
-
-  const accessors = { getValue, getWeight };
+  const byName = groupBy(rows, (row) => row.name || "-");
   const items = Array.from(byName, ([name, nameRows]) => ({
     name,
-    value:
-      (metric.additive
-        ? sumOf(nameRows, accessors)
-        : averageOf(nameRows, accessors)) ?? 0,
-  })).sort((first, second) => second.value - first.value);
+    value: foldOf(metric, nameRows) ?? 0,
+  })).sort((first, second) =>
+    sort === "name"
+      ? compareNames(first.name, second.name)
+      : sort === "asc"
+        ? first.value - second.value
+        : second.value - first.value,
+  );
 
   return {
     kind: "ranking",
     items: items.slice(0, limit),
     // Summarised over every entity, not just the ones that fit in the chart.
-    summary: summarize(rows, metric, accessors),
+    summary: foldOf(metric, rows),
     entityCount: byName.size,
   };
 };
 
-const buildSeries = <T extends { month: string }>(
-  rows: T[],
+const periodOf = (month: string, period: AnalysisPeriod) => {
+  const year = month.slice(0, 4);
+
+  if (period === "year") return year;
+  if (period === "quarter") return `${year}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`;
+
+  return month;
+};
+
+const formatPeriodLabel = (
+  bucket: string,
+  period: AnalysisPeriod,
+  language: LanguageMode,
+) => {
+  if (period === "month") return formatMonthLabel(bucket, language);
+
+  const year = Number(bucket.slice(0, 4)) + (language === "th" ? 543 : 0);
+
+  return period === "year" ? String(year) : `Q${bucket.slice(-1)}/${String(year).slice(-2)}`;
+};
+
+export const buildSeries = (
+  rows: SeriesRow[],
   metric: AnalysisMetricModel,
-  { getKey, getName, getValue, getWeight }: SeriesOptions<T>,
+  { limit, period, summary }: Pick<AnalysisWidgetSettings, "limit" | "period" | "summary">,
   language: LanguageMode,
 ): AnalysisSeriesDataset => {
-  const months = collectMonths(rows);
-  const latestMonth = months.at(-1);
-  const summaryRows =
-    metric.aggregate === "latest"
-      ? rows.filter((row) => row.month === latestMonth)
-      : rows;
+  const bucketOf = (row: SeriesRow) => periodOf(row.month, period);
+  const buckets = Array.from(new Set(rows.map(bucketOf))).sort();
+  const byKey = groupBy(rows, (row) => row.key);
+  // The largest series first, then cut to the limit; the headline number below
+  // still covers every series.
+  const keys = Array.from(byKey.keys())
+    .map((key) => ({ key, size: foldOf(metric, byKey.get(key)!) ?? 0 }))
+    .sort((first, second) => second.size - first.size)
+    .slice(0, limit);
+  const series = keys.map(({ key }) => {
+    const keyRows = byKey.get(key)!;
+    const byBucket = groupBy(keyRows, bucketOf);
+
+    return {
+      name: keyRows[0].name,
+      data: buckets.map((bucket) => {
+        const bucketRows = byBucket.get(bucket);
+
+        return bucketRows ? foldOf(metric, bucketRows) : null;
+      }),
+    };
+  });
+  const latestRows = rows.filter((row) => bucketOf(row) === buckets.at(-1));
+  const headline =
+    summary === "total"
+      ? sumOf(rows)
+      : summary === "latest"
+        ? foldOf(metric, latestRows)
+        : metric.additive
+          ? buckets.length ? sumOf(rows) / buckets.length : null
+          : averageOf(rows);
 
   return {
     kind: "series",
-    categories: months.map((month) => formatMonthLabel(month, language)),
-    series: pivotMonthlySeries(rows, months, getKey, getName, getValue).map(
-      (entry) => ({ name: entry.name, data: entry.data }),
-    ),
-    summary: summarize(summaryRows, metric, { getValue, getWeight }),
-    entityCount: new Set(rows.map(getKey)).size,
+    categories: buckets.map((bucket) => formatPeriodLabel(bucket, period, language)),
+    series,
+    summary: headline,
+    entityCount: byKey.size,
   };
 };
 
-// Each metric in the catalog maps to one call on the existing summary services,
+/** Collapses every series into one, per month, for the "total" split. */
+const totalOf = (
+  rows: SeriesRow[],
+  metric: AnalysisMetricModel,
+  name: string,
+): SeriesRow[] =>
+  Array.from(groupBy(rows, (row) => row.month), ([month, monthRows]) => ({
+    month,
+    key: "total",
+    name,
+    value: foldOf(metric, monthRows),
+    weight: weightOf(monthRows),
+  }));
+
+// Each metric in the catalog maps to calls on the existing summary services,
 // normalised into a dataset the widget renderer can draw with any chart type.
 export class AnalysisMetricService {
   private purchasing?: PurchasingSummaryService;
@@ -148,146 +198,198 @@ export class AnalysisMetricService {
     return this.getPurchasing().getFilterOptions();
   }
 
-  async load(metric: AnalysisMetricModel): Promise<AnalysisDataset | null> {
+  async load(
+    metric: AnalysisMetricModel,
+    settings: AnalysisWidgetSettings,
+  ): Promise<AnalysisDataset | null> {
+    if (metric.kind === "series") {
+      const rows = await this.loadSeriesRows(metric, settings);
+
+      return rows ? buildSeries(rows, metric, settings, this.language) : null;
+    }
+
+    const rows = await this.loadRankRows(metric, settings);
+
+    return rows ? buildRanking(rows, metric, settings) : null;
+  }
+
+  private async loadSeriesRows(
+    metric: AnalysisMetricModel,
+    { split }: AnalysisWidgetSettings,
+  ): Promise<SeriesRow[] | null> {
+    const totalName = this.language === "th" ? "รวมทั้งหมด" : "Total";
+    const withTotal = (rows: SeriesRow[]) =>
+      split === "total" ? totalOf(rows, metric, totalName) : rows;
+
     switch (metric.id) {
-      case "volume-monthly": {
-        const rows = await this.getPurchasing().getMonthlyPurchaseVolume();
+      case "volume-monthly":
+        if (split === "material") {
+          const rows = await this.getPurchasing().getMonthlyPurchaseVolumeByMaterial();
 
-        return buildSeries(
-          rows,
-          metric,
-          {
-            getKey: (row) => row.factoryCode,
-            getName: (row) => row.factoryLabel,
-            getValue: (row) => row.totalVolumeTon,
-          },
-          this.language,
+          return rows.map((row) => ({
+            month: row.month,
+            key: row.materialDescription,
+            name: row.materialDescription,
+            value: row.totalVolumeTon,
+          }));
+        }
+
+        return withTotal(
+          (await this.getPurchasing().getMonthlyPurchaseVolume()).map((row) => ({
+            month: row.month,
+            key: row.factoryCode,
+            name: row.factoryLabel,
+            value: row.totalVolumeTon,
+          })),
         );
-      }
 
-      case "volume-by-factory": {
-        const rows = await this.getPurchasing().getPurchaseVolumeByFactory();
+      case "drc-monthly":
+        if (split === "material") {
+          const rows = await this.getDrc().getMonthlyDrcByMaterial();
 
-        return buildRanking(rows, metric, {
-          getName: (row) => row.factoryLabel,
-          getValue: (row) => row.totalVolumeTon,
-        });
-      }
+          return rows.map((row) => ({
+            month: row.month,
+            key: row.materialDescription,
+            name: row.materialDescription,
+            value: row.averageDrc,
+            weight: row.totalVolumeTon,
+          }));
+        }
 
-      case "volume-by-material": {
-        const rows = await this.getPurchasing().getVolumeByMaterial();
-
-        return buildRanking(rows, metric, {
-          getName: (row) => row.materialDescription,
-          getValue: (row) => row.totalVolumeTon,
-        });
-      }
-
-      case "volume-by-province": {
-        const rows = await this.getPurchasing().getProvinceSourceVolumes();
-
-        return buildRanking(rows, metric, {
-          getName: (row) => row.provinceName,
-          getValue: (row) => row.totalVolumeTon,
-        });
-      }
-
-      case "volume-by-vendor": {
-        const rows = await this.getVendor().getTopVendors();
-
-        return buildRanking(rows, metric, {
-          getName: (row) => row.vendor,
-          getValue: (row) => row.totalVolumeTon,
-        });
-      }
-
-      case "vendor-dependency": {
-        const rows = await this.getVendor().getVendorDependencyRisk();
-
-        return buildRanking(rows, metric, {
-          getName: (row) => row.factoryLabel,
-          getValue: (row) => row.topVendorShare,
-        });
-      }
-
-      case "vendor-dependency-monthly": {
-        const rows = await this.getVendor().getMonthlyVendorDependency();
-
-        return buildSeries(
-          rows,
-          metric,
-          {
-            getKey: (row) => row.factoryCode,
-            getName: (row) => row.factoryLabel,
-            getValue: (row) => row.topVendorShare,
-          },
-          this.language,
+        return withTotal(
+          (await this.getDrc().getMonthlyDrcByFactory()).map((row) => ({
+            month: row.month,
+            key: row.factoryCode,
+            name: row.factoryLabel,
+            value: row.averageDrc,
+            weight: row.totalVolumeTon,
+          })),
         );
-      }
 
-      case "drc-monthly": {
-        const rows = await this.getDrc().getMonthlyDrcByFactory();
+      case "vendor-dependency-monthly":
+        return (await this.getVendor().getMonthlyVendorDependency()).map((row) => ({
+          month: row.month,
+          key: row.factoryCode,
+          name: row.factoryLabel,
+          value: row.topVendorShare,
+        }));
 
-        return buildSeries(
-          rows,
-          metric,
-          {
-            getKey: (row) => row.factoryCode,
-            getName: (row) => row.factoryLabel,
-            getValue: (row) => row.averageDrc,
-            getWeight: (row) => row.totalVolumeTon,
-          },
-          this.language,
+      case "test-coverage-monthly":
+        return (await this.getQuality().getMonthlyMaterialQuality()).map((row) => ({
+          month: row.month,
+          key: row.testName,
+          name: row.testName,
+          value: row.coveragePercent,
+        }));
+
+      default:
+        return null;
+    }
+  }
+
+  private async loadRankRows(
+    metric: AnalysisMetricModel,
+    { limit }: AnalysisWidgetSettings,
+  ): Promise<RankRow[] | null> {
+    // Vendor and area rankings of averages consider the top-volume entities
+    // only (as the dedicated pages do), so a tiny vendor cannot top a %DRC
+    // ranking. Volume rankings see every entity, so their total is complete.
+    switch (metric.id) {
+      case "volume-by-factory":
+        return (await this.getPurchasing().getPurchaseVolumeByFactory()).map((row) => ({
+          name: row.factoryLabel,
+          value: row.totalVolumeTon,
+        }));
+
+      case "volume-by-material":
+        return (await this.getPurchasing().getVolumeByMaterial()).map((row) => ({
+          name: row.materialDescription,
+          value: row.totalVolumeTon,
+        }));
+
+      case "volume-by-province":
+        return (await this.getPurchasing().getProvinceSourceVolumes()).map((row) => ({
+          name: row.provinceName,
+          value: row.totalVolumeTon,
+        }));
+
+      case "volume-by-district":
+        return (await this.getPurchasing().getMaterialVolumeByAreaAndFactory("district")).map(
+          (row) => ({
+            name: `${row.districtName} / ${row.provinceName}`,
+            value: row.totalVolumeTon,
+          }),
         );
+
+      case "volume-by-vendor":
+        return (await this.getVendor().getTopVendors(allEntities)).map((row) => ({
+          name: row.vendor,
+          value: row.totalVolumeTon,
+        }));
+
+      case "drc-by-factory":
+        return (await this.getDrc().getMaterialDrcByFactory()).map((row) => ({
+          name: row.name,
+          value: row.averageDrc,
+          weight: row.totalVolumeTon,
+        }));
+
+      case "drc-by-material":
+        return (await this.getDrc().getMaterialDrcByFactory()).map((row) => ({
+          name: row.materialDescription,
+          value: row.averageDrc,
+          weight: row.totalVolumeTon,
+        }));
+
+      case "drc-by-province":
+      case "drc-by-district": {
+        const area = metric.id === "drc-by-province" ? "province" : "district";
+
+        return (await this.getDrc().getMaterialDrcByArea(area, limit)).map((row) => ({
+          name: row.name,
+          value: row.averageDrc,
+          weight: row.totalVolumeTon,
+        }));
       }
 
-      case "drc-by-factory": {
-        const rows = await this.getDrc().getMaterialDrcByFactory();
+      case "drc-by-vendor":
+        return (await this.getDrc().getMaterialDrcByVendor(limit)).map((row) => ({
+          name: row.name,
+          value: row.averageDrc,
+          weight: row.totalVolumeTon,
+        }));
 
-        return buildRanking(rows, metric, {
-          getName: (row) => row.name,
-          getValue: (row) => row.averageDrc,
-          getWeight: (row) => row.totalVolumeTon,
-        });
-      }
+      case "vendor-dependency":
+        return (await this.getVendor().getVendorDependencyRisk()).map((row) => ({
+          name: row.factoryLabel,
+          value: row.topVendorShare,
+        }));
 
-      case "drc-by-vendor": {
-        const rows = await this.getDrc().getMaterialDrcByVendor();
+      case "test-coverage":
+        return (await this.getQuality().getMaterialQualityOverview()).map((row) => ({
+          name: row.testName,
+          value: row.coveragePercent,
+        }));
 
-        return buildRanking(rows, metric, {
-          getName: (row) => row.name,
-          getValue: (row) => row.averageDrc,
-          getWeight: (row) => row.totalVolumeTon,
-        });
-      }
+      case "test-coverage-by-factory":
+        return (await this.getQuality().getMaterialTestingOverviewByFactory()).map((row) => ({
+          name: row.factoryLabel,
+          value: row.totalCount > 0 ? (row.testedDocumentCount / row.totalCount) * 100 : null,
+          weight: row.totalCount,
+        }));
 
-      case "drc-by-province": {
-        const { province } = await this.getQuality().getMaterialQualityRisk();
+      case "test-coverage-by-vendor":
+        return (await this.getQuality().getMaterialTestingOverviewByVendor(limit)).map((row) => ({
+          name: row.vendorName,
+          value: row.totalCount > 0 ? (row.testedDocumentCount / row.totalCount) * 100 : null,
+          weight: row.totalCount,
+        }));
 
-        return buildRanking(province, metric, {
-          getName: (row) => row.provinceName,
-          getValue: (row) => row.drc,
-          getWeight: (row) => row.totalVolumeTon,
-        });
-      }
-
-      case "test-coverage": {
-        const rows = await this.getQuality().getMaterialQualityOverview();
-
-        return buildRanking(rows, metric, {
-          getName: (row) => row.testName,
-          getValue: (row) => row.coveragePercent,
-        });
-      }
-
-      case "test-average": {
-        const rows = await this.getQuality().getMaterialQualityOverview();
-
-        return buildRanking(rows, metric, {
-          getName: (row) => row.testName,
-          getValue: (row) => row.averageValue,
-        });
-      }
+      case "test-average":
+        return (await this.getQuality().getMaterialQualityOverview()).map((row) => ({
+          name: row.testName,
+          value: row.averageValue,
+        }));
 
       default:
         return null;

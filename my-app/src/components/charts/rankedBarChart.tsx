@@ -3,6 +3,7 @@
 import { Component } from "react";
 import dynamic from "next/dynamic";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
+import type { TrendPlotLine } from "@/src/lib/chartData";
 
 export { highchartsChartColors };
 
@@ -13,11 +14,15 @@ export type ThemedRankedBarChartItem = {
 };
 
 export type ThemedRankedBarChartProps = {
+  dataLabelsEnabled?: boolean;
   height?: number;
   items: ThemedRankedBarChartItem[];
   labelWidth?: number;
   maxItems?: number;
   maxValue?: number;
+  plotLines?: TrendPlotLine[];
+  /** Draw items in the given order instead of largest first. */
+  keepOrder?: boolean;
   title?: string;
   valueSuffix?: string;
   xAxisTitle?: string;

@@ -94,6 +94,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
   render() {
     const {
       categories,
+      dataLabelsEnabled = false,
       height = 420,
       language = "th",
       legendEnabled,
@@ -215,6 +216,11 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
               data={item.data}
               options={{
                 dashStyle: item.dashed ? "ShortDash" : "Solid",
+                dataLabels: {
+                  enabled: dataLabelsEnabled,
+                  format: `{point.y:,.${valueDecimals ?? 2}f}`,
+                  style: { color: "var(--foreground)", fontSize: "11px", fontWeight: "700", textOutline: "none" },
+                },
                 lineWidth: item.dashed ? 2.5 : 3,
                 events: {
                   show: this.syncAllSeriesVisible,

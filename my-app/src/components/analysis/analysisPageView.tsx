@@ -3,6 +3,7 @@
 import { Component } from "react";
 import { AnalysisWorkspace } from "@/src/components/analysis/analysisWorkspace";
 import type { AnalysisSavedViewActions } from "@/src/components/analysis/analysisSavedViews";
+import type { AnalysisFilterChoices } from "@/src/components/analysis/analysisWidgetEditor";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import type {
   AnalysisViewModel,
@@ -11,6 +12,7 @@ import type {
 import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisPageViewProps = AnalysisSavedViewActions & {
+  choices: AnalysisFilterChoices;
   items: AnalysisWidgetView[];
   language: LanguageMode;
   savedViews: AnalysisViewModel[];
@@ -18,12 +20,13 @@ type AnalysisPageViewProps = AnalysisSavedViewActions & {
 
 export class AnalysisPageView extends Component<AnalysisPageViewProps> {
   render() {
-    const { deleteView, items, language, savedViews, saveView } = this.props;
+    const { choices, deleteView, items, language, savedViews, saveView } = this.props;
 
     return (
       <>
         <PageHeader language={language} pageKey="analysis" />
         <AnalysisWorkspace
+          choices={choices}
           deleteView={deleteView}
           items={items}
           language={language}

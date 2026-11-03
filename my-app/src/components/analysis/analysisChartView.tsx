@@ -5,27 +5,29 @@ import { ThemedColumnChart } from "@/src/components/charts/columnChart";
 import { ThemedLineChart } from "@/src/components/charts/lineChart";
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
-import type {
-  AnalysisChartType,
-  AnalysisMetricModel,
-} from "@/src/core/models/analysis/analysisMetric.model";
+import type { AnalysisMetricModel } from "@/src/core/models/analysis/analysisMetric.model";
 import {
   formatMetricValue,
   getMetricLabel,
   getMetricUnitText,
   getMetricValueSuffix,
+  getSummaryLabel,
 } from "@/src/components/analysis/metricPresentation";
-import type { AnalysisDataset } from "@/src/core/models/analysis/analysisWidget.model";
+import type {
+  AnalysisDataset,
+  AnalysisWidgetModel,
+} from "@/src/core/models/analysis/analysisWidget.model";
 import { AnalysisDataTable } from "@/src/components/analysis/analysisDataTable";
 import { getDictionary } from "@/src/i18n/dictionary";
+import type { TrendPlotLine } from "@/src/lib/chartData";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisChartViewProps = {
-  chartType: AnalysisChartType;
   dataset: AnalysisDataset;
   height: number;
   language: LanguageMode;
   metric: AnalysisMetricModel;
+  widget: AnalysisWidgetModel;
 };
 
 const hasAnalysisData = (dataset: AnalysisDataset) =>
@@ -34,6 +36,13 @@ const hasAnalysisData = (dataset: AnalysisDataset) =>
     : dataset.categories.length > 0 &&
       dataset.series.some((entry) =>
         entry.data.some((value) => value !== null),
+      );
+
+const plottedValues = (dataset: AnalysisDataset) =>
+  dataset.kind === "ranking"
+    ? dataset.items.map((item) => item.value)
+    : dataset.series.flatMap((entry) =>
+        entry.data.filter((value): value is number => value !== null),
       );
 
 export class AnalysisChartView extends Component<AnalysisChartViewProps> {
@@ -48,22 +57,14 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
   }
 
   private renderKpi() {
-    const { dataset, language, metric } = this.props;
-    const dictionary = getDictionary(language);
-    const t = dictionary.analysis.chartView;
+    const { dataset, language, metric, widget } = this.props;
+    const t = getDictionary(language).analysis.chartView;
     const unit = getMetricUnitText(metric.unit, language);
-    const latestCategory =
-      dataset.kind === "series" ? dataset.categories.at(-1) : undefined;
-    const aggregateLabel = dictionary.analysis.aggregates[metric.aggregate];
-    const hint =
-      metric.aggregate === "latest" && latestCategory
-        ? `${aggregateLabel} · ${latestCategory}`
-        : aggregateLabel;
 
     return (
       <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-xl border border-separator/70 bg-surface-secondary/50 px-4 py-8">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
-          {hint}
+          {getSummaryLabel(widget, metric, dataset, language)}
         </p>
         <p className="flex items-baseline gap-2">
           <span className="text-4xl font-extrabold tabular-nums leading-none text-accent sm:text-5xl">
@@ -81,8 +82,38 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     );
   }
 
+  // The average of what is drawn, and the widget's target, as reference lines.
+  private getPlotLines(): TrendPlotLine[] {
+    const { dataset, language, metric, widget } = this.props;
+    const t = getDictionary(language).analysis.widgetCard;
+    const suffix = getMetricValueSuffix(metric, language);
+    const lines: TrendPlotLine[] = [];
+    const values = plottedValues(dataset);
+
+    if (widget.settings.averageLine && values.length) {
+      const average = values.reduce((total, value) => total + value, 0) / values.length;
+
+      lines.push({
+        value: average,
+        label: `${t.average} ${formatMetricValue(metric, average, language)}${suffix}`,
+        color: "var(--muted)",
+      });
+    }
+
+    if (widget.settings.target !== undefined) {
+      lines.push({
+        value: widget.settings.target,
+        label: `${t.target} ${formatMetricValue(metric, widget.settings.target, language)}${suffix}`,
+        color: "var(--danger)",
+      });
+    }
+
+    return lines;
+  }
+
   render() {
-    const { chartType, dataset, height, language, metric } = this.props;
+    const { dataset, height, language, metric, widget } = this.props;
+    const { chartType, settings } = widget;
 
     if (!hasAnalysisData(dataset)) {
       return this.renderEmpty();
@@ -100,14 +131,16 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
 
     const valueSuffix = getMetricValueSuffix(metric, language);
     const unit = getMetricUnitText(metric.unit, language);
+    const plotLines = this.getPlotLines();
 
     if (dataset.kind === "series") {
       if (chartType === "column") {
         return (
           <ThemedColumnChart
             categories={dataset.categories}
-            dataLabelsEnabled={dataset.series.length === 1}
+            dataLabelsEnabled={settings.dataLabels}
             height={height}
+            plotLines={plotLines}
             series={dataset.series.map((entry) => ({
               data: entry.data.map((value) => value ?? 0),
               name: entry.name,
@@ -122,8 +155,10 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
       return (
         <ThemedLineChart
           categories={dataset.categories}
+          dataLabelsEnabled={settings.dataLabels}
           height={height}
           language={language}
+          plotLines={plotLines}
           series={dataset.series}
           valueDecimals={2}
           valueSuffix={valueSuffix}
@@ -150,8 +185,10 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
       return (
         <ThemedColumnChart
           categories={dataset.items.map((item) => item.name)}
+          dataLabelsEnabled={settings.dataLabels}
           height={height}
           legendEnabled={false}
+          plotLines={plotLines}
           series={[
             {
               data: dataset.items.map((item) => item.value),
@@ -166,8 +203,12 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
 
     return (
       <ThemedRankedBarChart
+        dataLabelsEnabled={settings.dataLabels}
+        height={Math.max(height, dataset.items.length * 34 + 90)}
         items={dataset.items}
+        keepOrder
         labelWidth={200}
+        plotLines={plotLines}
         valueSuffix={valueSuffix}
         xAxisTitle={unit}
       />

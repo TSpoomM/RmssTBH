@@ -2,7 +2,7 @@
 
 import { Component, createRef } from "react";
 import Link from "next/link";
-import { Download, FileArchive, FileUp, Trash2, Upload } from "lucide-react";
+import { Download, Eraser, FileArchive, FileUp, Trash2, Upload } from "lucide-react";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Checkbox } from "@/src/components/ui/checkbox";
 import { Button } from "@/src/components/ui/button";
@@ -12,6 +12,7 @@ import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
 import type { ImportProgressEvent } from "@/src/core/models/import/importProgress.model";
 import type { LanguageMode } from "@/src/lib/navigation";
 import { deleteImportBatches } from "./actions";
+import { DataCleaningModal } from "./dataCleaningModal";
 import { UploadProgressModal, uploadNetworkError, type UploadPhase } from "./uploadProgressModal";
 
 type Props = {
@@ -42,6 +43,7 @@ const copy = {
       `ลบ ${count} ชุดข้อมูลและข้อมูลทั้งหมดในแต่ละชุดใช่หรือไม่? การลบย้อนกลับไม่ได้`,
     deleted: (count: number) => `ลบแล้ว ${count} ชุด`,
     deleteFailed: "ลบชุดข้อมูลไม่สำเร็จ",
+    clean: "ล้างข้อมูล",
   },
   en: {
     add: "Add a data set",
@@ -64,6 +66,7 @@ const copy = {
       `Delete ${count} data sets and all their data? This cannot be undone.`,
     deleted: (count: number) => `Deleted ${count} data sets`,
     deleteFailed: "Could not delete data sets",
+    clean: "Data cleaning",
   },
 };
 
@@ -78,13 +81,14 @@ type ImportWorkspaceState = {
   uploadFileName: string;
   processedRows: number;
   totalRows: number;
+  cleaningOpen: boolean;
 };
 
 export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
   state: ImportWorkspaceState = {
     file: null, commitName: "new", selected: [], pending: false,
     uploadPhase: null, uploadProgress: 0, uploadError: "", uploadFileName: "",
-    processedRows: 0, totalRows: 0,
+    processedRows: 0, totalRows: 0, cleaningOpen: false,
   };
   private fileRef = createRef<HTMLInputElement>();
 
@@ -183,6 +187,11 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
     }
   };
 
+  private closeCleaningModal = (cleaned: boolean) => {
+    this.setState({ cleaningOpen: false });
+    if (cleaned) window.location.reload();
+  };
+
   private remove = async () => {
     const { selected } = this.state;
     const t = copy[this.props.language];
@@ -226,6 +235,9 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
           error={this.state.uploadError}
           onClose={this.closeUploadModal}
         />
+      ) : null}
+      {this.state.cleaningOpen ? (
+        <DataCleaningModal language={language} onClose={this.closeCleaningModal} />
       ) : null}
       <Panel>
         <PanelHeader
@@ -278,7 +290,22 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
       </Panel>
 
       <Panel>
-        <PanelHeader title={t.history} description={``} />
+        <PanelHeader
+          title={t.history}
+          description={``}
+          actions={
+            <Button
+              bordered borderColor="separator" borderRadius="xl" variant="outline"
+              className="text-accent"
+              isDisabled={pending}
+              onClick={() => this.setState({ cleaningOpen: true })}
+              type="button"
+            >
+              <Eraser size={16} />
+              {t.clean}
+            </Button>
+          }
+        />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Checkbox
             className="text-sm text-muted"

@@ -1,20 +1,20 @@
 "use client";
 
 import { Component } from "react";
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import clsx from "clsx";
 
-type PanelProps = {
+type PanelProps = ComponentPropsWithoutRef<"section"> & {
   children: ReactNode;
-  className?: string;
 };
 
 export class Panel extends Component<PanelProps> {
   render() {
-    const { children, className } = this.props;
+    const { children, className, ...props } = this.props;
 
     return (
       <section
+        {...props}
         className={clsx(
           "flex min-w-0 flex-col gap-4 rounded-2xl border border-separator/70 bg-surface p-4 shadow-[0_1px_2px_rgba(15,36,23,0.05)] sm:p-5",
           className,

@@ -28,17 +28,20 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
   }
 
   private getVisibleItems() {
-    const { items, maxItems } = this.props;
+    const { items, keepOrder, maxItems } = this.props;
 
-    return [...items]
-      .sort((first, second) => second.value - first.value)
-      .slice(0, maxItems);
+    return (keepOrder
+      ? [...items]
+      : [...items].sort((first, second) => second.value - first.value)
+    ).slice(0, maxItems);
   }
 
   private getOptions(): Highcharts.Options {
     const {
+      dataLabelsEnabled = true,
       height,
       labelWidth = 220,
+      plotLines = [],
       maxValue,
       title,
       valueSuffix = "",
@@ -79,7 +82,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
           dataLabels: {
             align: "left",
             crop: false,
-            enabled: true,
+            enabled: dataLabelsEnabled,
             inside: false,
             overflow: "allow",
             padding: 8,
@@ -182,6 +185,20 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
         maxPadding: 0.24,
         max: maxValue,
         min: 0,
+        plotLines: plotLines.map((line) => ({
+          color: line.color,
+          dashStyle: "LongDash",
+          label: {
+            align: "right",
+            rotation: 0,
+            style: { color: line.color, fontSize: "12px", fontWeight: "700" },
+            text: line.label,
+            y: -6,
+          },
+          value: line.value,
+          width: 1.5,
+          zIndex: 3,
+        })),
         title: {
           style: {
             color: "var(--muted)",

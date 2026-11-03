@@ -14,6 +14,7 @@ export type ThemedLineChartSeries = {
 
 export type ThemedLineChartProps = {
   categories: string[];
+  dataLabelsEnabled?: boolean;
   height?: number;
   language?: LanguageMode;
   legendEnabled?: boolean;

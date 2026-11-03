@@ -111,6 +111,7 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
       legendEnabled,
       maxValue,
       minValue,
+      plotLines = [],
       series,
       showStackLabels = false,
       stackLabelMinValue = 1200,
@@ -193,6 +194,19 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
           min={stacked ? 0 : minValue}
           max={maxValue}
           maxPadding={stacked ? 0.1 : 0.16}
+          plotLines={plotLines.map((line) => ({
+            color: line.color,
+            dashStyle: "LongDash",
+            label: {
+              align: "right",
+              style: { color: line.color, fontSize: "12px", fontWeight: "700" },
+              text: line.label,
+              x: -4,
+            },
+            value: line.value,
+            width: 1.5,
+            zIndex: 5,
+          }))}
           title={{
             style: {
               color: "var(--muted)",
