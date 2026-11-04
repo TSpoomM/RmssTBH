@@ -4,7 +4,10 @@ declare global {
 
 type CacheEntry = { expiresAt: number; value: Promise<unknown> };
 
-const ttlMs = Number(process.env.QUERY_CACHE_TTL_SECONDS ?? 300) * 1000;
+// Keys include the import revision, so an import, deletion or data cleaning
+// already reads fresh rows; the expiry only covers edits made outside the app.
+const ttlMs =
+  Number(process.env.QUERY_CACHE_TTL_SECONDS ?? 12 * 60 * 60) * 1000;
 const maxEntries = 500;
 
 const store = (globalThis.queryCacheStore ??= new Map<string, CacheEntry>());

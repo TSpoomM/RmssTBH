@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
+import { warmDashboardCache } from "@/src/lib/cacheWarmup";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
 
 export const runtime = "nodejs";
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
             revalidatePath("/import");
             revalidatePath("/storage");
             revalidatePath("/", "layout");
+            warmDashboardCache();
           } catch (error) {
             console.error("Refreshing import pages failed", error);
           }

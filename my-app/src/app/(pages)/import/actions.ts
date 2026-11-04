@@ -11,6 +11,7 @@ import { revalidatePath } from "next/cache";
 
 import { DataCleaningService } from "@/src/core/services/import/dataCleaning.service";
 import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
+import { warmDashboardCache } from "@/src/lib/cacheWarmup";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
 
 export async function getDataCleaningPreview(): Promise<DataCleaningPreviewResult> {
@@ -56,6 +57,7 @@ export async function cleanCancelledLines(): Promise<ImportActionResult> {
 
     revalidatePath("/import");
     revalidatePath("/", "layout");
+    warmDashboardCache();
 
     return { ok: true, count };
   } catch (error) {
@@ -76,6 +78,7 @@ export async function deleteImportBatches(
 
     revalidatePath("/import");
     revalidatePath("/", "layout");
+    warmDashboardCache();
 
     return { ok: true, count };
   } catch (error) {

@@ -20,7 +20,11 @@ A dashboard for viewing and analyzing rubber raw material purchases, including p
    DB_PASSWORD=your_password
    DB_NAME=your_database
    DB_PORT=3306
+   # Optional: how long query results stay cached (default 12 hours).
+   # QUERY_CACHE_TTL_SECONDS=43200
    ```
+
+   In production (`yarn build` then `yarn start`), the server loads each dashboard page once at startup and after every import, deletion or data cleaning, so the cache is ready before anyone opens a page.
 
 4. Start the app and open `http://localhost:5000`:
 
