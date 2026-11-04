@@ -7,6 +7,7 @@ import {
   ShoppingCart,
   TriangleAlert,
   Trophy,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import type { PageKey } from "@/src/core/models/page.model";
@@ -17,6 +18,7 @@ export const navigationIcons: Record<PageKey, LucideIcon> = {
   drc: Droplets,
   quality: ShieldCheck,
   risk: TriangleAlert,
+  storage: Warehouse,
   analysis: ChartLine,
   import: FileUp,
   sandbox: FlaskConical,

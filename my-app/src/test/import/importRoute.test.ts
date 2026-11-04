@@ -16,12 +16,21 @@ vi.mock("@/src/core/services/import/materialImport.service", () => ({
   },
 }));
 
+vi.mock("@/src/core/services/import/storageLocationImport.service", () => ({
+  StorageLocationImportService: class {
+    async importFile(_file: File, onProgress: (event: unknown) => void) {
+      onProgress({ stage: "saving", percent: 99, processedRows: 1, totalRows: 1 });
+    }
+  },
+}));
+
 import { POST } from "../../app/api/import/route";
 
-const request = () => {
+const request = (mode?: string) => {
   const form = new FormData();
   form.set("file", new File(["data"], "materials.csv"));
-  form.set("commitName", "October import");
+  if (mode) form.set("mode", mode);
+  else form.set("commitName", "October import");
   return new Request("http://localhost/api/import", { method: "POST", body: form });
 };
 
@@ -47,5 +56,21 @@ describe("import progress stream", () => {
     consoleError.mockRestore();
 
     expect(events.at(-1)).toEqual({ stage: "error", percent: 70, error: "Invalid row" });
+  });
+
+  it("imports storage locations without a commit name", async () => {
+    const response = await POST(request("storage"));
+    const events = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+
+    expect(events.map((event) => event.stage)).toEqual(["saving", "complete"]);
+  });
+
+  it("rejects an unknown mode", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await POST(request("other"));
+    const events = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+    consoleError.mockRestore();
+
+    expect(events.at(-1)).toMatchObject({ stage: "error", error: "โหมดนำเข้าไม่ถูกต้อง" });
   });
 });

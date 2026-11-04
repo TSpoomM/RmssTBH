@@ -2,7 +2,7 @@
 
 import { Component, createRef } from "react";
 import Link from "next/link";
-import { Download, Eraser, FileArchive, FileUp, Trash2, Upload } from "lucide-react";
+import { Download, Eraser, FileArchive, FileUp, Trash2, Upload, Warehouse } from "lucide-react";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Checkbox } from "@/src/components/ui/checkbox";
 import { Button } from "@/src/components/ui/button";
@@ -10,15 +10,21 @@ import { Input } from "@/src/components/ui/input";
 import { Toast } from "@/src/components/ui/toast";
 import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
 import type { ImportProgressEvent } from "@/src/core/models/import/importProgress.model";
+import type { StorageLocationSummary } from "@/src/core/services/import/storageLocationImport.service";
 import type { LanguageMode } from "@/src/lib/navigation";
 import { deleteImportBatches } from "./actions";
 import { DataCleaningModal } from "./dataCleaningModal";
 import { UploadProgressModal, uploadNetworkError, type UploadPhase } from "./uploadProgressModal";
 
+/** What the page imports: purchase lines, or the storage location snapshot. */
+export type ImportMode = "materials" | "storage";
+
 type Props = {
   columns: string[];
   language: LanguageMode;
-  list: { batches: ImportBatch[]; total: number; page: number; size: number };
+  mode: ImportMode;
+  list?: { batches: ImportBatch[]; total: number; page: number; size: number };
+  storageSummary?: StorageLocationSummary;
 };
 
 const copy = {
@@ -44,6 +50,17 @@ const copy = {
     deleted: (count: number) => `ลบแล้ว ${count} ชุด`,
     deleteFailed: "ลบชุดข้อมูลไม่สำเร็จ",
     clean: "ล้างข้อมูล",
+    modes: { materials: "ข้อมูลรับซื้อ", storage: "บ่อเก็บ (Storage Location)" },
+    storageAdd: "นำเข้าข้อมูลบ่อเก็บ",
+    storageHelp: "ไฟล์ใหม่จะแทนที่ข้อมูลบ่อเก็บทั้งหมด เพราะเป็นสต็อก ณ ปัจจุบัน",
+    storageHint:
+      "รองรับไฟล์ CSV หรือ Excel ต้องมีคอลัมน์ Plant, Storage Location และ Batch โดย Batch ห้ามซ้ำในไฟล์ คอลัมน์ที่ไม่ตรงกับฐานข้อมูลจะถูกข้าม",
+    storageUpload: "แทนที่ข้อมูลบ่อเก็บ",
+    storageCurrent: "ข้อมูลปัจจุบัน",
+    storageCounts: (rows: string, locations: string) => `${rows} Batch ใน ${locations} บ่อ`,
+    storageEmpty: "ยังไม่มีข้อมูลบ่อเก็บ",
+    storageConfirm: (rows: string) =>
+      `แทนที่ข้อมูลบ่อเก็บเดิม ${rows} แถวด้วยไฟล์นี้ใช่หรือไม่? ข้อมูลเดิมจะถูกลบ`,
   },
   en: {
     add: "Add a data set",
@@ -67,6 +84,17 @@ const copy = {
     deleted: (count: number) => `Deleted ${count} data sets`,
     deleteFailed: "Could not delete data sets",
     clean: "Data cleaning",
+    modes: { materials: "Purchase lines", storage: "Storage locations" },
+    storageAdd: "Import storage locations",
+    storageHelp: "A new file replaces all storage location data, since it is a snapshot of current stock",
+    storageHint:
+      "Supports CSV or Excel with Plant, Storage Location and Batch columns; each Batch may appear once. Unmatched columns are ignored.",
+    storageUpload: "Replace storage data",
+    storageCurrent: "Current data",
+    storageCounts: (rows: string, locations: string) => `${rows} batches in ${locations} locations`,
+    storageEmpty: "No storage location data yet",
+    storageConfirm: (rows: string) =>
+      `Replace the current ${rows} storage rows with this file? The current rows will be deleted.`,
   },
 };
 
@@ -99,17 +127,26 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
     );
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "rmss-materials-template.csv";
+    anchor.download = this.props.mode === "storage"
+      ? "rmss-storage-location-template.csv"
+      : "rmss-materials-template.csv";
     anchor.click();
     URL.revokeObjectURL(url);
   };
 
   private upload = () => {
     const { file, commitName } = this.state;
-    if (!file || !commitName.trim()) return;
+    const { language, mode, storageSummary } = this.props;
+    const isStorage = mode === "storage";
+    if (!file || (!isStorage && !commitName.trim())) return;
+    if (
+      isStorage && storageSummary?.rowCount &&
+      !window.confirm(copy[language].storageConfirm(storageSummary.rowCount.toLocaleString()))
+    ) return;
     const form = new FormData();
     form.set("file", file);
-    form.set("commitName", commitName.trim());
+    form.set("mode", mode);
+    if (!isStorage) form.set("commitName", commitName.trim());
     const request = new XMLHttpRequest();
     request.open("POST", "/api/import");
     request.responseType = "text";
@@ -217,13 +254,27 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
   };
 
   render() {
-    const { language, list } = this.props;
-    const { file, commitName, selected, pending } = this.state;
+    const { language, list, mode, storageSummary } = this.props;
+    const { file, commitName, pending } = this.state;
     const t = copy[language];
-    const visibleIds = list.batches.map((batch) => batch.id);
-    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
+    const isStorage = mode === "storage";
     return (
     <div className="flex flex-col gap-5">
+      <nav
+        aria-label={t.modes.materials}
+        className="inline-flex w-fit rounded-xl border border-separator bg-surface-secondary p-1"
+      >
+        {(["materials", "storage"] as const).map((item) => (
+          <Link
+            key={item}
+            aria-current={item === mode ? "page" : undefined}
+            className="rounded-lg px-4 py-2 text-sm font-semibold text-muted hover:text-accent aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground aria-[current=page]:shadow-sm"
+            href={item === "storage" ? "/import?mode=storage" : "/import"}
+          >
+            {t.modes[item]}
+          </Link>
+        ))}
+      </nav>
       {this.state.uploadPhase ? (
         <UploadProgressModal
           language={language}
@@ -241,8 +292,8 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
       ) : null}
       <Panel>
         <PanelHeader
-          title={t.add}
-          description={t.help}
+          title={isStorage ? t.storageAdd : t.add}
+          description={isStorage ? t.storageHelp : t.help}
           actions={
             <Button
               bordered borderColor="separator" borderRadius="xl" variant="outline"
@@ -255,13 +306,15 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
             </Button>
           }
         />
-        <Input
-          className="max-w-xl"
-          inputProps={{ maxLength: 255 }}
-          label={t.commitName}
-          value={commitName}
-          onChange={(commitName) => this.setState({ commitName })}
-        />
+        {isStorage ? null : (
+          <Input
+            className="max-w-xl"
+            inputProps={{ maxLength: 255 }}
+            label={t.commitName}
+            value={commitName}
+            onChange={(commitName) => this.setState({ commitName })}
+          />
+        )}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="flex min-h-24 flex-1 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-field-border bg-surface-secondary px-4 py-3 hover:border-accent">
             <FileUp className="shrink-0 text-accent" size={24} />
@@ -278,17 +331,44 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
           <Button
             borderRadius="xl" variant="primary"
             className="h-auto px-5 py-3 font-bold"
-            isDisabled={!file || !commitName.trim() || pending}
+            isDisabled={!file || (!isStorage && !commitName.trim()) || pending}
             onClick={this.upload}
             type="button"
           >
             <Upload size={17} />
-            {t.upload}
+            {isStorage ? t.storageUpload : t.upload}
           </Button>
         </div>
-        <p className="text-xs text-muted">{t.fileHint}</p>
+        <p className="text-xs text-muted">{isStorage ? t.storageHint : t.fileHint}</p>
+        {isStorage ? (
+          <p className="flex items-center gap-2 rounded-xl bg-surface-secondary px-4 py-3 text-sm">
+            <Warehouse className="shrink-0 text-accent" size={18} />
+            <span className="font-semibold">{t.storageCurrent}:</span>
+            <span className="text-muted">
+              {storageSummary?.rowCount
+                ? t.storageCounts(
+                  storageSummary.rowCount.toLocaleString(),
+                  storageSummary.locationCount.toLocaleString(),
+                )
+                : t.storageEmpty}
+            </span>
+          </p>
+        ) : null}
       </Panel>
 
+      {list ? this.renderHistory(list) : null}
+    </div>
+    );
+  }
+
+  private renderHistory(list: NonNullable<Props["list"]>) {
+    const { language } = this.props;
+    const { selected, pending } = this.state;
+    const t = copy[language];
+    const visibleIds = list.batches.map((batch) => batch.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
+
+    return (
       <Panel>
         <PanelHeader
           title={t.history}
@@ -408,7 +488,6 @@ export class ImportWorkspace extends Component<Props, ImportWorkspaceState> {
           </div>
         </div>
       </Panel>
-    </div>
     );
   }
 }

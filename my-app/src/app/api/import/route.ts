@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import type { ImportProgressEvent } from "@/src/core/models/import/importProgress.model";
 import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
+import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
 
 export const runtime = "nodejs";
 
@@ -26,12 +27,20 @@ export async function POST(request: Request) {
         try {
           const file = form.get("file");
           const commitName = form.get("commitName");
+          const mode = form.get("mode") ?? "materials";
           if (!(file instanceof File)) throw new Error("กรุณาเลือกไฟล์ CSV หรือ Excel");
-          if (typeof commitName !== "string") throw new Error("กรุณาใส่ชื่อ commit");
 
-          await new MaterialImportService().importFile(file, commitName, emit);
+          if (mode === "storage") {
+            await new StorageLocationImportService().importFile(file, emit);
+          } else if (mode === "materials") {
+            if (typeof commitName !== "string") throw new Error("กรุณาใส่ชื่อ commit");
+            await new MaterialImportService().importFile(file, commitName, emit);
+          } else {
+            throw new Error("โหมดนำเข้าไม่ถูกต้อง");
+          }
           try {
             revalidatePath("/import");
+            revalidatePath("/storage");
             revalidatePath("/", "layout");
           } catch (error) {
             console.error("Refreshing import pages failed", error);

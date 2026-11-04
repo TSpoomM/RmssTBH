@@ -4,6 +4,7 @@ export type PageKey =
   | "drc"
   | "quality"
   | "risk"
+  | "storage"
   | "analysis"
   | "import"
   | "sandbox";
