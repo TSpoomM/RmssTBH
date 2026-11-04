@@ -39,3 +39,9 @@ export type StorageLocationModel = {
   /** Volume-weighted averages over the matching batches. */
   averages: StorageQualityValues;
 };
+
+/** How much the storage location table holds. */
+export type StorageLocationSummary = {
+  rowCount: number;
+  locationCount: number;
+};

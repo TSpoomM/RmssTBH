@@ -11,7 +11,8 @@ import type { LanguageMode } from "@/src/lib/navigation";
 
 import { DrcSummaryService } from "@/src/core/services/summary/drc.service";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
-import { QualitySummaryService } from "@/src/core/services/summary/quality.service";
+import { QualityTrendService } from "@/src/core/services/summary/qualityTrend.service";
+import { TestingOverviewService } from "@/src/core/services/summary/testingOverview.service";
 import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
 import { formatMonthLabel } from "@/src/lib/chartData";
 
@@ -205,7 +206,8 @@ export class AnalysisMetricService {
   private purchasing?: PurchasingSummaryService;
   private vendor?: VendorSummaryService;
   private drc?: DrcSummaryService;
-  private quality?: QualitySummaryService;
+  private qualityTrend?: QualityTrendService;
+  private testing?: TestingOverviewService;
 
   constructor(
     private readonly filter: DashboardFilter = {},
@@ -298,7 +300,7 @@ export class AnalysisMetricService {
         );
 
       case "test-coverage-monthly":
-        return (await this.getQuality().getMonthlyMaterialQuality()).map(
+        return (await this.getQualityTrend().getMonthlyMaterialQuality()).map(
           (row) => ({
             month: row.month,
             key: row.testName,
@@ -407,7 +409,7 @@ export class AnalysisMetricService {
         );
 
       case "test-coverage":
-        return (await this.getQuality().getMaterialQualityOverview()).map(
+        return (await this.getTesting().getMaterialQualityOverview()).map(
           (row) => ({
             name: row.testName,
             value: row.coveragePercent,
@@ -416,7 +418,7 @@ export class AnalysisMetricService {
 
       case "test-coverage-by-factory":
         return (
-          await this.getQuality().getMaterialTestingOverviewByFactory()
+          await this.getTesting().getMaterialTestingOverviewByFactory()
         ).map((row) => ({
           name: row.factoryLabel,
           value:
@@ -428,7 +430,7 @@ export class AnalysisMetricService {
 
       case "test-coverage-by-vendor":
         return (
-          await this.getQuality().getMaterialTestingOverviewByVendor(limit)
+          await this.getTesting().getMaterialTestingOverviewByVendor(limit)
         ).map((row) => ({
           name: row.vendorName,
           value:
@@ -439,7 +441,7 @@ export class AnalysisMetricService {
         }));
 
       case "test-average":
-        return (await this.getQuality().getMaterialQualityOverview()).map(
+        return (await this.getTesting().getMaterialQualityOverview()).map(
           (row) => ({
             name: row.testName,
             value: row.averageValue,
@@ -463,7 +465,11 @@ export class AnalysisMetricService {
     return (this.drc ??= new DrcSummaryService(this.filter));
   }
 
-  private getQuality() {
-    return (this.quality ??= new QualitySummaryService(this.filter));
+  private getQualityTrend() {
+    return (this.qualityTrend ??= new QualityTrendService(this.filter));
+  }
+
+  private getTesting() {
+    return (this.testing ??= new TestingOverviewService(this.filter));
   }
 }

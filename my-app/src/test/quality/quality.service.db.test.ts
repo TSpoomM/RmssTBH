@@ -1,6 +1,8 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
-import type { QualitySummaryService as QualitySummaryServiceType } from "../../core/services/summary/quality.service";
+import type { QualityRiskService } from "../../core/services/summary/qualityRisk.service";
+import type { QualityTrendService } from "../../core/services/summary/qualityTrend.service";
+import type { TestingOverviewService } from "../../core/services/summary/testingOverview.service";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -9,7 +11,7 @@ import { materialTableName } from "../../core/services/summary/sql";
 // Backs the "quality" page: the 4 KPI tiles (total documents, tested %, DRC
 // coverage, lowest coverage), the test-coverage overview, and the
 // province/district/vendor quality-risk tables. Needs a real database; skips
-// itself wherever DB_HOST isn't set (see purchasing.service.test.ts for why
+// itself wherever DB_HOST isn't set (see purchasing.service.db.test.ts for why
 // the service/db imports are deferred into beforeAll).
 const hasDb = Boolean(process.env.DB_HOST);
 
@@ -51,17 +53,49 @@ const expectClose = (
   ).toBeLessThan(tolerance);
 };
 
-describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => {
-  let service: QualitySummaryServiceType;
+// The quality page reads three services; the tests reach them through one object.
+type QualityServices = Pick<
+  QualityTrendService,
+  "getMonthlyMaterialQuality" | "getMonthlyQualityByMaterial"
+> &
+  Pick<
+    TestingOverviewService,
+    | "getMaterialQualityOverview"
+    | "getMaterialTestingOverviewByFactory"
+    | "getMaterialTestingOverviewByVendor"
+  > &
+  Pick<QualityRiskService, "getMaterialQualityRisk">;
+
+describe.skipIf(!hasDb)("Quality services — quality page numbers", () => {
+  let service: QualityServices;
   let dbPool: Pool;
 
   beforeAll(async () => {
-    const [{ QualitySummaryService }, dbModule] = await Promise.all([
-      import("../../core/services/summary/quality.service"),
+    const [
+      { QualityTrendService },
+      { TestingOverviewService },
+      { QualityRiskService },
+      dbModule,
+    ] = await Promise.all([
+      import("../../core/services/summary/qualityTrend.service"),
+      import("../../core/services/summary/testingOverview.service"),
+      import("../../core/services/summary/qualityRisk.service"),
       import("@/src/lib/db"),
     ]);
+    const trend = new QualityTrendService();
+    const testing = new TestingOverviewService();
+    const risk = new QualityRiskService();
 
-    service = new QualitySummaryService();
+    service = {
+      getMonthlyMaterialQuality: () => trend.getMonthlyMaterialQuality(),
+      getMonthlyQualityByMaterial: () => trend.getMonthlyQualityByMaterial(),
+      getMaterialQualityOverview: () => testing.getMaterialQualityOverview(),
+      getMaterialTestingOverviewByFactory: () =>
+        testing.getMaterialTestingOverviewByFactory(),
+      getMaterialTestingOverviewByVendor: (...args) =>
+        testing.getMaterialTestingOverviewByVendor(...args),
+      getMaterialQualityRisk: (...args) => risk.getMaterialQualityRisk(...args),
+    };
     dbPool = dbModule.dbPool;
   });
 

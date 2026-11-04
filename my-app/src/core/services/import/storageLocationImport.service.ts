@@ -1,3 +1,4 @@
+import type { StorageLocationSummary } from "@/src/core/models/storage/storageLocation.model";
 import type { RowDataPacket } from "mysql2";
 import type { ImportProgress } from "@/src/core/models/import/importProgress.model";
 
@@ -15,11 +16,6 @@ import {
 type SummaryRow = RowDataPacket & {
   rowCount: number | string;
   locationCount: number | string;
-};
-
-export type StorageLocationSummary = {
-  rowCount: number;
-  locationCount: number;
 };
 
 const storageTable = quoteColumn(storageLocationTableName);

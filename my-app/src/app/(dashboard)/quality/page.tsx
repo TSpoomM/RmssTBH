@@ -1,5 +1,7 @@
 import { QualityPageView } from "@/src/components/quality/qualityPageView";
-import { QualitySummaryService } from "@/src/core/services/summary/quality.service";
+import { QualityRiskService } from "@/src/core/services/summary/qualityRisk.service";
+import { QualityTrendService } from "@/src/core/services/summary/qualityTrend.service";
+import { TestingOverviewService } from "@/src/core/services/summary/testingOverview.service";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
@@ -15,7 +17,8 @@ export default async function QualityPage({
 }) {
   const language = await getServerLanguage();
   const filter = await parseDashboardFilter(searchParams);
-  const service = new QualitySummaryService(filter);
+  const testing = new TestingOverviewService(filter);
+  const trend = new QualityTrendService(filter);
   const [
     overviewData,
     factoryData,
@@ -24,12 +27,12 @@ export default async function QualityPage({
     monthlyQuality,
     monthlyQualityByMaterial,
   ] = await Promise.all([
-    service.getMaterialQualityOverview(),
-    service.getMaterialTestingOverviewByFactory(),
-    service.getMaterialTestingOverviewByVendor(),
-    service.getMaterialQualityRisk(null),
-    service.getMonthlyMaterialQuality(),
-    service.getMonthlyQualityByMaterial(),
+    testing.getMaterialQualityOverview(),
+    testing.getMaterialTestingOverviewByFactory(),
+    testing.getMaterialTestingOverviewByVendor(),
+    new QualityRiskService(filter).getMaterialQualityRisk(null),
+    trend.getMonthlyMaterialQuality(),
+    trend.getMonthlyQualityByMaterial(),
   ]);
 
   return (

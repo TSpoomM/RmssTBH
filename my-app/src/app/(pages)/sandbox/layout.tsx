@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { SandboxFrame } from "./_components/sandboxFrame";
+import { SandboxFrame } from "@/src/components/sandbox/sandboxFrame";
 
 export default function SandboxLayout({
   children,

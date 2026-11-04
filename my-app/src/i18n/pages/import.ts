@@ -1,0 +1,228 @@
+// The import page. English is typed by the Thai text, so a missing key fails to compile.
+const th = {
+  title: "นำเข้าข้อมูล",
+  description: "เพิ่มหรือลบข้อมูลเป็นชุด คล้ายประวัติการ commit",
+  modesLabel: "ประเภทข้อมูลที่นำเข้า",
+  modes: {
+    materials: "ข้อมูลรับซื้อ",
+    storage: "บ่อเก็บ (Storage Location)",
+  },
+  upload: {
+    add: "เพิ่มชุดข้อมูล",
+    help: "เลือกไฟล์ CSV หรือ Excel หนึ่งไฟล์เพื่อเพิ่มเป็นหนึ่ง record",
+    fileHint:
+      "รองรับไฟล์ CSV หรือ Excel ใช้ Document Date; คอลัมน์ที่ไม่ตรงกับฐานข้อมูลและคอลัมน์ Date จะถูกข้าม ส่วน %DRC จะบันทึกลง DRC",
+    choose: "เลือกไฟล์ CSV หรือ Excel",
+    commitName: "ชื่อ commit",
+    submit: "เพิ่มข้อมูล",
+    template: "ดาวน์โหลดหัวคอลัมน์",
+    storageAdd: "นำเข้าข้อมูลบ่อเก็บ",
+    storageHelp:
+      "ไฟล์ใหม่จะแทนที่ข้อมูลบ่อเก็บทั้งหมด เพราะเป็นสต็อก ณ ปัจจุบัน",
+    storageHint:
+      "รองรับไฟล์ CSV หรือ Excel ต้องมีคอลัมน์ Plant, Storage Location และ Batch โดย Batch ห้ามซ้ำในไฟล์ คอลัมน์ที่ไม่ตรงกับฐานข้อมูลจะถูกข้าม",
+    storageSubmit: "แทนที่ข้อมูลบ่อเก็บ",
+    storageCurrent: "ข้อมูลปัจจุบัน",
+    storageCounts: (rows: string, locations: string) =>
+      `${rows} Batch ใน ${locations} บ่อ`,
+    storageEmpty: "ยังไม่มีข้อมูลบ่อเก็บ",
+    storageConfirm: (rows: string) =>
+      `แทนที่ข้อมูลบ่อเก็บเดิม ${rows} แถวด้วยไฟล์นี้ใช่หรือไม่? ข้อมูลเดิมจะถูกลบ`,
+  },
+  progress: {
+    title: "สถานะการนำเข้าข้อมูล",
+    uploading: "กำลังส่งไฟล์",
+    reading: "กำลังอ่านไฟล์",
+    validating: "กำลังตรวจหัวคอลัมน์",
+    saving: "กำลังบันทึกข้อมูล",
+    success: "นำเข้าข้อมูลสำเร็จ",
+    error: "นำเข้าข้อมูลไม่สำเร็จ",
+    rows: (done: number, total: number) =>
+      `บันทึกแล้ว ${done.toLocaleString("th-TH")} / ${total.toLocaleString("th-TH")} แถว`,
+    close: "ปิด",
+    networkError: "เชื่อมต่อกับเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่",
+  },
+  history: {
+    title: "ประวัติชุดข้อมูล",
+    clean: "ล้างข้อมูล",
+    selectAll: "เลือกทั้งหมดในหน้านี้",
+    selected: (count: number) => `เลือก ${count} ชุด`,
+    remove: "ลบชุดที่เลือก",
+    empty: "ยังไม่มีชุดข้อมูล",
+    previous: "ก่อนหน้า",
+    next: "ถัดไป",
+    confirm: (count: number) =>
+      `ลบ ${count} ชุดข้อมูลและข้อมูลทั้งหมดในแต่ละชุดใช่หรือไม่? การลบย้อนกลับไม่ได้`,
+    deleted: (count: number) => `ลบแล้ว ${count} ชุด`,
+    deleteFailed: "ลบชุดข้อมูลไม่สำเร็จ",
+  },
+  cleaning: {
+    title: "ล้างข้อมูลรายการยกเลิก",
+    rule: "รายการที่ Batch จังหวัด และอำเภอเดียวกันถือเป็นกลุ่มเดียวกัน กลุ่มที่บวกลบแล้วเป็น 0 จะถูกลบทั้งกลุ่ม และรายการติดลบจะหักล้างกับรายการบวกที่มีปริมาณและน้ำหนักเท่ากัน ส่วน Batch ที่ขึ้นต้นด้วย 193 ไม่ได้ใช้ จะถูกลบทั้งหมด",
+    loading: "กำลังตรวจสอบข้อมูล…",
+    cleaning: "กำลังลบรายการที่หักล้างกัน…",
+    duplicates: "Batch ซ้ำ (จังหวัด/อำเภอเดียวกัน)",
+    signs: "รายการบวก / ลบ ในกลุ่มที่ซ้ำ",
+    withCancellations: "กลุ่มที่มีรายการยกเลิก",
+    fullyCancelled: "กลุ่มที่หักล้างกันหมด (รวมเป็น 0)",
+    paired: "รายการที่จับคู่หักล้างกัน",
+    unused: "Batch 193 (ไม่ได้ใช้)",
+    removable: "จะลบทั้งหมด",
+    groups: (count: string) => `${count} กลุ่ม`,
+    lines: (count: string) => `${count} รายการ`,
+    groupLines: (groups: string, lines: string) =>
+      `${groups} กลุ่ม · ${lines} รายการ`,
+    plusMinus: (plus: string, minus: string) => `+${plus} / −${minus}`,
+    nothing: "ไม่มีรายการที่ต้องล้าง ข้อมูลสะอาดแล้ว",
+    allCancelled: "รายการติดลบทั้งหมดหักล้างกันได้ครบ",
+    remaining: (count: string) =>
+      `เหลือรายการติดลบ ${count} รายการที่หักล้างไม่หมด จะยังถูกนำมาบวกลบในการคำนวณ %DRC`,
+    warning: "การลบย้อนกลับไม่ได้ ต้องนำเข้าไฟล์ใหม่หากต้องการข้อมูลเดิม",
+    clean: (count: string) => `ลบ ${count} รายการ`,
+    done: (count: string) => `ลบแล้ว ${count} รายการ`,
+    failed: "ล้างข้อมูลไม่สำเร็จ",
+    close: "ปิด",
+    batches: "รายการ Batch",
+    sections: {
+      fullyCancelled: {
+        title: "หักล้างกันหมด",
+        help: "รวมกันเป็น 0 ทุกรายการในกลุ่มจะถูกลบ",
+      },
+      partiallyCancelled: {
+        title: "หักล้างไม่หมด",
+        help: "ลบเฉพาะคู่บวก/ลบที่เท่ากัน รายการที่เหลือยังใช้คำนวณ",
+      },
+      uncancelled: {
+        title: "ซ้ำแต่ไม่มีการยกเลิก",
+        help: "ไม่มีรายการติดลบ คงไว้ทั้งหมด",
+      },
+    },
+  },
+  cleaningGroups: {
+    groups: (count: string) => `${count} กลุ่ม`,
+    loading: "กำลังโหลดรายการ Batch…",
+    search: "ค้นหา Batch จังหวัด หรืออำเภอ",
+    net: "สุทธิ",
+    date: "วันที่",
+    vendor: "ผู้ขาย",
+    status: "สถานะ",
+    removed: "ลบ",
+    kept: "คงไว้",
+    more: (shown: string, total: string) => `แสดงเพิ่ม (${shown} / ${total})`,
+    noMatch: "ไม่พบ Batch ที่ค้นหา",
+    failed: "โหลดรายการไม่สำเร็จ",
+  },
+};
+
+const en: typeof th = {
+  title: "Import data",
+  description: "Add or remove complete data sets, like a commit history",
+  modesLabel: "Data to import",
+  modes: { materials: "Purchase lines", storage: "Storage locations" },
+  upload: {
+    add: "Add a data set",
+    help: "Import one CSV or Excel file as one record",
+    fileHint:
+      "Supports CSV or Excel. Uses Document Date; unmatched columns and Date are ignored. %DRC maps to DRC.",
+    choose: "Choose CSV or Excel file",
+    commitName: "Commit name",
+    submit: "Add data",
+    template: "Download column headers",
+    storageAdd: "Import storage locations",
+    storageHelp:
+      "A new file replaces all storage location data, since it is a snapshot of current stock",
+    storageHint:
+      "Supports CSV or Excel with Plant, Storage Location and Batch columns; each Batch may appear once. Unmatched columns are ignored.",
+    storageSubmit: "Replace storage data",
+    storageCurrent: "Current data",
+    storageCounts: (rows, locations) =>
+      `${rows} batches in ${locations} locations`,
+    storageEmpty: "No storage location data yet",
+    storageConfirm: (rows) =>
+      `Replace the current ${rows} storage rows with this file? The current rows will be deleted.`,
+  },
+  progress: {
+    title: "Import status",
+    uploading: "Uploading file",
+    reading: "Reading file",
+    validating: "Checking columns",
+    saving: "Saving data",
+    success: "Import complete",
+    error: "Import failed",
+    rows: (done, total) =>
+      `Saved ${done.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} rows`,
+    close: "Close",
+    networkError: "Could not connect to the server. Please try again.",
+  },
+  history: {
+    title: "Data set history",
+    clean: "Data cleaning",
+    selectAll: "Select all on this page",
+    selected: (count) => `${count} sets selected`,
+    remove: "Delete selected",
+    empty: "No data sets yet",
+    previous: "Previous",
+    next: "Next",
+    confirm: (count) =>
+      `Delete ${count} data sets and all their data? This cannot be undone.`,
+    deleted: (count) => `Deleted ${count} data sets`,
+    deleteFailed: "Could not delete data sets",
+  },
+  cleaning: {
+    title: "Clean cancelled lines",
+    rule: "Lines with the same Batch, province and district form one group. Groups that net to 0 are removed entirely, and each negative line cancels a positive line of the same quantity and weight. Batches starting with 193 are not used and are removed entirely.",
+    loading: "Checking data…",
+    cleaning: "Removing cancelled lines…",
+    duplicates: "Repeated batches (same province/district)",
+    signs: "Positive / negative lines in repeated groups",
+    withCancellations: "Groups with cancellations",
+    fullyCancelled: "Groups that fully cancel (net 0)",
+    paired: "Lines cancelled in pairs",
+    unused: "Batch 193 (unused)",
+    removable: "Total to remove",
+    groups: (count) => `${count} groups`,
+    lines: (count) => `${count} lines`,
+    groupLines: (groups, lines) => `${groups} groups · ${lines} lines`,
+    plusMinus: (plus, minus) => `+${plus} / −${minus}`,
+    nothing: "Nothing to clean. The data is already clean.",
+    allCancelled: "Every negative line cancels out.",
+    remaining: (count) =>
+      `${count} negative lines do not fully cancel and are still netted in %DRC.`,
+    warning: "This cannot be undone; re-import the file to restore the lines.",
+    clean: (count) => `Remove ${count} lines`,
+    done: (count) => `Removed ${count} lines`,
+    failed: "Could not clean the data",
+    close: "Close",
+    batches: "Batches",
+    sections: {
+      fullyCancelled: {
+        title: "Fully cancelled",
+        help: "Nets to 0; every line in the group is removed",
+      },
+      partiallyCancelled: {
+        title: "Partly cancelled",
+        help: "Only matching +/− pairs are removed; the rest still count",
+      },
+      uncancelled: {
+        title: "Repeated without cancellation",
+        help: "No negative lines; every line is kept",
+      },
+    },
+  },
+  cleaningGroups: {
+    groups: (count) => `${count} groups`,
+    loading: "Loading batches…",
+    search: "Search batch, province or district",
+    net: "Net",
+    date: "Date",
+    vendor: "Vendor",
+    status: "Status",
+    removed: "Remove",
+    kept: "Keep",
+    more: (shown, total) => `Show more (${shown} / ${total})`,
+    noMatch: "No matching batch",
+    failed: "Could not load batches",
+  },
+};
+
+export const importPage = { th, en };

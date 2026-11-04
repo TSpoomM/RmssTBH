@@ -1,5 +1,16 @@
-import { ImportWorkspace, type ImportMode } from "./workspace";
+import type {
+  ImportMode,
+  ImportPageActions,
+} from "@/src/core/models/import/importActions.model";
 
+import {
+  cleanCancelledLines,
+  deleteImportBatches,
+  getDataCleaningGroups,
+  getDataCleaningPreview,
+} from "./actions";
+
+import { ImportWorkspace } from "@/src/components/import/importWorkspace";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
@@ -9,46 +20,51 @@ type PageProps = { searchParams: Promise<{ page?: string; mode?: string }> };
 
 export const dynamic = "force-dynamic";
 
+const actions: ImportPageActions = {
+  cleanCancelledLines,
+  deleteImportBatches,
+  getDataCleaningGroups,
+  getDataCleaningPreview,
+};
+
+// Loads what the chosen mode needs: the storage table's size, or a page of
+// the purchase import history.
+const loadMode = async (mode: ImportMode, page: number) => {
+  if (mode === "storage") {
+    const service = new StorageLocationImportService();
+    const [columns, storageSummary] = await Promise.all([
+      service.columns(),
+      service.summary(),
+    ]);
+
+    return { columns, storageSummary };
+  }
+
+  const service = new MaterialImportService();
+  const [columns, list] = await Promise.all([
+    service.columns(),
+    service.list(page),
+  ]);
+
+  return { columns, list };
+};
+
 export default async function ImportPage({ searchParams }: PageProps) {
   const [{ page, mode: modeParam }, language] = await Promise.all([
     searchParams,
     getServerLanguage(),
   ]);
   const mode: ImportMode = modeParam === "storage" ? "storage" : "materials";
-
-  if (mode === "storage") {
-    const service = new StorageLocationImportService();
-    const [columns, summary] = await Promise.all([
-      service.columns(),
-      service.summary(),
-    ]);
-
-    return (
-      <div className="flex w-full min-w-0 flex-col gap-5 py-6">
-        <PageHeader language={language} pageKey="import" />
-        <ImportWorkspace
-          columns={columns.map((column) => column.name)}
-          language={language}
-          mode={mode}
-          storageSummary={summary}
-        />
-      </div>
-    );
-  }
-
-  const service = new MaterialImportService();
-  const [list, columns] = await Promise.all([
-    service.list(Number(page ?? 1)),
-    service.columns(),
-  ]);
+  const { columns, ...data } = await loadMode(mode, Number(page ?? 1));
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5 py-6">
       <PageHeader language={language} pageKey="import" />
       <ImportWorkspace
+        {...data}
+        actions={actions}
         columns={columns.map((column) => column.name)}
         language={language}
-        list={list}
         mode={mode}
       />
     </div>

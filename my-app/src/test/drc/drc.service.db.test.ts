@@ -16,7 +16,7 @@ import {
 // (valid DRC readings with signed quantities), which every check here re-applies
 // independently — the point is to catch the filter drifting between queries,
 // not just typos in the averaging formula. Needs a real database; skips
-// itself wherever DB_HOST isn't set (see purchasing.service.test.ts for why
+// itself wherever DB_HOST isn't set (see purchasing.service.db.test.ts for why
 // the service/db imports are deferred into beforeAll).
 const hasDb = Boolean(process.env.DB_HOST);
 

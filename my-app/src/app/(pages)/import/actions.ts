@@ -1,24 +1,17 @@
 "use server";
 
+import type { DataCleaningGroupKind } from "@/src/core/models/import/dataCleaning.model";
 import type {
-  DataCleaningGroup,
-  DataCleaningGroupKind,
-  DataCleaningPreview,
-} from "@/src/core/models/import/dataCleaning.model";
+  DataCleaningGroupsResult,
+  DataCleaningPreviewResult,
+  ImportActionResult,
+} from "@/src/core/models/import/importActions.model";
 
 import { revalidatePath } from "next/cache";
 
 import { DataCleaningService } from "@/src/core/services/import/dataCleaning.service";
 import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
-
-export type ImportActionResult =
-  | { ok: true; count: number }
-  | { ok: false; error: string };
-
-export type DataCleaningPreviewResult =
-  | { ok: true; preview: DataCleaningPreview }
-  | { ok: false; error: string };
 
 export async function getDataCleaningPreview(): Promise<DataCleaningPreviewResult> {
   try {
@@ -32,10 +25,6 @@ export async function getDataCleaningPreview(): Promise<DataCleaningPreviewResul
     };
   }
 }
-
-export type DataCleaningGroupsResult =
-  | { ok: true; groups: DataCleaningGroup[] }
-  | { ok: false; error: string };
 
 const groupKinds: DataCleaningGroupKind[] = [
   "fullyCancelled",

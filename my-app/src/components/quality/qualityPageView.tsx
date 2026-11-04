@@ -1,6 +1,8 @@
 "use client";
 
-import type { QualitySummaryService } from "@/src/core/services/summary/quality.service";
+import type { QualityRiskService } from "@/src/core/services/summary/qualityRisk.service";
+import type { QualityTrendService } from "@/src/core/services/summary/qualityTrend.service";
+import type { TestingOverviewService } from "@/src/core/services/summary/testingOverview.service";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
@@ -17,22 +19,22 @@ import { integerFormatter } from "@/src/lib/formatters";
 type Props = {
   language: LanguageMode;
   overviewData: Awaited<
-    ReturnType<QualitySummaryService["getMaterialQualityOverview"]>
+    ReturnType<TestingOverviewService["getMaterialQualityOverview"]>
   >;
   factoryData: Awaited<
-    ReturnType<QualitySummaryService["getMaterialTestingOverviewByFactory"]>
+    ReturnType<TestingOverviewService["getMaterialTestingOverviewByFactory"]>
   >;
   vendorData: Awaited<
-    ReturnType<QualitySummaryService["getMaterialTestingOverviewByVendor"]>
+    ReturnType<TestingOverviewService["getMaterialTestingOverviewByVendor"]>
   >;
   materialQualityRisk: Awaited<
-    ReturnType<QualitySummaryService["getMaterialQualityRisk"]>
+    ReturnType<QualityRiskService["getMaterialQualityRisk"]>
   >;
   monthlyQuality: Awaited<
-    ReturnType<QualitySummaryService["getMonthlyMaterialQuality"]>
+    ReturnType<QualityTrendService["getMonthlyMaterialQuality"]>
   >;
   monthlyQualityByMaterial: Awaited<
-    ReturnType<QualitySummaryService["getMonthlyQualityByMaterial"]>
+    ReturnType<QualityTrendService["getMonthlyQualityByMaterial"]>
   >;
 };
 

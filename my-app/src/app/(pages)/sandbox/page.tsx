@@ -2,11 +2,10 @@
 
 import { Component } from "react";
 
-import { ChartSections } from "./_components/chartSections";
-import { FeedbackSections } from "./_components/feedbackSections";
-import { FormSections } from "./_components/formSections";
-import { timeline } from "./_components/fixtures";
-
+import { ChartSections } from "@/src/components/sandbox/chartSections";
+import { FeedbackSections } from "@/src/components/sandbox/feedbackSections";
+import { FormSections } from "@/src/components/sandbox/formSections";
+import { timeline } from "@/src/components/sandbox/fixtures";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 
 type SandboxPageState = {

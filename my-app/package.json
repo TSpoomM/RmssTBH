@@ -9,7 +9,9 @@
 		"build": "next build",
 		"start": "next start -p 5000",
 		"lint": "eslint --fix",
-		"test": "vitest run"
+		"test": "vitest run --project unit",
+		"test:db": "vitest run --project db",
+		"test:all": "vitest run"
 	},
 	"dependencies": {
 		"@heroui/react": "3.2.4",
