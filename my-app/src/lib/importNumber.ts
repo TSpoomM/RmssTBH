@@ -5,8 +5,10 @@ export class ImportNumber {
       .replace(/\p{Cf}/gu, "")
       .replaceAll("−", "-")
       .trim();
+
     if (!normalized) return null;
     const number = Number(normalized);
+
     return Number.isFinite(number) ? number : null;
   }
 }

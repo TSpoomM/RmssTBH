@@ -1,8 +1,9 @@
 "use client";
 
+import type { CheckboxProps as HeroCheckboxProps } from "@heroui/react";
+
 import { Component, type ReactNode } from "react";
 import { Checkbox as HeroCheckbox } from "@heroui/react";
-import type { CheckboxProps as HeroCheckboxProps } from "@heroui/react";
 import clsx from "clsx";
 
 export type CheckboxProps = Omit<HeroCheckboxProps, "children"> & {

@@ -1,8 +1,10 @@
 "use client";
 
-import { Component } from "react";
-import { getDictionary } from "@/src/i18n/dictionary";
 import type { LanguageMode } from "@/src/lib/navigation";
+
+import { Component } from "react";
+
+import { getDictionary } from "@/src/i18n/dictionary";
 
 const pulse = "animate-pulse rounded-2xl bg-surface-tertiary/70";
 

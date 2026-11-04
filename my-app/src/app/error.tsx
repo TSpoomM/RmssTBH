@@ -1,6 +1,7 @@
 "use client";
 
 import { Component } from "react";
+
 import { Button } from "@/src/components/ui/button";
 
 type ErrorProps = {
@@ -11,7 +12,7 @@ type ErrorProps = {
 export default class Error extends Component<ErrorProps> {
   componentDidMount() {
     // Log the error to an error reporting service
-    /* eslint-disable no-console */
+
     console.error(this.props.error);
   }
 

@@ -1,5 +1,13 @@
 /** Quality values a batch is matched on: %DRC (quantity over gross weight) and lab tests. */
-export type StorageQualityKey = "drc" | "dirt" | "n2" | "p0" | "p30" | "pri" | "mv" | "ash";
+export type StorageQualityKey =
+  | "drc"
+  | "dirt"
+  | "n2"
+  | "p0"
+  | "p30"
+  | "pri"
+  | "mv"
+  | "ash";
 
 /** The lowest acceptable value of one quality. */
 export type StorageQualityMinimum = {

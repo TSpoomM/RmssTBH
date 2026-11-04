@@ -1,6 +1,15 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
+import type {
+  AnalysisChartType,
+  AnalysisMetricModel,
+} from "@/src/core/models/analysis/analysisMetric.model";
+import type {
+  AnalysisDataset,
+  AnalysisWidgetModel,
+  AnalysisWidgetSpan,
+} from "@/src/core/models/analysis/analysisWidget.model";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, type DragEvent, type KeyboardEvent } from "react";
 import clsx from "clsx";
@@ -18,25 +27,16 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { Button } from "@/src/components/ui/button";
 import { AnalysisChartView } from "@/src/components/analysis/analysisChartView";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { getMetricChartTypes } from "@/src/core/domain/analysisMetrics";
-import type {
-  AnalysisChartType,
-  AnalysisMetricModel,
-} from "@/src/core/models/analysis/analysisMetric.model";
 import {
   getMetricDescription,
   getWidgetTitle,
 } from "@/src/components/analysis/metricPresentation";
-import type {
-  AnalysisDataset,
-  AnalysisWidgetModel,
-  AnalysisWidgetSpan,
-} from "@/src/core/models/analysis/analysisWidget.model";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { getMetricSplits } from "@/src/lib/analysisWidgets";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisWidgetCardProps = {
   canDuplicate: boolean;
@@ -105,7 +105,9 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
   };
 
   private handleHandleKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const offset = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+    const offset = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[
+      event.key
+    ];
 
     if (offset) {
       event.preventDefault();
@@ -151,7 +153,8 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
   }
 
   private renderActions() {
-    const { canDuplicate, index, language, onDuplicate, onEdit, onRemove } = this.props;
+    const { canDuplicate, index, language, onDuplicate, onEdit, onRemove } =
+      this.props;
     const t = getDictionary(language).analysis.widgetCard;
 
     return (
@@ -177,7 +180,10 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
         </Button.Native>
         <Button.Native
           aria-label={t.remove}
-          className={clsx(iconButtonClassName, "hover:border-danger hover:text-danger")}
+          className={clsx(
+            iconButtonClassName,
+            "hover:border-danger hover:text-danger",
+          )}
           title={t.remove}
           type="button"
           onClick={() => onRemove(index)}
@@ -197,12 +203,14 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
 
     if (metric.kind === "series") {
       if (settings.period !== "month") badges.push(t.periods[settings.period]);
-      if (getMetricSplits(metric).length > 1) badges.push(t.splits[settings.split]);
+      if (getMetricSplits(metric).length > 1)
+        badges.push(t.splits[settings.split]);
     } else if (widget.chartType !== "kpi") {
       badges.push(t.widgetCard.top(settings.limit));
       if (settings.sort !== "desc") badges.push(t.sorts[settings.sort]);
     }
-    if (settings.target !== undefined) badges.push(`${t.widgetCard.target} ${settings.target}`);
+    if (settings.target !== undefined)
+      badges.push(`${t.widgetCard.target} ${settings.target}`);
 
     const hasFilter = Object.keys(settings.filter).length > 0;
 
@@ -211,7 +219,9 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
     return (
       <div className="flex flex-wrap gap-1.5">
         {badges.map((badge) => (
-          <span key={badge} className={badgeClassName}>{badge}</span>
+          <span key={badge} className={badgeClassName}>
+            {badge}
+          </span>
         ))}
         {hasFilter ? (
           <span className={clsx(badgeClassName, "bg-accent-soft text-accent")}>
@@ -224,7 +234,15 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
   }
 
   render() {
-    const { dataset, isDragging, isDropTarget, isPending, language, metric, widget } = this.props;
+    const {
+      dataset,
+      isDragging,
+      isDropTarget,
+      isPending,
+      language,
+      metric,
+      widget,
+    } = this.props;
     const t = getDictionary(language).analysis.widgetCard;
     const height = chartHeights[widget.settings.height];
 
@@ -242,9 +260,9 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
       >
         <div className="flex items-start gap-2">
           <Button.Native
+            draggable
             aria-label={t.dragHandle}
             className="mt-0.5 grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-muted hover:bg-surface-secondary hover:text-foreground active:cursor-grabbing"
-            draggable
             title={t.dragHandle}
             type="button"
             onDragEnd={this.props.onDragEnd}

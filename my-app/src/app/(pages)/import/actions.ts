@@ -1,13 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import type {
   DataCleaningGroup,
   DataCleaningGroupKind,
   DataCleaningPreview,
 } from "@/src/core/models/import/dataCleaning.model";
+
+import { revalidatePath } from "next/cache";
+
 import { DataCleaningService } from "@/src/core/services/import/dataCleaning.service";
 import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
+import { UserError, publicErrorMessage } from "@/src/lib/userError";
 
 export type ImportActionResult =
   | { ok: true; count: number }
@@ -22,9 +25,10 @@ export async function getDataCleaningPreview(): Promise<DataCleaningPreviewResul
     return { ok: true, preview: await new DataCleaningService().preview() };
   } catch (error) {
     console.error("getDataCleaningPreview failed", error);
+
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "ตรวจสอบข้อมูลไม่สำเร็จ",
+      error: publicErrorMessage(error, "ตรวจสอบข้อมูลไม่สำเร็จ"),
     };
   }
 }
@@ -33,19 +37,26 @@ export type DataCleaningGroupsResult =
   | { ok: true; groups: DataCleaningGroup[] }
   | { ok: false; error: string };
 
-const groupKinds: DataCleaningGroupKind[] = ["fullyCancelled", "partiallyCancelled", "uncancelled"];
+const groupKinds: DataCleaningGroupKind[] = [
+  "fullyCancelled",
+  "partiallyCancelled",
+  "uncancelled",
+];
 
 export async function getDataCleaningGroups(
   kind: DataCleaningGroupKind,
 ): Promise<DataCleaningGroupsResult> {
   try {
-    if (!groupKinds.includes(kind)) throw new Error("ประเภทกลุ่มไม่ถูกต้อง");
+    if (!groupKinds.includes(kind))
+      throw new UserError("ประเภทกลุ่มไม่ถูกต้อง");
+
     return { ok: true, groups: await new DataCleaningService().groups(kind) };
   } catch (error) {
     console.error("getDataCleaningGroups failed", error);
+
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "โหลดรายการ Batch ไม่สำเร็จ",
+      error: publicErrorMessage(error, "โหลดรายการ Batch ไม่สำเร็จ"),
     };
   }
 }
@@ -53,14 +64,17 @@ export async function getDataCleaningGroups(
 export async function cleanCancelledLines(): Promise<ImportActionResult> {
   try {
     const count = await new DataCleaningService().clean();
+
     revalidatePath("/import");
     revalidatePath("/", "layout");
+
     return { ok: true, count };
   } catch (error) {
     console.error("cleanCancelledLines failed", error);
+
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "ล้างข้อมูลไม่สำเร็จ",
+      error: publicErrorMessage(error, "ล้างข้อมูลไม่สำเร็จ"),
     };
   }
 }
@@ -70,14 +84,17 @@ export async function deleteImportBatches(
 ): Promise<ImportActionResult> {
   try {
     const count = await new MaterialImportService().delete(ids);
+
     revalidatePath("/import");
     revalidatePath("/", "layout");
+
     return { ok: true, count };
   } catch (error) {
     console.error("deleteImportBatches failed", error);
+
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "ลบข้อมูลไม่สำเร็จ",
+      error: publicErrorMessage(error, "ลบข้อมูลไม่สำเร็จ"),
     };
   }
 }

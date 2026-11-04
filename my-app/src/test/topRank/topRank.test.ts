@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { parseTopRank, topRankOptions } from "@/src/lib/topRank";
 
 describe("parseTopRank", () => {

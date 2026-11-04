@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { getAnalysisMetric } from "@/src/core/domain/analysisMetrics";
 import {
   buildAnalysisQuery,
@@ -12,7 +13,8 @@ import {
   serializeAnalysisWidget,
 } from "@/src/lib/analysisWidgets";
 
-const defaults = (metricId: string) => defaultWidgetSettings(getAnalysisMetric(metricId)!);
+const defaults = (metricId: string) =>
+  defaultWidgetSettings(getAnalysisMetric(metricId)!);
 
 describe("parseAnalysisWidgets", () => {
   it("reads metric, chart type and span from each entry", () => {
@@ -22,8 +24,18 @@ describe("parseAnalysisWidgets", () => {
     ]);
 
     expect(widgets).toEqual([
-      { metricId: "volume-monthly", chartType: "line", span: 6, settings: defaults("volume-monthly") },
-      { metricId: "volume-by-factory", chartType: "pie", span: 3, settings: defaults("volume-by-factory") },
+      {
+        metricId: "volume-monthly",
+        chartType: "line",
+        span: 6,
+        settings: defaults("volume-monthly"),
+      },
+      {
+        metricId: "volume-by-factory",
+        chartType: "pie",
+        span: 3,
+        settings: defaults("volume-by-factory"),
+      },
     ]);
   });
 
@@ -35,19 +47,29 @@ describe("parseAnalysisWidgets", () => {
     ]);
 
     expect(widgets).toEqual([
-      { metricId: "drc-by-factory", chartType: "bar", span: 3, settings: defaults("drc-by-factory") },
+      {
+        metricId: "drc-by-factory",
+        chartType: "bar",
+        span: 3,
+        settings: defaults("drc-by-factory"),
+      },
     ]);
   });
 
   it("respects a metric's own chart list", () => {
     // Each test in test-average uses a different unit, so it offers no summary
     // tile and leads with a table.
-    expect(parseAnalysisWidgets(["test-average.kpi.1"])[0].chartType).toBe("table");
+    expect(parseAnalysisWidgets(["test-average.kpi.1"])[0].chartType).toBe(
+      "table",
+    );
   });
 
   it("caps the widget count", () => {
     const widgets = parseAnalysisWidgets(
-      Array.from({ length: maxAnalysisWidgets + 3 }, () => "volume-monthly.line.1"),
+      Array.from(
+        { length: maxAnalysisWidgets + 3 },
+        () => "volume-monthly.line.1",
+      ),
     );
 
     expect(widgets).toHaveLength(maxAnalysisWidgets);
@@ -96,14 +118,19 @@ describe("serializeAnalysisWidget", () => {
   });
 
   it("keeps a default widget as short as before", () => {
-    expect(serializeAnalysisWidget(createAnalysisWidget("drc-monthly")!)).toBe("drc-monthly.line.2");
+    expect(serializeAnalysisWidget(createAnalysisWidget("drc-monthly")!)).toBe(
+      "drc-monthly.line.2",
+    );
   });
 });
 
 describe("buildAnalysisQuery", () => {
   it("keeps filter params and writes one param per widget", () => {
     const query = buildAnalysisQuery(
-      [createAnalysisWidget("volume-monthly")!, createAnalysisWidget("volume-by-material", { chartType: "pie" })!],
+      [
+        createAnalysisWidget("volume-monthly")!,
+        createAnalysisWidget("volume-by-material", { chartType: "pie" })!,
+      ],
       new URLSearchParams("factory=01&factory=02&w=stale.line.1"),
     );
     const params = new URLSearchParams(query);
@@ -136,8 +163,15 @@ describe("createAnalysisWidget", () => {
 describe("widget data", () => {
   it("shares data between widgets that only look different", () => {
     const line = createAnalysisWidget("drc-monthly")!;
-    const titled = { ...line, chartType: "kpi" as const, settings: { ...line.settings, title: "x", target: 60 } };
-    const quarterly = { ...line, settings: { ...line.settings, period: "quarter" as const } };
+    const titled = {
+      ...line,
+      chartType: "kpi" as const,
+      settings: { ...line.settings, title: "x", target: 60 },
+    };
+    const quarterly = {
+      ...line,
+      settings: { ...line.settings, period: "quarter" as const },
+    };
 
     expect(getWidgetDataKey(titled)).toBe(getWidgetDataKey(line));
     expect(getWidgetDataKey(quarterly)).not.toBe(getWidgetDataKey(line));
@@ -146,7 +180,11 @@ describe("widget data", () => {
   it("lays a widget's own filter over the page filter", () => {
     expect(
       mergeWidgetFilter(
-        { factoryCodes: ["01"], provinces: ["Songkhla"], fromDate: "2025-01-01" },
+        {
+          factoryCodes: ["01"],
+          provinces: ["Songkhla"],
+          fromDate: "2025-01-01",
+        },
         { factoryCodes: ["02"], toDate: "2025-03-31" },
       ),
     ).toEqual({

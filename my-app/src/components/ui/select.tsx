@@ -1,5 +1,7 @@
 "use client";
 
+import type { SelectProps as HeroSelectProps } from "@heroui/react";
+
 import { Component, type Key, type ReactNode } from "react";
 import {
   Description,
@@ -8,8 +10,8 @@ import {
   ListBox,
   Select as HeroSelect,
 } from "@heroui/react";
-import type { SelectProps as HeroSelectProps } from "@heroui/react";
 import clsx from "clsx";
+
 import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 export type SelectOption = {
@@ -182,36 +184,35 @@ export class Select extends Component<SelectProps> {
               maxHeight={320}
               placement="bottom start"
               shouldFlip={false}
-              children={
-                <ListBox
-                  className={listBoxClassName}
-                  items={options}
-                  renderEmptyState={() => emptyContent}
-                >
-                  {(item) => (
-                    <ListBox.Item
-                      className={clsx(
-                        "items-center justify-between",
-                        itemClassName,
-                      )}
-                      id={item.id}
-                      isDisabled={item.isDisabled}
-                      textValue={this.getOptionText(item)}
-                    >
-                      <span className="flex flex-col gap-1">
-                        <span className="font-medium">{item.label}</span>
-                        {item.description ? (
-                          <span className="text-sm text-muted">
-                            {item.description}
-                          </span>
-                        ) : null}
-                      </span>
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  )}
-                </ListBox>
-              }
-            />
+            >
+              <ListBox
+                className={listBoxClassName}
+                items={options}
+                renderEmptyState={() => emptyContent}
+              >
+                {(item) => (
+                  <ListBox.Item
+                    className={clsx(
+                      "items-center justify-between",
+                      itemClassName,
+                    )}
+                    id={item.id}
+                    isDisabled={item.isDisabled}
+                    textValue={this.getOptionText(item)}
+                  >
+                    <span className="flex flex-col gap-1">
+                      <span className="font-medium">{item.label}</span>
+                      {item.description ? (
+                        <span className="text-sm text-muted">
+                          {item.description}
+                        </span>
+                      ) : null}
+                    </span>
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                )}
+              </ListBox>
+            </HeroSelect.Popover>
           </>
         )}
       </HeroSelect>

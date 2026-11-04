@@ -1,6 +1,8 @@
-import Highcharts from "highcharts";
-import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import type { EntitySummary } from "@/src/core/domain/drcSummary";
+
+import Highcharts from "highcharts";
+
+import { highchartsChartColors } from "@/src/components/charts/columnChart";
 
 export type {
   EntitySummary,
@@ -111,6 +113,7 @@ export class DrcBreakdown {
           const volume =
             volumeTon?.toLocaleString("th-TH", { maximumFractionDigits: 2 }) ??
             "-";
+
           return `${this.name}: <b>${DrcBreakdown.format(this.y ?? 0)}</b><br/>${volume} ${volumeUnit}`;
         },
         shadow: false,

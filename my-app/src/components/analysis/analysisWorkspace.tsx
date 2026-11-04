@@ -1,7 +1,18 @@
 "use client";
 
+import type { AnalysisChartType } from "@/src/core/models/analysis/analysisMetric.model";
+import type {
+  AnalysisPresetModel,
+  AnalysisViewModel,
+  AnalysisWidgetModel,
+  AnalysisWidgetView,
+} from "@/src/core/models/analysis/analysisWidget.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component } from "react";
 import { Plus } from "lucide-react";
+
+import { Button } from "../ui/button";
 
 import {
   AnalysisSavedViews,
@@ -24,13 +35,6 @@ import {
 } from "@/src/components/ui/dashboardNavigationContext";
 import { getAnalysisMetric } from "@/src/core/domain/analysisMetrics";
 import { analysisPresets } from "@/src/core/domain/analysisPresets";
-import type { AnalysisChartType } from "@/src/core/models/analysis/analysisMetric.model";
-import type {
-  AnalysisPresetModel,
-  AnalysisViewModel,
-  AnalysisWidgetModel,
-  AnalysisWidgetView,
-} from "@/src/core/models/analysis/analysisWidget.model";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
   buildAnalysisQuery,
@@ -39,8 +43,6 @@ import {
   maxAnalysisWidgets,
   presetToWidgets,
 } from "@/src/lib/analysisWidgets";
-import type { LanguageMode } from "@/src/lib/navigation";
-import { Button } from "../ui/button";
 
 type AnalysisWorkspaceProps = AnalysisSavedViewActions & {
   choices: AnalysisFilterChoices;
@@ -71,7 +73,10 @@ type WorkspaceState = {
 
 const newChart = () => createAnalysisWidget("volume-monthly")!;
 
-class WorkspaceComponent extends Component<WorkspaceComponentProps, WorkspaceState> {
+class WorkspaceComponent extends Component<
+  WorkspaceComponentProps,
+  WorkspaceState
+> {
   state: WorkspaceState = {
     editor: null,
     dragFrom: null,
@@ -99,6 +104,7 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps, WorkspaceSta
     }
 
     const [widget] = widgets.splice(from, 1);
+
     widgets.splice(to, 0, widget);
     this.props.onCommit(widgets);
   }
@@ -115,7 +121,10 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps, WorkspaceSta
     this.setState({ editor: null });
   };
 
-  private handleChangeChartType = (index: number, chartType: AnalysisChartType) => {
+  private handleChangeChartType = (
+    index: number,
+    chartType: AnalysisChartType,
+  ) => {
     const widget = this.getWidgets()[index];
 
     if (widget) {
@@ -150,7 +159,10 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps, WorkspaceSta
 
   private handleApplyPreset = (preset: AnalysisPresetModel) => {
     this.props.onCommit(
-      [...this.getWidgets(), ...presetToWidgets(preset.widgets)].slice(0, maxAnalysisWidgets),
+      [...this.getWidgets(), ...presetToWidgets(preset.widgets)].slice(
+        0,
+        maxAnalysisWidgets,
+      ),
     );
   };
 
@@ -161,7 +173,9 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps, WorkspaceSta
       this.handleApplyPreset(preset);
     }
 
-    this.setState(({ presetPickerKey }) => ({ presetPickerKey: presetPickerKey + 1 }));
+    this.setState(({ presetPickerKey }) => ({
+      presetPickerKey: presetPickerKey + 1,
+    }));
   };
 
   private renderGrid() {
@@ -187,19 +201,25 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps, WorkspaceSta
               dataset={item.dataset}
               index={index}
               isDragging={dragFrom === index}
-              isDropTarget={dragFrom !== null && dragOver === index && dragFrom !== index}
+              isDropTarget={
+                dragFrom !== null && dragOver === index && dragFrom !== index
+              }
               isPending={isPending}
               language={language}
               metric={metric}
               widget={item.widget}
               onChangeChartType={this.handleChangeChartType}
-              onDragEnd={() => this.setState({ dragFrom: null, dragOver: null })}
+              onDragEnd={() =>
+                this.setState({ dragFrom: null, dragOver: null })
+              }
               onDragEnter={(dragOver) => this.setState({ dragOver })}
               onDragStart={(dragFrom) => this.setState({ dragFrom })}
               onDrop={this.handleDrop}
               onDuplicate={this.handleDuplicate}
               onEdit={(editIndex) =>
-                this.setState({ editor: { index: editIndex, widget: item.widget } })
+                this.setState({
+                  editor: { index: editIndex, widget: item.widget },
+                })
               }
               onMove={(from, offset) => this.moveTo(from, from + offset)}
               onRemove={this.handleRemove}
@@ -237,8 +257,8 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps, WorkspaceSta
             {items.length > 0 ? (
               <Select
                 key={presetPickerKey}
-                aria-label={t.workspaceBar.addPreset}
                 bordered
+                aria-label={t.workspaceBar.addPreset}
                 borderColor="separator"
                 borderRadius="lg"
                 className="w-56"
@@ -246,7 +266,9 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps, WorkspaceSta
                 options={analysisPresets.map((preset) => ({
                   id: preset.id,
                   label: getPresetLabel(preset, language),
-                  description: t.workspaceBar.presetAdded(preset.widgets.length),
+                  description: t.workspaceBar.presetAdded(
+                    preset.widgets.length,
+                  ),
                 }))}
                 placeholder={t.workspaceBar.addPreset}
                 triggerClassName="bg-field-background h-10"
@@ -260,8 +282,8 @@ class WorkspaceComponent extends Component<WorkspaceComponentProps, WorkspaceSta
             deleteView={this.props.deleteView}
             isDisabled={isPending}
             language={language}
-            savedViews={savedViews}
             saveView={this.props.saveView}
+            savedViews={savedViews}
           />
         </AnalysisWorkspaceBar>
 
@@ -322,6 +344,7 @@ export class AnalysisWorkspace extends Component<
       new URLSearchParams(navigation?.searchParams),
     );
     const currentSearch = navigation?.searchParams.toString() ?? "";
+
     this.setState({
       items: nextItems,
       isPending: nextQuery !== (currentSearch ? `?${currentSearch}` : ""),
@@ -335,9 +358,9 @@ export class AnalysisWorkspace extends Component<
     return (
       <WorkspaceComponent
         {...this.props}
-        items={this.state.items}
         currentSearch={this.context?.searchParams.toString() ?? ""}
         isPending={this.state.isPending}
+        items={this.state.items}
         onCommit={this.handleCommit}
       />
     );

@@ -2,13 +2,15 @@
 
 import { Component } from "react";
 import { Send, Search, Sparkles } from "lucide-react";
+
+import { productOptions, statusOptions } from "./fixtures";
+
 import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Button } from "@/src/components/ui/button";
 import { Card } from "@/src/components/ui/card";
 import { Input } from "@/src/components/ui/input";
 import { Select } from "@/src/components/ui/select";
 import { Toast } from "@/src/components/ui/toast";
-import { productOptions, statusOptions } from "./fixtures";
 
 export class FormSections extends Component<Record<string, never>> {
   render() {
@@ -52,10 +54,6 @@ export class FormSections extends Component<Record<string, never>> {
 
         <Card
           bordered
-          borderColor="separator"
-          contentAlign="stretch"
-          description="Try content alignment, footer, and action props."
-          footer="Footer text"
           actions={
             <Button
               size="sm"
@@ -65,6 +63,10 @@ export class FormSections extends Component<Record<string, never>> {
               Save
             </Button>
           }
+          borderColor="separator"
+          contentAlign="stretch"
+          description="Try content alignment, footer, and action props."
+          footer="Footer text"
           title="Card"
           variant="secondary"
         >
@@ -106,8 +108,8 @@ export class FormSections extends Component<Record<string, never>> {
           />
           <Input
             bordered
-            borderColor="success"
             isMultiline
+            borderColor="success"
             label="Note"
             placeholder="Type a test note..."
             rows={4}

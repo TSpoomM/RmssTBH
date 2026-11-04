@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
+
 import {
   buildFilterQuery,
   parseDashboardFilter,
 } from "@/src/lib/dashboardFilter";
-import { encodeAreaPath, normalizeAreaSelections, normalizeRegionAreaSelections } from "@/src/lib/areaFilter";
+import {
+  encodeAreaPath,
+  normalizeAreaSelections,
+  normalizeRegionAreaSelections,
+} from "@/src/lib/areaFilter";
 
 describe("parseDashboardFilter", () => {
   it("reads and trims params, keeping every repeated value", async () => {
@@ -55,11 +60,13 @@ describe("parseDashboardFilter", () => {
   });
 
   it("reads area selections and ignores malformed paths", async () => {
-    const filter = await parseDashboardFilter(Promise.resolve({
-      province: [" สงขลา ", "ตรัง"],
-      district: ['["สงขลา","หาดใหญ่"]', "invalid"],
-      subdistrict: '["สงขลา","หาดใหญ่","คอหงส์"]',
-    }));
+    const filter = await parseDashboardFilter(
+      Promise.resolve({
+        province: [" สงขลา ", "ตรัง"],
+        district: ['["สงขลา","หาดใหญ่"]', "invalid"],
+        subdistrict: '["สงขลา","หาดใหญ่","คอหงส์"]',
+      }),
+    );
 
     expect(filter.provinces).toEqual(["สงขลา", "ตรัง"]);
     expect(filter.districts).toEqual(['["สงขลา","หาดใหญ่"]']);
@@ -69,27 +76,35 @@ describe("parseDashboardFilter", () => {
   it("requires a selected parent area for district and subdistrict links", async () => {
     const district = encodeAreaPath(["สงขลา", "หาดใหญ่"]);
     const subdistrict = encodeAreaPath(["สงขลา", "หาดใหญ่", "คอหงส์"]);
-    const withoutProvince = await parseDashboardFilter(Promise.resolve({
-      district,
-      subdistrict,
-    }));
+    const withoutProvince = await parseDashboardFilter(
+      Promise.resolve({
+        district,
+        subdistrict,
+      }),
+    );
+
     expect(withoutProvince.districts).toBeUndefined();
     expect(withoutProvince.subdistricts).toBeUndefined();
 
-    const withoutDistrict = await parseDashboardFilter(Promise.resolve({
-      province: "สงขลา",
-      subdistrict,
-    }));
+    const withoutDistrict = await parseDashboardFilter(
+      Promise.resolve({
+        province: "สงขลา",
+        subdistrict,
+      }),
+    );
+
     expect(withoutDistrict.subdistricts).toBeUndefined();
   });
 
   it("keeps provinces only in the selected region and clears their child areas", async () => {
     const southDistrict = encodeAreaPath(["Songkhla", "Hat Yai"]);
-    const filter = await parseDashboardFilter(Promise.resolve({
-      region: "north",
-      province: ["Songkhla", "Chiang Mai"],
-      district: southDistrict,
-    }));
+    const filter = await parseDashboardFilter(
+      Promise.resolve({
+        region: "north",
+        province: ["Songkhla", "Chiang Mai"],
+        district: southDistrict,
+      }),
+    );
 
     expect(filter.regions).toEqual(["north"]);
     expect(filter.provinces).toEqual(["Chiang Mai"]);
@@ -107,11 +122,13 @@ describe("parseDashboardFilter", () => {
     const songkhlaSubdistrict = encodeAreaPath(["สงขลา", "หาดใหญ่", "คอหงส์"]);
     const trangSubdistrict = encodeAreaPath(["ตรัง", "เมืองตรัง", "ทับเที่ยง"]);
 
-    expect(normalizeAreaSelections(
-      ["สงขลา"],
-      [songkhlaDistrict, trangDistrict],
-      [songkhlaSubdistrict, trangSubdistrict],
-    )).toEqual({
+    expect(
+      normalizeAreaSelections(
+        ["สงขลา"],
+        [songkhlaDistrict, trangDistrict],
+        [songkhlaSubdistrict, trangSubdistrict],
+      ),
+    ).toEqual({
       districts: [songkhlaDistrict],
       subdistricts: [songkhlaSubdistrict],
     });
@@ -147,6 +164,8 @@ describe("buildFilterQuery", () => {
     expect(params.getAll("region")).toEqual(["south", "north"]);
     expect(params.getAll("province")).toEqual(["สงขลา"]);
     expect(params.getAll("district")).toEqual(['["สงขลา","หาดใหญ่"]']);
-    expect(params.getAll("subdistrict")).toEqual(['["สงขลา","หาดใหญ่","คอหงส์"]']);
+    expect(params.getAll("subdistrict")).toEqual([
+      '["สงขลา","หาดใหญ่","คอหงส์"]',
+    ]);
   });
 });

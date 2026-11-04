@@ -2,9 +2,13 @@ import { getThaiRegionForProvince } from "@/src/lib/thaiRegions";
 
 export const encodeAreaPath = (parts: string[]) => JSON.stringify(parts);
 
-export const decodeAreaPath = (value: string, length: number): string[] | null => {
+export const decodeAreaPath = (
+  value: string,
+  length: number,
+): string[] | null => {
   try {
     const parts: unknown = JSON.parse(value);
+
     return Array.isArray(parts) &&
       parts.length === length &&
       parts.every((part) => typeof part === "string" && part.trim().length > 0)
@@ -23,11 +27,13 @@ export const normalizeAreaSelections = (
   const selectedProvinces = new Set(provinces ?? []);
   const validDistricts = districts?.filter((value) => {
     const path = decodeAreaPath(value, 2);
+
     return path && selectedProvinces.has(path[0]);
   });
   const selectedDistricts = new Set(validDistricts ?? []);
   const validSubdistricts = subdistricts?.filter((value) => {
     const path = decodeAreaPath(value, 3);
+
     return path && selectedDistricts.has(encodeAreaPath(path.slice(0, 2)));
   });
 

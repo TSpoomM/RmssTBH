@@ -1,8 +1,13 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { VendorSummaryService as VendorSummaryServiceType } from "../../core/services/summary/vendor.service";
-import { materialTableName, quantityColumnName } from "../../core/services/summary/sql";
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import {
+  materialTableName,
+  quantityColumnName,
+} from "../../core/services/summary/sql";
 
 const hasDb = Boolean(process.env.DB_HOST);
 
@@ -23,6 +28,7 @@ describe.skipIf(!hasDb)("VendorSummaryService risk page numbers", () => {
       import("../../core/services/summary/vendor.service"),
       import("@/src/lib/db"),
     ]);
+
     service = new VendorSummaryService();
     dbPool = dbModule.dbPool;
   });
@@ -73,7 +79,8 @@ describe.skipIf(!hasDb)("VendorSummaryService risk page numbers", () => {
     );
 
     const expectedShare =
-      (Number(raw?.topVendorTon ?? 0) / Number(raw?.factoryTotalTon || 1)) * 100;
+      (Number(raw?.topVendorTon ?? 0) / Number(raw?.factoryTotalTon || 1)) *
+      100;
 
     expect(
       Math.abs(sample.topVendorShare - expectedShare),
@@ -81,7 +88,10 @@ describe.skipIf(!hasDb)("VendorSummaryService risk page numbers", () => {
     ).toBeLessThan(0.1);
     const expectedTopTwoShare =
       (Number(raw?.topTwoTon ?? 0) / Number(raw?.factoryTotalTon || 1)) * 100;
-    expect(Math.abs(sample.topTwoShare - expectedTopTwoShare)).toBeLessThan(0.1);
+
+    expect(Math.abs(sample.topTwoShare - expectedTopTwoShare)).toBeLessThan(
+      0.1,
+    );
   });
 
   // riskLevel is derived purely from topVendorShare via fixed 50/30
@@ -106,11 +116,14 @@ describe.skipIf(!hasDb)("VendorSummaryService risk page numbers", () => {
 
   it("getVendorDependencyRisk's topTwoShare includes the second vendor", async () => {
     const risk = await service.getVendorDependencyRisk();
+
     expect(
       risk.some((factory) => factory.topTwoShare > factory.topVendorShare),
     ).toBe(true);
     risk.forEach((factory) => {
-      expect(factory.topTwoShare).toBeGreaterThanOrEqual(factory.topVendorShare);
+      expect(factory.topTwoShare).toBeGreaterThanOrEqual(
+        factory.topVendorShare,
+      );
       expect(factory.topTwoShare).toBeLessThanOrEqual(100.01);
     });
   });

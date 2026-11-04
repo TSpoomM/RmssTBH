@@ -1,7 +1,8 @@
 "use client";
 
-import { Component } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
+
+import { Component } from "react";
 import clsx from "clsx";
 
 type PanelProps = ComponentPropsWithoutRef<"section"> & {

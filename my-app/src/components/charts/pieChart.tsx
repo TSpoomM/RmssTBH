@@ -1,8 +1,9 @@
 "use client";
 
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component } from "react";
 import dynamic from "next/dynamic";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 export type ThemedPieChartSlice = {
   name: string;

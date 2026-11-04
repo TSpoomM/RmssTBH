@@ -1,14 +1,15 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
+import type { ChartOptions, HighchartsReactRefObject } from "@highcharts/react";
+import type { ThemedLineChartProps } from "@/src/components/charts/lineChart";
 
 import { Component, createRef } from "react";
 import { Chart, Legend, Tooltip, XAxis, YAxis } from "@highcharts/react";
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
-import type { ChartOptions, HighchartsReactRefObject } from "@highcharts/react";
 import { LineSeries } from "@highcharts/react/series/Line";
+
+import { Button } from "@/src/components/ui/button";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
-import type { ThemedLineChartProps } from "@/src/components/charts/lineChart";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
@@ -71,17 +72,24 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
   private syncAllSeriesVisible = () => {
     if (this.updatingAllSeries) return;
     const chart = this.chartRef.current?.chart;
+
     if (chart) {
-      this.setState({ allSeriesVisible: chart.series.every((item) => item.visible) });
+      this.setState({
+        allSeriesVisible: chart.series.every((item) => item.visible),
+      });
     }
   };
 
   private toggleAllSeries = () => {
     const chart = this.chartRef.current?.chart;
+
     if (!chart) return;
 
     const visible = !chart.series.every((item) => item.visible);
-    const changedSeries = chart.series.filter((item) => item.visible !== visible);
+    const changedSeries = chart.series.filter(
+      (item) => item.visible !== visible,
+    );
+
     if (changedSeries.length === 0) return;
 
     this.updatingAllSeries = true;
@@ -148,9 +156,9 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
         />
         <YAxis
           allowDecimals={valueDecimals !== undefined && valueDecimals > 0}
+          endOnTick={false}
           gridLineColor="var(--separator)"
           gridLineDashStyle="Dash"
-          tickPixelInterval={45}
           labels={{
             style: {
               color: "var(--muted)",
@@ -161,8 +169,6 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
           maxPadding={0.08}
           min={yMin}
           minPadding={0.08}
-          startOnTick={false}
-          endOnTick={false}
           plotLines={plotLines.map((line) => ({
             color: line.color,
             dashStyle: "LongDash",
@@ -180,6 +186,8 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
             width: 1.5,
             zIndex: 3,
           }))}
+          startOnTick={false}
+          tickPixelInterval={45}
           title={{
             style: {
               color: "var(--muted)",
@@ -212,14 +220,19 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
             <LineSeries
               key={item.name}
               color={color}
-              name={formatMaterialLabelMarkup(item.name)}
               data={item.data}
+              name={formatMaterialLabelMarkup(item.name)}
               options={{
                 dashStyle: item.dashed ? "ShortDash" : "Solid",
                 dataLabels: {
                   enabled: dataLabelsEnabled,
                   format: `{point.y:,.${valueDecimals ?? 2}f}`,
-                  style: { color: "var(--foreground)", fontSize: "11px", fontWeight: "700", textOutline: "none" },
+                  style: {
+                    color: "var(--foreground)",
+                    fontSize: "11px",
+                    fontWeight: "700",
+                    textOutline: "none",
+                  },
                 },
                 lineWidth: item.dashed ? 2.5 : 3,
                 events: {

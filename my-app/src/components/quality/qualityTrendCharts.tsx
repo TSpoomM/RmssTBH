@@ -1,15 +1,17 @@
 "use client";
 
-import { Component } from "react";
-import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
-import { Select } from "@/src/components/ui/select";
 import type {
   MonthlyGroupedQualityModel,
   MonthlyMaterialQualityModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
+import { Component } from "react";
+
+import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
+import { Select } from "@/src/components/ui/select";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { pivotMonthlySeries, type TrendView } from "@/src/lib/chartData";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 type QualityTrendMode = "all" | "material";
 type QualityTrendKind = "coverage" | "average";
@@ -32,7 +34,10 @@ type QualityTrendCardState = {
 
 const testNames = ["DRC", "Dirt", "N2", "P0", "P30", "PRI", "MV", "Ash"];
 
-class QualityTrendCard extends Component<QualityTrendCardProps, QualityTrendCardState> {
+class QualityTrendCard extends Component<
+  QualityTrendCardProps,
+  QualityTrendCardState
+> {
   state: QualityTrendCardState = {
     mode: "all",
     testName: "DRC",
@@ -75,7 +80,9 @@ class QualityTrendCard extends Component<QualityTrendCardProps, QualityTrendCard
       series: this.getSeries(),
       valueDecimals: 2,
       valueSuffix: isCoverage ? "%" : undefined,
-      yAxisTitle: isCoverage ? "%" : getDictionary(language).testingOverview.average,
+      yAxisTitle: isCoverage
+        ? "%"
+        : getDictionary(language).testingOverview.average,
     };
 
     return (
@@ -93,7 +100,9 @@ class QualityTrendCard extends Component<QualityTrendCardProps, QualityTrendCard
               ]}
               selectedKey={this.state.mode}
               triggerClassName="bg-field-background"
-              onSelectionChange={(mode) => this.setState({ mode: mode as QualityTrendMode })}
+              onSelectionChange={(mode) =>
+                this.setState({ mode: mode as QualityTrendMode })
+              }
             />
             {this.state.mode !== "all" ? (
               <Select
@@ -109,7 +118,9 @@ class QualityTrendCard extends Component<QualityTrendCardProps, QualityTrendCard
             ) : null}
           </div>
         }
-        description={isCoverage ? t.testingTrendDescription : t.qualityTrendDescription}
+        description={
+          isCoverage ? t.testingTrendDescription : t.qualityTrendDescription
+        }
         language={language}
         months={months}
         title={isCoverage ? t.testingTrendTitle : t.qualityTrendTitle}

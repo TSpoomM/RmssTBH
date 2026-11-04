@@ -1,14 +1,12 @@
 import type { RowDataPacket } from "mysql2";
-import { cache } from "react";
 import type {
   DashboardFilter,
   DashboardFilterOptions,
   AreaFilterOption,
 } from "@/src/core/models/dashboard/dashboardFilter.model";
-import { dbPool } from "@/src/lib/db";
-import { cached } from "@/src/lib/queryCache";
-import { decodeAreaPath, encodeAreaPath } from "@/src/lib/areaFilter";
-import { getProvincesForRegions, getThaiRegionForProvince, thaiRegions } from "@/src/lib/thaiRegions";
+
+import { cache } from "react";
+
 import {
   materialTableName,
   sourceToken,
@@ -21,6 +19,17 @@ import {
   districtExpression,
   subdistrictExpression,
 } from "./sql";
+
+import { dbPool } from "@/src/lib/db";
+import { cached } from "@/src/lib/queryCache";
+import { decodeAreaPath, encodeAreaPath } from "@/src/lib/areaFilter";
+import {
+  getProvincesForRegions,
+  getThaiRegionForProvince,
+  normalizeProvinceName,
+  provinceMatchExpression,
+  thaiRegions,
+} from "@/src/lib/thaiRegions";
 
 type FilterOptionRow = RowDataPacket & {
   value: string | null;
@@ -92,6 +101,7 @@ export class MaterialQueryService {
     const finalSql = segments.join(source);
 
     const revision = await getMaterialRevision();
+
     return cached(JSON.stringify([revision, finalSql, orderedParams]), () =>
       dbPool.query<T>(finalSql, orderedParams),
     );
@@ -105,8 +115,16 @@ export class MaterialQueryService {
   protected async getFilteredSource() {
     const conditions: string[] = [];
     const sourceParams: string[] = [];
-    const { factoryCodes, materialDescriptions, regions, provinces, districts, subdistricts, fromDate, toDate } =
-      this.filter;
+    const {
+      factoryCodes,
+      materialDescriptions,
+      regions,
+      provinces,
+      districts,
+      subdistricts,
+      fromDate,
+      toDate,
+    } = this.filter;
 
     if (factoryCodes?.length) {
       conditions.push(
@@ -123,31 +141,46 @@ export class MaterialQueryService {
     }
 
     if (regions?.length) {
-      const regionProvinces = getProvincesForRegions(regions).map((province) => province.toLowerCase());
-      conditions.push(regionProvinces.length
-        ? `LOWER(${provinceExpression}) IN (${regionProvinces.map(() => "?").join(", ")})`
-        : "1 = 0");
+      const regionProvinces = getProvincesForRegions(regions).map(
+        normalizeProvinceName,
+      );
+
+      conditions.push(
+        regionProvinces.length
+          ? `${provinceMatchExpression(provinceExpression)} IN (${regionProvinces.map(() => "?").join(", ")})`
+          : "1 = 0",
+      );
       sourceParams.push(...regionProvinces);
     }
 
     if (provinces?.length) {
-      conditions.push(`${provinceExpression} IN (${provinces.map(() => "?").join(", ")})`);
+      conditions.push(
+        `${provinceExpression} IN (${provinces.map(() => "?").join(", ")})`,
+      );
       sourceParams.push(...provinces);
     }
 
-    const districtPaths = districts?.map((value) => decodeAreaPath(value, 2)).filter(
-      (path): path is string[] => path !== null,
-    ) ?? [];
+    const districtPaths =
+      districts
+        ?.map((value) => decodeAreaPath(value, 2))
+        .filter((path): path is string[] => path !== null) ?? [];
+
     if (districtPaths.length) {
-      conditions.push(`(${provinceExpression}, ${districtExpression}) IN (${districtPaths.map(() => "(?, ?)").join(", ")})`);
+      conditions.push(
+        `(${provinceExpression}, ${districtExpression}) IN (${districtPaths.map(() => "(?, ?)").join(", ")})`,
+      );
       sourceParams.push(...districtPaths.flat());
     }
 
-    const subdistrictPaths = subdistricts?.map((value) => decodeAreaPath(value, 3)).filter(
-      (path): path is string[] => path !== null,
-    ) ?? [];
+    const subdistrictPaths =
+      subdistricts
+        ?.map((value) => decodeAreaPath(value, 3))
+        .filter((path): path is string[] => path !== null) ?? [];
+
     if (subdistrictPaths.length) {
-      conditions.push(`(${provinceExpression}, ${districtExpression}, ${subdistrictExpression}) IN (${subdistrictPaths.map(() => "(?, ?, ?)").join(", ")})`);
+      conditions.push(
+        `(${provinceExpression}, ${districtExpression}, ${subdistrictExpression}) IN (${subdistrictPaths.map(() => "(?, ?, ?)").join(", ")})`,
+      );
       sourceParams.push(...subdistrictPaths.flat());
     }
 
@@ -178,7 +211,11 @@ export class MaterialQueryService {
   // Options ignore the active filter, but change when import batches change.
   async getFilterOptions(): Promise<DashboardFilterOptions> {
     const revision = await getMaterialRevision();
-    return cached(`filter-options-with-regions-and-local-areas-and-document-date-range:${revision}`, () => this.loadFilterOptions());
+
+    return cached(
+      `filter-options-with-regions-and-local-areas-and-document-date-range:${revision}`,
+      () => this.loadFilterOptions(),
+    );
   }
 
   private async loadFilterOptions(): Promise<DashboardFilterOptions> {
@@ -221,7 +258,13 @@ export class MaterialQueryService {
         DATE_FORMAT(MAX(\`${documentDateColumnName}\`), '%Y-%m-%d') AS lastDate
       FROM \`${materialTableName}\`
     `);
-    const [[factoryRows], [materialRows], [areaRows], [monthRows], [dateRangeRows]] = await Promise.all([
+    const [
+      [factoryRows],
+      [materialRows],
+      [areaRows],
+      [monthRows],
+      [dateRangeRows],
+    ] = await Promise.all([
       factoryQuery,
       materialQuery,
       areaQuery,
@@ -232,31 +275,52 @@ export class MaterialQueryService {
     const provinces = new Map<string, AreaFilterOption>();
     const districts = new Map<string, AreaFilterOption>();
     const subdistricts = new Map<string, AreaFilterOption>();
-    areaRows.forEach(({ province, provinceLocal, district, districtLocal, subdistrict, subdistrictLocal }) => {
-      if (!province) return;
-      const localProvince = provinceLocal || province;
-      if (!provinces.has(province) || provinceLocal) {
-        provinces.set(province, { value: province, label: province, localLabel: localProvince });
-      }
-      if (!district) return;
-      const districtValue = encodeAreaPath([province, district]);
-      if (!districts.has(districtValue) || districtLocal) {
-        districts.set(districtValue, {
-          value: districtValue,
-          label: `${district} — ${province}`,
-          localLabel: `${districtLocal || district} — ${localProvince}`,
-        });
-      }
-      if (!subdistrict) return;
-      const subdistrictValue = encodeAreaPath([province, district, subdistrict]);
-      if (!subdistricts.has(subdistrictValue) || subdistrictLocal) {
-        subdistricts.set(subdistrictValue, {
-          value: subdistrictValue,
-          label: `${subdistrict} — ${district} — ${province}`,
-          localLabel: `${subdistrictLocal || subdistrict} — ${districtLocal || district} — ${localProvince}`,
-        });
-      }
-    });
+
+    areaRows.forEach(
+      ({
+        province,
+        provinceLocal,
+        district,
+        districtLocal,
+        subdistrict,
+        subdistrictLocal,
+      }) => {
+        if (!province) return;
+        const localProvince = provinceLocal || province;
+
+        if (!provinces.has(province) || provinceLocal) {
+          provinces.set(province, {
+            value: province,
+            label: province,
+            localLabel: localProvince,
+          });
+        }
+        if (!district) return;
+        const districtValue = encodeAreaPath([province, district]);
+
+        if (!districts.has(districtValue) || districtLocal) {
+          districts.set(districtValue, {
+            value: districtValue,
+            label: `${district} — ${province}`,
+            localLabel: `${districtLocal || district} — ${localProvince}`,
+          });
+        }
+        if (!subdistrict) return;
+        const subdistrictValue = encodeAreaPath([
+          province,
+          district,
+          subdistrict,
+        ]);
+
+        if (!subdistricts.has(subdistrictValue) || subdistrictLocal) {
+          subdistricts.set(subdistrictValue, {
+            value: subdistrictValue,
+            label: `${subdistrict} — ${district} — ${province}`,
+            localLabel: `${subdistrictLocal || subdistrict} — ${districtLocal || district} — ${localProvince}`,
+          });
+        }
+      },
+    );
 
     return {
       factories: factoryRows.map((row) => ({
@@ -267,11 +331,15 @@ export class MaterialQueryService {
         .map((row) => row.value ?? "N/A")
         .sort((first, second) => first.localeCompare(second, "th")),
       regions: thaiRegions
-        .filter((region) => [...provinces.keys()].some((province) =>
-          getThaiRegionForProvince(province) === region.value,
-        ))
+        .filter((region) =>
+          [...provinces.keys()].some(
+            (province) => getThaiRegionForProvince(province) === region.value,
+          ),
+        )
         .map(({ value, label, localLabel }) => ({ value, label, localLabel })),
-      provinces: [...provinces.values()].sort((first, second) => first.label.localeCompare(second.label, "en")),
+      provinces: [...provinces.values()].sort((first, second) =>
+        first.label.localeCompare(second.label, "en"),
+      ),
       districts: [...districts.values()],
       subdistricts: [...subdistricts.values()],
       months: monthRows.map((row) => row.value ?? "").filter(Boolean),

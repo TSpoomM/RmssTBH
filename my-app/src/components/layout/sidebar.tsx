@@ -1,6 +1,7 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
+import type { LanguageMode } from "@/src/lib/navigation";
+import type { MenuItem } from "@/src/core/models/siteConfig.model";
 
 import { Component } from "react";
 import Image from "next/image";
@@ -9,14 +10,17 @@ import { usePathname, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
+import { Button } from "@/src/components/ui/button";
 import { ThemeSwitch } from "@/src/components/layout/themeSwitch";
 import { navigationIcons } from "@/src/components/layout/navigationIcons";
 import { siteConfig } from "@/src/config/site";
 import { useLanguagePreference } from "@/src/hooks/language";
-import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
+import {
+  buildFilterQuery,
+  parseFilterRecord,
+  searchParamsToRecord,
+} from "@/src/lib/dashboardFilter";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { LanguageMode } from "@/src/lib/navigation";
-import type { MenuItem } from "@/src/core/models/siteConfig.model";
 
 type SidebarProps = {
   language: LanguageMode;
@@ -81,8 +85,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
 
   private isActive(href: string) {
     return (
-      this.props.pathname === href ||
-      this.props.pathname.startsWith(`${href}/`)
+      this.props.pathname === href || this.props.pathname.startsWith(`${href}/`)
     );
   }
 
@@ -98,10 +101,10 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/95 p-1">
           <Image
+            priority
             alt={`${siteConfig.name} logo`}
             className="h-8 w-8 object-contain"
             height={100}
-            priority
             src="/Logo.png"
             width={100}
           />
@@ -355,14 +358,16 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const filterQuery = buildFilterQuery(parseFilterRecord(searchParamsToRecord(new URLSearchParams(searchParams))));
+  const filterQuery = buildFilterQuery(
+    parseFilterRecord(searchParamsToRecord(new URLSearchParams(searchParams))),
+  );
   const { language, setLanguage } = useLanguagePreference(initialLanguage);
 
   return (
     <SidebarComponent
+      filterQuery={filterQuery}
       language={language}
       pathname={pathname}
-      filterQuery={filterQuery}
       setLanguage={setLanguage}
     />
   );

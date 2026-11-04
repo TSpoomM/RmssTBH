@@ -1,18 +1,18 @@
 "use client";
 
-import {
-  ToastProvider as HeroToastProvider,
-  toast,
-} from "@heroui/react";
+import type { ToastProps, ToastProviderProps } from "@heroui/react";
+
+import { ToastProvider as HeroToastProvider, toast } from "@heroui/react";
 import { Component, type ReactNode } from "react";
-import type {
-  ToastProps,
-  ToastProviderProps,
-} from "@heroui/react";
 import clsx from "clsx";
 
 export type AppToastProps = ToastProviderProps;
-export type ToastAlertStatus = "accent" | "danger" | "default" | "success" | "warning";
+export type ToastAlertStatus =
+  | "accent"
+  | "danger"
+  | "default"
+  | "success"
+  | "warning";
 export type ToastAlertProps = {
   description?: ReactNode;
   status?: ToastAlertStatus;
@@ -26,7 +26,12 @@ export class Toast extends Component<AppToastProps> {
   static readonly danger = toast.danger;
   static readonly info = toast.info;
   static readonly warning = toast.warning;
-  static alert({ description, status = "accent", timeout, title }: ToastAlertProps) {
+  static alert({
+    description,
+    status = "accent",
+    timeout,
+    title,
+  }: ToastAlertProps) {
     if (status === "success") {
       return toast.success(title, { description, timeout });
     }

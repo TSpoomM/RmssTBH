@@ -1,9 +1,11 @@
 "use client";
 
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
+
 import { languageCookieName } from "@/src/lib/languageCookie";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 const languageStorageKey = "rmss-language";
 const cookieMaxAgeSeconds = 60 * 60 * 24 * 365;

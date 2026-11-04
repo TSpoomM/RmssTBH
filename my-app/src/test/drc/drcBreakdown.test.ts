@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
 import type Highcharts from "highcharts";
+
+import { describe, expect, it } from "vitest";
+
 import { DrcBreakdown } from "@/src/components/drc/drcBreakdown";
 import { DrcSummary } from "@/src/core/domain/drcSummary";
 
@@ -22,6 +24,7 @@ describe("buildDrcBarOptions", () => {
     const series = options.series?.[0] as
       | Highcharts.SeriesBarOptions
       | undefined;
+
     expect(options.yAxis).toEqual(
       expect.objectContaining({ min: 0, max: 100 }),
     );
@@ -61,7 +64,9 @@ describe("summarizeDrcPeriod", () => {
       row("Factory C", 55, 100),
     ]);
 
-    expect(result.averageDrc).toBeCloseTo((50 * 100 + 70 * 100 + 80 * 10 + 55 * 100) / 310);
+    expect(result.averageDrc).toBeCloseTo(
+      (50 * 100 + 70 * 100 + 80 * 10 + 55 * 100) / 310,
+    );
     expect(result.totalVolumeTon).toBe(310);
     expect(result.highest?.name).toBe("Factory B");
     expect(result.lowest?.name).toBe("Factory C");

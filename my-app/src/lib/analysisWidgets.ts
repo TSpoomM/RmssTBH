@@ -1,8 +1,3 @@
-import {
-  getAnalysisMetric,
-  getDefaultChartType,
-  getMetricChartTypes,
-} from "@/src/core/domain/analysisMetrics";
 import type {
   AnalysisChartType,
   AnalysisMetricModel,
@@ -16,8 +11,15 @@ import type {
   AnalysisWidgetSpan,
 } from "@/src/core/models/analysis/analysisWidget.model";
 import type { DashboardFilter } from "@/src/core/models/dashboard/dashboardFilter.model";
+
+import {
+  getAnalysisMetric,
+  getDefaultChartType,
+  getMetricChartTypes,
+} from "@/src/core/domain/analysisMetrics";
 import {
   buildFilterQuery,
+  maxFilterValues,
   parseFilterRecord,
   searchParamsToRecord,
 } from "@/src/lib/dashboardFilter";
@@ -34,8 +36,10 @@ const summaries = ["latest", "average", "total"] as const;
 const heights = ["sm", "md", "lg"] as const;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
-const pick = <T extends string>(options: readonly T[], value: string | undefined) =>
-  options.find((option) => option === value);
+const pick = <T extends string>(
+  options: readonly T[],
+  value: string | undefined,
+) => options.find((option) => option === value);
 
 export const getMetricSplits = (metric: AnalysisMetricModel): AnalysisSplit[] =>
   metric.splits ?? [];
@@ -48,7 +52,11 @@ export const defaultWidgetSettings = (
   period: "month",
   split: getMetricSplits(metric)[0] ?? "factory",
   summary:
-    metric.aggregate === "sum" ? "total" : metric.aggregate === "latest" ? "latest" : "average",
+    metric.aggregate === "sum"
+      ? "total"
+      : metric.aggregate === "latest"
+        ? "latest"
+        : "average",
   dataLabels: metric.kind === "ranking",
   averageLine: false,
   height: "md",
@@ -77,8 +85,9 @@ export const fitWidgetSettings = (
   return merged;
 };
 
-export const defaultWidgetSpan = (metric: AnalysisMetricModel): AnalysisWidgetSpan =>
-  metric.kind === "series" ? 6 : 3;
+export const defaultWidgetSpan = (
+  metric: AnalysisMetricModel,
+): AnalysisWidgetSpan => (metric.kind === "series" ? 6 : 3);
 
 export const createAnalysisWidget = (
   metricId: string,
@@ -91,7 +100,8 @@ export const createAnalysisWidget = (
   }
 
   const chartType =
-    overrides.chartType && getMetricChartTypes(metric).includes(overrides.chartType)
+    overrides.chartType &&
+    getMetricChartTypes(metric).includes(overrides.chartType)
       ? overrides.chartType
       : getDefaultChartType(metric);
 
@@ -133,7 +143,8 @@ const parseSpan = (value: string | undefined): AnalysisWidgetSpan => {
   return analysisSpanOptions.find((span) => span === sixths) ?? 3;
 };
 
-const encodeList = (values: string[]) => values.map(encodeURIComponent).join("|");
+const encodeList = (values: string[]) =>
+  values.map(encodeURIComponent).join("|");
 const decodeList = (value: string) =>
   value
     .split("|")
@@ -144,7 +155,8 @@ const decodeList = (value: string) =>
         return "";
       }
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .slice(0, maxFilterValues);
 
 const serializeSettings = (
   metric: AnalysisMetricModel,
@@ -154,17 +166,35 @@ const serializeSettings = (
   const { filter } = settings;
   const entries: [string, string | undefined][] = [
     ["n", settings.title ? encodeURIComponent(settings.title) : undefined],
-    ["l", settings.limit !== defaults.limit ? String(settings.limit) : undefined],
+    [
+      "l",
+      settings.limit !== defaults.limit ? String(settings.limit) : undefined,
+    ],
     ["s", settings.sort !== defaults.sort ? settings.sort : undefined],
     ["p", settings.period !== defaults.period ? settings.period : undefined],
     ["g", settings.split !== defaults.split ? settings.split : undefined],
     ["k", settings.summary !== defaults.summary ? settings.summary : undefined],
-    ["d", settings.dataLabels !== defaults.dataLabels ? (settings.dataLabels ? "1" : "0") : undefined],
+    [
+      "d",
+      settings.dataLabels !== defaults.dataLabels
+        ? settings.dataLabels
+          ? "1"
+          : "0"
+        : undefined,
+    ],
     ["a", settings.averageLine ? "1" : undefined],
     ["t", settings.target !== undefined ? String(settings.target) : undefined],
     ["h", settings.height !== defaults.height ? settings.height : undefined],
-    ["f", filter.factoryCodes?.length ? encodeList(filter.factoryCodes) : undefined],
-    ["m", filter.materialDescriptions?.length ? encodeList(filter.materialDescriptions) : undefined],
+    [
+      "f",
+      filter.factoryCodes?.length ? encodeList(filter.factoryCodes) : undefined,
+    ],
+    [
+      "m",
+      filter.materialDescriptions?.length
+        ? encodeList(filter.materialDescriptions)
+        : undefined,
+    ],
     ["from", filter.fromDate],
     ["to", filter.toDate],
   ];
@@ -184,7 +214,10 @@ const parseSettings = (
       .split(";")
       .map((entry) => {
         const index = entry.indexOf("=");
-        return index > 0 ? [entry.slice(0, index), entry.slice(index + 1)] as const : null;
+
+        return index > 0
+          ? ([entry.slice(0, index), entry.slice(index + 1)] as const)
+          : null;
       })
       .filter((entry): entry is readonly [string, string] => entry !== null),
   );
@@ -197,7 +230,8 @@ const parseSettings = (
   };
   const limit = Number(raw.get("l"));
   const target = Number(raw.get("t"));
-  const date = (text: string | undefined) => (text && datePattern.test(text) ? text : undefined);
+  const date = (text: string | undefined) =>
+    text && datePattern.test(text) ? text : undefined;
   const filter: AnalysisWidgetFilter = {};
   const factoryCodes = raw.has("f") ? decodeList(raw.get("f")!) : [];
   const materials = raw.has("m") ? decodeList(raw.get("m")!) : [];
@@ -209,15 +243,25 @@ const parseSettings = (
 
   return fitWidgetSettings(metric, {
     title: decode(raw.get("n"))?.slice(0, maxAnalysisTitleLength) || undefined,
-    ...(analysisLimitOptions.some((option) => option === limit) ? { limit } : {}),
-    ...(pick(sortOrders, raw.get("s")) ? { sort: pick(sortOrders, raw.get("s")) } : {}),
-    ...(pick(periods, raw.get("p")) ? { period: pick(periods, raw.get("p")) } : {}),
+    ...(analysisLimitOptions.some((option) => option === limit)
+      ? { limit }
+      : {}),
+    ...(pick(sortOrders, raw.get("s"))
+      ? { sort: pick(sortOrders, raw.get("s")) }
+      : {}),
+    ...(pick(periods, raw.get("p"))
+      ? { period: pick(periods, raw.get("p")) }
+      : {}),
     ...(raw.has("g") ? { split: raw.get("g") as AnalysisSplit } : {}),
-    ...(pick(summaries, raw.get("k")) ? { summary: pick(summaries, raw.get("k")) } : {}),
+    ...(pick(summaries, raw.get("k"))
+      ? { summary: pick(summaries, raw.get("k")) }
+      : {}),
     ...(raw.has("d") ? { dataLabels: raw.get("d") === "1" } : {}),
     averageLine: raw.get("a") === "1",
     target: raw.has("t") && Number.isFinite(target) ? target : undefined,
-    ...(pick(heights, raw.get("h")) ? { height: pick(heights, raw.get("h")) } : {}),
+    ...(pick(heights, raw.get("h"))
+      ? { height: pick(heights, raw.get("h")) }
+      : {}),
     filter,
   });
 };
@@ -226,7 +270,12 @@ export const serializeAnalysisWidget = (widget: AnalysisWidgetModel) => {
   const metric = getAnalysisMetric(widget.metricId);
   const settings = metric ? serializeSettings(metric, widget.settings) : "";
 
-  return [widget.metricId, widget.chartType, serializeSpan(widget.span), settings]
+  return [
+    widget.metricId,
+    widget.chartType,
+    serializeSpan(widget.span),
+    settings,
+  ]
     .filter(Boolean)
     .join(widgetPartSeparator);
 };
@@ -284,13 +333,15 @@ export const mergeWidgetFilter = (
 ): DashboardFilter => {
   const merged = { ...pageFilter };
 
-  (Object.keys(widgetFilter) as (keyof AnalysisWidgetFilter)[]).forEach((key) => {
-    const value = widgetFilter[key];
+  (Object.keys(widgetFilter) as (keyof AnalysisWidgetFilter)[]).forEach(
+    (key) => {
+      const value = widgetFilter[key];
 
-    if (Array.isArray(value) ? value.length : value) {
-      Object.assign(merged, { [key]: value });
-    }
-  });
+      if (Array.isArray(value) ? value.length : value) {
+        Object.assign(merged, { [key]: value });
+      }
+    },
+  );
 
   return merged;
 };
@@ -326,6 +377,8 @@ export const sanitizeAnalysisQuery = (search: string) => {
 
   return buildAnalysisQuery(
     widgets,
-    new URLSearchParams(filterQuery.startsWith("?") ? filterQuery.slice(1) : ""),
+    new URLSearchParams(
+      filterQuery.startsWith("?") ? filterQuery.slice(1) : "",
+    ),
   );
 };

@@ -6,7 +6,14 @@ import type {
 
 // The tests most often searched by come first.
 export const storageQualityKeys: StorageQualityKey[] = [
-  "p0", "pri", "dirt", "ash", "drc", "n2", "p30", "mv",
+  "p0",
+  "pri",
+  "dirt",
+  "ash",
+  "drc",
+  "n2",
+  "p30",
+  "mv",
 ];
 
 export const storageQualityLabels: Record<StorageQualityKey, string> = {
@@ -42,7 +49,8 @@ export const parseStorageMinimums = (
   );
 };
 
-export const serializeStorageMinimum = ({ key, min }: StorageQualityMinimum) => `${key}:${min}`;
+export const serializeStorageMinimum = ({ key, min }: StorageQualityMinimum) =>
+  `${key}:${min}`;
 
 /** Whether a batch reaches every minimum; a missing value never does. */
 export const meetsStorageMinimums = (

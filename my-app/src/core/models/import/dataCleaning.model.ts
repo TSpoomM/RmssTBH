@@ -18,7 +18,10 @@ export type DataCleaningPreview = {
 
 // Repeated groups by outcome: every line removed, some lines left after
 // pairing, or no cancellation at all (every line kept).
-export type DataCleaningGroupKind = "fullyCancelled" | "partiallyCancelled" | "uncancelled";
+export type DataCleaningGroupKind =
+  | "fullyCancelled"
+  | "partiallyCancelled"
+  | "uncancelled";
 
 export type DataCleaningLine = {
   id: number;

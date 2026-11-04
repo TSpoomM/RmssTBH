@@ -22,17 +22,37 @@ export const analysisPresets: AnalysisPresetModel[] = [
     id: "vendor-overview",
     widgets: [
       { metricId: "volume-by-vendor", chartType: "bar", span: 3 },
-      { metricId: "vendor-dependency", chartType: "bar", span: 3, settings: { target: 50 } },
-      { metricId: "vendor-dependency-monthly", chartType: "line", span: 6, settings: { target: 50 } },
+      {
+        metricId: "vendor-dependency",
+        chartType: "bar",
+        span: 3,
+        settings: { target: 50 },
+      },
+      {
+        metricId: "vendor-dependency-monthly",
+        chartType: "line",
+        span: 6,
+        settings: { target: 50 },
+      },
     ],
   },
   {
     id: "area-overview",
     widgets: [
       { metricId: "volume-by-province", chartType: "bar", span: 3 },
-      { metricId: "drc-by-province", chartType: "bar", span: 3, settings: { averageLine: true } },
+      {
+        metricId: "drc-by-province",
+        chartType: "bar",
+        span: 3,
+        settings: { averageLine: true },
+      },
       { metricId: "volume-by-district", chartType: "bar", span: 3 },
-      { metricId: "drc-by-district", chartType: "bar", span: 3, settings: { averageLine: true } },
+      {
+        metricId: "drc-by-district",
+        chartType: "bar",
+        span: 3,
+        settings: { averageLine: true },
+      },
     ],
   },
 ];

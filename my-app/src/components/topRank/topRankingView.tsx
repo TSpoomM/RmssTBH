@@ -1,5 +1,8 @@
 "use client";
 
+import type { LanguageMode } from "@/src/lib/navigation";
+import type { StackedBarData } from "@/src/lib/chartData";
+
 import { Component } from "react";
 import Link from "next/link";
 import clsx from "clsx";
@@ -8,9 +11,10 @@ import { MapPin, Store } from "lucide-react";
 import { StackedBarChart } from "@/src/components/charts/stackedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { buildDashboardModeHref, type RankingMode } from "@/src/lib/dashboardMode";
-import type { LanguageMode } from "@/src/lib/navigation";
-import type { StackedBarData } from "@/src/lib/chartData";
+import {
+  buildDashboardModeHref,
+  type RankingMode,
+} from "@/src/lib/dashboardMode";
 
 type TopRankingChartProps = {
   charts: Record<RankingMode, StackedBarData>;
@@ -26,10 +30,30 @@ export class TopRankingChart extends Component<TopRankingChartProps> {
     const t = getDictionary(this.props.language).topRanking;
 
     return [
-      { id: "vendor" as const, label: t.modeVendor, icon: Store, labelWidth: 320 },
-      { id: "province" as const, label: t.modeProvince, icon: MapPin, labelWidth: 180 },
-      { id: "district" as const, label: t.modeDistrict, icon: MapPin, labelWidth: 260 },
-      { id: "subdistrict" as const, label: t.modeSubdistrict, icon: MapPin, labelWidth: 340 },
+      {
+        id: "vendor" as const,
+        label: t.modeVendor,
+        icon: Store,
+        labelWidth: 320,
+      },
+      {
+        id: "province" as const,
+        label: t.modeProvince,
+        icon: MapPin,
+        labelWidth: 180,
+      },
+      {
+        id: "district" as const,
+        label: t.modeDistrict,
+        icon: MapPin,
+        labelWidth: 260,
+      },
+      {
+        id: "subdistrict" as const,
+        label: t.modeSubdistrict,
+        icon: MapPin,
+        labelWidth: 340,
+      },
     ];
   }
 
@@ -56,7 +80,12 @@ export class TopRankingChart extends Component<TopRankingChartProps> {
                   ? "bg-accent text-accent-foreground shadow-sm"
                   : "text-muted hover:bg-accent-soft hover:text-accent",
               )}
-              href={buildDashboardModeHref("/top-vendors", this.props.searchParams, option.id, "vendor")}
+              href={buildDashboardModeHref(
+                "/top-vendors",
+                this.props.searchParams,
+                option.id,
+                "vendor",
+              )}
               prefetch={false}
               scroll={false}
             >

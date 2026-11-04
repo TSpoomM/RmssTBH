@@ -1,12 +1,17 @@
 "use client";
 
+import type {
+  DashboardFilter,
+  DashboardFilterOptions,
+} from "@/src/core/models/dashboard/dashboardFilter.model";
+import type { DashboardStatTone } from "@/src/core/models/dashboard/dashboardStat.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component, createContext, type ReactNode } from "react";
 import clsx from "clsx";
 import { CalendarDays } from "lucide-react";
-import type { DashboardFilter, DashboardFilterOptions } from "@/src/core/models/dashboard/dashboardFilter.model";
-import type { DashboardStatTone } from "@/src/core/models/dashboard/dashboardStat.model";
+
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 export type KpiTileProps = {
   label: string;
@@ -62,7 +67,10 @@ export class KpiTile extends Component<KpiTileProps> {
           ) : null}
         </p>
         {detail ? (
-          <p className="text-sm font-semibold leading-snug tabular-nums text-foreground" title={detail}>
+          <p
+            className="text-sm font-semibold leading-snug tabular-nums text-foreground"
+            title={detail}
+          >
             {detail}
           </p>
         ) : null}
@@ -82,11 +90,15 @@ type SummaryContextValue = {
 };
 
 const DashboardSummaryContext = createContext<SummaryContextValue | null>(null);
+
 export const DashboardSelectionContext = createContext<DashboardFilter>({});
 
-export class DashboardSummaryProvider extends Component<SummaryContextValue & { children: ReactNode }> {
+export class DashboardSummaryProvider extends Component<
+  SummaryContextValue & { children: ReactNode }
+> {
   render() {
     const { children, dateRange, language } = this.props;
+
     return (
       <DashboardSummaryContext.Provider value={{ dateRange, language }}>
         {children}
@@ -107,25 +119,38 @@ class SummaryDateRange extends Component {
   render() {
     return (
       <DashboardSummaryContext.Consumer>
-        {(summary) => summary && (
-          <DashboardSelectionContext.Consumer>
-            {(filter) => {
-              const firstDate = filter.fromDate ?? summary.dateRange.firstDate;
-              const lastDate = filter.toDate ?? summary.dateRange.lastDate;
-              const t = getDictionary(summary.language).filterShell;
-              const dateRange = firstDate && lastDate
-                ? `${SummaryDateRange.formatDate(firstDate, summary.language)} – ${SummaryDateRange.formatDate(lastDate, summary.language)}`
-                : t.dateRangeEmpty;
-              return (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-separator/70 bg-surface-secondary px-4 py-2.5 text-sm">
-                  <CalendarDays aria-hidden className="shrink-0 text-accent" size={17} />
-                  <span className="font-semibold text-muted">{t.dateRangeLabel}</span>
-                  <span className="font-bold tabular-nums text-foreground">{dateRange}</span>
-                </div>
-              );
-            }}
-          </DashboardSelectionContext.Consumer>
-        )}
+        {(summary) =>
+          summary && (
+            <DashboardSelectionContext.Consumer>
+              {(filter) => {
+                const firstDate =
+                  filter.fromDate ?? summary.dateRange.firstDate;
+                const lastDate = filter.toDate ?? summary.dateRange.lastDate;
+                const t = getDictionary(summary.language).filterShell;
+                const dateRange =
+                  firstDate && lastDate
+                    ? `${SummaryDateRange.formatDate(firstDate, summary.language)} – ${SummaryDateRange.formatDate(lastDate, summary.language)}`
+                    : t.dateRangeEmpty;
+
+                return (
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-separator/70 bg-surface-secondary px-4 py-2.5 text-sm">
+                    <CalendarDays
+                      aria-hidden
+                      className="shrink-0 text-accent"
+                      size={17}
+                    />
+                    <span className="font-semibold text-muted">
+                      {t.dateRangeLabel}
+                    </span>
+                    <span className="font-bold tabular-nums text-foreground">
+                      {dateRange}
+                    </span>
+                  </div>
+                );
+              }}
+            </DashboardSelectionContext.Consumer>
+          )
+        }
       </DashboardSummaryContext.Consumer>
     );
   }

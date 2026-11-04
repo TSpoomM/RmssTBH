@@ -1,12 +1,14 @@
 "use client";
 
+import type { ChartOptions } from "@highcharts/react";
+import type { ThemedPieChartProps } from "@/src/components/charts/pieChart";
+
 import { Component } from "react";
 import { Chart, Legend, Title, Tooltip } from "@highcharts/react";
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
-import type { ChartOptions } from "@highcharts/react";
 import { PieSeries } from "@highcharts/react/series/Pie";
+
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
-import type { ThemedPieChartProps } from "@/src/components/charts/pieChart";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
@@ -112,7 +114,6 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
           }}
         />
         <PieSeries
-          name={getDictionary(language).charts.shareLabel}
           data={slices.map((slice, index) => ({
             color:
               slice.color ??
@@ -120,6 +121,7 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
             name: formatMaterialLabelMarkup(slice.name),
             y: slice.value,
           }))}
+          name={getDictionary(language).charts.shareLabel}
           options={{
             innerSize: `${innerSizePercent}%`,
           }}

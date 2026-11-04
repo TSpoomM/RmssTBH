@@ -1,12 +1,17 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
+import type {
+  DashboardFilter,
+  DashboardFilterOptions,
+} from "@/src/core/models/dashboard/dashboardFilter.model";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, createRef, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { SlidersHorizontal, X } from "lucide-react";
 
+import { Button } from "@/src/components/ui/button";
 import {
   FilterHeader,
   FilterLoadingToast,
@@ -16,17 +21,23 @@ import { DatePicker } from "@/src/components/ui/datePicker";
 import { MaterialFilter } from "@/src/components/dashboard/materialFilter";
 import { DashboardSelectionContext } from "@/src/components/layout/kpiTile";
 import { DashboardNavigationContext } from "@/src/components/ui/dashboardNavigationContext";
-import { Autocomplete, type AutocompleteOption } from "@/src/components/ui/autocomplete";
+import {
+  Autocomplete,
+  type AutocompleteOption,
+} from "@/src/components/ui/autocomplete";
 import { Select } from "@/src/components/ui/select";
-import type {
-  DashboardFilter,
-  DashboardFilterOptions,
-} from "@/src/core/models/dashboard/dashboardFilter.model";
 import { getDictionary, type Dictionary } from "@/src/i18n/dictionary";
-import { decodeAreaPath, encodeAreaPath, normalizeRegionAreaSelections } from "@/src/lib/areaFilter";
+import {
+  decodeAreaPath,
+  encodeAreaPath,
+  normalizeRegionAreaSelections,
+} from "@/src/lib/areaFilter";
 import { getThaiRegionForProvince } from "@/src/lib/thaiRegions";
-import { buildFilterQuery, parseFilterRecord, searchParamsToRecord } from "@/src/lib/dashboardFilter";
-import type { LanguageMode } from "@/src/lib/navigation";
+import {
+  buildFilterQuery,
+  parseFilterRecord,
+  searchParamsToRecord,
+} from "@/src/lib/dashboardFilter";
 
 type DashboardFilterShellProps = {
   children: ReactNode;
@@ -67,6 +78,7 @@ class FilterShellComponent extends Component<
   private static countActiveFilters(filter: DashboardFilter) {
     return filterKeys.filter((key) => {
       const value = filter[key];
+
       return Array.isArray(value) ? value.length > 0 : Boolean(value);
     }).length;
   }
@@ -120,8 +132,12 @@ class FilterShellComponent extends Component<
   };
 
   componentDidUpdate(prevProps: FilterShellComponentProps) {
-    if (buildFilterQuery(prevProps.filter) !== buildFilterQuery(this.props.filter) &&
-        buildFilterQuery(this.state.filter) !== buildFilterQuery(this.props.filter)) {
+    if (
+      buildFilterQuery(prevProps.filter) !==
+        buildFilterQuery(this.props.filter) &&
+      buildFilterQuery(this.state.filter) !==
+        buildFilterQuery(this.props.filter)
+    ) {
       this.setState({ filter: this.props.filter });
     }
   }
@@ -131,15 +147,26 @@ class FilterShellComponent extends Component<
   }
 
   private update(patch: Partial<DashboardFilter>) {
-    this.setState((state) => {
-      const filter = { ...state.filter, ...patch };
-      return { filter: {
-        ...filter,
-        ...normalizeRegionAreaSelections(filter.regions, filter.provinces, filter.districts, filter.subdistricts),
-      } };
-    }, () => {
-      this.props.onApply(this.state.filter);
-    });
+    this.setState(
+      (state) => {
+        const filter = { ...state.filter, ...patch };
+
+        return {
+          filter: {
+            ...filter,
+            ...normalizeRegionAreaSelections(
+              filter.regions,
+              filter.provinces,
+              filter.districts,
+              filter.subdistricts,
+            ),
+          },
+        };
+      },
+      () => {
+        this.props.onApply(this.state.filter);
+      },
+    );
   }
 
   private handleFactoryChange = (keys: string[]) => {
@@ -184,8 +211,10 @@ class FilterShellComponent extends Component<
 
     const month = months[Math.max(0, months.length - monthCount)];
     const firstDate = this.props.options.dateRange.firstDate;
+
     if (!month) return undefined;
     const monthStart = `${month}-01`;
+
     return firstDate && firstDate > monthStart ? firstDate : monthStart;
   }
 
@@ -203,9 +232,7 @@ class FilterShellComponent extends Component<
       return false;
     }
 
-    return monthCount
-      ? fromDate === this.getPresetFrom(monthCount)
-      : !fromDate;
+    return monthCount ? fromDate === this.getPresetFrom(monthCount) : !fromDate;
   }
 
   private renderMultiSelect(
@@ -257,8 +284,8 @@ class FilterShellComponent extends Component<
         searchPlaceholder={searchPlaceholder}
         selectionMode="multiple"
         triggerClassName="bg-field-background shadow-none"
-        variant="primary"
         value={selectedKeys ?? emptySelection}
+        variant="primary"
         onChange={(keys) =>
           onChange(Array.isArray(keys) ? keys.map(String) : [])
         }
@@ -302,10 +329,12 @@ class FilterShellComponent extends Component<
     const selectedDistricts = new Set(filter.districts ?? []);
     const districtOptions = options.districts.filter((option) => {
       const path = decodeAreaPath(option.value, 2);
+
       return path && selectedProvinces.has(path[0]);
     });
     const subdistrictOptions = options.subdistricts.filter((option) => {
       const path = decodeAreaPath(option.value, 3);
+
       return path && selectedDistricts.has(encodeAreaPath(path.slice(0, 2)));
     });
 
@@ -316,125 +345,128 @@ class FilterShellComponent extends Component<
         aria-label={t.header.title}
         className={clsx(
           "relative flex min-w-0 flex-col gap-4 rounded-2xl border border-accent/30 bg-surface p-3 shadow-[0_8px_24px_rgba(15,36,23,0.12)] sm:p-5",
-          isFloating ? "max-h-[calc(100dvh-5rem)] w-full overflow-y-auto" : "w-full",
+          isFloating
+            ? "max-h-[calc(100dvh-5rem)] w-full overflow-y-auto"
+            : "w-full",
         )}
         inert={!isFloating && this.state.isAwayFromTop}
       >
-          <div className="flex items-start justify-between gap-2">
-            <FilterHeader
-              activeCount={activeCount}
-              isResetDisabled={activeCount === 0}
-              t={t}
-              onReset={this.handleReset}
-            />
-            {isFloating ? (
-              <Button.Native
-                aria-label={language === "th" ? "ปิดตัวกรอง" : "Close filters"}
-                className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-accent-soft"
-                type="button"
-                onClick={this.toggleOverlay}
-              >
-                <X size={18} />
-              </Button.Native>
-            ) : null}
-          </div>
+        <div className="flex items-start justify-between gap-2">
+          <FilterHeader
+            activeCount={activeCount}
+            isResetDisabled={activeCount === 0}
+            t={t}
+            onReset={this.handleReset}
+          />
+          {isFloating ? (
+            <Button.Native
+              aria-label={language === "th" ? "ปิดตัวกรอง" : "Close filters"}
+              className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-accent-soft"
+              type="button"
+              onClick={this.toggleOverlay}
+            >
+              <X size={18} />
+            </Button.Native>
+          ) : null}
+        </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {this.renderMultiSelect(
-              t.factoryLabel,
-              filter.factoryCodes,
-              t.allFactories,
-              options.factories.map((factory) => ({
-                id: factory.value,
-                label: factory.label,
-              })),
-              this.handleFactoryChange,
-            )}
-            <MaterialFilter
-              label={t.materialLabel}
-              placeholder={t.allMaterials}
-              materials={options.materials}
-              selected={filter.materialDescriptions ?? []}
-              formatMultipleSelection={t.selectMultiple}
-              onChange={this.handleMaterialChange}
-            />
-            {this.renderAutocomplete(
-              t.regionLabel,
-              filter.regions,
-              t.allRegions,
-              options.regions.map((region) => ({
-                id: region.value,
-                label: language === "th" ? region.localLabel : region.label,
-              })),
-              t.searchRegion,
-              this.handleRegionChange,
-            )}
-            {this.renderAutocomplete(
-              t.provinceLabel,
-              filter.provinces,
-              t.allProvinces,
-              provinceOptions.map((province) => ({
-                id: province.value,
-                label: language === "th" ? province.localLabel : province.label,
-              })),
-              t.searchProvince,
-              this.handleProvinceChange,
-            )}
-            {this.renderAutocomplete(
-              t.districtLabel,
-              filter.districts,
-              selectedProvinces.size ? t.allDistricts : t.selectProvinceFirst,
-              districtOptions.map((district) => ({
-                id: district.value,
-                label: language === "th" ? district.localLabel : district.label,
-              })),
-              t.searchDistrict,
-              this.handleDistrictChange,
-              selectedProvinces.size === 0,
-            )}
-            {this.renderAutocomplete(
-              t.subdistrictLabel,
-              filter.subdistricts,
-              selectedDistricts.size ? t.allSubdistricts : t.selectDistrictFirst,
-              subdistrictOptions.map((subdistrict) => ({
-                id: subdistrict.value,
-                label: language === "th" ? subdistrict.localLabel : subdistrict.label,
-              })),
-              t.searchSubdistrict,
-              this.handleSubdistrictChange,
-              selectedDistricts.size === 0,
-            )}
-            <DatePicker
-              label={t.fromDateLabel}
-              language={language}
-              minDate={options.dateRange.firstDate}
-              maxDate={options.dateRange.lastDate}
-              placeholder={t.fromDatePlaceholder}
-              value={filter.fromDate}
-              onChange={this.handleFromChange}
-            />
-            <DatePicker
-              label={t.toDateLabel}
-              language={language}
-              minDate={options.dateRange.firstDate}
-              maxDate={options.dateRange.lastDate}
-              placeholder={t.toDatePlaceholder}
-              value={filter.toDate}
-              onChange={this.handleToChange}
-            />
-          </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {this.renderMultiSelect(
+            t.factoryLabel,
+            filter.factoryCodes,
+            t.allFactories,
+            options.factories.map((factory) => ({
+              id: factory.value,
+              label: factory.label,
+            })),
+            this.handleFactoryChange,
+          )}
+          <MaterialFilter
+            formatMultipleSelection={t.selectMultiple}
+            label={t.materialLabel}
+            materials={options.materials}
+            placeholder={t.allMaterials}
+            selected={filter.materialDescriptions ?? []}
+            onChange={this.handleMaterialChange}
+          />
+          {this.renderAutocomplete(
+            t.regionLabel,
+            filter.regions,
+            t.allRegions,
+            options.regions.map((region) => ({
+              id: region.value,
+              label: language === "th" ? region.localLabel : region.label,
+            })),
+            t.searchRegion,
+            this.handleRegionChange,
+          )}
+          {this.renderAutocomplete(
+            t.provinceLabel,
+            filter.provinces,
+            t.allProvinces,
+            provinceOptions.map((province) => ({
+              id: province.value,
+              label: language === "th" ? province.localLabel : province.label,
+            })),
+            t.searchProvince,
+            this.handleProvinceChange,
+          )}
+          {this.renderAutocomplete(
+            t.districtLabel,
+            filter.districts,
+            selectedProvinces.size ? t.allDistricts : t.selectProvinceFirst,
+            districtOptions.map((district) => ({
+              id: district.value,
+              label: language === "th" ? district.localLabel : district.label,
+            })),
+            t.searchDistrict,
+            this.handleDistrictChange,
+            selectedProvinces.size === 0,
+          )}
+          {this.renderAutocomplete(
+            t.subdistrictLabel,
+            filter.subdistricts,
+            selectedDistricts.size ? t.allSubdistricts : t.selectDistrictFirst,
+            subdistrictOptions.map((subdistrict) => ({
+              id: subdistrict.value,
+              label:
+                language === "th" ? subdistrict.localLabel : subdistrict.label,
+            })),
+            t.searchSubdistrict,
+            this.handleSubdistrictChange,
+            selectedDistricts.size === 0,
+          )}
+          <DatePicker
+            label={t.fromDateLabel}
+            language={language}
+            maxDate={options.dateRange.lastDate}
+            minDate={options.dateRange.firstDate}
+            placeholder={t.fromDatePlaceholder}
+            value={filter.fromDate}
+            onChange={this.handleFromChange}
+          />
+          <DatePicker
+            label={t.toDateLabel}
+            language={language}
+            maxDate={options.dateRange.lastDate}
+            minDate={options.dateRange.firstDate}
+            placeholder={t.toDatePlaceholder}
+            value={filter.toDate}
+            onChange={this.handleToChange}
+          />
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-semibold text-muted sm:text-sm">
-              {t.quickRange}
-            </span>
-            {periodPresetMonths.map((months) =>
-              this.renderPresetButton(t.presetMonths(months), months),
-            )}
-            {this.renderPresetButton(t.presetAll)}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs font-semibold text-muted sm:text-sm">
+            {t.quickRange}
+          </span>
+          {periodPresetMonths.map((months) =>
+            this.renderPresetButton(t.presetMonths(months), months),
+          )}
+          {this.renderPresetButton(t.presetAll)}
+        </div>
 
-          {isPending ? <FilterProgressBar /> : null}
+        {isPending ? <FilterProgressBar /> : null}
       </section>
     );
   }
@@ -480,10 +512,7 @@ class FilterShellComponent extends Component<
           </div>
         ) : null}
 
-        <div
-          aria-busy={isPending}
-          className="flex min-w-0 flex-col gap-5"
-        >
+        <div aria-busy={isPending} className="flex min-w-0 flex-col gap-5">
           {children}
         </div>
 
@@ -498,7 +527,9 @@ export function DashboardFilterShell(props: DashboardFilterShellProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const filter = parseFilterRecord(searchParamsToRecord(new URLSearchParams(searchParams)));
+  const filter = parseFilterRecord(
+    searchParamsToRecord(new URLSearchParams(searchParams)),
+  );
 
   const handleApply = (filter: DashboardFilter) => {
     startTransition(() => {
@@ -512,7 +543,9 @@ export function DashboardFilterShell(props: DashboardFilterShellProps) {
   };
 
   return (
-    <DashboardNavigationContext.Provider value={{ router, pathname, searchParams }}>
+    <DashboardNavigationContext.Provider
+      value={{ router, pathname, searchParams }}
+    >
       <DashboardSelectionContext.Provider value={filter}>
         <FilterShellComponent
           {...props}

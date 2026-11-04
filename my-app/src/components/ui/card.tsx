@@ -1,5 +1,7 @@
 "use client";
 
+import type { CardProps as HeroCardProps } from "@heroui/react";
+
 import { Component, type ReactNode } from "react";
 import {
   Card as HeroCard,
@@ -9,8 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@heroui/react";
-import type { CardProps as HeroCardProps } from "@heroui/react";
 import clsx from "clsx";
+
 import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 type ContentAlign = "start" | "center" | "end" | "stretch";
@@ -79,7 +81,12 @@ export class Card extends Component<CardProps> {
       <HeroCard
         className={clsx(
           "bg-surface shadow-[0_10px_30px_rgba(15,36,23,0.08)]",
-          BorderStyles.classNames({ bordered, borderColor, borderRadius, borderWidth }),
+          BorderStyles.classNames({
+            bordered,
+            borderColor,
+            borderRadius,
+            borderWidth,
+          }),
           className,
         )}
         {...props}
@@ -89,7 +96,9 @@ export class Card extends Component<CardProps> {
             className={clsx("flex-col items-start gap-1", headerClassName)}
           >
             {title ? (
-              <CardTitle className="text-3xl font-bold leading-tight">{title}</CardTitle>
+              <CardTitle className="text-3xl font-bold leading-tight">
+                {title}
+              </CardTitle>
             ) : null}
             {description ? (
               <CardDescription className="text-base text-muted">

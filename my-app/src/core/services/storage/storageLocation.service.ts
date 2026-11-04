@@ -6,6 +6,15 @@ import type {
   StorageQualityMinimum,
   StorageQualityValues,
 } from "@/src/core/models/storage/storageLocation.model";
+
+import {
+  storageBatchColumn,
+  storageLocationColumn,
+  storageLocationNameColumn,
+  storageLocationTableName,
+  storagePlantColumn,
+} from "./storageSql";
+
 import { DrcSummaryService } from "@/src/core/services/summary/drc.service";
 import {
   batchExpression,
@@ -17,14 +26,10 @@ import {
 } from "@/src/core/services/summary/sql";
 import { dbPool } from "@/src/lib/db";
 import { toNumber } from "@/src/lib/formatters";
-import { meetsStorageMinimums, storageQualityKeys } from "@/src/lib/storageQuality";
 import {
-  storageBatchColumn,
-  storageLocationColumn,
-  storageLocationNameColumn,
-  storageLocationTableName,
-  storagePlantColumn,
-} from "./storageSql";
+  meetsStorageMinimums,
+  storageQualityKeys,
+} from "@/src/lib/storageQuality";
 
 type StoredBatchRow = RowDataPacket & {
   plant: string | null;
@@ -43,13 +48,29 @@ type BatchQualityRow = RowDataPacket &
 
 const column = (name: string) => `\`${name}\``;
 const quantity = column(quantityColumnName);
-const labTests: Exclude<StorageQualityKey, "drc">[] = ["dirt", "n2", "p0", "p30", "pri", "mv", "ash"];
+const labTests: Exclude<StorageQualityKey, "drc">[] = [
+  "dirt",
+  "n2",
+  "p0",
+  "p30",
+  "pri",
+  "mv",
+  "ash",
+];
 const labColumns: Record<(typeof labTests)[number], string> = {
-  dirt: "Dirt", n2: "N2", p0: "P0", p30: "P30", pri: "PRI", mv: "MV", ash: "Ash",
+  dirt: "Dirt",
+  n2: "N2",
+  p0: "P0",
+  p30: "P30",
+  pri: "PRI",
+  mv: "MV",
+  ash: "Ash",
 };
 
 const emptyValues = (): StorageQualityValues =>
-  Object.fromEntries(storageQualityKeys.map((key) => [key, null])) as StorageQualityValues;
+  Object.fromEntries(
+    storageQualityKeys.map((key) => [key, null]),
+  ) as StorageQualityValues;
 
 // Volume-weighted, skipping batches without the value.
 const averageValues = (batches: StorageBatchModel[]): StorageQualityValues => {
@@ -61,6 +82,7 @@ const averageValues = (batches: StorageBatchModel[]): StorageQualityValues => {
 
     batches.forEach(({ values, volumeTon }) => {
       const value = values[key];
+
       if (value === null || volumeTon <= 0) return;
       weighted += value * volumeTon;
       weight += volumeTon;
@@ -76,7 +98,9 @@ const averageValues = (batches: StorageBatchModel[]): StorageQualityValues => {
 // the %DRC page, and narrowed by the dashboard filter), then batches are
 // grouped by location.
 export class StorageLocationService extends DrcSummaryService {
-  async getLocations(minimums: StorageQualityMinimum[]): Promise<StorageLocationModel[]> {
+  async getLocations(
+    minimums: StorageQualityMinimum[],
+  ): Promise<StorageLocationModel[]> {
     // Stock changes outside the purchase imports, so it is read fresh.
     const [stored] = await dbPool.query<StoredBatchRow[]>(`
       SELECT
@@ -90,8 +114,13 @@ export class StorageLocationService extends DrcSummaryService {
 
     if (!stored.length) return [];
 
-    const qualityByBatch = await this.getBatchQuality(stored.map((row) => row.batch));
-    const locations = new Map<string, StorageLocationModel & { qualityBatches: StorageBatchModel[] }>();
+    const qualityByBatch = await this.getBatchQuality(
+      stored.map((row) => row.batch),
+    );
+    const locations = new Map<
+      string,
+      StorageLocationModel & { qualityBatches: StorageBatchModel[] }
+    >();
 
     stored.forEach((row) => {
       const key = JSON.stringify([row.plant, row.location]);
@@ -124,14 +153,18 @@ export class StorageLocationService extends DrcSummaryService {
           ...location,
           qualityBatchCount: qualityBatches.length,
           batches,
-          matchVolumeTon: batches.reduce((total, batch) => total + batch.volumeTon, 0),
+          matchVolumeTon: batches.reduce(
+            (total, batch) => total + batch.volumeTon,
+            0,
+          ),
           averages: averageValues(batches),
         };
       })
       .filter((location) => location.batches.length > 0)
-      .sort((first, second) =>
-        second.batches.length - first.batches.length ||
-        second.matchVolumeTon - first.matchVolumeTon,
+      .sort(
+        (first, second) =>
+          second.batches.length - first.batches.length ||
+          second.matchVolumeTon - first.matchVolumeTon,
       );
   }
 
@@ -165,7 +198,10 @@ export class StorageLocationService extends DrcSummaryService {
           lastDocumentDate: row.lastDocumentDate,
           volumeTon: toNumber(row.volumeTon),
           values: Object.fromEntries(
-            storageQualityKeys.map((key) => [key, row[key] === null ? null : toNumber(row[key])]),
+            storageQualityKeys.map((key) => [
+              key,
+              row[key] === null ? null : toNumber(row[key]),
+            ]),
           ) as StorageQualityValues,
         },
       ]),

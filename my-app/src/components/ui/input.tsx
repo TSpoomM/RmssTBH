@@ -1,6 +1,18 @@
 "use client";
 
-import { Component, forwardRef, type ComponentPropsWithRef, type ReactNode } from "react";
+import type {
+  InputGroupInputProps,
+  InputGroupProps,
+  InputGroupTextAreaProps,
+  TextFieldProps,
+} from "@heroui/react";
+
+import {
+  Component,
+  forwardRef,
+  type ComponentPropsWithRef,
+  type ReactNode,
+} from "react";
 import {
   Description,
   FieldError,
@@ -12,13 +24,8 @@ import {
   Label,
   TextField,
 } from "@heroui/react";
-import type {
-  InputGroupInputProps,
-  InputGroupProps,
-  InputGroupTextAreaProps,
-  TextFieldProps,
-} from "@heroui/react";
 import clsx from "clsx";
+
 import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 export type InputProps = Omit<TextFieldProps, "children"> & {
@@ -38,9 +45,11 @@ export type InputProps = Omit<TextFieldProps, "children"> & {
 
 // File inputs need the native FileList and ref, but still enter through the
 // shared input module so upload controls can use the same API surface.
-const FileInput = forwardRef<HTMLInputElement, Omit<ComponentPropsWithRef<"input">, "type">>(
-  (props, ref) => <input ref={ref} type="file" {...props} />,
-);
+const FileInput = forwardRef<
+  HTMLInputElement,
+  Omit<ComponentPropsWithRef<"input">, "type">
+>((props, ref) => <input ref={ref} type="file" {...props} />);
+
 FileInput.displayName = "FileInput";
 
 export class Input extends Component<InputProps> {
@@ -70,37 +79,60 @@ export class Input extends Component<InputProps> {
 
     return (
       <TextField className={clsx("flex flex-col gap-2", className)} {...props}>
-        {label ? <Label className="text-base font-medium">{label}</Label> : null}
+        {label ? (
+          <Label className="text-base font-medium">{label}</Label>
+        ) : null}
         <HeroInputGroup
           {...wrapperProps}
           className={clsx(
-            BorderStyles.classNames({ bordered, borderColor, borderRadius, borderWidth }),
+            BorderStyles.classNames({
+              bordered,
+              borderColor,
+              borderRadius,
+              borderWidth,
+            }),
             wrapperProps?.className,
           )}
           variant={variant}
         >
-          {prefix ? <InputGroupPrefix className="mr-3">{prefix}</InputGroupPrefix> : null}
+          {prefix ? (
+            <InputGroupPrefix className="mr-3">{prefix}</InputGroupPrefix>
+          ) : null}
           {isMultiline ? (
             <InputGroupTextArea
               {...textAreaProps}
-              className={clsx("text-base", inputClassName, textAreaProps?.className)}
+              className={clsx(
+                "text-base",
+                inputClassName,
+                textAreaProps?.className,
+              )}
               placeholder={placeholder}
               rows={rows}
             />
           ) : (
             <InputGroupInput
               {...inputProps}
-              className={clsx("text-base", inputClassName, inputProps?.className)}
+              className={clsx(
+                "text-base",
+                inputClassName,
+                inputProps?.className,
+              )}
               placeholder={placeholder}
             />
           )}
-          {suffix ? <InputGroupSuffix className="ml-3">{suffix}</InputGroupSuffix> : null}
+          {suffix ? (
+            <InputGroupSuffix className="ml-3">{suffix}</InputGroupSuffix>
+          ) : null}
         </HeroInputGroup>
         {description ? (
-          <Description className="text-base text-muted">{description}</Description>
+          <Description className="text-base text-muted">
+            {description}
+          </Description>
         ) : null}
         {errorMessage ? (
-          <FieldError className="text-base text-danger">{errorMessage}</FieldError>
+          <FieldError className="text-base text-danger">
+            {errorMessage}
+          </FieldError>
         ) : null}
       </TextField>
     );

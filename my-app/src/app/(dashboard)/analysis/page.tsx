@@ -1,6 +1,3 @@
-import { AnalysisPageView } from "@/src/components/analysis/analysisPageView";
-import { deleteAnalysisView, saveAnalysisView } from "./actions";
-import { getAnalysisMetric } from "@/src/core/domain/analysisMetrics";
 import type {
   AnalysisDataset,
   AnalysisViewModel,
@@ -8,6 +5,12 @@ import type {
   AnalysisWidgetView,
 } from "@/src/core/models/analysis/analysisWidget.model";
 import type { DashboardFilterOptions } from "@/src/core/models/dashboard/dashboardFilter.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
+import { deleteAnalysisView, saveAnalysisView } from "./actions";
+
+import { AnalysisPageView } from "@/src/components/analysis/analysisPageView";
+import { getAnalysisMetric } from "@/src/core/domain/analysisMetrics";
 import { AnalysisMetricService } from "@/src/core/services/analysis/analysisMetric.service";
 import { AnalysisViewService } from "@/src/core/services/analysis/analysisView.service";
 import {
@@ -21,7 +24,6 @@ import {
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
 import { getServerLanguage } from "@/src/lib/language";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +53,10 @@ const loadDataset = async (
   try {
     const filter = mergeWidgetFilter(pageFilter, widget.settings.filter);
 
-    return await new AnalysisMetricService(filter, language).load(metric, widget.settings);
+    return await new AnalysisMetricService(filter, language).load(
+      metric,
+      widget.settings,
+    );
   } catch (error) {
     console.error(`analysis metric "${metric.id}" failed`, error);
 
@@ -81,16 +86,20 @@ export default async function AnalysisPage({
   };
   const [savedViews, options, items] = await Promise.all([
     loadSavedViews(),
-    new AnalysisMetricService().getFilterOptions().catch((error): DashboardFilterOptions | null => {
-      console.error("analysis filter options failed", error);
+    new AnalysisMetricService()
+      .getFilterOptions()
+      .catch((error): DashboardFilterOptions | null => {
+        console.error("analysis filter options failed", error);
 
-      return null;
-    }),
+        return null;
+      }),
     Promise.all(
-      widgets.map(async (widget): Promise<AnalysisWidgetView> => ({
-        widget,
-        dataset: await datasetFor(widget),
-      })),
+      widgets.map(
+        async (widget): Promise<AnalysisWidgetView> => ({
+          widget,
+          dataset: await datasetFor(widget),
+        }),
+      ),
     ),
   ]);
 
@@ -104,8 +113,8 @@ export default async function AnalysisPage({
       deleteView={deleteAnalysisView}
       items={items}
       language={language}
-      savedViews={savedViews}
       saveView={saveAnalysisView}
+      savedViews={savedViews}
     />
   );
 }

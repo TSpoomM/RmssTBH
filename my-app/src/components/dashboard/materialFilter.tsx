@@ -1,6 +1,7 @@
 "use client";
 
 import { Component } from "react";
+
 import { MaterialLabel } from "@/src/components/ui/materialLabel";
 import { SubmenuDropdown } from "@/src/components/ui/submenuDropdown";
 import { getMaterialLabelParts } from "@/src/lib/materialLabel";
@@ -20,32 +21,44 @@ type MaterialFilterProps = {
 export class MaterialFilter extends Component<MaterialFilterProps> {
   private static groupForMaterial(name: string): MaterialGroup {
     const { markers } = getMaterialLabelParts(name);
+
     if (markers.includes("fsc")) return "FSC";
     if (markers.includes("tnr")) return "TNR";
+
     return "Non TNR";
   }
 
   render() {
-    const { label, placeholder, materials, selected, formatMultipleSelection, onChange } = this.props;
+    const {
+      label,
+      placeholder,
+      materials,
+      selected,
+      formatMultipleSelection,
+      onChange,
+    } = this.props;
+
     return (
-    <SubmenuDropdown
-      label={label}
-      placeholder={placeholder}
-      groups={groups.map((group) => ({
-        id: group,
-        label: group,
-        options: materials
-          .filter((material) => MaterialFilter.groupForMaterial(material) === group)
-          .map((material) => ({
-            id: material,
-            label: <MaterialLabel name={material} />,
-            textValue: material,
-          })),
-      }))}
-      selectedKeys={selected}
-      formatMultipleSelection={formatMultipleSelection}
-      onChange={onChange}
-    />
+      <SubmenuDropdown
+        formatMultipleSelection={formatMultipleSelection}
+        groups={groups.map((group) => ({
+          id: group,
+          label: group,
+          options: materials
+            .filter(
+              (material) => MaterialFilter.groupForMaterial(material) === group,
+            )
+            .map((material) => ({
+              id: material,
+              label: <MaterialLabel name={material} />,
+              textValue: material,
+            })),
+        }))}
+        label={label}
+        placeholder={placeholder}
+        selectedKeys={selected}
+        onChange={onChange}
+      />
     );
   }
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { Component } from "react";
-import dynamic from "next/dynamic";
 import type { TrendPlotLine } from "@/src/lib/chartData";
 import type { LanguageMode } from "@/src/lib/navigation";
+
+import { Component } from "react";
+import dynamic from "next/dynamic";
 
 export type ThemedLineChartSeries = {
   name: string;

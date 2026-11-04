@@ -1,6 +1,8 @@
-import { cookies } from "next/headers";
-import { languageCookieName } from "@/src/lib/languageCookie";
 import type { LanguageMode } from "@/src/lib/navigation";
+
+import { cookies } from "next/headers";
+
+import { languageCookieName } from "@/src/lib/languageCookie";
 
 export const defaultLanguage: LanguageMode = "th";
 

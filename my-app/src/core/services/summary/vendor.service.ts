@@ -8,7 +8,7 @@ import type {
   VendorDependencyRiskLevel,
   VendorDependencyRiskModel,
 } from "@/src/core/models/dashboard/vendorRisk.model";
-import { toNumber } from "@/src/lib/formatters";
+
 import {
   sourceToken,
   quantityColumnName,
@@ -20,6 +20,8 @@ import {
   vendorNameExpression,
 } from "./sql";
 import { MaterialQueryService } from "./materialQuery";
+
+import { toNumber } from "@/src/lib/formatters";
 
 type TopVendorRow = RowDataPacket & {
   vendorKey: string | null;

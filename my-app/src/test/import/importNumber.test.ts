@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { ImportNumber } from "../../lib/importNumber";
 
 describe("parseImportNumber", () => {

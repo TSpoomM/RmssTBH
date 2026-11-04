@@ -7,12 +7,13 @@ import type {
   AnalysisWidgetSettings,
 } from "@/src/core/models/analysis/analysisWidget.model";
 import type { DashboardFilter } from "@/src/core/models/dashboard/dashboardFilter.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { DrcSummaryService } from "@/src/core/services/summary/drc.service";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import { QualitySummaryService } from "@/src/core/services/summary/quality.service";
 import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
 import { formatMonthLabel } from "@/src/lib/chartData";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 /** Pool size that covers every vendor, for rankings that must see them all. */
 const allEntities = 1000;
@@ -27,7 +28,10 @@ const isUsable = (value: number | null): value is number =>
   value !== null && Number.isFinite(value);
 
 const sumOf = (rows: RankRow[]) =>
-  rows.reduce((total, row) => (isUsable(row.value) ? total + row.value : total), 0);
+  rows.reduce(
+    (total, row) => (isUsable(row.value) ? total + row.value : total),
+    0,
+  );
 
 // Volume-weighted when rows carry a weight, so a %DRC average matches the
 // figure the dedicated pages show; a plain mean otherwise.
@@ -103,7 +107,8 @@ const periodOf = (month: string, period: AnalysisPeriod) => {
   const year = month.slice(0, 4);
 
   if (period === "year") return year;
-  if (period === "quarter") return `${year}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`;
+  if (period === "quarter")
+    return `${year}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`;
 
   return month;
 };
@@ -117,13 +122,19 @@ const formatPeriodLabel = (
 
   const year = Number(bucket.slice(0, 4)) + (language === "th" ? 543 : 0);
 
-  return period === "year" ? String(year) : `Q${bucket.slice(-1)}/${String(year).slice(-2)}`;
+  return period === "year"
+    ? String(year)
+    : `Q${bucket.slice(-1)}/${String(year).slice(-2)}`;
 };
 
 export const buildSeries = (
   rows: SeriesRow[],
   metric: AnalysisMetricModel,
-  { limit, period, summary }: Pick<AnalysisWidgetSettings, "limit" | "period" | "summary">,
+  {
+    limit,
+    period,
+    summary,
+  }: Pick<AnalysisWidgetSettings, "limit" | "period" | "summary">,
   language: LanguageMode,
 ): AnalysisSeriesDataset => {
   const bucketOf = (row: SeriesRow) => periodOf(row.month, period);
@@ -155,12 +166,16 @@ export const buildSeries = (
       : summary === "latest"
         ? foldOf(metric, latestRows)
         : metric.additive
-          ? buckets.length ? sumOf(rows) / buckets.length : null
+          ? buckets.length
+            ? sumOf(rows) / buckets.length
+            : null
           : averageOf(rows);
 
   return {
     kind: "series",
-    categories: buckets.map((bucket) => formatPeriodLabel(bucket, period, language)),
+    categories: buckets.map((bucket) =>
+      formatPeriodLabel(bucket, period, language),
+    ),
     series,
     summary: headline,
     entityCount: byKey.size,
@@ -173,13 +188,16 @@ const totalOf = (
   metric: AnalysisMetricModel,
   name: string,
 ): SeriesRow[] =>
-  Array.from(groupBy(rows, (row) => row.month), ([month, monthRows]) => ({
-    month,
-    key: "total",
-    name,
-    value: foldOf(metric, monthRows),
-    weight: weightOf(monthRows),
-  }));
+  Array.from(
+    groupBy(rows, (row) => row.month),
+    ([month, monthRows]) => ({
+      month,
+      key: "total",
+      name,
+      value: foldOf(metric, monthRows),
+      weight: weightOf(monthRows),
+    }),
+  );
 
 // Each metric in the catalog maps to calls on the existing summary services,
 // normalised into a dataset the widget renderer can draw with any chart type.
@@ -224,7 +242,8 @@ export class AnalysisMetricService {
     switch (metric.id) {
       case "volume-monthly":
         if (split === "material") {
-          const rows = await this.getPurchasing().getMonthlyPurchaseVolumeByMaterial();
+          const rows =
+            await this.getPurchasing().getMonthlyPurchaseVolumeByMaterial();
 
           return rows.map((row) => ({
             month: row.month,
@@ -235,12 +254,14 @@ export class AnalysisMetricService {
         }
 
         return withTotal(
-          (await this.getPurchasing().getMonthlyPurchaseVolume()).map((row) => ({
-            month: row.month,
-            key: row.factoryCode,
-            name: row.factoryLabel,
-            value: row.totalVolumeTon,
-          })),
+          (await this.getPurchasing().getMonthlyPurchaseVolume()).map(
+            (row) => ({
+              month: row.month,
+              key: row.factoryCode,
+              name: row.factoryLabel,
+              value: row.totalVolumeTon,
+            }),
+          ),
         );
 
       case "drc-monthly":
@@ -267,20 +288,24 @@ export class AnalysisMetricService {
         );
 
       case "vendor-dependency-monthly":
-        return (await this.getVendor().getMonthlyVendorDependency()).map((row) => ({
-          month: row.month,
-          key: row.factoryCode,
-          name: row.factoryLabel,
-          value: row.topVendorShare,
-        }));
+        return (await this.getVendor().getMonthlyVendorDependency()).map(
+          (row) => ({
+            month: row.month,
+            key: row.factoryCode,
+            name: row.factoryLabel,
+            value: row.topVendorShare,
+          }),
+        );
 
       case "test-coverage-monthly":
-        return (await this.getQuality().getMonthlyMaterialQuality()).map((row) => ({
-          month: row.month,
-          key: row.testName,
-          name: row.testName,
-          value: row.coveragePercent,
-        }));
+        return (await this.getQuality().getMonthlyMaterialQuality()).map(
+          (row) => ({
+            month: row.month,
+            key: row.testName,
+            name: row.testName,
+            value: row.coveragePercent,
+          }),
+        );
 
       default:
         return null;
@@ -296,36 +321,46 @@ export class AnalysisMetricService {
     // ranking. Volume rankings see every entity, so their total is complete.
     switch (metric.id) {
       case "volume-by-factory":
-        return (await this.getPurchasing().getPurchaseVolumeByFactory()).map((row) => ({
-          name: row.factoryLabel,
-          value: row.totalVolumeTon,
-        }));
-
-      case "volume-by-material":
-        return (await this.getPurchasing().getVolumeByMaterial()).map((row) => ({
-          name: row.materialDescription,
-          value: row.totalVolumeTon,
-        }));
-
-      case "volume-by-province":
-        return (await this.getPurchasing().getProvinceSourceVolumes()).map((row) => ({
-          name: row.provinceName,
-          value: row.totalVolumeTon,
-        }));
-
-      case "volume-by-district":
-        return (await this.getPurchasing().getMaterialVolumeByAreaAndFactory("district")).map(
+        return (await this.getPurchasing().getPurchaseVolumeByFactory()).map(
           (row) => ({
-            name: `${row.districtName} / ${row.provinceName}`,
+            name: row.factoryLabel,
             value: row.totalVolumeTon,
           }),
         );
 
-      case "volume-by-vendor":
-        return (await this.getVendor().getTopVendors(allEntities)).map((row) => ({
-          name: row.vendor,
+      case "volume-by-material":
+        return (await this.getPurchasing().getVolumeByMaterial()).map(
+          (row) => ({
+            name: row.materialDescription,
+            value: row.totalVolumeTon,
+          }),
+        );
+
+      case "volume-by-province":
+        return (await this.getPurchasing().getProvinceSourceVolumes()).map(
+          (row) => ({
+            name: row.provinceName,
+            value: row.totalVolumeTon,
+          }),
+        );
+
+      case "volume-by-district":
+        return (
+          await this.getPurchasing().getMaterialVolumeByAreaAndFactory(
+            "district",
+          )
+        ).map((row) => ({
+          name: `${row.districtName} / ${row.provinceName}`,
           value: row.totalVolumeTon,
         }));
+
+      case "volume-by-vendor":
+        return (await this.getVendor().getTopVendors(allEntities)).map(
+          (row) => ({
+            name: row.vendor,
+            value: row.totalVolumeTon,
+          }),
+        );
 
       case "drc-by-factory":
         return (await this.getDrc().getMaterialDrcByFactory()).map((row) => ({
@@ -345,51 +380,71 @@ export class AnalysisMetricService {
       case "drc-by-district": {
         const area = metric.id === "drc-by-province" ? "province" : "district";
 
-        return (await this.getDrc().getMaterialDrcByArea(area, limit)).map((row) => ({
-          name: row.name,
-          value: row.averageDrc,
-          weight: row.totalVolumeTon,
-        }));
+        return (await this.getDrc().getMaterialDrcByArea(area, limit)).map(
+          (row) => ({
+            name: row.name,
+            value: row.averageDrc,
+            weight: row.totalVolumeTon,
+          }),
+        );
       }
 
       case "drc-by-vendor":
-        return (await this.getDrc().getMaterialDrcByVendor(limit)).map((row) => ({
-          name: row.name,
-          value: row.averageDrc,
-          weight: row.totalVolumeTon,
-        }));
+        return (await this.getDrc().getMaterialDrcByVendor(limit)).map(
+          (row) => ({
+            name: row.name,
+            value: row.averageDrc,
+            weight: row.totalVolumeTon,
+          }),
+        );
 
       case "vendor-dependency":
-        return (await this.getVendor().getVendorDependencyRisk()).map((row) => ({
-          name: row.factoryLabel,
-          value: row.topVendorShare,
-        }));
+        return (await this.getVendor().getVendorDependencyRisk()).map(
+          (row) => ({
+            name: row.factoryLabel,
+            value: row.topVendorShare,
+          }),
+        );
 
       case "test-coverage":
-        return (await this.getQuality().getMaterialQualityOverview()).map((row) => ({
-          name: row.testName,
-          value: row.coveragePercent,
-        }));
+        return (await this.getQuality().getMaterialQualityOverview()).map(
+          (row) => ({
+            name: row.testName,
+            value: row.coveragePercent,
+          }),
+        );
 
       case "test-coverage-by-factory":
-        return (await this.getQuality().getMaterialTestingOverviewByFactory()).map((row) => ({
+        return (
+          await this.getQuality().getMaterialTestingOverviewByFactory()
+        ).map((row) => ({
           name: row.factoryLabel,
-          value: row.totalCount > 0 ? (row.testedDocumentCount / row.totalCount) * 100 : null,
+          value:
+            row.totalCount > 0
+              ? (row.testedDocumentCount / row.totalCount) * 100
+              : null,
           weight: row.totalCount,
         }));
 
       case "test-coverage-by-vendor":
-        return (await this.getQuality().getMaterialTestingOverviewByVendor(limit)).map((row) => ({
+        return (
+          await this.getQuality().getMaterialTestingOverviewByVendor(limit)
+        ).map((row) => ({
           name: row.vendorName,
-          value: row.totalCount > 0 ? (row.testedDocumentCount / row.totalCount) * 100 : null,
+          value:
+            row.totalCount > 0
+              ? (row.testedDocumentCount / row.totalCount) * 100
+              : null,
           weight: row.totalCount,
         }));
 
       case "test-average":
-        return (await this.getQuality().getMaterialQualityOverview()).map((row) => ({
-          name: row.testName,
-          value: row.averageValue,
-        }));
+        return (await this.getQuality().getMaterialQualityOverview()).map(
+          (row) => ({
+            name: row.testName,
+            value: row.averageValue,
+          }),
+        );
 
       default:
         return null;

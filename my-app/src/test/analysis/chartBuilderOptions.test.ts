@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { analysisMetrics } from "@/src/core/domain/analysisMetrics";
 import {
   chartDimensionOptions,
@@ -15,6 +16,7 @@ describe("chart builder", () => {
         getChartMetricId(measure, dimension),
       ),
     );
+
     expect(new Set(ids)).toEqual(
       new Set(analysisMetrics.map((metric) => metric.id)),
     );

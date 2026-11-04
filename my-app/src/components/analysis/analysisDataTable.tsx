@@ -1,17 +1,19 @@
 "use client";
 
+import type { AnalysisMetricModel } from "@/src/core/models/analysis/analysisMetric.model";
+import type { AnalysisDataset } from "@/src/core/models/analysis/analysisWidget.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component } from "react";
+
 import { DataTable, type DataTableColumn } from "@/src/components/ui/dataTable";
 import { formatMaterialLabel } from "@/src/lib/materialLabel";
 import { MaterialLabel } from "@/src/components/ui/materialLabel";
-import type { AnalysisMetricModel } from "@/src/core/models/analysis/analysisMetric.model";
 import {
   formatMetricValue,
   getMetricUnitText,
 } from "@/src/components/analysis/metricPresentation";
-import type { AnalysisDataset } from "@/src/core/models/analysis/analysisWidget.model";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisDataTableProps = {
   dataset: AnalysisDataset;
@@ -19,7 +21,8 @@ type AnalysisDataTableProps = {
   metric: AnalysisMetricModel;
 };
 
-const headerClassName = "bg-[var(--table-header)] text-[var(--table-header-foreground)]";
+const headerClassName =
+  "bg-[var(--table-header)] text-[var(--table-header-foreground)]";
 
 export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
   render() {
@@ -28,7 +31,10 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
     const unit = getMetricUnitText(metric.unit, language);
 
     if (dataset.kind === "ranking") {
-      const rows = dataset.items.map((item, index) => ({ ...item, rank: index + 1 }));
+      const rows = dataset.items.map((item, index) => ({
+        ...item,
+        rank: index + 1,
+      }));
       const columns: DataTableColumn<(typeof rows)[number]>[] = [
         {
           key: "rank",
@@ -45,7 +51,14 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
           headerClassName,
           cellClassName: "font-semibold",
           sortValue: (row) => row.name,
-          render: (row) => <span className="block max-w-[26rem] truncate" title={formatMaterialLabel(row.name)}><MaterialLabel name={row.name} /></span>,
+          render: (row) => (
+            <span
+              className="block max-w-[26rem] truncate"
+              title={formatMaterialLabel(row.name)}
+            >
+              <MaterialLabel name={row.name} />
+            </span>
+          ),
         },
         {
           key: "value",
@@ -58,10 +71,21 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
         },
       ];
 
-      return <DataTable columns={columns} defaultCellClassName="px-3 py-2.5" minWidth={420} rowKey={(row) => row.name} rows={rows} />;
+      return (
+        <DataTable
+          columns={columns}
+          defaultCellClassName="px-3 py-2.5"
+          minWidth={420}
+          rowKey={(row) => row.name}
+          rows={rows}
+        />
+      );
     }
 
-    const rows = dataset.categories.map((category, index) => ({ category, index }));
+    const rows = dataset.categories.map((category, index) => ({
+      category,
+      index,
+    }));
     const columns: DataTableColumn<(typeof rows)[number]>[] = [
       {
         key: "month",
@@ -83,6 +107,14 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
       })),
     ];
 
-    return <DataTable columns={columns} defaultCellClassName="px-3 py-2.5" minWidth={520} rowKey={(row) => row.category} rows={rows} />;
+    return (
+      <DataTable
+        columns={columns}
+        defaultCellClassName="px-3 py-2.5"
+        minWidth={520}
+        rowKey={(row) => row.category}
+        rows={rows}
+      />
+    );
   }
 }

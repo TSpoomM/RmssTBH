@@ -1,18 +1,20 @@
 "use client";
 
-import { Component } from "react";
-import Link from "next/link";
-import clsx from "clsx";
-import { StackedBarChart } from "@/src/components/charts/stackedBarChart";
-import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type {
   AreaMaterialVolumeModel,
   ProvinceMaterialVolumeModel,
 } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
+import { Component } from "react";
+import Link from "next/link";
+import clsx from "clsx";
+
+import { StackedBarChart } from "@/src/components/charts/stackedBarChart";
+import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { buildDashboardModeHref, type AreaMode } from "@/src/lib/dashboardMode";
 import { buildStackedBarData } from "@/src/lib/chartData";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 type MaterialSourceVolumeChartProps = {
   language: LanguageMode;
@@ -37,7 +39,12 @@ export class MaterialSourceVolumeChart extends Component<MaterialSourceVolumeCha
             ? "bg-accent text-accent-foreground shadow-sm"
             : "text-muted hover:text-foreground",
         )}
-        href={buildDashboardModeHref("/purchasing", this.props.searchParams, mode, "province")}
+        href={buildDashboardModeHref(
+          "/purchasing",
+          this.props.searchParams,
+          mode,
+          "province",
+        )}
         prefetch={false}
         scroll={false}
       >
@@ -56,17 +63,21 @@ export class MaterialSourceVolumeChart extends Component<MaterialSourceVolumeCha
       maxAreas = 15,
     } = this.props;
     const t = getDictionary(language);
-    const rows = mode === "province"
-      ? materialVolumeByProvince.map((item) => ({
-          category: item.provinceName,
-          materialDescription: item.materialDescription,
-          totalVolumeTon: item.totalVolumeTon,
-        }))
-      : (mode === "district" ? materialVolumeByDistrict : materialVolumeBySubdistrict)
-          .map((item) => ({
-            category: mode === "district"
-              ? `${item.districtName} — ${item.provinceName}`
-              : `${item.subdistrictName} — ${item.districtName} — ${item.provinceName}`,
+    const rows =
+      mode === "province"
+        ? materialVolumeByProvince.map((item) => ({
+            category: item.provinceName,
+            materialDescription: item.materialDescription,
+            totalVolumeTon: item.totalVolumeTon,
+          }))
+        : (mode === "district"
+            ? materialVolumeByDistrict
+            : materialVolumeBySubdistrict
+          ).map((item) => ({
+            category:
+              mode === "district"
+                ? `${item.districtName} — ${item.provinceName}`
+                : `${item.subdistrictName} — ${item.districtName} — ${item.provinceName}`,
             materialDescription: item.materialDescription,
             totalVolumeTon: item.totalVolumeTon,
           }));
@@ -108,7 +119,10 @@ export class MaterialSourceVolumeChart extends Component<MaterialSourceVolumeCha
             <div className="inline-flex w-fit flex-wrap rounded-lg border border-separator bg-surface-secondary p-1">
               {this.renderModeButton(t.qualityMetrics.province, "province")}
               {this.renderModeButton(t.qualityMetrics.district, "district")}
-              {this.renderModeButton(t.qualityMetrics.subdistrict, "subdistrict")}
+              {this.renderModeButton(
+                t.qualityMetrics.subdistrict,
+                "subdistrict",
+              )}
             </div>
           }
           description={descriptions[mode](maxAreas)}
@@ -116,7 +130,9 @@ export class MaterialSourceVolumeChart extends Component<MaterialSourceVolumeCha
         />
         <StackedBarChart
           {...chartData}
-          labelWidth={mode === "province" ? 170 : mode === "district" ? 270 : 370}
+          labelWidth={
+            mode === "province" ? 170 : mode === "district" ? 270 : 370
+          }
           language={language}
           valueSuffix={t.charts.tonSuffix}
         />

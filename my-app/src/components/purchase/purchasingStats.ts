@@ -1,12 +1,13 @@
+import type { PurchaseSummaryStat } from "@/src/core/models/dashboard/purchasingSummary.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import {
   DashboardStatModel,
   type DashboardStatId,
   type DashboardStatTone,
 } from "@/src/core/models/dashboard/dashboardStat.model";
-import type { PurchaseSummaryStat } from "@/src/core/models/dashboard/purchasingSummary.model";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { decimalFormatter, integerFormatter } from "@/src/lib/formatters";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 const statPresentation = {
   "total-volume": {

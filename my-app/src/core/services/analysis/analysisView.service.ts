@@ -1,5 +1,6 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { AnalysisViewModel } from "@/src/core/models/analysis/analysisWidget.model";
+
 import { dbPool } from "@/src/lib/db";
 
 export const analysisViewTableName = "tb_analysis_views";

@@ -1,18 +1,19 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, type ReactNode } from "react";
 import { LayoutGrid, Plus, RotateCcw, Sparkles } from "lucide-react";
 
+import { Button } from "@/src/components/ui/button";
 import { Panel } from "@/src/components/layout/panel";
-import { getPresetDescription, getPresetLabel } from "@/src/components/analysis/presetPresentation";
-import { analysisPresets } from "@/src/core/domain/analysisPresets";
 import {
-  type AnalysisPresetModel,
-} from "@/src/core/models/analysis/analysisWidget.model";
+  getPresetDescription,
+  getPresetLabel,
+} from "@/src/components/analysis/presetPresentation";
+import { analysisPresets } from "@/src/core/domain/analysisPresets";
+import { type AnalysisPresetModel } from "@/src/core/models/analysis/analysisWidget.model";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisWorkspaceBarProps = {
   children: ReactNode;
@@ -37,8 +38,7 @@ export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
   }
 
   render() {
-    const { children, language, onClearAll, widgetCount } =
-      this.props;
+    const { children, language, onClearAll, widgetCount } = this.props;
     const t = getDictionary(language).analysis.workspaceBar;
 
     return (
@@ -55,7 +55,9 @@ export class AnalysisWorkspaceBar extends Component<AnalysisWorkspaceBarProps> {
               <p className="text-base font-bold leading-tight text-foreground">
                 {t.title}
               </p>
-              <p className="text-xs text-muted sm:text-sm">{this.getSubtitle()}</p>
+              <p className="text-xs text-muted sm:text-sm">
+                {this.getSubtitle()}
+              </p>
             </div>
           </div>
           {widgetCount > 0 ? (

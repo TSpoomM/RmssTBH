@@ -6,9 +6,12 @@ import type {
 } from "@/src/core/models/dashboard/monthlyVolume.model";
 import type { ProvinceSourceVolumeModel } from "@/src/core/models/dashboard/provinceVolume.model";
 import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/factoryVolume.model";
-import type { AreaMaterialVolumeModel, ProvinceMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
+import type {
+  AreaMaterialVolumeModel,
+  ProvinceMaterialVolumeModel,
+} from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import type { MaterialVolumeModel } from "@/src/core/models/dashboard/dashboardFilter.model";
-import { toNumber } from "@/src/lib/formatters";
+
 import {
   sourceToken,
   quantityColumnName,
@@ -19,6 +22,8 @@ import {
   materialExpression,
 } from "./sql";
 import { MaterialQueryService } from "./materialQuery";
+
+import { toNumber } from "@/src/lib/formatters";
 
 type MaterialSummaryRow = RowDataPacket & {
   totalVolumeTon: number | string | null;
@@ -154,7 +159,9 @@ export class PurchasingSummaryService extends MaterialQueryService {
     }));
   }
 
-  async getMonthlyPurchaseVolumeByMaterial(): Promise<MonthlyMaterialPurchaseVolumeModel[]> {
+  async getMonthlyPurchaseVolumeByMaterial(): Promise<
+    MonthlyMaterialPurchaseVolumeModel[]
+  > {
     const [rows] = await this.query<MonthlyMaterialPurchaseVolumeRow[]>(`
       SELECT
         ${monthExpression} AS month,

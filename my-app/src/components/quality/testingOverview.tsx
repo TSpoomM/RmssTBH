@@ -1,22 +1,23 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
+import type {
+  MaterialQualityOverviewModel,
+  MaterialTestingFactoryOverviewModel,
+  MaterialTestingVendorOverviewModel,
+} from "@/src/core/models/dashboard/qualityRisk.model";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
 import clsx from "clsx";
+
+import { Button } from "@/src/components/ui/button";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import {
   FactoryTable,
   OverviewTable,
   VendorTable,
 } from "@/src/components/quality/testingOverviewTables";
-import type {
-  MaterialQualityOverviewModel,
-  MaterialTestingFactoryOverviewModel,
-  MaterialTestingVendorOverviewModel,
-} from "@/src/core/models/dashboard/qualityRisk.model";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 type MaterialTestingOverviewProps = {
   description?: string;

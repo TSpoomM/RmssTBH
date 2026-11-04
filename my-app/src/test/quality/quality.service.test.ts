@@ -1,7 +1,9 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { QualitySummaryService as QualitySummaryServiceType } from "../../core/services/summary/quality.service";
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import { materialTableName } from "../../core/services/summary/sql";
 
 // Backs the "quality" page: the 4 KPI tiles (total documents, tested %, DRC
@@ -35,7 +37,12 @@ type TestedCountRow = RowDataPacket & {
 };
 type AverageRow = RowDataPacket & { average: number | string | null };
 
-const expectClose = (actual: number, expected: number, tolerance: number, message: string) => {
+const expectClose = (
+  actual: number,
+  expected: number,
+  tolerance: number,
+  message: string,
+) => {
   const diff = Math.abs(actual - expected);
 
   expect(
@@ -63,9 +70,11 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
   it("monthly DRC trend matches document-level values", async () => {
     const monthly = await service.getMonthlyMaterialQuality();
     const month = monthly[0]?.month;
+
     expect(month).toBeDefined();
 
-    const [rows] = await dbPool.query<CoverageRow[]>(`
+    const [rows] = await dbPool.query<CoverageRow[]>(
+      `
       SELECT COUNT(*) AS total, COUNT(drc) AS inspected, AVG(drc) AS average
       FROM (
         SELECT AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc
@@ -74,20 +83,38 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
           AND NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
         GROUP BY NULLIF(TRIM(\`Material Document\`), '')
       ) documents
-    `, [month]);
-    const drc = monthly.find((row) => row.month === month && row.testName === "DRC");
+    `,
+      [month],
+    );
+    const drc = monthly.find(
+      (row) => row.month === month && row.testName === "DRC",
+    );
 
     expect(drc?.inspectedCount).toBe(Number(rows[0]?.inspected));
-    expectClose(drc!.coveragePercent, Number(rows[0]?.inspected) / Number(rows[0]?.total) * 100, 0.01, "monthly DRC coverage");
-    expectClose(drc!.averageValue ?? 0, Number(rows[0]?.average ?? 0), 0.01, "monthly DRC average");
+    expectClose(
+      drc!.coveragePercent,
+      (Number(rows[0]?.inspected) / Number(rows[0]?.total)) * 100,
+      0.01,
+      "monthly DRC coverage",
+    );
+    expectClose(
+      drc!.averageValue ?? 0,
+      Number(rows[0]?.average ?? 0),
+      0.01,
+      "monthly DRC average",
+    );
   });
 
   it("monthly material trend uses each rubber type's documents", async () => {
     const grouped = await service.getMonthlyQualityByMaterial();
-    const sample = grouped.find((row) => row.testName === "DRC" && row.inspectedCount > 0);
+    const sample = grouped.find(
+      (row) => row.testName === "DRC" && row.inspectedCount > 0,
+    );
+
     expect(sample).toBeDefined();
 
-    const [[raw]] = await dbPool.query<CoverageRow[]>(`
+    const [[raw]] = await dbPool.query<CoverageRow[]>(
+      `
       SELECT COUNT(*) AS total, COUNT(drc) AS inspected, AVG(drc) AS average
       FROM (
         SELECT AVG(CASE WHEN \`DRC\` BETWEEN 1 AND 100 THEN \`DRC\` END) AS drc
@@ -97,13 +124,15 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
           AND NULLIF(TRIM(\`Material Document\`), '') IS NOT NULL
         GROUP BY NULLIF(TRIM(\`Material Document\`), '')
       ) documents
-    `, [sample!.month, sample!.groupKey]);
+    `,
+      [sample!.month, sample!.groupKey],
+    );
 
     expect(sample!.documentCount).toBe(Number(raw.total));
     expect(sample!.inspectedCount).toBe(Number(raw.inspected));
     expectClose(
       sample!.coveragePercent,
-      Number(raw.inspected) / Number(raw.total) * 100,
+      (Number(raw.inspected) / Number(raw.total)) * 100,
       0.01,
       "material monthly DRC coverage",
     );
@@ -136,8 +165,18 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     const expectedCoverage = (drcCoverage.inspected / drcCoverage.total) * 100;
 
     expect(drcRow!.inspectedCount).toBe(drcCoverage.inspected);
-    expectClose(drcRow!.coveragePercent, expectedCoverage, 0.1, "DRC coveragePercent");
-    expectClose(drcRow!.averageValue, Number(drcCoverage.average ?? 0), 0.05, "DRC averageValue");
+    expectClose(
+      drcRow!.coveragePercent,
+      expectedCoverage,
+      0.1,
+      "DRC coveragePercent",
+    );
+    expectClose(
+      drcRow!.averageValue,
+      Number(drcCoverage.average ?? 0),
+      0.05,
+      "DRC averageValue",
+    );
   });
 
   // Every non-DRC test (Dirt, N2, P0, P30, PRI, MV, Ash) uses the same
@@ -152,7 +191,10 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       const overview = await service.getMaterialQualityOverview();
       const row = overview.find((item) => item.testName === column);
 
-      expect(row, `no "${column}" row in getMaterialQualityOverview`).toBeDefined();
+      expect(
+        row,
+        `no "${column}" row in getMaterialQualityOverview`,
+      ).toBeDefined();
 
       const [[coverage]] = await dbPool.query<CoverageRow[]>(`
         SELECT COUNT(*) AS total, COUNT(value) AS inspected, AVG(value) AS average
@@ -161,8 +203,18 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       const expectedCoverage = (coverage.inspected / coverage.total) * 100;
 
       expect(row!.inspectedCount).toBe(coverage.inspected);
-      expectClose(row!.coveragePercent, expectedCoverage, 0.1, `${column} coveragePercent`);
-      expectClose(row!.averageValue, Number(coverage.average ?? 0), 0.05, `${column} averageValue`);
+      expectClose(
+        row!.coveragePercent,
+        expectedCoverage,
+        0.1,
+        `${column} coveragePercent`,
+      );
+      expectClose(
+        row!.averageValue,
+        Number(coverage.average ?? 0),
+        0.05,
+        `${column} averageValue`,
+      );
     },
   );
 
@@ -171,7 +223,10 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       service.getMaterialQualityOverview(),
       service.getMaterialTestingOverviewByFactory(),
     ]);
-    const summedTotalCount = byFactory.reduce((sum, row) => sum + row.totalCount, 0);
+    const summedTotalCount = byFactory.reduce(
+      (sum, row) => sum + row.totalCount,
+      0,
+    );
 
     const [[totalDocs]] = await dbPool.query<DocumentCountRow[]>(`
       SELECT COUNT(DISTINCT NULLIF(TRIM(\`Material Document\`), '')) AS count
@@ -181,11 +236,18 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
 
     expect(summedTotalCount).toBe(totalDocs.count);
     const drc = overview.find((row) => row.testName === "DRC");
+
     expect(drc?.coveragePercent).toBeCloseTo(
       ((drc?.inspectedCount ?? 0) / summedTotalCount) * 100,
     );
-    expect(byFactory.reduce((sum, row) => sum + row.tests.find((test) => test.testName === "DRC")!.inspectedCount, 0))
-      .toBe(drc?.inspectedCount);
+    expect(
+      byFactory.reduce(
+        (sum, row) =>
+          sum +
+          row.tests.find((test) => test.testName === "DRC")!.inspectedCount,
+        0,
+      ),
+    ).toBe(drc?.inspectedCount);
   });
 
   // testedDocumentCount requires a valid DRC and at least one of the seven
@@ -213,7 +275,10 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     const byFactory = await service.getMaterialTestingOverviewByFactory();
     const sample = byFactory[0];
 
-    expect(sample, "getMaterialTestingOverviewByFactory returned no rows").toBeDefined();
+    expect(
+      sample,
+      "getMaterialTestingOverviewByFactory returned no rows",
+    ).toBeDefined();
 
     const [[raw]] = await dbPool.query<TestedCountRow[]>(
       `
@@ -248,8 +313,9 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     expect(sample.testedDocumentCount).toBe(Number(raw?.tested ?? 0));
     expect(sample.otherTestDocumentCount).toBe(Number(raw?.withOther ?? 0));
     expect(sample.totalCount).toBe(Number(raw?.total ?? 0));
-    expect(sample.tests.find((test) => test.testName === "DRC")?.inspectedCount)
-      .toBe(Number(raw?.drcInspected ?? 0));
+    expect(
+      sample.tests.find((test) => test.testName === "DRC")?.inspectedCount,
+    ).toBe(Number(raw?.drcInspected ?? 0));
     sample.tests.forEach((test) => {
       expect(test.coveragePercent).toBeCloseTo(
         (test.inspectedCount / sample.totalCount) * 100,
@@ -260,6 +326,7 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
   it("testedDocumentCount for a vendor also requires DRC and another test", async () => {
     const vendors = await service.getMaterialTestingOverviewByVendor();
     const sample = vendors[0];
+
     expect(sample).toBeDefined();
 
     const [[raw]] = await dbPool.query<TestedCountRow[]>(
@@ -286,10 +353,12 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       `,
       [sample.vendorKey],
     );
+
     expect(sample.testedDocumentCount).toBe(Number(raw?.tested ?? 0));
     expect(sample.totalCount).toBe(Number(raw?.total ?? 0));
-    expect(sample.tests.find((test) => test.testName === "DRC")?.inspectedCount)
-      .toBe(Number(raw?.drcInspected ?? 0));
+    expect(
+      sample.tests.find((test) => test.testName === "DRC")?.inspectedCount,
+    ).toBe(Number(raw?.drcInspected ?? 0));
     sample.tests.forEach((test) => {
       expect(test.coveragePercent).toBeCloseTo(
         (test.inspectedCount / sample.totalCount) * 100,
@@ -308,7 +377,10 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     const risk = await service.getMaterialQualityRisk();
     const sample = risk.province[0];
 
-    expect(sample, "getMaterialQualityRisk returned no province rows").toBeDefined();
+    expect(
+      sample,
+      "getMaterialQualityRisk returned no province rows",
+    ).toBeDefined();
 
     const [[raw]] = await dbPool.query<AverageRow[]>(
       `
@@ -324,7 +396,12 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       [sample.provinceName],
     );
 
-    expectClose(sample.drc, Number(raw?.average ?? 0), 0.05, `plain-average %DRC for "${sample.provinceName}"`);
+    expectClose(
+      sample.drc,
+      Number(raw?.average ?? 0),
+      0.05,
+      `plain-average %DRC for "${sample.provinceName}"`,
+    );
   });
 
   it("defaults to 10 areas by DRC and 10 vendors by purchase volume", async () => {
@@ -339,8 +416,9 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     }
     expect(risk.vendor).toHaveLength(10);
     for (let index = 1; index < risk.vendor.length; index += 1) {
-      expect(risk.vendor[index - 1].totalVolumeTon)
-        .toBeGreaterThanOrEqual(risk.vendor[index].totalVolumeTon);
+      expect(risk.vendor[index - 1].totalVolumeTon).toBeGreaterThanOrEqual(
+        risk.vendor[index].totalVolumeTon,
+      );
     }
   });
 
@@ -348,7 +426,12 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
     const limited = await service.getMaterialQualityRisk();
     const all = await service.getMaterialQualityRisk(null);
 
-    for (const mode of ["province", "district", "subdistrict", "vendor"] as const) {
+    for (const mode of [
+      "province",
+      "district",
+      "subdistrict",
+      "vendor",
+    ] as const) {
       expect(all[mode].length).toBeGreaterThanOrEqual(limited[mode].length);
       expect(all[mode].slice(0, 10)).toEqual(limited[mode]);
     }
@@ -365,13 +448,19 @@ describe.skipIf(!hasDb)("QualitySummaryService — quality page numbers", () => 
       },
       {
         row: risk.district[0],
-        condition: "NULLIF(TRIM(`Province Name`), '') = ? AND NULLIF(TRIM(`District Name`), '') = ?",
+        condition:
+          "NULLIF(TRIM(`Province Name`), '') = ? AND NULLIF(TRIM(`District Name`), '') = ?",
         params: [risk.district[0].provinceName, risk.district[0].districtName],
       },
       {
         row: risk.subdistrict[0],
-        condition: "NULLIF(TRIM(`Province Name`), '') = ? AND NULLIF(TRIM(`District Name`), '') = ? AND NULLIF(TRIM(`Origin Name`), '') = ?",
-        params: [risk.subdistrict[0].provinceName, risk.subdistrict[0].districtName, risk.subdistrict[0].subdistrictName],
+        condition:
+          "NULLIF(TRIM(`Province Name`), '') = ? AND NULLIF(TRIM(`District Name`), '') = ? AND NULLIF(TRIM(`Origin Name`), '') = ?",
+        params: [
+          risk.subdistrict[0].provinceName,
+          risk.subdistrict[0].districtName,
+          risk.subdistrict[0].subdistrictName,
+        ],
       },
       {
         row: risk.vendor[0],

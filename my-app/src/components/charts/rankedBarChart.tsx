@@ -1,9 +1,11 @@
 "use client";
 
+import type { TrendPlotLine } from "@/src/lib/chartData";
+
 import { Component } from "react";
 import dynamic from "next/dynamic";
+
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
-import type { TrendPlotLine } from "@/src/lib/chartData";
 
 export { highchartsChartColors };
 

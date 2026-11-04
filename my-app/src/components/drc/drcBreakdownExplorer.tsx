@@ -1,14 +1,19 @@
 "use client";
 
+import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
-import { DrcBreakdown, type EntitySummary } from "@/src/components/drc/drcBreakdown";
+
+import {
+  DrcBreakdown,
+  type EntitySummary,
+} from "@/src/components/drc/drcBreakdown";
 import { DrcSummary } from "@/src/core/domain/drcSummary";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
-import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 type DrcBreakdownExplorerProps = {
   data: MaterialDrcSummaryModel[];
@@ -92,6 +97,7 @@ export class DrcBreakdownExplorer extends Component<
 
   private destroyChart() {
     const chart = this.chart;
+
     this.chart = undefined;
 
     if (!chart || !chart.renderer) {

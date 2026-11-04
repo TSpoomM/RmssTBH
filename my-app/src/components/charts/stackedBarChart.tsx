@@ -1,13 +1,14 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
+import type { StackedBarData } from "@/src/lib/chartData";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
+
+import { Button } from "@/src/components/ui/button";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { StackedBarData } from "@/src/lib/chartData";
-import type { LanguageMode } from "@/src/lib/navigation";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 type StackedBarChartProps = StackedBarData & {
@@ -22,7 +23,10 @@ export class StackedBarChart extends Component<
   { allSeriesVisible: boolean }
 > {
   static formatValue(value: number) {
-    return value.toLocaleString("th-TH", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+    return value.toLocaleString("th-TH", {
+      maximumFractionDigits: 2,
+      minimumFractionDigits: 2,
+    });
   }
   private chart?: Highcharts.Chart;
   private containerRef = createRef<HTMLDivElement>();
@@ -62,9 +66,11 @@ export class StackedBarChart extends Component<
 
   private toggleAllSeries = () => {
     const chart = this.chart;
+
     if (!chart) return;
 
     const visible = !chart.series.every((item) => item.visible);
+
     this.updatingAllSeries = true;
     chart.series.forEach((item) => {
       if (item.visible !== visible) item.setVisible(visible, false);
@@ -243,6 +249,7 @@ export class StackedBarChart extends Component<
 
   private destroyChart() {
     const chart = this.chart;
+
     this.chart = undefined;
 
     if (!chart || !chart.renderer) {
@@ -271,7 +278,7 @@ export class StackedBarChart extends Component<
 
     return (
       <>
-        <div className="min-w-0" ref={this.containerRef} />
+        <div ref={this.containerRef} className="min-w-0" />
         {this.props.series.length > 1 ? (
           <div className="flex justify-center pt-2">
             <Button.Native

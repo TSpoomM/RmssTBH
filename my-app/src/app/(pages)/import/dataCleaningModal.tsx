@@ -1,15 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ChevronRight, CircleAlert, Eraser, LoaderCircle, TriangleAlert } from "lucide-react";
-import { Button } from "@/src/components/ui/button";
 import type {
   DataCleaningGroupKind,
   DataCleaningPreview,
 } from "@/src/core/models/import/dataCleaning.model";
 import type { LanguageMode } from "@/src/lib/navigation";
+
+import {
+  CheckCircle2,
+  ChevronRight,
+  CircleAlert,
+  Eraser,
+  LoaderCircle,
+  TriangleAlert,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
 import { cleanCancelledLines, getDataCleaningPreview } from "./actions";
 import { DataCleaningGroups } from "./dataCleaningGroups";
+
+import { Button } from "@/src/components/ui/button";
 
 type Props = {
   language: LanguageMode;
@@ -25,8 +35,7 @@ type State =
 const copy = {
   th: {
     title: "ล้างข้อมูลรายการยกเลิก",
-    rule:
-      "รายการที่ Batch จังหวัด และอำเภอเดียวกันถือเป็นกลุ่มเดียวกัน กลุ่มที่บวกลบแล้วเป็น 0 จะถูกลบทั้งกลุ่ม และรายการติดลบจะหักล้างกับรายการบวกที่มีปริมาณและน้ำหนักเท่ากัน ส่วน Batch ที่ขึ้นต้นด้วย 193 ไม่ได้ใช้ จะถูกลบทั้งหมด",
+    rule: "รายการที่ Batch จังหวัด และอำเภอเดียวกันถือเป็นกลุ่มเดียวกัน กลุ่มที่บวกลบแล้วเป็น 0 จะถูกลบทั้งกลุ่ม และรายการติดลบจะหักล้างกับรายการบวกที่มีปริมาณและน้ำหนักเท่ากัน ส่วน Batch ที่ขึ้นต้นด้วย 193 ไม่ได้ใช้ จะถูกลบทั้งหมด",
     loading: "กำลังตรวจสอบข้อมูล…",
     cleaning: "กำลังลบรายการที่หักล้างกัน…",
     duplicates: "Batch ซ้ำ (จังหวัด/อำเภอเดียวกัน)",
@@ -38,7 +47,8 @@ const copy = {
     removable: "จะลบทั้งหมด",
     groups: (count: string) => `${count} กลุ่ม`,
     lines: (count: string) => `${count} รายการ`,
-    groupLines: (groups: string, lines: string) => `${groups} กลุ่ม · ${lines} รายการ`,
+    groupLines: (groups: string, lines: string) =>
+      `${groups} กลุ่ม · ${lines} รายการ`,
     plusMinus: (plus: string, minus: string) => `+${plus} / −${minus}`,
     nothing: "ไม่มีรายการที่ต้องล้าง ข้อมูลสะอาดแล้ว",
     allCancelled: "รายการติดลบทั้งหมดหักล้างกันได้ครบ",
@@ -59,8 +69,7 @@ const copy = {
   },
   en: {
     title: "Clean cancelled lines",
-    rule:
-      "Lines with the same Batch, province and district form one group. Groups that net to 0 are removed entirely, and each negative line cancels a positive line of the same quantity and weight. Batches starting with 193 are not used and are removed entirely.",
+    rule: "Lines with the same Batch, province and district form one group. Groups that net to 0 are removed entirely, and each negative line cancels a positive line of the same quantity and weight. Batches starting with 193 are not used and are removed entirely.",
     loading: "Checking data…",
     cleaning: "Removing cancelled lines…",
     duplicates: "Repeated batches (same province/district)",
@@ -72,7 +81,8 @@ const copy = {
     removable: "Total to remove",
     groups: (count: string) => `${count} groups`,
     lines: (count: string) => `${count} lines`,
-    groupLines: (groups: string, lines: string) => `${groups} groups · ${lines} lines`,
+    groupLines: (groups: string, lines: string) =>
+      `${groups} groups · ${lines} lines`,
     plusMinus: (plus: string, minus: string) => `+${plus} / −${minus}`,
     nothing: "Nothing to clean. The data is already clean.",
     allCancelled: "Every negative line cancels out.",
@@ -87,7 +97,8 @@ const copy = {
     fullySection: "Fully cancelled",
     fullySectionHelp: "Nets to 0; every line in the group is removed",
     partialSection: "Partly cancelled",
-    partialSectionHelp: "Only matching +/− pairs are removed; the rest still count",
+    partialSectionHelp:
+      "Only matching +/− pairs are removed; the rest still count",
     uncancelledSection: "Repeated without cancellation",
     uncancelledSectionHelp: "No negative lines; every line is kept",
   },
@@ -99,47 +110,72 @@ export function DataCleaningModal({ language, onClose }: Props) {
   const [selected, setSelected] = useState<DataCleaningGroupKind>();
   const [visited, setVisited] = useState<DataCleaningGroupKind[]>([]);
   const t = copy[language];
-  const format = (value: number) => value.toLocaleString(language === "th" ? "th-TH" : "en-US");
+  const format = (value: number) =>
+    value.toLocaleString(language === "th" ? "th-TH" : "en-US");
   const busy = state.phase === "loading" || state.phase === "cleaning";
 
   useEffect(() => {
     const dialog = dialogRef.current;
+
     dialog?.showModal();
     getDataCleaningPreview().then((result) =>
-      setState(result.ok
-        ? { phase: "ready", preview: result.preview }
-        : { phase: "error", error: result.error }),
+      setState(
+        result.ok
+          ? { phase: "ready", preview: result.preview }
+          : { phase: "error", error: result.error },
+      ),
     );
+
     return () => dialog?.close();
   }, []);
 
   const clean = async (preview: DataCleaningPreview) => {
     setState({ phase: "cleaning", preview });
     const result = await cleanCancelledLines();
-    setState(result.ok
-      ? { phase: "done", count: result.count }
-      : { phase: "error", error: result.error, preview });
+
+    setState(
+      result.ok
+        ? { phase: "done", count: result.count }
+        : { phase: "error", error: result.error, preview },
+    );
   };
 
   const close = () => onClose(state.phase === "done" && state.count > 0);
   const preview = "preview" in state ? state.preview : undefined;
   const removable = preview
-    ? preview.removablePositiveLines + preview.removableNegativeLines + preview.unusedBatchLines
+    ? preview.removablePositiveLines +
+      preview.removableNegativeLines +
+      preview.unusedBatchLines
     : 0;
   const sections = preview
-    ? ([
-      ["fullyCancelled", t.fullySection, t.fullySectionHelp, preview.fullyCancelledGroups],
-      ["partiallyCancelled", t.partialSection, t.partialSectionHelp,
-        preview.groupsWithCancellations - preview.fullyCancelledGroups],
-      ["uncancelled", t.uncancelledSection, t.uncancelledSectionHelp,
-        preview.duplicateGroups - preview.groupsWithCancellations],
-    ] as const).filter(([, , , count]) => count > 0)
+    ? (
+        [
+          [
+            "fullyCancelled",
+            t.fullySection,
+            t.fullySectionHelp,
+            preview.fullyCancelledGroups,
+          ],
+          [
+            "partiallyCancelled",
+            t.partialSection,
+            t.partialSectionHelp,
+            preview.groupsWithCancellations - preview.fullyCancelledGroups,
+          ],
+          [
+            "uncancelled",
+            t.uncancelledSection,
+            t.uncancelledSectionHelp,
+            preview.duplicateGroups - preview.groupsWithCancellations,
+          ],
+        ] as const
+      ).filter(([, , , count]) => count > 0)
     : [];
   // Panels stay mounted once opened, so switching back keeps their batches.
   const selectedKind = selected ?? sections[0]?.[0];
   const selectKind = (kind: DataCleaningGroupKind) => {
     setSelected(kind);
-    setVisited((kinds) => kinds.includes(kind) ? kinds : [...kinds, kind]);
+    setVisited((kinds) => (kinds.includes(kind) ? kinds : [...kinds, kind]));
   };
 
   return (
@@ -153,7 +189,9 @@ export function DataCleaningModal({ language, onClose }: Props) {
       }}
     >
       <header className="border-b border-separator/70 px-6 py-4">
-        <h2 id="data-cleaning-title" className="text-lg font-bold">{t.title}</h2>
+        <h2 className="text-lg font-bold" id="data-cleaning-title">
+          {t.title}
+        </h2>
         <p className="mt-1 text-sm text-muted">{t.rule}</p>
       </header>
 
@@ -169,16 +207,42 @@ export function DataCleaningModal({ language, onClose }: Props) {
             <>
               <dl className="divide-y divide-separator/70 rounded-xl border border-separator/70 text-sm">
                 {[
-                  [t.duplicates, t.groupLines(format(preview.duplicateGroups), format(preview.duplicateLines))],
-                  [t.signs, t.plusMinus(format(preview.positiveLines), format(preview.negativeLines))],
-                  [t.withCancellations, t.groups(format(preview.groupsWithCancellations))],
-                  [t.fullyCancelled, t.groupLines(format(preview.fullyCancelledGroups), format(preview.fullyCancelledLines))],
+                  [
+                    t.duplicates,
+                    t.groupLines(
+                      format(preview.duplicateGroups),
+                      format(preview.duplicateLines),
+                    ),
+                  ],
+                  [
+                    t.signs,
+                    t.plusMinus(
+                      format(preview.positiveLines),
+                      format(preview.negativeLines),
+                    ),
+                  ],
+                  [
+                    t.withCancellations,
+                    t.groups(format(preview.groupsWithCancellations)),
+                  ],
+                  [
+                    t.fullyCancelled,
+                    t.groupLines(
+                      format(preview.fullyCancelledGroups),
+                      format(preview.fullyCancelledLines),
+                    ),
+                  ],
                   [t.paired, t.lines(format(preview.pairedLines))],
                   [t.unused, t.lines(format(preview.unusedBatchLines))],
                 ].map(([label, value]) => (
-                  <div key={label} className="flex items-center justify-between gap-4 px-4 py-2.5">
+                  <div
+                    key={label}
+                    className="flex items-center justify-between gap-4 px-4 py-2.5"
+                  >
                     <dt className="text-muted">{label}</dt>
-                    <dd className="text-right font-semibold tabular-nums">{value}</dd>
+                    <dd className="text-right font-semibold tabular-nums">
+                      {value}
+                    </dd>
                   </div>
                 ))}
                 <div className="flex items-center justify-between gap-4 bg-surface-secondary px-4 py-3">
@@ -186,8 +250,13 @@ export function DataCleaningModal({ language, onClose }: Props) {
                   <dd className="text-right font-bold tabular-nums">
                     {t.lines(format(removable))}
                     <span className="block text-xs font-normal text-muted">
-                      {t.plusMinus(format(preview.removablePositiveLines), format(preview.removableNegativeLines))}
-                      {preview.unusedBatchLines ? ` + ${t.unused} ${format(preview.unusedBatchLines)}` : ""}
+                      {t.plusMinus(
+                        format(preview.removablePositiveLines),
+                        format(preview.removableNegativeLines),
+                      )}
+                      {preview.unusedBatchLines
+                        ? ` + ${t.unused} ${format(preview.unusedBatchLines)}`
+                        : ""}
                     </span>
                   </dd>
                 </div>
@@ -195,12 +264,18 @@ export function DataCleaningModal({ language, onClose }: Props) {
               <p className="flex items-start gap-2 text-sm" role="status">
                 {preview.remainingNegativeLines > 0 ? (
                   <>
-                    <TriangleAlert className="mt-0.5 shrink-0 text-warning" size={18} />
+                    <TriangleAlert
+                      className="mt-0.5 shrink-0 text-warning"
+                      size={18}
+                    />
                     {t.remaining(format(preview.remainingNegativeLines))}
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="mt-0.5 shrink-0 text-success" size={18} />
+                    <CheckCircle2
+                      className="mt-0.5 shrink-0 text-success"
+                      size={18}
+                    />
                     {removable ? t.allCancelled : t.nothing}
                   </>
                 )}
@@ -213,14 +288,20 @@ export function DataCleaningModal({ language, onClose }: Props) {
                       key={kind}
                       aria-current={kind === selectedKind ? "true" : undefined}
                       className="flex items-center gap-3 rounded-xl border border-separator/70 px-4 py-3 text-left hover:bg-surface-secondary aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft"
-                      onClick={() => selectKind(kind)}
                       type="button"
+                      onClick={() => selectKind(kind)}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold">{title}</span>
-                        <span className="block text-xs text-muted">{description}</span>
+                        <span className="block text-sm font-semibold">
+                          {title}
+                        </span>
+                        <span className="block text-xs text-muted">
+                          {description}
+                        </span>
                       </span>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums">{t.groups(format(count))}</span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums">
+                        {t.groups(format(count))}
+                      </span>
                       <ChevronRight className="shrink-0 text-muted" size={16} />
                     </button>
                   ))}
@@ -235,17 +316,19 @@ export function DataCleaningModal({ language, onClose }: Props) {
             kind === selectedKind || visited.includes(kind) ? (
               <DataCleaningGroups
                 key={kind}
-                hidden={kind !== selectedKind}
-                kind={kind}
-                title={title}
                 description={description}
                 groupCount={count}
+                hidden={kind !== selectedKind}
+                kind={kind}
                 language={language}
+                title={title}
               />
             ) : null,
           )}
           {!sections.length ? (
-            <p className="m-auto text-sm text-muted">{state.phase === "loading" ? t.loading : t.nothing}</p>
+            <p className="m-auto text-sm text-muted">
+              {state.phase === "loading" ? t.loading : t.nothing}
+            </p>
           ) : null}
         </section>
       </div>
@@ -265,7 +348,10 @@ export function DataCleaningModal({ language, onClose }: Props) {
             </p>
           ) : null}
           {state.phase === "error" ? (
-            <p className="flex items-start gap-2 break-words text-danger" role="alert">
+            <p
+              className="flex items-start gap-2 break-words text-danger"
+              role="alert"
+            >
               <CircleAlert className="mt-0.5 shrink-0" size={18} />
               {t.failed}: {state.error}
             </p>
@@ -275,14 +361,22 @@ export function DataCleaningModal({ language, onClose }: Props) {
           ) : null}
         </div>
         <div className="flex gap-3">
-          <Button borderRadius="xl" variant="outline" isDisabled={busy} onClick={close} type="button">
+          <Button
+            borderRadius="xl"
+            isDisabled={busy}
+            type="button"
+            variant="outline"
+            onClick={close}
+          >
             {t.close}
           </Button>
           {preview && removable > 0 && state.phase !== "cleaning" ? (
             <Button
-              borderRadius="xl" variant="danger" className="font-bold"
-              onClick={() => clean(preview)}
+              borderRadius="xl"
+              className="font-bold"
               type="button"
+              variant="danger"
+              onClick={() => clean(preview)}
             >
               <Eraser size={16} />
               {t.clean(format(removable))}
@@ -293,4 +387,3 @@ export function DataCleaningModal({ language, onClose }: Props) {
     </dialog>
   );
 }
-

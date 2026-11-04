@@ -1,11 +1,11 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
-
 import { Component, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import clsx from "clsx";
 import { Moon, Sun } from "lucide-react";
+
+import { Button } from "@/src/components/ui/button";
 
 export interface ThemeSwitchProps {
   className?: string;

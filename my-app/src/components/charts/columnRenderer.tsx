@@ -1,10 +1,12 @@
 "use client";
 
+import type { ChartOptions } from "@highcharts/react";
+
 import { Component } from "react";
 import { Chart, Legend, Title, Tooltip, XAxis, YAxis } from "@highcharts/react";
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
-import type { ChartOptions } from "@highcharts/react";
 import { ColumnSeries } from "@highcharts/react/series/Column";
+
 import {
   highchartsChartColors,
   type ThemedColumnChartProps,
@@ -79,10 +81,10 @@ const getChartOptions = (
         enabled: stacked ? showStackLabels : dataLabelsEnabled,
         filter: stacked
           ? {
-            operator: ">",
-            property: "y",
-            value: stackLabelMinValue,
-          }
+              operator: ">",
+              property: "y",
+              value: stackLabelMinValue,
+            }
           : undefined,
         format: stacked ? "{series.name}" : "{point.y:,.2f}",
         inside: stacked,
@@ -191,9 +193,9 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
               fontSize: "13px",
             },
           }}
-          min={stacked ? 0 : minValue}
           max={maxValue}
           maxPadding={stacked ? 0.1 : 0.16}
+          min={stacked ? 0 : minValue}
           plotLines={plotLines.map((line) => ({
             color: line.color,
             dashStyle: "LongDash",
@@ -226,8 +228,8 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
             color: "var(--overlay-foreground)",
             fontSize: "13px",
           }}
-          valueSuffix={valueSuffix}
           valueDecimals={2}
+          valueSuffix={valueSuffix}
         />
         {series.map((item, index) => (
           <ColumnSeries
@@ -238,8 +240,8 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
                   highchartsChartColors[index % highchartsChartColors.length])
                 : item.color
             }
-            name={formatMaterialLabelMarkup(item.name)}
             data={item.data}
+            name={formatMaterialLabelMarkup(item.name)}
           />
         ))}
       </Chart>

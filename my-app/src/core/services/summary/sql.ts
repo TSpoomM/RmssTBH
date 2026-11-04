@@ -57,9 +57,11 @@ export const buildDrcLineSource = (cancelledLineIds: readonly number[]) => `(
     material.\`${quantityColumnName}\` * 100 / NULLIF(material.\`${grossWeightColumnName}\`, 0) AS lineDrc
   FROM \`${materialTableName}\` AS material
   WHERE ${usedBatchPredicate}
-  ${cancelledLineIds.length
-    ? `AND material.rmss_record_id NOT IN (${cancelledLineIds.map(Number).join(", ")})`
-    : ""}
+  ${
+    cancelledLineIds.length
+      ? `AND material.rmss_record_id NOT IN (${cancelledLineIds.map(Number).join(", ")})`
+      : ""
+  }
 )`;
 export const validDrcPredicate = "lineDrc BETWEEN 1 AND 100";
 export const vendorKeyExpression = "NULLIF(TRIM(`Vendor`), '')";

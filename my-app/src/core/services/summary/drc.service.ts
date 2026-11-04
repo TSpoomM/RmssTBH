@@ -5,9 +5,7 @@ import type {
   MonthlyMaterialDrcModel,
   MonthlyVendorDrcModel,
 } from "@/src/core/models/dashboard/monthlyTrend.model";
-import { dbPool } from "@/src/lib/db";
-import { toNumber } from "@/src/lib/formatters";
-import { cached } from "@/src/lib/queryCache";
+
 import {
   sourceToken,
   quantityColumnName,
@@ -23,6 +21,10 @@ import {
   validDrcPredicate,
 } from "./sql";
 import { MaterialQueryService, getMaterialRevision } from "./materialQuery";
+
+import { dbPool } from "@/src/lib/db";
+import { toNumber } from "@/src/lib/formatters";
+import { cached } from "@/src/lib/queryCache";
 
 type CancelledLineRow = RowDataPacket & {
   rmss_record_id: number;
@@ -66,11 +68,16 @@ export class DrcSummaryService extends MaterialQueryService {
   // revision instead of being re-ranked inside every %DRC query.
   protected async getBaseSource() {
     const revision = await getMaterialRevision();
-    const cancelledLineIds = await cached(`drc-cancelled-lines:${revision}`, async () => {
-      const [rows] = await dbPool.query<CancelledLineRow[]>(cancelledDrcLineQuery);
+    const cancelledLineIds = await cached(
+      `drc-cancelled-lines:${revision}`,
+      async () => {
+        const [rows] = await dbPool.query<CancelledLineRow[]>(
+          cancelledDrcLineQuery,
+        );
 
-      return rows.map((row) => Number(row.rmss_record_id));
-    });
+        return rows.map((row) => Number(row.rmss_record_id));
+      },
+    );
 
     return `${buildDrcLineSource(cancelledLineIds)} AS \`${materialTableName}\``;
   }
@@ -87,11 +94,14 @@ export class DrcSummaryService extends MaterialQueryService {
       district: [district, province],
       subdistrict: [subdistrict, district, province],
     }[area];
-    const areaName = fields.length === 1
-      ? fields[0]
-      : `CONCAT_WS(' / ', ${fields.join(", ")})`;
+    const areaName =
+      fields.length === 1
+        ? fields[0]
+        : `CONCAT_WS(' / ', ${fields.join(", ")})`;
     const areaKey = `UPPER(${areaName})`;
-    const validArea = fields.map((field) => `${field} IS NOT NULL`).join(" AND ");
+    const validArea = fields
+      .map((field) => `${field} IS NOT NULL`)
+      .join(" AND ");
     const [rows] = await this.query<MaterialDrcSummaryRow[]>(
       `
         WITH area_totals AS (

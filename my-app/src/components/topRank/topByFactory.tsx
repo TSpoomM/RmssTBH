@@ -1,10 +1,12 @@
 "use client";
 
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component } from "react";
+
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { decimalFormatter } from "@/src/lib/formatters";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 export type RankedByFactoryItem = {
   factoryCode: string;

@@ -1,5 +1,7 @@
 "use client";
 
+import type { AutocompleteProps as HeroAutocompleteProps } from "@heroui/react";
+
 import { Component, type ReactNode } from "react";
 import {
   Autocomplete as HeroAutocomplete,
@@ -10,8 +12,8 @@ import {
   Tag,
   TagGroup,
 } from "@heroui/react";
-import type { AutocompleteProps as HeroAutocompleteProps } from "@heroui/react";
 import clsx from "clsx";
+
 import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 export type AutocompleteOption = {
@@ -64,60 +66,85 @@ type AutocompleteFilterContentProps = {
 };
 
 class AutocompleteFilterContent extends Component<AutocompleteFilterContentProps> {
-  private collator = new Intl.Collator(undefined, { usage: "search", sensitivity: "base" });
+  private collator = new Intl.Collator(undefined, {
+    usage: "search",
+    sensitivity: "base",
+  });
 
   private contains = (text: string, query: string) => {
     if (!query) return true;
     for (let index = 0; index <= text.length - query.length; index++) {
-      if (this.collator.compare(text.slice(index, index + query.length), query) === 0) return true;
+      if (
+        this.collator.compare(
+          text.slice(index, index + query.length),
+          query,
+        ) === 0
+      )
+        return true;
     }
+
     return false;
   };
 
   render() {
-    const { emptyContent, itemClassName, listBoxClassName, options, searchLabel, searchPlaceholder } = this.props;
+    const {
+      emptyContent,
+      itemClassName,
+      listBoxClassName,
+      options,
+      searchLabel,
+      searchPlaceholder,
+    } = this.props;
+
     return (
-    <HeroAutocomplete.Filter filter={this.contains}>
-      <SearchField
-        aria-label={searchLabel}
-        autoFocus
-        name="search"
-        variant="secondary"
-      >
-        <SearchField.Group>
-          <SearchField.SearchIcon />
-          <SearchField.Input placeholder={searchPlaceholder} />
-          <SearchField.ClearButton aria-label="Clear search" />
-        </SearchField.Group>
-      </SearchField>
-      <ListBox
-        className={listBoxClassName}
-        renderEmptyState={() => <EmptyState>{emptyContent}</EmptyState>}
-      >
-        {options.map((option) => (
-          <ListBox.Item
-            className={clsx("items-center justify-between", itemClassName)}
-            id={option.id}
-            isDisabled={option.isDisabled}
-            key={option.id}
-            textValue={option.textValue ?? String(option.label)}
-          >
-            <span className="flex flex-col gap-1">
-              <span className="font-medium">{option.label}</span>
-              {option.description ? (
-                <span className="text-sm text-muted">{option.description}</span>
-              ) : null}
-            </span>
-            <ListBox.ItemIndicator />
-          </ListBox.Item>
-        ))}
-      </ListBox>
-    </HeroAutocomplete.Filter>
+      <HeroAutocomplete.Filter filter={this.contains}>
+        {/* The search box opens with the list; focusing it lets typing filter at once. */}
+        <SearchField
+          // eslint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus
+          aria-label={searchLabel}
+          name="search"
+          variant="secondary"
+        >
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input placeholder={searchPlaceholder} />
+            <SearchField.ClearButton aria-label="Clear search" />
+          </SearchField.Group>
+        </SearchField>
+        <ListBox
+          className={listBoxClassName}
+          renderEmptyState={() => <EmptyState>{emptyContent}</EmptyState>}
+        >
+          {options.map((option) => (
+            <ListBox.Item
+              key={option.id}
+              className={clsx("items-center justify-between", itemClassName)}
+              id={option.id}
+              isDisabled={option.isDisabled}
+              textValue={option.textValue ?? String(option.label)}
+            >
+              <span className="flex flex-col gap-1">
+                <span className="font-medium">{option.label}</span>
+                {option.description ? (
+                  <span className="text-sm text-muted">
+                    {option.description}
+                  </span>
+                ) : null}
+              </span>
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </HeroAutocomplete.Filter>
     );
   }
 }
 
-export class Autocomplete extends Component<AutocompleteProps, AutocompleteState> {
+export class Autocomplete extends Component<
+  AutocompleteProps,
+  AutocompleteState
+> {
   state: AutocompleteState = {
     selectedKeys: this.normalizeKeys(this.props.value),
   };
@@ -129,14 +156,19 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
       return [];
     }
 
-    return Array.isArray(keys) ? keys.map((key) => String(key)) : [String(keys)];
+    return Array.isArray(keys)
+      ? keys.map((key) => String(key))
+      : [String(keys)];
   }
 
   private getSelectedValue() {
     const { selectionMode = "single", value } = this.props;
-    const selectedKeys = value === undefined ? this.state.selectedKeys : this.normalizeKeys(value);
+    const selectedKeys =
+      value === undefined ? this.state.selectedKeys : this.normalizeKeys(value);
 
-    return selectionMode === "multiple" ? selectedKeys : selectedKeys[0] ?? null;
+    return selectionMode === "multiple"
+      ? selectedKeys
+      : (selectedKeys[0] ?? null);
   }
 
   private getSelectedOptions(keys: AutocompleteKey[]) {
@@ -148,10 +180,16 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
 
   private handleChange = (keys: unknown) => {
     const selectedKeys = this.normalizeKeys(
-      Array.isArray(keys) ? keys.map((key) => String(key)) : keys ? String(keys) : null,
+      Array.isArray(keys)
+        ? keys.map((key) => String(key))
+        : keys
+          ? String(keys)
+          : null,
     );
     const selectedValue =
-      this.props.selectionMode === "multiple" ? selectedKeys : selectedKeys[0] ?? null;
+      this.props.selectionMode === "multiple"
+        ? selectedKeys
+        : (selectedKeys[0] ?? null);
 
     if (this.props.value === undefined) {
       this.setState({ selectedKeys });
@@ -160,13 +198,19 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
     this.props.onChange?.(selectedValue);
 
     if (this.props.selectionMode === "multiple") {
-      this.props.onSelectionChange?.(selectedKeys, this.getSelectedOptions(selectedKeys));
+      this.props.onSelectionChange?.(
+        selectedKeys,
+        this.getSelectedOptions(selectedKeys),
+      );
+
       return;
     }
 
     const selectedKey = selectedKeys[0] ?? null;
     const selectedOption = selectedKey
-      ? this.props.options?.find((option) => option.id === String(selectedKey)) ?? null
+      ? (this.props.options?.find(
+          (option) => option.id === String(selectedKey),
+        ) ?? null)
       : null;
 
     this.props.onSelectionChange?.(selectedKey, selectedOption);
@@ -174,7 +218,9 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
 
   private handleRemoveTags = (keys: Set<unknown>) => {
     const selectedKeys = this.normalizeKeys(
-      this.props.value === undefined ? this.state.selectedKeys : this.props.value,
+      this.props.value === undefined
+        ? this.state.selectedKeys
+        : this.props.value,
     ).filter((key) => !keys.has(key));
 
     this.handleChange(selectedKeys);
@@ -200,6 +246,7 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
       const option = this.props.options?.find(
         (entry) => entry.id === String(state.selectedItems[0]?.key),
       );
+
       return option ? option.label : defaultChildren;
     }
 
@@ -207,14 +254,16 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
       <TagGroup size="sm" onRemove={this.handleRemoveTags}>
         <TagGroup.List>
           {state.selectedItems.map((item: any) => {
-            const option = this.props.options?.find((entry) => entry.id === String(item.key));
+            const option = this.props.options?.find(
+              (entry) => entry.id === String(item.key),
+            );
 
             if (!option) {
               return null;
             }
 
             return (
-              <Tag id={option.id} key={option.id}>
+              <Tag key={option.id} id={option.id}>
                 {option.label}
               </Tag>
             );
@@ -250,7 +299,10 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
       variant = "secondary",
       ...props
     } = this.props;
-    const items = options as Iterable<AutocompleteOption, AutocompleteSelectionMode>;
+    const items = options as Iterable<
+      AutocompleteOption,
+      AutocompleteSelectionMode
+    >;
     const accessibleLabel =
       typeof label === "string"
         ? label
@@ -271,21 +323,34 @@ export class Autocomplete extends Component<AutocompleteProps, AutocompleteState
       >
         {children ?? (
           <>
-            {label ? <Label className="text-base font-medium">{label}</Label> : null}
+            {label ? (
+              <Label className="text-base font-medium">{label}</Label>
+            ) : null}
             <HeroAutocomplete.Trigger
               className={clsx(
                 "h-10 min-h-10 min-w-0 overflow-hidden",
-                BorderStyles.classNames({ bordered, borderColor, borderRadius, borderWidth }),
+                BorderStyles.classNames({
+                  bordered,
+                  borderColor,
+                  borderRadius,
+                  borderWidth,
+                }),
                 triggerClassName,
               )}
             >
               <HeroAutocomplete.Value className="min-w-0 flex-1 truncate whitespace-nowrap text-left">
-                {(valueProps) => this.renderValue(valueProps, formatMultipleSelection)}
+                {(valueProps) =>
+                  this.renderValue(valueProps, formatMultipleSelection)
+                }
               </HeroAutocomplete.Value>
               <HeroAutocomplete.Indicator />
             </HeroAutocomplete.Trigger>
-            {description ? <p className="text-base text-muted">{description}</p> : null}
-            {errorMessage ? <p className="text-base text-danger">{errorMessage}</p> : null}
+            {description ? (
+              <p className="text-base text-muted">{description}</p>
+            ) : null}
+            {errorMessage ? (
+              <p className="text-base text-danger">{errorMessage}</p>
+            ) : null}
             <HeroAutocomplete.Popover
               className={popoverClassName}
               maxHeight={320}

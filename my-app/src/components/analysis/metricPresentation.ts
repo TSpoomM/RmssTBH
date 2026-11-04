@@ -6,8 +6,9 @@ import type {
   AnalysisDataset,
   AnalysisWidgetModel,
 } from "@/src/core/models/analysis/analysisWidget.model";
-import { getDictionary } from "@/src/i18n/dictionary";
 import type { LanguageMode } from "@/src/lib/navigation";
+
+import { getDictionary } from "@/src/i18n/dictionary";
 
 export const getMetricLabel = (
   metric: AnalysisMetricModel,
@@ -39,15 +40,20 @@ export const getSummaryLabel = (
   }
 
   const period = t.periods[widget.settings.period];
-  const latest = dataset?.kind === "series" ? dataset.categories.at(-1) : undefined;
+  const latest =
+    dataset?.kind === "series" ? dataset.categories.at(-1) : undefined;
 
   switch (widget.settings.summary) {
     case "latest":
-      return latest ? `${t.summaries.latest(period)} · ${latest}` : t.summaries.latest(period);
+      return latest
+        ? `${t.summaries.latest(period)} · ${latest}`
+        : t.summaries.latest(period);
     case "total":
       return t.summaries.total;
     default:
-      return metric.additive ? t.summaries.average(period) : t.summaries.averageAll;
+      return metric.additive
+        ? t.summaries.average(period)
+        : t.summaries.averageAll;
   }
 };
 

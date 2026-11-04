@@ -1,19 +1,21 @@
 "use client";
 
+import type {
+  MaterialQualityAreaType,
+  MaterialQualityRiskModel,
+} from "@/src/core/models/dashboard/qualityRisk.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component } from "react";
 import clsx from "clsx";
+
 import {
   getQualityRisk,
   type QualityMetricKey,
   type QualityRiskLevel,
 } from "@/src/core/domain/qualityThresholds";
-import type {
-  MaterialQualityAreaType,
-  MaterialQualityRiskModel,
-} from "@/src/core/models/dashboard/qualityRisk.model";
 import { DataTable, type DataTableColumn } from "@/src/components/ui/dataTable";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 const metrics: { key: QualityMetricKey; label: string }[] = [
   { key: "drc", label: "DRC" },
@@ -31,7 +33,9 @@ const riskBadgeClassName: Record<QualityRiskLevel, string> = {
   medium: "bg-warning/12 text-warning ring-warning/25",
   high: "bg-danger/10 text-danger ring-danger/25",
 };
-const numberFormatter = new Intl.NumberFormat("th-TH", { maximumFractionDigits: 0 });
+const numberFormatter = new Intl.NumberFormat("th-TH", {
+  maximumFractionDigits: 0,
+});
 const metricFormatter = new Intl.NumberFormat("th-TH", {
   maximumFractionDigits: 2,
   minimumFractionDigits: 2,
@@ -101,37 +105,47 @@ export class QualityRiskTableView extends Component<{
       columns.push(nameColumn("vendorName", t.vendor));
     }
 
-    columns.push(...metrics.map(({ key, label }) => ({
-      key,
-      label,
-      align: "center" as const,
-      cellClassName: "px-2 text-center",
-      sortValue: (row: MaterialQualityRiskModel) => row[key],
-      render: (row: MaterialQualityRiskModel) => (
-        <span className={clsx(
-          "inline-flex min-w-14 justify-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ring-1 sm:text-sm",
-          riskBadgeClassName[getQualityRisk(key, row[key])],
-        )}>
-          {metricFormatter.format(row[key])}
-        </span>
-      ),
-    })));
+    columns.push(
+      ...metrics.map(({ key, label }) => ({
+        key,
+        label,
+        align: "center" as const,
+        cellClassName: "px-2 text-center",
+        sortValue: (row: MaterialQualityRiskModel) => row[key],
+        render: (row: MaterialQualityRiskModel) => (
+          <span
+            className={clsx(
+              "inline-flex min-w-14 justify-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ring-1 sm:text-sm",
+              riskBadgeClassName[getQualityRisk(key, row[key])],
+            )}
+          >
+            {metricFormatter.format(row[key])}
+          </span>
+        ),
+      })),
+    );
 
     return (
       <>
         <DataTable
           key={mode}
-          className={clsx("text-xs sm:text-sm", mode === "vendor" && "table-fixed")}
+          className={clsx(
+            "text-xs sm:text-sm",
+            mode === "vendor" && "table-fixed",
+          )}
           columns={columns}
           minWidth={mode === "subdistrict" ? 1320 : 1180}
+          rowKey={(row, index) =>
+            mode === "vendor"
+              ? `${row.vendorName ?? "unknown"}-${index}`
+              : `${row.provinceName}-${row.districtName ?? "all"}-${row.subdistrictName ?? "all"}`
+          }
           rowLimit={10}
-          rowKey={(row, index) => mode === "vendor"
-            ? `${row.vendorName ?? "unknown"}-${index}`
-            : `${row.provinceName}-${row.districtName ?? "all"}-${row.subdistrictName ?? "all"}`}
           rows={rows}
         />
         <p className="text-xs italic leading-6 text-muted sm:text-sm">
-          {mode === "vendor" ? t.footnoteVendor : t.footnoteArea} {t.footnoteRiskColor}
+          {mode === "vendor" ? t.footnoteVendor : t.footnoteArea}{" "}
+          {t.footnoteRiskColor}
         </p>
       </>
     );

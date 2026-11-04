@@ -1,9 +1,9 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
-
 import { Component, type ReactNode } from "react";
 import clsx from "clsx";
+
+import { Button } from "@/src/components/ui/button";
 
 export type TableSort = {
   key: string;
@@ -38,6 +38,7 @@ export class TableRows {
         ? null
         : { key, direction: "ascending" };
     }
+
     return { key, direction: "descending" };
   }
 
@@ -51,6 +52,7 @@ export class TableRows {
     return [...rows].sort((first, second) => {
       const firstValue = getValue(first, sort.key);
       const secondValue = getValue(second, sort.key);
+
       if (firstValue == null) return secondValue == null ? 0 : 1;
       if (secondValue == null) return -1;
 
@@ -70,6 +72,7 @@ export class TableRows {
     limit?: number,
   ): T[] {
     const sortedRows = this.sort(rows, sort, getValue);
+
     return limit === undefined ? sortedRows : sortedRows.slice(0, limit);
   }
 }
@@ -119,6 +122,7 @@ export class DataTable<T> extends Component<
                   this.state.sort?.key === column.key
                     ? this.state.sort.direction
                     : undefined;
+
                 return (
                   <th
                     key={column.key}

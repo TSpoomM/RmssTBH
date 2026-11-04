@@ -1,5 +1,6 @@
-import { createContext } from "react";
 import type { useRouter, useSearchParams } from "next/navigation";
+
+import { createContext } from "react";
 
 export type DashboardNavigation = {
   router: ReturnType<typeof useRouter>;
@@ -7,4 +8,5 @@ export type DashboardNavigation = {
   searchParams: ReturnType<typeof useSearchParams>;
 };
 
-export const DashboardNavigationContext = createContext<DashboardNavigation | null>(null);
+export const DashboardNavigationContext =
+  createContext<DashboardNavigation | null>(null);

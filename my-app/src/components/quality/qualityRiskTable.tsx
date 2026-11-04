@@ -1,17 +1,18 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
-
-import { Component } from "react";
-import clsx from "clsx";
-import { QualityRiskTableView } from "@/src/components/quality/qualityRiskTableView";
-import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import type {
   MaterialQualityAreaType,
   MaterialQualityRiskModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
-import { getDictionary } from "@/src/i18n/dictionary";
 import type { LanguageMode } from "@/src/lib/navigation";
+
+import { Component } from "react";
+import clsx from "clsx";
+
+import { Button } from "@/src/components/ui/button";
+import { QualityRiskTableView } from "@/src/components/quality/qualityRiskTableView";
+import { Panel, PanelHeader } from "@/src/components/layout/panel";
+import { getDictionary } from "@/src/i18n/dictionary";
 
 type MaterialQualityRiskTableProps = {
   description?: string;
@@ -88,11 +89,16 @@ export class MaterialQualityRiskTable extends Component<
             <div className="inline-flex w-fit flex-wrap rounded-lg border border-separator bg-surface-secondary p-1">
               {this.renderModeButton(t.qualityMetrics.province, "province")}
               {this.renderModeButton(t.qualityMetrics.district, "district")}
-              {this.renderModeButton(t.qualityMetrics.subdistrict, "subdistrict")}
+              {this.renderModeButton(
+                t.qualityMetrics.subdistrict,
+                "subdistrict",
+              )}
               {this.renderModeButton(t.qualityMetrics.vendor, "vendor")}
             </div>
           }
-          description={this.props.description ?? t.qualityMetrics.riskTable.description}
+          description={
+            this.props.description ?? t.qualityMetrics.riskTable.description
+          }
           title={this.props.title ?? t.qualityMetrics.riskTable.title}
         />
 

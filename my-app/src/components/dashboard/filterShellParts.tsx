@@ -1,5 +1,7 @@
 "use client";
 
+import type { Dictionary } from "@/src/i18n/dictionary";
+
 import { Component } from "react";
 import clsx from "clsx";
 import {
@@ -9,7 +11,7 @@ import {
   SlidersHorizontal,
   Undo2,
 } from "lucide-react";
-import type { Dictionary } from "@/src/i18n/dictionary";
+
 import { Button } from "@/src/components/ui/button";
 
 type FilterShellDictionary = Dictionary["filterShell"];
@@ -41,10 +43,13 @@ export class FilterHeader extends Component<{
           </div>
         </div>
         <Button
-          bordered borderColor="separator" borderRadius="lg" variant="outline"
+          bordered
+          borderColor="separator"
+          borderRadius="lg"
           className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-separator px-3 text-sm font-semibold text-muted transition-colors hover:border-danger hover:text-danger disabled:opacity-40"
           isDisabled={isResetDisabled}
           type="button"
+          variant="outline"
           onClick={onReset}
         >
           <RotateCcw size={15} />
@@ -73,17 +78,20 @@ export class FilterActions extends Component<{
           </span>
         ) : null}
         <Button
-          bordered borderColor="separator" borderRadius="xl" variant="outline"
+          bordered
+          borderColor="separator"
+          borderRadius="xl"
           className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-separator px-4 text-sm font-semibold text-muted transition-colors hover:text-foreground disabled:opacity-40"
           isDisabled={isPending || !isDirty}
           type="button"
+          variant="outline"
           onClick={onDiscard}
         >
           <Undo2 size={16} />
           {t.discard}
         </Button>
         <Button
-          borderRadius="xl" variant="primary"
+          borderRadius="xl"
           className={clsx(
             "inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-sm font-bold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
             isDirty
@@ -92,6 +100,7 @@ export class FilterActions extends Component<{
           )}
           isDisabled={isPending || !isDirty}
           type="button"
+          variant="primary"
           onClick={onApply}
         >
           {isPending ? (

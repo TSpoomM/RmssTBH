@@ -1,5 +1,18 @@
 "use client";
 
+import type {
+  AnalysisChartType,
+  AnalysisDimension,
+  AnalysisMeasure,
+} from "@/src/core/models/analysis/analysisMetric.model";
+import type {
+  AnalysisWidgetFilter,
+  AnalysisWidgetModel,
+  AnalysisWidgetSettings,
+} from "@/src/core/models/analysis/analysisWidget.model";
+import type { DashboardFilterOptions } from "@/src/core/models/dashboard/dashboardFilter.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component, type ReactNode } from "react";
 import { Modal } from "@heroui/react";
 import { X } from "lucide-react";
@@ -22,17 +35,6 @@ import {
   getMeasureDimensions,
   getMetricChartTypes,
 } from "@/src/core/domain/analysisMetrics";
-import type {
-  AnalysisChartType,
-  AnalysisDimension,
-  AnalysisMeasure,
-} from "@/src/core/models/analysis/analysisMetric.model";
-import type {
-  AnalysisWidgetFilter,
-  AnalysisWidgetModel,
-  AnalysisWidgetSettings,
-} from "@/src/core/models/analysis/analysisWidget.model";
-import type { DashboardFilterOptions } from "@/src/core/models/dashboard/dashboardFilter.model";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
   analysisLimitOptions,
@@ -41,7 +43,6 @@ import {
   getMetricSplits,
   maxAnalysisTitleLength,
 } from "@/src/lib/analysisWidgets";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 export type AnalysisFilterChoices = Pick<
   DashboardFilterOptions,
@@ -65,7 +66,15 @@ type AnalysisWidgetEditorState = {
 /** Chart types that draw axes, so reference lines and value labels apply. */
 const axisCharts: AnalysisChartType[] = ["line", "column", "bar"];
 
-const Section = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => (
+const Section = ({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) => (
   <fieldset className="flex flex-col gap-3 rounded-xl border border-separator/70 p-4">
     <legend className="px-1 text-sm font-bold text-foreground">{title}</legend>
     {hint ? <p className="-mt-1 text-xs text-muted">{hint}</p> : null}
@@ -100,10 +109,13 @@ export class AnalysisWidgetEditor extends Component<
 
       (Object.keys(next) as (keyof AnalysisWidgetFilter)[]).forEach((key) => {
         const value = next[key];
+
         if (Array.isArray(value) ? !value.length : !value) delete next[key];
       });
 
-      return { draft: { ...draft, settings: { ...draft.settings, filter: next } } };
+      return {
+        draft: { ...draft, settings: { ...draft.settings, filter: next } },
+      };
     });
   };
 
@@ -129,7 +141,10 @@ export class AnalysisWidgetEditor extends Component<
     const dimensions = getMeasureDimensions(measure);
     const current = this.getMetric().dimension;
 
-    this.selectMetric(measure, dimensions.includes(current) ? current : dimensions[0]);
+    this.selectMetric(
+      measure,
+      dimensions.includes(current) ? current : dimensions[0],
+    );
   };
 
   private handleDimension = (value: string) => {
@@ -140,14 +155,19 @@ export class AnalysisWidgetEditor extends Component<
     const value = Number(text);
 
     this.setState({ targetText: text });
-    this.setSettings({ target: text.trim() && Number.isFinite(value) ? value : undefined });
+    this.setSettings({
+      target: text.trim() && Number.isFinite(value) ? value : undefined,
+    });
   };
 
   private handleSubmit = () => {
     const { draft } = this.state;
     const title = draft.settings.title?.trim().slice(0, maxAnalysisTitleLength);
 
-    this.props.onSubmit({ ...draft, settings: { ...draft.settings, title: title || undefined } });
+    this.props.onSubmit({
+      ...draft,
+      settings: { ...draft.settings, title: title || undefined },
+    });
   };
 
   private renderSelect(
@@ -177,7 +197,12 @@ export class AnalysisWidgetEditor extends Component<
     return (
       <Section title={t.editor.dataSection}>
         <div className="grid gap-3 sm:grid-cols-3">
-          {this.renderSelect(t.editor.measure, metric.measure, chartMeasureOptions(language), this.handleMeasure)}
+          {this.renderSelect(
+            t.editor.measure,
+            metric.measure,
+            chartMeasureOptions(language),
+            this.handleMeasure,
+          )}
           {this.renderSelect(
             t.editor.dimension,
             metric.dimension,
@@ -187,8 +212,14 @@ export class AnalysisWidgetEditor extends Component<
           {this.renderSelect(
             t.editor.chartType,
             draft.chartType,
-            getMetricChartTypes(metric).map((id) => ({ id, label: t.chartTypes[id] })),
-            (value) => this.setState({ draft: { ...draft, chartType: value as AnalysisChartType } }),
+            getMetricChartTypes(metric).map((id) => ({
+              id,
+              label: t.chartTypes[id],
+            })),
+            (value) =>
+              this.setState({
+                draft: { ...draft, chartType: value as AnalysisChartType },
+              }),
           )}
         </div>
         <p className="rounded-lg bg-surface-secondary px-3 py-2 text-xs text-muted">
@@ -203,12 +234,21 @@ export class AnalysisWidgetEditor extends Component<
     const t = getDictionary(language).analysis.editor;
     const metric = this.getMetric();
     const { chartType } = this.state.draft;
-    const axes = getChartAxes(metric.measure, metric.dimension, chartType, language);
+    const axes = getChartAxes(
+      metric.measure,
+      metric.dimension,
+      chartType,
+      language,
+    );
 
     if (chartType === "kpi") return `${t.axesKpi}: ${axes.vertical}`;
 
     const label =
-      chartType === "pie" ? t.axesPie : chartType === "table" ? t.axesTable : t.axesChart;
+      chartType === "pie"
+        ? t.axesPie
+        : chartType === "table"
+          ? t.axesTable
+          : t.axesChart;
 
     return `${label}: ${axes.horizontal} / ${axes.vertical}`;
   }
@@ -242,48 +282,71 @@ export class AnalysisWidgetEditor extends Component<
           {this.renderSelect(
             isSeries ? t.editor.limitSeries : t.editor.limitRanking,
             String(settings.limit),
-            analysisLimitOptions.map((limit) => ({ id: String(limit), label: t.editor.limitOption(limit) })),
+            analysisLimitOptions.map((limit) => ({
+              id: String(limit),
+              label: t.editor.limitOption(limit),
+            })),
             (value) => this.setSettings({ limit: Number(value) }),
           )}
           {!isSeries
             ? this.renderSelect(
-              t.editor.sort,
-              settings.sort,
-              (["desc", "asc", "name"] as const).map((id) => ({ id, label: t.sorts[id] })),
-              (value) => this.setSettings({ sort: value as AnalysisWidgetSettings["sort"] }),
-            )
+                t.editor.sort,
+                settings.sort,
+                (["desc", "asc", "name"] as const).map((id) => ({
+                  id,
+                  label: t.sorts[id],
+                })),
+                (value) =>
+                  this.setSettings({
+                    sort: value as AnalysisWidgetSettings["sort"],
+                  }),
+              )
             : null}
           {isSeries
             ? this.renderSelect(
-              t.editor.period,
-              settings.period,
-              (["month", "quarter", "year"] as const).map((id) => ({ id, label: t.periods[id] })),
-              (value) => this.setSettings({ period: value as AnalysisWidgetSettings["period"] }),
-            )
+                t.editor.period,
+                settings.period,
+                (["month", "quarter", "year"] as const).map((id) => ({
+                  id,
+                  label: t.periods[id],
+                })),
+                (value) =>
+                  this.setSettings({
+                    period: value as AnalysisWidgetSettings["period"],
+                  }),
+              )
             : null}
           {isSeries && splits.length > 1
             ? this.renderSelect(
-              t.editor.split,
-              settings.split,
-              splits.map((id) => ({ id, label: t.splits[id] })),
-              (value) => this.setSettings({ split: value as AnalysisWidgetSettings["split"] }),
-            )
+                t.editor.split,
+                settings.split,
+                splits.map((id) => ({ id, label: t.splits[id] })),
+                (value) =>
+                  this.setSettings({
+                    split: value as AnalysisWidgetSettings["split"],
+                  }),
+              )
             : null}
           {isSeries && chartType === "kpi"
             ? this.renderSelect(
-              t.editor.summary,
-              settings.summary,
-              summaries.map((id) => ({
-                id,
-                label:
-                  id === "latest"
-                    ? t.summaries.latest(period)
-                    : id === "total"
-                      ? t.summaries.total
-                      : metric.additive ? t.summaries.average(period) : t.summaries.averageAll,
-              })),
-              (value) => this.setSettings({ summary: value as AnalysisWidgetSettings["summary"] }),
-            )
+                t.editor.summary,
+                settings.summary,
+                summaries.map((id) => ({
+                  id,
+                  label:
+                    id === "latest"
+                      ? t.summaries.latest(period)
+                      : id === "total"
+                        ? t.summaries.total
+                        : metric.additive
+                          ? t.summaries.average(period)
+                          : t.summaries.averageAll,
+                })),
+                (value) =>
+                  this.setSettings({
+                    summary: value as AnalysisWidgetSettings["summary"],
+                  }),
+              )
             : null}
           {hasAxes ? (
             <Input
@@ -302,13 +365,17 @@ export class AnalysisWidgetEditor extends Component<
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <Checkbox
               isSelected={settings.dataLabels}
-              onChange={(dataLabels: boolean) => this.setSettings({ dataLabels })}
+              onChange={(dataLabels: boolean) =>
+                this.setSettings({ dataLabels })
+              }
             >
               {t.editor.dataLabels}
             </Checkbox>
             <Checkbox
               isSelected={settings.averageLine}
-              onChange={(averageLine: boolean) => this.setSettings({ averageLine })}
+              onChange={(averageLine: boolean) =>
+                this.setSettings({ averageLine })
+              }
             >
               {t.editor.averageLine}
             </Checkbox>
@@ -326,7 +393,7 @@ export class AnalysisWidgetEditor extends Component<
     const hasFilter = Object.keys(filter).length > 0;
 
     return (
-      <Section title={t.filterSection} hint={t.filterHint}>
+      <Section hint={t.filterHint} title={t.filterSection}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Select
             bordered
@@ -334,11 +401,16 @@ export class AnalysisWidgetEditor extends Component<
             borderRadius="lg"
             formatMultipleSelection={t.selected}
             label={t.factories}
-            options={choices.factories.map((factory) => ({ id: factory.value, label: factory.label }))}
+            options={choices.factories.map((factory) => ({
+              id: factory.value,
+              label: factory.label,
+            }))}
             placeholder={t.allFactories}
             selectedKeys={filter.factoryCodes ?? []}
             selectionMode="multiple"
-            onMultiSelectionChange={(factoryCodes) => this.setFilter({ factoryCodes })}
+            onMultiSelectionChange={(factoryCodes) =>
+              this.setFilter({ factoryCodes })
+            }
           />
           <Autocomplete
             bordered
@@ -346,13 +418,20 @@ export class AnalysisWidgetEditor extends Component<
             borderRadius="lg"
             formatMultipleSelection={t.selected}
             label={t.materials}
-            options={choices.materials.map((material) => ({ id: material, label: material }))}
+            options={choices.materials.map((material) => ({
+              id: material,
+              label: material,
+            }))}
             placeholder={t.allMaterials}
             searchPlaceholder={dictionary.filterShell.searchMaterial}
             selectionMode="multiple"
             value={filter.materialDescriptions ?? []}
             onChange={(keys) =>
-              this.setFilter({ materialDescriptions: Array.isArray(keys) ? keys.map(String) : [] })
+              this.setFilter({
+                materialDescriptions: Array.isArray(keys)
+                  ? keys.map(String)
+                  : [],
+              })
             }
           />
           <DatePicker
@@ -397,17 +476,29 @@ export class AnalysisWidgetEditor extends Component<
           {this.renderSelect(
             t.editor.width,
             String(draft.span),
-            analysisSpanOptions.map((span) => ({ id: String(span), label: t.spans[span] })),
+            analysisSpanOptions.map((span) => ({
+              id: String(span),
+              label: t.spans[span],
+            })),
             (value) =>
               this.setState({
-                draft: { ...draft, span: Number(value) as AnalysisWidgetModel["span"] },
+                draft: {
+                  ...draft,
+                  span: Number(value) as AnalysisWidgetModel["span"],
+                },
               }),
           )}
           {this.renderSelect(
             t.editor.height,
             draft.settings.height,
-            (["sm", "md", "lg"] as const).map((id) => ({ id, label: t.heights[id] })),
-            (value) => this.setSettings({ height: value as AnalysisWidgetSettings["height"] }),
+            (["sm", "md", "lg"] as const).map((id) => ({
+              id,
+              label: t.heights[id],
+            })),
+            (value) =>
+              this.setSettings({
+                height: value as AnalysisWidgetSettings["height"],
+              }),
           )}
         </div>
       </Section>
@@ -420,7 +511,7 @@ export class AnalysisWidgetEditor extends Component<
 
     return (
       <Modal.Backdrop isOpen onOpenChange={(open) => !open && onCancel()}>
-        <Modal.Container size="lg" placement="center" scroll="inside">
+        <Modal.Container placement="center" scroll="inside" size="lg">
           {/* Header, body and footer pad themselves; with the dialog's own
               padding the footer's bottom padding was clipped. */}
           <Modal.Dialog className="p-0 sm:max-w-3xl">

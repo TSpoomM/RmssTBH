@@ -1,7 +1,9 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { DrcSummaryService as DrcSummaryServiceType } from "../../core/services/summary/drc.service";
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import {
   buildDrcLineSource,
   cancelledDrcLineQuery,
@@ -41,7 +43,11 @@ type VendorMaterialVolumeRow = VendorVolumeRow & {
 const sumVolume = (rows: { totalVolumeTon: number }[]) =>
   rows.reduce((total, row) => total + row.totalVolumeTon, 0);
 
-const expectCloseVolume = (actual: number, expected: number, message: string) => {
+const expectCloseVolume = (
+  actual: number,
+  expected: number,
+  message: string,
+) => {
   const diff = Math.abs(actual - expected);
 
   expect(
@@ -75,10 +81,13 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
     service = new DrcSummaryService();
     dbPool = dbModule.dbPool;
 
-    const [cancelledLines] = await dbPool.query<(RowDataPacket & { rmss_record_id: number })[]>(
-      cancelledDrcLineQuery,
+    const [cancelledLines] = await dbPool.query<
+      (RowDataPacket & { rmss_record_id: number })[]
+    >(cancelledDrcLineQuery);
+
+    drcLineSource = buildDrcLineSource(
+      cancelledLines.map((row) => row.rmss_record_id),
     );
-    drcLineSource = buildDrcLineSource(cancelledLines.map((row) => row.rmss_record_id));
   }, 120_000);
 
   afterAll(() => dbPool.end());
@@ -201,7 +210,9 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
       expect(row.totalVolumeTon).toBeGreaterThan(0);
       expectCloseVolume(
         row.totalVolumeTon,
-        expected.get(JSON.stringify([row.vendorKey, row.materialDescription])) ?? 0,
+        expected.get(
+          JSON.stringify([row.vendorKey, row.materialDescription]),
+        ) ?? 0,
         `net volume for ${row.vendorKey} / ${row.materialDescription}`,
       );
     });
@@ -215,10 +226,15 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
   it("getMonthlyDrcByFactory matches an independent recomputation for the latest month", async () => {
     const monthly = await service.getMonthlyDrcByFactory();
 
-    expect(monthly.length, "getMonthlyDrcByFactory returned no rows").toBeGreaterThan(0);
+    expect(
+      monthly.length,
+      "getMonthlyDrcByFactory returned no rows",
+    ).toBeGreaterThan(0);
 
-    const latestMonth = monthly.reduce((latest, row) =>
-      row.month > latest ? row.month : latest, monthly[0].month);
+    const latestMonth = monthly.reduce(
+      (latest, row) => (row.month > latest ? row.month : latest),
+      monthly[0].month,
+    );
     const sample = monthly.find((row) => row.month === latestMonth);
 
     expect(sample, `no row for latest month "${latestMonth}"`).toBeDefined();
@@ -280,8 +296,16 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
       [sample!.month, sample!.materialDescription],
     );
 
-    expectCloseVolume(sample!.totalVolumeTon, Number(raw?.totalVolumeTon ?? 0), "monthly rubber-type volume");
-    expectCloseDrc(sample!.averageDrc, Number(raw?.averageDrc ?? 0), "monthly rubber-type %DRC");
+    expectCloseVolume(
+      sample!.totalVolumeTon,
+      Number(raw?.totalVolumeTon ?? 0),
+      "monthly rubber-type volume",
+    );
+    expectCloseDrc(
+      sample!.averageDrc,
+      Number(raw?.averageDrc ?? 0),
+      "monthly rubber-type %DRC",
+    );
   });
 
   it("province, district, and subdistrict pies return volume-weighted DRC", async () => {
@@ -290,7 +314,10 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
       const names = new Set(rows.map((row) => row.name));
 
       expect(rows.length, `${area} has no DRC rows`).toBeGreaterThan(0);
-      expect(names.size, `${area} exceeds the top 10: ${[...names].join(", ")}`).toBeLessThanOrEqual(10);
+      expect(
+        names.size,
+        `${area} exceeds the top 10: ${[...names].join(", ")}`,
+      ).toBeLessThanOrEqual(10);
       expect(rows.every((row) => row.totalVolumeTon > 0)).toBe(true);
     }
 
@@ -306,17 +333,25 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
       `,
       [province.name],
     );
-    const provinceRows = (await service.getMaterialDrcByArea("province"))
-      .filter((row) => row.name === province.name);
+    const provinceRows = (
+      await service.getMaterialDrcByArea("province")
+    ).filter((row) => row.name === province.name);
     const volume = sumVolume(provinceRows);
-    const weightedDrc = provinceRows.reduce(
-      (sum, row) => sum + row.averageDrc * row.totalVolumeTon,
-      0,
-    ) / volume;
+    const weightedDrc =
+      provinceRows.reduce(
+        (sum, row) => sum + row.averageDrc * row.totalVolumeTon,
+        0,
+      ) / volume;
 
-    expectCloseVolume(volume, Number(raw?.totalVolumeTon ?? 0), "province volume");
+    expectCloseVolume(
+      volume,
+      Number(raw?.totalVolumeTon ?? 0),
+      "province volume",
+    );
     expectCloseDrc(weightedDrc, Number(raw?.averageDrc ?? 0), "province %DRC");
-  });
+    // Three area queries plus a raw check against the remote database; under a
+    // full parallel run they can take longer than the default 30s.
+  }, 120_000);
 
   // getMaterialDrcByFactory and getMonthlyDrcByFactory apply the same
   // valid DRC filter and net positive group rule, but the monthly query adds

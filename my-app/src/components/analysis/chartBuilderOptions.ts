@@ -1,16 +1,17 @@
+import type {
+  AnalysisChartType,
+  AnalysisDimension,
+  AnalysisMeasure,
+} from "@/src/core/models/analysis/analysisMetric.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import {
   analysisMeasureOrder,
   findAnalysisMetric,
   getMeasureDimensions,
   getMetricChartTypes,
 } from "@/src/core/domain/analysisMetrics";
-import type {
-  AnalysisChartType,
-  AnalysisDimension,
-  AnalysisMeasure,
-} from "@/src/core/models/analysis/analysisMetric.model";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 export const chartMeasureOptions = (language: LanguageMode) =>
   analysisMeasureOrder.map((id) => ({
@@ -37,6 +38,7 @@ export const getChartTypes = (
   dimension: AnalysisDimension,
 ): AnalysisChartType[] => {
   const metric = findAnalysisMetric(measure, dimension);
+
   return metric ? getMetricChartTypes(metric) : [];
 };
 

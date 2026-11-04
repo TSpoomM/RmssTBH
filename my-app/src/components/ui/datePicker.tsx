@@ -1,13 +1,19 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import { Calendar, DatePicker as HeroDatePicker, I18nProvider, Label } from "@heroui/react";
+import {
+  Calendar,
+  DatePicker as HeroDatePicker,
+  I18nProvider,
+  Label,
+} from "@heroui/react";
 import { parseDate, type CalendarDate } from "@internationalized/date";
 import { Group } from "react-aria-components";
 import { X } from "lucide-react";
-import type { LanguageMode } from "@/src/lib/navigation";
+
+import { Button } from "@/src/components/ui/button";
 
 export type DatePickerProps = {
   label: string;
@@ -83,10 +89,7 @@ export class DatePicker extends Component<DatePickerProps> {
             placement="bottom start"
             shouldFlip={false}
           >
-            <Calendar
-              maxValue={lastDate}
-              minValue={firstDate}
-            >
+            <Calendar maxValue={lastDate} minValue={firstDate}>
               <Calendar.Header>
                 <Calendar.NavButton slot="previous" />
                 <Calendar.Heading />

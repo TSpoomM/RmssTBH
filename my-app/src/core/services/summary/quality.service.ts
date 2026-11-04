@@ -8,7 +8,7 @@ import type {
   MonthlyMaterialQualityModel,
   MonthlyGroupedQualityModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
-import { toNumber } from "@/src/lib/formatters";
+
 import {
   sourceToken,
   quantityColumnName,
@@ -21,6 +21,8 @@ import {
   vendorNameExpression,
 } from "./sql";
 import { MaterialQueryService } from "./materialQuery";
+
+import { toNumber } from "@/src/lib/formatters";
 
 type MaterialQualityRiskRow = RowDataPacket & {
   provinceName: string | null;
@@ -44,9 +46,9 @@ type MaterialQualityRiskRow = RowDataPacket & {
 type MaterialQualityOverviewRow = RowDataPacket & {
   totalCount: number | string | null;
 } & Record<
-  `${MonthlyQualityKey}Count` | `${MonthlyQualityKey}Average`,
-  number | string | null
->;
+    `${MonthlyQualityKey}Count` | `${MonthlyQualityKey}Average`,
+    number | string | null
+  >;
 
 type MaterialTestingFactoryOverviewRow = RowDataPacket & {
   factoryCode: string | null;
@@ -78,12 +80,12 @@ type MaterialTestingVendorOverviewRow = MaterialTestingFactoryOverviewRow & {
   totalVolumeTon: number | string | null;
 };
 
-type MonthlyFactoryTestingRow = MaterialTestingFactoryOverviewRow & {
-  month: string | null;
-};
-
 const monthlyQualityTests = [
-  { name: "DRC", key: "drc", expression: "CASE WHEN `DRC` BETWEEN 1 AND 100 THEN `DRC` END" },
+  {
+    name: "DRC",
+    key: "drc",
+    expression: "CASE WHEN `DRC` BETWEEN 1 AND 100 THEN `DRC` END",
+  },
   { name: "Dirt", key: "dirt", expression: "NULLIF(`Dirt`, 0)" },
   { name: "N2", key: "n2", expression: "NULLIF(`N2`, 0)" },
   { name: "P0", key: "p0", expression: "NULLIF(`P0`, 0)" },
@@ -98,9 +100,9 @@ type MonthlyQualityRow = RowDataPacket & {
   month: string | null;
   totalCount: number | string | null;
 } & Record<
-  `${MonthlyQualityKey}Count` | `${MonthlyQualityKey}Average`,
-  number | string | null
->;
+    `${MonthlyQualityKey}Count` | `${MonthlyQualityKey}Average`,
+    number | string | null
+  >;
 
 type MonthlyGroupedQualityRow = MonthlyQualityRow & {
   groupKey: string | null;
@@ -118,7 +120,10 @@ export class QualitySummaryService extends MaterialQueryService {
       .map(({ key, expression }) => `AVG(${expression}) AS ${key}`)
       .join(",\n          ");
     const monthlyColumns = monthlyQualityTests
-      .map(({ key }) => `COUNT(${key}) AS ${key}Count, AVG(${key}) AS ${key}Average`)
+      .map(
+        ({ key }) =>
+          `COUNT(${key}) AS ${key}Count, AVG(${key}) AS ${key}Average`,
+      )
       .join(",\n        ");
     const [rows] = await this.query<MonthlyQualityRow[]>(`
       WITH document_quality AS (
@@ -142,6 +147,7 @@ export class QualitySummaryService extends MaterialQueryService {
 
     return rows.flatMap((row) => {
       const month = row.month;
+
       if (!month) return [];
       const totalCount = toNumber(row.totalCount);
 
@@ -152,7 +158,8 @@ export class QualitySummaryService extends MaterialQueryService {
         return {
           month,
           testName: name,
-          coveragePercent: totalCount > 0 ? (inspectedCount / totalCount) * 100 : 0,
+          coveragePercent:
+            totalCount > 0 ? (inspectedCount / totalCount) * 100 : 0,
           inspectedCount,
           averageValue: average === null ? null : toNumber(average),
         };
@@ -165,7 +172,10 @@ export class QualitySummaryService extends MaterialQueryService {
       .map(({ key, expression }) => `AVG(${expression}) AS ${key}`)
       .join(",\n          ");
     const monthlyColumns = monthlyQualityTests
-      .map(({ key }) => `COUNT(${key}) AS ${key}Count, AVG(${key}) AS ${key}Average`)
+      .map(
+        ({ key }) =>
+          `COUNT(${key}) AS ${key}Count, AVG(${key}) AS ${key}Average`,
+      )
       .join(",\n        ");
     const [rows] = await this.query<MonthlyGroupedQualityRow[]>(`
       WITH document_quality AS (
@@ -191,6 +201,7 @@ export class QualitySummaryService extends MaterialQueryService {
 
     return rows.flatMap((row) => {
       const { month, groupKey } = row;
+
       if (!month || !groupKey) return [];
       const documentCount = toNumber(row.totalCount);
 
@@ -204,7 +215,8 @@ export class QualitySummaryService extends MaterialQueryService {
           groupLabel: groupKey,
           documentCount,
           testName: name,
-          coveragePercent: documentCount > 0 ? inspectedCount / documentCount * 100 : 0,
+          coveragePercent:
+            documentCount > 0 ? (inspectedCount / documentCount) * 100 : 0,
           inspectedCount,
           averageValue: average === null ? null : toNumber(average),
         };
@@ -218,12 +230,13 @@ export class QualitySummaryService extends MaterialQueryService {
     subdistrict: MaterialQualityRiskModel[];
     vendor: MaterialQualityRiskModel[];
   }> {
-    const [provinceRows, districtRows, subdistrictRows, vendorRows] = await Promise.all([
-      this.getMaterialQualityRows("province", limit),
-      this.getMaterialQualityRows("district", limit),
-      this.getMaterialQualityRows("subdistrict", limit),
-      this.getMaterialQualityRows("vendor", limit),
-    ]);
+    const [provinceRows, districtRows, subdistrictRows, vendorRows] =
+      await Promise.all([
+        this.getMaterialQualityRows("province", limit),
+        this.getMaterialQualityRows("district", limit),
+        this.getMaterialQualityRows("subdistrict", limit),
+        this.getMaterialQualityRows("vendor", limit),
+      ]);
 
     return {
       province: provinceRows.map((row) =>
@@ -264,9 +277,10 @@ export class QualitySummaryService extends MaterialQueryService {
 
     return monthlyQualityTests.map(({ name, key }) => {
       const inspectedCount = toNumber(overview?.[`${key}Count`]);
+
       return {
         testName: name,
-        coveragePercent: totalCount ? inspectedCount / totalCount * 100 : 0,
+        coveragePercent: totalCount ? (inspectedCount / totalCount) * 100 : 0,
         inspectedCount,
         averageValue: toNumber(overview?.[`${key}Average`]),
       };
@@ -412,8 +426,10 @@ export class QualitySummaryService extends MaterialQueryService {
         districtSelect: `${districtExpression} AS districtName`,
         subdistrictSelect: `${subdistrictExpression} AS subdistrictName`,
         groupFields: `${provinceExpression}, ${districtExpression}, ${subdistrictExpression}`,
-        having: "provinceName IS NOT NULL AND districtName IS NOT NULL AND subdistrictName IS NOT NULL",
-        orderBy: "AVG(drc) DESC, provinceName ASC, districtName ASC, subdistrictName ASC",
+        having:
+          "provinceName IS NOT NULL AND districtName IS NOT NULL AND subdistrictName IS NOT NULL",
+        orderBy:
+          "AVG(drc) DESC, provinceName ASC, districtName ASC, subdistrictName ASC",
         outerGroupFields: "provinceName, districtName, subdistrictName",
         provinceSelect: `${provinceExpression} AS provinceName`,
         vendorSelect: "NULL AS vendorName",
@@ -521,9 +537,7 @@ export class QualitySummaryService extends MaterialQueryService {
       return {
         testName,
         coveragePercent:
-          totalCount > 0
-            ? (normalizedInspectedCount / totalCount) * 100
-            : 0,
+          totalCount > 0 ? (normalizedInspectedCount / totalCount) * 100 : 0,
         inspectedCount: normalizedInspectedCount,
         averageValue: toNumber(averageValue),
       };
@@ -564,9 +578,7 @@ export class QualitySummaryService extends MaterialQueryService {
       return {
         testName,
         coveragePercent:
-          totalCount > 0
-            ? (normalizedInspectedCount / totalCount) * 100
-            : 0,
+          totalCount > 0 ? (normalizedInspectedCount / totalCount) * 100 : 0,
         inspectedCount: normalizedInspectedCount,
         averageValue: toNumber(averageValue),
       };

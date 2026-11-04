@@ -1,11 +1,19 @@
 "use client";
 
+import type { AnalysisMetricModel } from "@/src/core/models/analysis/analysisMetric.model";
+import type {
+  AnalysisDataset,
+  AnalysisWidgetModel,
+} from "@/src/core/models/analysis/analysisWidget.model";
+import type { TrendPlotLine } from "@/src/lib/chartData";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component } from "react";
+
 import { ThemedColumnChart } from "@/src/components/charts/columnChart";
 import { ThemedLineChart } from "@/src/components/charts/lineChart";
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
-import type { AnalysisMetricModel } from "@/src/core/models/analysis/analysisMetric.model";
 import {
   formatMetricValue,
   getMetricLabel,
@@ -13,14 +21,8 @@ import {
   getMetricValueSuffix,
   getSummaryLabel,
 } from "@/src/components/analysis/metricPresentation";
-import type {
-  AnalysisDataset,
-  AnalysisWidgetModel,
-} from "@/src/core/models/analysis/analysisWidget.model";
 import { AnalysisDataTable } from "@/src/components/analysis/analysisDataTable";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { TrendPlotLine } from "@/src/lib/chartData";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 type AnalysisChartViewProps = {
   dataset: AnalysisDataset;
@@ -91,7 +93,8 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     const values = plottedValues(dataset);
 
     if (widget.settings.averageLine && values.length) {
-      const average = values.reduce((total, value) => total + value, 0) / values.length;
+      const average =
+        values.reduce((total, value) => total + value, 0) / values.length;
 
       lines.push({
         value: average,
@@ -125,7 +128,11 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
 
     if (chartType === "table") {
       return (
-        <AnalysisDataTable dataset={dataset} language={language} metric={metric} />
+        <AnalysisDataTable
+          dataset={dataset}
+          language={language}
+          metric={metric}
+        />
       );
     }
 
@@ -203,10 +210,10 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
 
     return (
       <ThemedRankedBarChart
+        keepOrder
         dataLabelsEnabled={settings.dataLabels}
         height={Math.max(height, dataset.items.length * 34 + 90)}
         items={dataset.items}
-        keepOrder
         labelWidth={200}
         plotLines={plotLines}
         valueSuffix={valueSuffix}

@@ -1,13 +1,15 @@
 "use client";
 
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component, type ReactNode } from "react";
+
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import { ThemedLineChart } from "@/src/components/charts/lineChart";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Select } from "@/src/components/ui/select";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { formatMonthLabel, type TrendView } from "@/src/lib/chartData";
-import type { LanguageMode } from "@/src/lib/navigation";
 
 type TrendChartCardProps = {
   actions?: ReactNode;
@@ -63,7 +65,8 @@ export class TrendChartCard extends Component<
 
     const series = view.series.map((item, index) => ({
       color:
-        item.color ?? highchartsChartColors[index % highchartsChartColors.length],
+        item.color ??
+        highchartsChartColors[index % highchartsChartColors.length],
       dashed: item.dashed,
       data: item.data,
       name: item.name,

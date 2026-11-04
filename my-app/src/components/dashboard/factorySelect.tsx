@@ -1,6 +1,7 @@
 "use client";
 
 import { Component } from "react";
+
 import { Select } from "@/src/components/ui/select";
 
 export type FactoryFilterOption = {

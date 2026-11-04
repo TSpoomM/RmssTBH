@@ -1,14 +1,16 @@
 "use client";
 
-import { Component } from "react";
-import { Panel, PanelHeader } from "@/src/components/layout/panel";
-import { DataTable, type DataTableColumn } from "@/src/components/ui/dataTable";
 import type {
   VendorDependencyRiskLevel,
   VendorDependencyRiskModel,
 } from "@/src/core/models/dashboard/vendorRisk.model";
-import { getDictionary } from "@/src/i18n/dictionary";
 import type { LanguageMode } from "@/src/lib/navigation";
+
+import { Component } from "react";
+
+import { Panel, PanelHeader } from "@/src/components/layout/panel";
+import { DataTable, type DataTableColumn } from "@/src/components/ui/dataTable";
+import { getDictionary } from "@/src/i18n/dictionary";
 
 type VendorDependencyRiskTableProps = {
   data: VendorDependencyRiskModel[];
@@ -41,13 +43,19 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
         key: "factory",
         label: t.tableFactory,
         sortValue: (row) => row.factoryLabel,
-        render: (row) => <span className="font-bold text-[var(--table-header)]">{row.factoryLabel}</span>,
+        render: (row) => (
+          <span className="font-bold text-[var(--table-header)]">
+            {row.factoryLabel}
+          </span>
+        ),
       },
       {
         key: "vendor",
         label: t.tableTopVendor,
         sortValue: (row) => row.topVendor,
-        render: (row) => <span className="block max-w-[28rem] truncate">{row.topVendor}</span>,
+        render: (row) => (
+          <span className="block max-w-[28rem] truncate">{row.topVendor}</span>
+        ),
       },
       {
         key: "share",
@@ -63,7 +71,11 @@ export class VendorDependencyRiskTable extends Component<VendorDependencyRiskTab
         align: "center",
         cellClassName: "text-center font-bold",
         sortValue: (row) => ({ low: 0, medium: 1, high: 2 })[row.riskLevel],
-        render: (row) => <span className={riskClassName[row.riskLevel]}>{riskLabel[row.riskLevel]}</span>,
+        render: (row) => (
+          <span className={riskClassName[row.riskLevel]}>
+            {riskLabel[row.riskLevel]}
+          </span>
+        ),
       },
     ];
 

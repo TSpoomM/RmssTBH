@@ -89,7 +89,8 @@ const th = {
     noData: "ไม่มีข้อมูล",
   },
   drcBreakdown: {
-    pieScaleHint: "ชิ้นกราฟเรียงตามสัดส่วนปริมาณสุทธิจากมากไปน้อย รายการด้านล่างเรียงตาม %DRC เฉลี่ยถ่วงน้ำหนัก",
+    pieScaleHint:
+      "ชิ้นกราฟเรียงตามสัดส่วนปริมาณสุทธิจากมากไปน้อย รายการด้านล่างเรียงตาม %DRC เฉลี่ยถ่วงน้ำหนัก",
     noData: "ไม่มีข้อมูล %DRC",
     defaultBreakdownLabel: "%DRC เฉลี่ยตามประเภทยาง",
     barSeriesName: "%DRC เฉลี่ย",
@@ -103,8 +104,10 @@ const th = {
     district: "อำเภอ",
     subdistrict: "ตำบล",
     vendor: "ผู้ขาย",
-    footnoteVendor: "แสดง 10 ผู้ขายแรกตามคอลัมน์ที่เรียง (ค่าเริ่มต้น: ยอดซื้อสูงสุด)",
-    footnoteArea: "แสดง 10 พื้นที่แรกตามคอลัมน์ที่เรียง (ค่าเริ่มต้น: DRC สูงสุด)",
+    footnoteVendor:
+      "แสดง 10 ผู้ขายแรกตามคอลัมน์ที่เรียง (ค่าเริ่มต้น: ยอดซื้อสูงสุด)",
+    footnoteArea:
+      "แสดง 10 พื้นที่แรกตามคอลัมน์ที่เรียง (ค่าเริ่มต้น: DRC สูงสุด)",
     footnoteRiskColor:
       "สีในตารางเป็นเกณฑ์เฝ้าระวังเบื้องต้นของค่าเฉลี่ยแต่ละตัวชี้วัด",
     riskTable: {
@@ -114,8 +117,7 @@ const th = {
   },
   testingOverview: {
     title: "การทดสอบ",
-    description:
-      "ความครอบคลุมของแต่ละรายการทดสอบเทียบกับเอกสารรับซื้อทั้งหมด",
+    description: "ความครอบคลุมของแต่ละรายการทดสอบเทียบกับเอกสารรับซื้อทั้งหมด",
     modeOverview: "ภาพรวมทุกรายการ",
     modeFactory: "แยกตามโรงงาน",
     modeVendor: "ผู้ขาย",
@@ -221,7 +223,8 @@ const th = {
     drc: {
       title: "%DRC",
       trendTitle: "แนวโน้ม %DRC รายเดือน",
-      trendDescription: "ค่าเฉลี่ย %DRC ถ่วงน้ำหนักตามปริมาณสุทธิ เลือกดูผู้ขาย 10 อันดับแรก สาขา หรือประเภทยาง",
+      trendDescription:
+        "ค่าเฉลี่ย %DRC ถ่วงน้ำหนักตามปริมาณสุทธิ เลือกดูผู้ขาย 10 อันดับแรก สาขา หรือประเภทยาง",
       byVendorPieDescription: "ผู้ขาย 10 อันดับตามปริมาณสุทธิที่มีผล DRC",
       byFactoryPieDescription: "ค่าเฉลี่ย %DRC ของแต่ละสาขา",
       byMaterialPieDescription: "ค่าเฉลี่ย %DRC ของแต่ละประเภทยาง",
@@ -267,7 +270,8 @@ const th = {
       kpiLowestCoverage: "ครอบคลุมต่ำสุด",
       testingTitle: "ความครอบคลุมการทดสอบ",
       testingTrendTitle: "แนวโน้มความครอบคลุมการทดสอบรายเดือน",
-      testingTrendDescription: "สัดส่วนเอกสารที่มีผลทดสอบแต่ละรายการในแต่ละเดือน (%)",
+      testingTrendDescription:
+        "สัดส่วนเอกสารที่มีผลทดสอบแต่ละรายการในแต่ละเดือน (%)",
       trendModeLabel: "มุมมอง",
       trendAllTests: "รวมผลทดสอบทุกค่า",
       trendByMaterial: "แยกตามประเภทยาง",
@@ -277,7 +281,8 @@ const th = {
       testingDescription:
         "ความครอบคลุมของแต่ละรายการทดสอบเทียบกับเอกสารรับซื้อทั้งหมด ภาพรวม รายโรงงาน และรายผู้ขาย",
       riskTitle: "คุณภาพวัตถุดิบ",
-      riskDescription: "คุณภาพวัตถุดิบเฉลี่ย แยกตามจังหวัด อำเภอ ตำบล และผู้ขาย",
+      riskDescription:
+        "คุณภาพวัตถุดิบเฉลี่ย แยกตามจังหวัด อำเภอ ตำบล และผู้ขาย",
     },
     risk: {
       title: "ความเสี่ยงการพึ่งพาผู้ขาย",
@@ -312,21 +317,24 @@ const th = {
       description:
         "ใส่ค่าคุณภาพขั้นต่ำที่ต้องการ แล้วดูว่าบ่อไหนเก็บ Batch ที่ผ่านเกณฑ์มากที่สุด คุณภาพของแต่ละ Batch มาจากข้อมูลรับซื้อตามตัวกรองด้านบน",
       rangesTitle: "ค่าขั้นต่ำที่ต้องการ",
-      rangesHint: "Batch ต้องมีค่าตั้งแต่ค่าที่ใส่ขึ้นไป เว้นว่างช่องที่ไม่สนใจ",
+      rangesHint:
+        "Batch ต้องมีค่าตั้งแต่ค่าที่ใส่ขึ้นไป เว้นว่างช่องที่ไม่สนใจ",
       min: "ขั้นต่ำ",
       search: "ค้นหาบ่อ",
       clear: "ล้างเงื่อนไข",
       noStock: "ยังไม่มีข้อมูลบ่อเก็บ นำเข้าได้ที่หน้านำเข้าข้อมูล โหมดบ่อเก็บ",
       noMatch: "ไม่มีบ่อที่มี Batch ตรงเงื่อนไขนี้",
       locations: (count: string) => `${count} บ่อ`,
-      matched: (matched: string, total: string) => `ตรงเงื่อนไข ${matched} จาก ${total} Batch`,
+      matched: (matched: string, total: string) =>
+        `ตรงเงื่อนไข ${matched} จาก ${total} Batch`,
       noQuality: (count: string) => `ไม่มีข้อมูลคุณภาพ ${count} Batch`,
       volume: "ปริมาณรับซื้อ",
       average: "เฉลี่ย",
       batch: "Batch",
       material: "ประเภทยาง",
       lastDate: "รับซื้อล่าสุด",
-      showMore: (shown: string, total: string) => `แสดงเพิ่ม (${shown} / ${total})`,
+      showMore: (shown: string, total: string) =>
+        `แสดงเพิ่ม (${shown} / ${total})`,
     },
     analysis: {
       title: "วิเคราะห์ตามต้องการ",
@@ -421,15 +429,18 @@ const th = {
       },
       "drc-by-province": {
         label: "%DRC ตามจังหวัด",
-        description: "%DRC เฉลี่ยถ่วงน้ำหนัก เฉพาะจังหวัดที่มีปริมาณรับซื้อสูงสุดตามจำนวนที่เลือก",
+        description:
+          "%DRC เฉลี่ยถ่วงน้ำหนัก เฉพาะจังหวัดที่มีปริมาณรับซื้อสูงสุดตามจำนวนที่เลือก",
       },
       "drc-by-district": {
         label: "%DRC ตามอำเภอ",
-        description: "%DRC เฉลี่ยถ่วงน้ำหนัก เฉพาะอำเภอที่มีปริมาณรับซื้อสูงสุดตามจำนวนที่เลือก",
+        description:
+          "%DRC เฉลี่ยถ่วงน้ำหนัก เฉพาะอำเภอที่มีปริมาณรับซื้อสูงสุดตามจำนวนที่เลือก",
       },
       "drc-by-vendor": {
         label: "%DRC ตามผู้ขาย",
-        description: "%DRC เฉลี่ยถ่วงน้ำหนัก เฉพาะผู้ขายที่มีปริมาณรับซื้อสูงสุดตามจำนวนที่เลือก",
+        description:
+          "%DRC เฉลี่ยถ่วงน้ำหนัก เฉพาะผู้ขายที่มีปริมาณรับซื้อสูงสุดตามจำนวนที่เลือก",
       },
       "vendor-dependency-monthly": {
         label: "สัดส่วนผู้ขายอันดับ 1 ตามช่วงเวลา",
@@ -437,7 +448,8 @@ const th = {
       },
       "vendor-dependency": {
         label: "สัดส่วนผู้ขายอันดับ 1 รายโรงงาน",
-        description: "สัดส่วนปริมาณรับซื้อที่มาจากผู้ขายรายใหญ่สุดของแต่ละโรงงาน",
+        description:
+          "สัดส่วนปริมาณรับซื้อที่มาจากผู้ขายรายใหญ่สุดของแต่ละโรงงาน",
       },
       "test-coverage-monthly": {
         label: "ความครอบคลุมการตรวจตามช่วงเวลา",
@@ -449,11 +461,13 @@ const th = {
       },
       "test-coverage-by-factory": {
         label: "ความครอบคลุมการตรวจรายโรงงาน",
-        description: "สัดส่วนเอกสารที่มีผลตรวจ DRC และรายการอื่น ของแต่ละโรงงาน",
+        description:
+          "สัดส่วนเอกสารที่มีผลตรวจ DRC และรายการอื่น ของแต่ละโรงงาน",
       },
       "test-coverage-by-vendor": {
         label: "ความครอบคลุมการตรวจตามผู้ขาย",
-        description: "สัดส่วนเอกสารที่มีผลตรวจ DRC และรายการอื่น เฉพาะผู้ขายที่มีปริมาณสูงสุดตามจำนวนที่เลือก",
+        description:
+          "สัดส่วนเอกสารที่มีผลตรวจ DRC และรายการอื่น เฉพาะผู้ขายที่มีปริมาณสูงสุดตามจำนวนที่เลือก",
       },
       "test-average": {
         label: "ค่าเฉลี่ยผลตรวจ",
@@ -471,7 +485,8 @@ const th = {
       },
       "vendor-overview": {
         label: "ผู้ขาย และความเสี่ยง",
-        description: "ผู้ขายรายใหญ่ และการพึ่งพาผู้ขายอันดับ 1 พร้อมเส้นเกณฑ์ 50%",
+        description:
+          "ผู้ขายรายใหญ่ และการพึ่งพาผู้ขายอันดับ 1 พร้อมเส้นเกณฑ์ 50%",
       },
       "area-overview": {
         label: "แหล่งที่มาวัตถุดิบ",
@@ -505,7 +520,8 @@ const th = {
       dataSection: "ข้อมูล",
       displaySection: "การแสดงผล",
       filterSection: "ตัวกรองเฉพาะกราฟนี้",
-      filterHint: "ช่องที่เลือกจะใช้แทนตัวกรองด้านบนของหน้า ช่องที่ว่างไว้จะตามตัวกรองของหน้า",
+      filterHint:
+        "ช่องที่เลือกจะใช้แทนตัวกรองด้านบนของหน้า ช่องที่ว่างไว้จะตามตัวกรองของหน้า",
       layoutSection: "ขนาด",
       measure: "ดูค่าอะไร",
       dimension: "เทียบตามอะไร",
@@ -681,7 +697,8 @@ const en: Dictionary = {
     noData: "No data",
   },
   drcBreakdown: {
-    pieScaleHint: "Pie slices are ordered by net volume share, largest first. The list below is ranked by volume-weighted average %DRC",
+    pieScaleHint:
+      "Pie slices are ordered by net volume share, largest first. The list below is ranked by volume-weighted average %DRC",
     noData: "No %DRC data",
     defaultBreakdownLabel: "Average %DRC by rubber type",
     barSeriesName: "Average %DRC",
@@ -695,19 +712,21 @@ const en: Dictionary = {
     district: "District",
     subdistrict: "Subdistrict",
     vendor: "Vendor",
-    footnoteVendor: "Showing the first 10 vendors by the sorted column (default: highest purchase volume)",
-    footnoteArea: "Showing the first 10 areas by the sorted column (default: highest DRC)",
+    footnoteVendor:
+      "Showing the first 10 vendors by the sorted column (default: highest purchase volume)",
+    footnoteArea:
+      "Showing the first 10 areas by the sorted column (default: highest DRC)",
     footnoteRiskColor:
       "Table colors are an initial watch threshold for each metric's average.",
     riskTable: {
       title: "Raw material quality",
-      description: "Average quality risk table, by province, district, and subdistrict",
+      description:
+        "Average quality risk table, by province, district, and subdistrict",
     },
   },
   testingOverview: {
     title: "Testing",
-    description:
-      "Coverage of each test against all purchase documents",
+    description: "Coverage of each test against all purchase documents",
     modeOverview: "All tests",
     modeFactory: "By factory",
     modeVendor: "By vendor",
@@ -813,16 +832,21 @@ const en: Dictionary = {
     drc: {
       title: "%DRC",
       trendTitle: "Monthly %DRC trend",
-      trendDescription: "Net volume-weighted average %DRC for the top 10 vendors, factories, or rubber types",
-      byVendorPieDescription: "Top 10 vendors by net volume with valid DRC results",
+      trendDescription:
+        "Net volume-weighted average %DRC for the top 10 vendors, factories, or rubber types",
+      byVendorPieDescription:
+        "Top 10 vendors by net volume with valid DRC results",
       byFactoryPieDescription: "Average %DRC for each factory",
       byMaterialPieDescription: "Average %DRC for each rubber type",
       byProvinceTitle: "%DRC by province",
-      byProvinceDescription: "Top 10 provinces by net volume with valid DRC results",
+      byProvinceDescription:
+        "Top 10 provinces by net volume with valid DRC results",
       byDistrictTitle: "%DRC by district",
-      byDistrictDescription: "Top 10 districts by net volume with valid DRC results",
+      byDistrictDescription:
+        "Top 10 districts by net volume with valid DRC results",
       bySubdistrictTitle: "%DRC by subdistrict",
-      bySubdistrictDescription: "Top 10 subdistricts by net volume with valid DRC results",
+      bySubdistrictDescription:
+        "Top 10 subdistricts by net volume with valid DRC results",
       description:
         "Volume-weighted average %DRC, by month, vendor, and factory",
       kpiPeriod: "Average %DRC for selected period",
@@ -860,13 +884,15 @@ const en: Dictionary = {
       kpiLowestCoverage: "Lowest coverage",
       testingTitle: "Test coverage",
       testingTrendTitle: "Monthly test coverage trend",
-      testingTrendDescription: "Share of purchase documents with each test result by month (%)",
+      testingTrendDescription:
+        "Share of purchase documents with each test result by month (%)",
       trendModeLabel: "View",
       trendAllTests: "All test results",
       trendByMaterial: "By rubber type",
       trendTestLabel: "Test",
       qualityTrendTitle: "Monthly average quality trend",
-      qualityTrendDescription: "Monthly averages for all 8 tests across purchase documents",
+      qualityTrendDescription:
+        "Monthly averages for all 8 tests across purchase documents",
       testingDescription:
         "Coverage of each test against all purchase documents, overall, by factory, and by vendor",
       riskTitle: "Raw material quality",
@@ -906,11 +932,13 @@ const en: Dictionary = {
       description:
         "Enter the minimum quality you need to see which storage locations hold the most batches that reach it. Each batch's quality comes from the purchase lines under the filter above.",
       rangesTitle: "Minimum quality",
-      rangesHint: "A batch must reach every value entered; leave a field empty to ignore it.",
+      rangesHint:
+        "A batch must reach every value entered; leave a field empty to ignore it.",
       min: "Min",
       search: "Find locations",
       clear: "Clear",
-      noStock: "No storage location data yet. Import it on the Import page, Storage locations mode.",
+      noStock:
+        "No storage location data yet. Import it on the Import page, Storage locations mode.",
       noMatch: "No storage location holds a batch matching this",
       locations: (count) => `${count} locations`,
       matched: (matched, total) => `${matched} of ${total} batches match`,
@@ -1015,15 +1043,18 @@ const en: Dictionary = {
       },
       "drc-by-province": {
         label: "%DRC by province",
-        description: "Volume-weighted %DRC of the highest-volume provinces, as many as chosen",
+        description:
+          "Volume-weighted %DRC of the highest-volume provinces, as many as chosen",
       },
       "drc-by-district": {
         label: "%DRC by district",
-        description: "Volume-weighted %DRC of the highest-volume districts, as many as chosen",
+        description:
+          "Volume-weighted %DRC of the highest-volume districts, as many as chosen",
       },
       "drc-by-vendor": {
         label: "%DRC by vendor",
-        description: "Volume-weighted %DRC of the highest-volume vendors, as many as chosen",
+        description:
+          "Volume-weighted %DRC of the highest-volume vendors, as many as chosen",
       },
       "vendor-dependency-monthly": {
         label: "Top vendor share over time",
@@ -1035,7 +1066,8 @@ const en: Dictionary = {
       },
       "test-coverage-monthly": {
         label: "Test coverage over time",
-        description: "Share of documents with a result, per test, in each period",
+        description:
+          "Share of documents with a result, per test, in each period",
       },
       "test-coverage": {
         label: "Test coverage by test",
@@ -1043,11 +1075,13 @@ const en: Dictionary = {
       },
       "test-coverage-by-factory": {
         label: "Test coverage by factory",
-        description: "Share of each factory's documents tested for DRC and another test",
+        description:
+          "Share of each factory's documents tested for DRC and another test",
       },
       "test-coverage-by-vendor": {
         label: "Test coverage by vendor",
-        description: "Share of documents tested for DRC and another test, for the highest-volume vendors",
+        description:
+          "Share of documents tested for DRC and another test, for the highest-volume vendors",
       },
       "test-average": {
         label: "Average test results",
@@ -1065,7 +1099,8 @@ const en: Dictionary = {
       },
       "vendor-overview": {
         label: "Vendors and risk",
-        description: "Largest vendors and #1 vendor dependency, with a 50% threshold line",
+        description:
+          "Largest vendors and #1 vendor dependency, with a 50% threshold line",
       },
       "area-overview": {
         label: "Raw material sources",
@@ -1099,7 +1134,8 @@ const en: Dictionary = {
       dataSection: "Data",
       displaySection: "Display",
       filterSection: "Filter for this chart only",
-      filterHint: "A field set here replaces the page filter above; empty fields follow the page.",
+      filterHint:
+        "A field set here replaces the page filter above; empty fields follow the page.",
       layoutSection: "Size",
       measure: "Value",
       dimension: "Compare by",
@@ -1188,5 +1224,7 @@ const en: Dictionary = {
 
 const dictionaries: Record<LanguageMode, Dictionary> = { th, en };
 
+// Server actions receive the language from the browser, so anything unknown
+// falls back to Thai rather than failing.
 export const getDictionary = (language: LanguageMode): Dictionary =>
-  dictionaries[language];
+  dictionaries[language] ?? dictionaries.th;

@@ -1,8 +1,9 @@
 "use client";
 
+import type { TrendPlotLine } from "@/src/lib/chartData";
+
 import { Component } from "react";
 import dynamic from "next/dynamic";
-import type { TrendPlotLine } from "@/src/lib/chartData";
 
 // A 10-colour categorical palette for chart series/slices, in earthy tones that
 // sit with the site's green theme. Most charts here sort largest-first and

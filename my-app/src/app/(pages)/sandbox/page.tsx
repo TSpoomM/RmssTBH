@@ -1,11 +1,13 @@
 "use client";
 
 import { Component } from "react";
-import { PageHeader } from "@/src/components/layout/pageHeader";
+
 import { ChartSections } from "./_components/chartSections";
 import { FeedbackSections } from "./_components/feedbackSections";
 import { FormSections } from "./_components/formSections";
 import { timeline } from "./_components/fixtures";
+
+import { PageHeader } from "@/src/components/layout/pageHeader";
 
 type SandboxPageState = {
   raceIndex: number;

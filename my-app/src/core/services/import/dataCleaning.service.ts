@@ -4,6 +4,7 @@ import type {
   DataCleaningGroupKind,
   DataCleaningPreview,
 } from "@/src/core/models/import/dataCleaning.model";
+
 import { dbPool } from "@/src/lib/db";
 import { clearQueryCache } from "@/src/lib/queryCache";
 import {
@@ -39,7 +40,10 @@ type LineCountRow = RowDataPacket & {
   unusedBatchLines: number | string | null;
 };
 type RecordIdRow = RowDataPacket & { rmss_record_id: number };
-type ImportCountRow = RowDataPacket & { importId: number; lineCount: number | string };
+type ImportCountRow = RowDataPacket & {
+  importId: number;
+  lineCount: number | string;
+};
 type GroupKeyRow = RowDataPacket & {
   batch: string;
   province: string | null;
@@ -98,7 +102,9 @@ export class DataCleaningService {
       `),
       this.findCancelledLines(dbPool),
     ]);
-    const removableNegativeLines = cancelled.filter((line) => line.quantity < 0).length;
+    const removableNegativeLines = cancelled.filter(
+      (line) => line.quantity < 0,
+    ).length;
 
     return {
       duplicateGroups: Number(groups.duplicateGroups),
@@ -111,7 +117,8 @@ export class DataCleaningService {
       pairedLines: cancelled.filter((line) => !line.wholeBatch).length,
       removablePositiveLines: cancelled.length - removableNegativeLines,
       removableNegativeLines,
-      remainingNegativeLines: Number(counts.negativeLines ?? 0) - removableNegativeLines,
+      remainingNegativeLines:
+        Number(counts.negativeLines ?? 0) - removableNegativeLines,
       unusedBatchLines: Number(counts.unusedBatchLines ?? 0),
     };
   }
@@ -129,15 +136,18 @@ export class DataCleaningService {
       GROUP BY ${batchExpression}, ${provinceExpression}, ${districtExpression}
       HAVING COUNT(*) > 1 AND ${groupKindFilters[kind]}
     `);
+
     if (!groupRows.length) return [];
-    const groupKey = (row: GroupKeyRow) => JSON.stringify([row.batch, row.province, row.district]);
+    const groupKey = (row: GroupKeyRow) =>
+      JSON.stringify([row.batch, row.province, row.district]);
     const groupKeys = new Set(groupRows.map(groupKey));
     const batches = [...new Set(groupRows.map((row) => row.batch))];
 
     // Joining the grouped keys back is very slow on MariaDB 10.4, so the
     // lines are fetched by batch and the area is matched here instead.
     const [[rows], cancelled] = await Promise.all([
-      dbPool.query<GroupLineRow[]>(`
+      dbPool.query<GroupLineRow[]>(
+        `
         SELECT
           material.rmss_record_id AS id,
           ${batchExpression} AS batch,
@@ -152,14 +162,19 @@ export class DataCleaningService {
         FROM ${materialTable} AS material
         WHERE ${batchExpression} IN (${batches.map(() => "?").join(", ")})
         ORDER BY batch, province, district, documentDate, id
-      `, batches),
-      kind === "partiallyCancelled" ? this.findCancelledLines(dbPool) : Promise.resolve([]),
+      `,
+        batches,
+      ),
+      kind === "partiallyCancelled"
+        ? this.findCancelledLines(dbPool)
+        : Promise.resolve([]),
     ]);
     const cancelledIds = new Set(cancelled.map((line) => line.rmss_record_id));
     const groups = new Map<string, DataCleaningGroup>();
 
     rows.forEach((row) => {
       const key = groupKey(row);
+
       if (!groupKeys.has(key)) return;
       const group = groups.get(key) ?? {
         batch: row.batch,
@@ -193,15 +208,19 @@ export class DataCleaningService {
   // import's row count to match.
   async clean() {
     const connection = await dbPool.getConnection();
+
     try {
       await connection.beginTransaction();
       const [unusedRows] = await connection.query<RecordIdRow[]>(
         `SELECT rmss_record_id FROM ${materialTable} WHERE ${unusedBatchPredicate}`,
       );
       const ids = [
-        ...(await this.findCancelledLines(connection)).map((line) => line.rmss_record_id),
+        ...(await this.findCancelledLines(connection)).map(
+          (line) => line.rmss_record_id,
+        ),
         ...unusedRows.map((row) => Number(row.rmss_record_id)),
       ];
+
       if (ids.length) {
         const idList = ids.join(", ");
         const [imports] = await connection.query<ImportCountRow[]>(
@@ -209,7 +228,10 @@ export class DataCleaningService {
            FROM ${materialTable} WHERE rmss_record_id IN (${idList})
            GROUP BY rmss_import_batch_id`,
         );
-        await connection.query(`DELETE FROM ${materialTable} WHERE rmss_record_id IN (${idList})`);
+
+        await connection.query(
+          `DELETE FROM ${materialTable} WHERE rmss_record_id IN (${idList})`,
+        );
         for (const { importId, lineCount } of imports) {
           await connection.query(
             "UPDATE `tb_material_imports` SET row_count = GREATEST(row_count - ?, 0) WHERE id = ?",
@@ -219,6 +241,7 @@ export class DataCleaningService {
       }
       await connection.commit();
       clearQueryCache();
+
       return ids.length;
     } catch (error) {
       await connection.rollback();

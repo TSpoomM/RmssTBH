@@ -1,6 +1,7 @@
 import type { AnalysisPresetModel } from "@/src/core/models/analysis/analysisWidget.model";
-import { getDictionary } from "@/src/i18n/dictionary";
 import type { LanguageMode } from "@/src/lib/navigation";
+
+import { getDictionary } from "@/src/i18n/dictionary";
 
 export const getPresetLabel = (
   preset: AnalysisPresetModel,

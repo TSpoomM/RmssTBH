@@ -1,10 +1,12 @@
 "use client";
 
 import { Component } from "react";
+
+import { timeline } from "./fixtures";
+
 import { ThemedColumnChart } from "@/src/components/charts/columnChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import { Card } from "@/src/components/ui/card";
-import { timeline } from "./fixtures";
 
 export class ChartSections extends Component<{ raceIndex: number }> {
   render() {
@@ -43,6 +45,8 @@ export class ChartSections extends Component<{ raceIndex: number }> {
           variant="secondary"
         >
           <ThemedColumnChart
+            showStackLabels
+            stacked
             categories={["Q1", "Q2", "Q3", "Q4"]}
             height={500}
             series={[
@@ -62,8 +66,6 @@ export class ChartSections extends Component<{ raceIndex: number }> {
                 color: "var(--warning)",
               },
             ]}
-            showStackLabels
-            stacked
             title="Quarterly Sales Mix"
             valueSuffix=" units"
             xAxisTitle="Quarter"

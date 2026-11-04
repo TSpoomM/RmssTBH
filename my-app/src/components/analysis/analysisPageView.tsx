@@ -1,15 +1,17 @@
 "use client";
 
-import { Component } from "react";
-import { AnalysisWorkspace } from "@/src/components/analysis/analysisWorkspace";
 import type { AnalysisSavedViewActions } from "@/src/components/analysis/analysisSavedViews";
 import type { AnalysisFilterChoices } from "@/src/components/analysis/analysisWidgetEditor";
-import { PageHeader } from "@/src/components/layout/pageHeader";
 import type {
   AnalysisViewModel,
   AnalysisWidgetView,
 } from "@/src/core/models/analysis/analysisWidget.model";
 import type { LanguageMode } from "@/src/lib/navigation";
+
+import { Component } from "react";
+
+import { PageHeader } from "@/src/components/layout/pageHeader";
+import { AnalysisWorkspace } from "@/src/components/analysis/analysisWorkspace";
 
 type AnalysisPageViewProps = AnalysisSavedViewActions & {
   choices: AnalysisFilterChoices;
@@ -20,7 +22,8 @@ type AnalysisPageViewProps = AnalysisSavedViewActions & {
 
 export class AnalysisPageView extends Component<AnalysisPageViewProps> {
   render() {
-    const { choices, deleteView, items, language, savedViews, saveView } = this.props;
+    const { choices, deleteView, items, language, savedViews, saveView } =
+      this.props;
 
     return (
       <>
@@ -30,8 +33,8 @@ export class AnalysisPageView extends Component<AnalysisPageViewProps> {
           deleteView={deleteView}
           items={items}
           language={language}
-          savedViews={savedViews}
           saveView={saveView}
+          savedViews={savedViews}
         />
       </>
     );

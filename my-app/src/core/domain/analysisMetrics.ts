@@ -23,32 +23,113 @@ export const analysisDimensionOrder: AnalysisDimension[] = [
   "test",
 ];
 
-const volume = { measure: "volume", additive: true, aggregate: "sum", decimals: 0, unit: "ton" } as const;
-const drc = { measure: "drc", additive: false, aggregate: "avg", decimals: 2, unit: "percent" } as const;
-const dependency = { measure: "dependency", additive: false, aggregate: "avg", decimals: 1, unit: "percent" } as const;
-const coverage = { measure: "coverage", additive: false, aggregate: "avg", decimals: 1, unit: "percent" } as const;
+const volume = {
+  measure: "volume",
+  additive: true,
+  aggregate: "sum",
+  decimals: 0,
+  unit: "ton",
+} as const;
+const drc = {
+  measure: "drc",
+  additive: false,
+  aggregate: "avg",
+  decimals: 2,
+  unit: "percent",
+} as const;
+const dependency = {
+  measure: "dependency",
+  additive: false,
+  aggregate: "avg",
+  decimals: 1,
+  unit: "percent",
+} as const;
+const coverage = {
+  measure: "coverage",
+  additive: false,
+  aggregate: "avg",
+  decimals: 1,
+  unit: "percent",
+} as const;
 
 // Each metric is one measure compared by one dimension; the chart builder and
 // the widget editor pick a metric by that pair.
 export const analysisMetrics: AnalysisMetricModel[] = [
-  { ...volume, id: "volume-monthly", dimension: "month", kind: "series", splits: ["factory", "material", "total"] },
+  {
+    ...volume,
+    id: "volume-monthly",
+    dimension: "month",
+    kind: "series",
+    splits: ["factory", "material", "total"],
+  },
   { ...volume, id: "volume-by-factory", dimension: "factory", kind: "ranking" },
-  { ...volume, id: "volume-by-material", dimension: "material", kind: "ranking" },
-  { ...volume, id: "volume-by-province", dimension: "province", kind: "ranking" },
-  { ...volume, id: "volume-by-district", dimension: "district", kind: "ranking" },
+  {
+    ...volume,
+    id: "volume-by-material",
+    dimension: "material",
+    kind: "ranking",
+  },
+  {
+    ...volume,
+    id: "volume-by-province",
+    dimension: "province",
+    kind: "ranking",
+  },
+  {
+    ...volume,
+    id: "volume-by-district",
+    dimension: "district",
+    kind: "ranking",
+  },
   { ...volume, id: "volume-by-vendor", dimension: "vendor", kind: "ranking" },
-  { ...drc, id: "drc-monthly", dimension: "month", kind: "series", aggregate: "latest", splits: ["factory", "material", "total"] },
+  {
+    ...drc,
+    id: "drc-monthly",
+    dimension: "month",
+    kind: "series",
+    aggregate: "latest",
+    splits: ["factory", "material", "total"],
+  },
   { ...drc, id: "drc-by-factory", dimension: "factory", kind: "ranking" },
   { ...drc, id: "drc-by-material", dimension: "material", kind: "ranking" },
   { ...drc, id: "drc-by-province", dimension: "province", kind: "ranking" },
   { ...drc, id: "drc-by-district", dimension: "district", kind: "ranking" },
   { ...drc, id: "drc-by-vendor", dimension: "vendor", kind: "ranking" },
-  { ...dependency, id: "vendor-dependency-monthly", dimension: "month", kind: "series", aggregate: "latest", splits: ["factory"] },
-  { ...dependency, id: "vendor-dependency", dimension: "factory", kind: "ranking" },
-  { ...coverage, id: "test-coverage-monthly", dimension: "month", kind: "series", aggregate: "latest", splits: ["test"] },
+  {
+    ...dependency,
+    id: "vendor-dependency-monthly",
+    dimension: "month",
+    kind: "series",
+    aggregate: "latest",
+    splits: ["factory"],
+  },
+  {
+    ...dependency,
+    id: "vendor-dependency",
+    dimension: "factory",
+    kind: "ranking",
+  },
+  {
+    ...coverage,
+    id: "test-coverage-monthly",
+    dimension: "month",
+    kind: "series",
+    aggregate: "latest",
+    splits: ["test"],
+  },
   { ...coverage, id: "test-coverage", dimension: "test", kind: "ranking" },
-  { ...coverage, id: "test-coverage-by-factory", dimension: "factory", kind: "ranking" },
-  { ...coverage, id: "test-coverage-by-vendor", dimension: "vendor", kind: "ranking" },
+  {
+    ...coverage,
+    id: "test-coverage-by-factory",
+    dimension: "factory",
+    kind: "ranking",
+  },
+  {
+    ...coverage,
+    id: "test-coverage-by-vendor",
+    dimension: "vendor",
+    kind: "ranking",
+  },
   {
     id: "test-average",
     measure: "testAverage",

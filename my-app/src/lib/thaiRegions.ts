@@ -7,10 +7,23 @@ export const thaiRegions = [
     label: "North",
     localLabel: "ภาคเหนือ",
     provinces: [
-      "Chiang Mai", "Lamphun", "Lampang", "Uttaradit", "Phrae", "Nan",
-      "Phayao", "Chiang Rai", "Mae Hong Son", "Nakhon Sawan",
-      "Uthai Thani", "Kamphaeng Phet", "Tak", "Sukhothai",
-      "Phitsanulok", "Phichit", "Phetchabun",
+      "Chiang Mai",
+      "Lamphun",
+      "Lampang",
+      "Uttaradit",
+      "Phrae",
+      "Nan",
+      "Phayao",
+      "Chiang Rai",
+      "Mae Hong Son",
+      "Nakhon Sawan",
+      "Uthai Thani",
+      "Kamphaeng Phet",
+      "Tak",
+      "Sukhothai",
+      "Phitsanulok",
+      "Phichit",
+      "Phetchabun",
     ],
   },
   {
@@ -18,11 +31,26 @@ export const thaiRegions = [
     label: "Northeast",
     localLabel: "ภาคตะวันออกเฉียงเหนือ",
     provinces: [
-      "Nakhon Ratchasima", "Buriram", "Surin", "Si Sa Ket",
-      "Ubon Ratchathani", "Yasothon", "Chaiyaphum", "Amnat Charoen",
-      "Nong Bua Lam Phu", "Khon Kaen", "Udon Thani", "Loei",
-      "Nong Khai", "Maha Sarakham", "Roi Et", "Kalasin",
-      "Sakon Nakhon", "Nakhon Phanom", "Mukdahan", "Bueng Kan",
+      "Nakhon Ratchasima",
+      "Buriram",
+      "Surin",
+      "Si Sa Ket",
+      "Ubon Ratchathani",
+      "Yasothon",
+      "Chaiyaphum",
+      "Amnat Charoen",
+      "Nong Bua Lam Phu",
+      "Khon Kaen",
+      "Udon Thani",
+      "Loei",
+      "Nong Khai",
+      "Maha Sarakham",
+      "Roi Et",
+      "Kalasin",
+      "Sakon Nakhon",
+      "Nakhon Phanom",
+      "Mukdahan",
+      "Bueng Kan",
     ],
   },
   {
@@ -30,9 +58,18 @@ export const thaiRegions = [
     label: "Central",
     localLabel: "ภาคกลาง",
     provinces: [
-      "Bangkok", "Samut Prakan", "Nonthaburi", "Pathum Thani",
-      "Nakhon Pathom", "Samut Sakhon", "Phra Nakhon Si Ayutthaya",
-      "Ang Thong", "Lop Buri", "Sing Buri", "Chai Nat", "Saraburi",
+      "Bangkok",
+      "Samut Prakan",
+      "Nonthaburi",
+      "Pathum Thani",
+      "Nakhon Pathom",
+      "Samut Sakhon",
+      "Phra Nakhon Si Ayutthaya",
+      "Ang Thong",
+      "Lop Buri",
+      "Sing Buri",
+      "Chai Nat",
+      "Saraburi",
     ],
   },
   {
@@ -40,8 +77,14 @@ export const thaiRegions = [
     label: "East",
     localLabel: "ภาคตะวันออก",
     provinces: [
-      "Chon Buri", "Rayong", "Chanthaburi", "Trat", "Chachoengsao",
-      "Prachin Buri", "Nakhon Nayok", "Sa Kaeo",
+      "Chon Buri",
+      "Rayong",
+      "Chanthaburi",
+      "Trat",
+      "Chachoengsao",
+      "Prachin Buri",
+      "Nakhon Nayok",
+      "Sa Kaeo",
     ],
   },
   {
@@ -49,8 +92,12 @@ export const thaiRegions = [
     label: "West",
     localLabel: "ภาคตะวันตก",
     provinces: [
-      "Ratchaburi", "Kanchanaburi", "Suphan Buri", "Samut Songkhram",
-      "Phetchaburi", "Prachuap Khiri Khan",
+      "Ratchaburi",
+      "Kanchanaburi",
+      "Suphan Buri",
+      "Samut Songkhram",
+      "Phetchaburi",
+      "Prachuap Khiri Khan",
     ],
   },
   {
@@ -58,21 +105,41 @@ export const thaiRegions = [
     label: "South",
     localLabel: "ภาคใต้",
     provinces: [
-      "Nakhon Si Thammarat", "Krabi", "Phang Nga", "Phuket",
-      "Surat Thani", "Ranong", "Chumphon", "Songkhla", "Satun",
-      "Trang", "Phatthalung", "Pattani", "Yala", "Narathiwat",
+      "Nakhon Si Thammarat",
+      "Krabi",
+      "Phang Nga",
+      "Phuket",
+      "Surat Thani",
+      "Ranong",
+      "Chumphon",
+      "Songkhla",
+      "Satun",
+      "Trang",
+      "Phatthalung",
+      "Pattani",
+      "Yala",
+      "Narathiwat",
     ],
   },
 ] as const;
 
 export type ThaiRegionId = (typeof thaiRegions)[number]["value"];
 
-const normalizeProvinceName = (province: string) =>
-  province.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+// Spacing varies between romanisations ("Chon Buri" / "Chonburi"), so names
+// are compared without it. SQL must match with the same rule; see
+// `provinceMatchExpression`.
+export const normalizeProvinceName = (province: string) =>
+  province.replace(/\s+/g, "").toLocaleLowerCase("en-US");
+
+/** `normalizeProvinceName` in SQL, for an expression that yields a province. */
+export const provinceMatchExpression = (expression: string) =>
+  `LOWER(REPLACE(${expression}, ' ', ''))`;
 
 const provinceRegion = new Map<string, ThaiRegionId>(
   thaiRegions.flatMap((region) =>
-    region.provinces.map((province) => [normalizeProvinceName(province), region.value] as const),
+    region.provinces.map(
+      (province) => [normalizeProvinceName(province), region.value] as const,
+    ),
   ),
 );
 

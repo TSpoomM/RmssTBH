@@ -38,10 +38,12 @@ export const getQualityRisk = (
   if (direction === "below") {
     if (value < high) return "high";
     if (value < medium) return "medium";
+
     return "low";
   }
 
   if (value > high) return "high";
   if (value > medium) return "medium";
+
   return "low";
 };

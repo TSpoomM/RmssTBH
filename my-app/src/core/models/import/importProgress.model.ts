@@ -5,8 +5,10 @@ export type ImportProgress = {
   totalRows?: number;
 };
 
-export type ImportProgressEvent = ImportProgress | {
-  stage: "complete" | "error";
-  percent: number;
-  error?: string;
-};
+export type ImportProgressEvent =
+  | ImportProgress
+  | {
+      stage: "complete" | "error";
+      percent: number;
+      error?: string;
+    };

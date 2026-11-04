@@ -2,6 +2,7 @@
 
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
+
 import {
   highchartsChartColors,
   type ThemedRankedBarChartProps,
@@ -30,9 +31,10 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
   private getVisibleItems() {
     const { items, keepOrder, maxItems } = this.props;
 
-    return (keepOrder
-      ? [...items]
-      : [...items].sort((first, second) => second.value - first.value)
+    return (
+      keepOrder
+        ? [...items]
+        : [...items].sort((first, second) => second.value - first.value)
     ).slice(0, maxItems);
   }
 
@@ -225,6 +227,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
 
   private destroyChart() {
     const chart = this.chart;
+
     this.chart = undefined;
 
     if (!chart || !chart.renderer) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { getQualityRisk } from "../../core/domain/qualityThresholds";
 
 describe("getQualityRisk", () => {

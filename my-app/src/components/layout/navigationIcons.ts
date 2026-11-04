@@ -1,3 +1,5 @@
+import type { PageKey } from "@/src/core/models/page.model";
+
 import {
   ChartLine,
   Droplets,
@@ -10,7 +12,6 @@ import {
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
-import type { PageKey } from "@/src/core/models/page.model";
 
 export const navigationIcons: Record<PageKey, LucideIcon> = {
   purchasing: ShoppingCart,

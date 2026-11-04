@@ -1,14 +1,16 @@
 "use client";
 
+import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
+
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import { DrcBreakdown } from "@/src/components/drc/drcBreakdown";
 import { DrcSummary } from "@/src/core/domain/drcSummary";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
-import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
 import { getDictionary } from "@/src/i18n/dictionary";
-import type { LanguageMode } from "@/src/lib/navigation";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 import { MaterialLabel } from "@/src/components/ui/materialLabel";
 import { decimalFormatter } from "@/src/lib/formatters";
@@ -38,6 +40,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
 
   private destroyChart() {
     const chart = this.chart;
+
     this.chart = undefined;
 
     if (!chart?.renderer) return;
@@ -51,16 +54,20 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
 
   private renderChart() {
     const container = this.containerRef.current;
+
     if (!container) return;
 
     this.destroyChart();
     container.replaceChildren();
 
-    const summaries = DrcSummary.summarizeByEntity(this.props.data)
-      .sort((first, second) => second.totalVolumeTon - first.totalVolumeTon);
+    const summaries = DrcSummary.summarizeByEntity(this.props.data).sort(
+      (first, second) => second.totalVolumeTon - first.totalVolumeTon,
+    );
+
     if (summaries.length === 0) return;
 
     const tonUnit = getDictionary(this.props.language).charts.tonUnit;
+
     this.chart = Highcharts.chart(container, {
       accessibility: { enabled: false },
       chart: {
@@ -89,16 +96,18 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
           },
         },
       },
-      series: [{
-        name: tonUnit,
-        type: "pie",
-        data: summaries.map((item, index) => ({
-          color: highchartsChartColors[index % highchartsChartColors.length],
-          custom: { drc: item.averageDrc },
-          name: formatMaterialLabelMarkup(item.name),
-          y: item.totalVolumeTon,
-        })),
-      }],
+      series: [
+        {
+          name: tonUnit,
+          type: "pie",
+          data: summaries.map((item, index) => ({
+            color: highchartsChartColors[index % highchartsChartColors.length],
+            custom: { drc: item.averageDrc },
+            name: formatMaterialLabelMarkup(item.name),
+            y: item.totalVolumeTon,
+          })),
+        },
+      ],
       title: { text: "" },
       tooltip: {
         backgroundColor: "var(--overlay)",
@@ -112,6 +121,7 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
           const share = this.percentage?.toLocaleString("th-TH", {
             maximumFractionDigits: 2,
           });
+
           return `${this.key}: <b>${DrcBreakdown.format(drc)}</b><br/>${volume} ${tonUnit} (${share}%)`;
         },
         style: { color: "var(--overlay-foreground)", fontSize: "13px" },
@@ -127,7 +137,10 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
 
     return (
       <Panel>
-        <PanelHeader description={this.props.description} title={this.props.title} />
+        <PanelHeader
+          description={this.props.description}
+          title={this.props.title}
+        />
         {summaries.length === 0 ? (
           <div className="grid min-h-[260px] place-items-center text-sm text-muted">
             {t.noData}
@@ -141,12 +154,18 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
                 {summaries.map((item, index) => (
                   <li key={item.name} className="min-w-0">
                     <div className="flex items-baseline justify-between gap-2 text-xs">
-                      <span className="min-w-0 truncate font-semibold text-foreground" title={item.name}>
+                      <span
+                        className="min-w-0 truncate font-semibold text-foreground"
+                        title={item.name}
+                      >
                         <span className="mr-1.5 text-muted">{index + 1}.</span>
                         <MaterialLabel name={item.name} />
                       </span>
                       <span className="flex shrink-0 items-baseline gap-2 font-bold tabular-nums text-foreground">
-                        <span>{decimalFormatter.format(item.totalVolumeTon)} {dictionary.charts.tonUnit}</span>
+                        <span>
+                          {decimalFormatter.format(item.totalVolumeTon)}{" "}
+                          {dictionary.charts.tonUnit}
+                        </span>
                         <span className="text-muted">·</span>
                         <span>{DrcBreakdown.format(item.averageDrc)}</span>
                       </span>
@@ -154,7 +173,9 @@ export class DrcPieCard extends Component<DrcPieCardProps> {
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-tertiary">
                       <div
                         className="h-full rounded-full bg-accent"
-                        style={{ width: `${Math.max(0, item.averageDrc / maxDrc) * 100}%` }}
+                        style={{
+                          width: `${Math.max(0, item.averageDrc / maxDrc) * 100}%`,
+                        }}
                       />
                     </div>
                   </li>

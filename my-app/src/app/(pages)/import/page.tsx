@@ -1,8 +1,9 @@
+import { ImportWorkspace, type ImportMode } from "./workspace";
+
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
 import { getServerLanguage } from "@/src/lib/language";
-import { ImportWorkspace, type ImportMode } from "./workspace";
 
 type PageProps = { searchParams: Promise<{ page?: string; mode?: string }> };
 
@@ -17,7 +18,10 @@ export default async function ImportPage({ searchParams }: PageProps) {
 
   if (mode === "storage") {
     const service = new StorageLocationImportService();
-    const [columns, summary] = await Promise.all([service.columns(), service.summary()]);
+    const [columns, summary] = await Promise.all([
+      service.columns(),
+      service.summary(),
+    ]);
 
     return (
       <div className="flex w-full min-w-0 flex-col gap-5 py-6">

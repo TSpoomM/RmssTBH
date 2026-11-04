@@ -9,6 +9,7 @@ export class ImportCsv {
 
     for (let index = 0; index < input.length; index += 1) {
       const char = input[index];
+
       if (char === '"') {
         if (quoted && input[index + 1] === '"') index += 1;
         else quoted = !quoted;
@@ -32,6 +33,7 @@ export class ImportCsv {
 
     for (let index = 0; index < text.length; index += 1) {
       const char = text[index];
+
       if (quoted) {
         if (char === '"' && text[index + 1] === '"') {
           field += '"';
@@ -61,6 +63,7 @@ export class ImportCsv {
     if (quoted) throw new Error("Unclosed quoted field");
     row.push(field);
     if (row.some((value) => value !== "")) rows.push(row);
+
     return rows;
   }
 
@@ -88,14 +91,19 @@ export class ImportCsv {
 
   static omitLegacyDateColumn(rows: string[][]): string[][] {
     const header = rows[0];
+
     if (!header) return rows;
     const dateColumns = header.flatMap((name, index) =>
       this.normalizeHeader(name) === "date" ? [index] : [],
     );
+
     if (dateColumns.length !== 1) return rows;
 
     const dateIndex = dateColumns[0];
-    return rows.map((row) => row.filter((_, columnIndex) => columnIndex !== dateIndex));
+
+    return rows.map((row) =>
+      row.filter((_, columnIndex) => columnIndex !== dateIndex),
+    );
   }
 
   static compareHeaders(headers: string[], expected: string[]) {
@@ -121,15 +129,19 @@ export class ImportCsv {
     let orderUnitSeen = false;
     const matched = headers.map((header, index) => {
       let normalized = normalizedHeaders[index];
+
       if (usePercentDrc && normalized === "%drc") normalized = "drc";
       if (useSecondOrderUnit && normalized === "order unit") {
         if (orderUnitSeen) normalized = "order unit1";
         orderUnitSeen = true;
       }
       const canonical = expectedByName.get(normalized);
-      if (canonical && seen.has(normalized)) duplicates.push(header || "(ว่าง)");
+
+      if (canonical && seen.has(normalized))
+        duplicates.push(header || "(ว่าง)");
       if (canonical) seen.add(normalized);
       if (!canonical) unexpected.push(header || "(ว่าง)");
+
       return canonical;
     });
     const missing = expected.filter(
@@ -143,11 +155,19 @@ export class ImportCsv {
     headers: string[],
     columns: { name: string; nullable: "YES" | "NO"; defaultValue: unknown }[],
   ) {
-    const comparison = this.compareHeaders(headers, columns.map((column) => column.name));
+    const comparison = this.compareHeaders(
+      headers,
+      columns.map((column) => column.name),
+    );
+
     return {
-      mapped: comparison.expected.flatMap((name, index) => name ? [{ name, index }] : []),
+      mapped: comparison.expected.flatMap((name, index) =>
+        name ? [{ name, index }] : [],
+      ),
       missingRequired: columns
-        .filter((column) => column.nullable === "NO" && column.defaultValue === null)
+        .filter(
+          (column) => column.nullable === "NO" && column.defaultValue === null,
+        )
         .map((column) => column.name)
         .filter((name) => comparison.missing.includes(name)),
       duplicates: comparison.duplicates,
