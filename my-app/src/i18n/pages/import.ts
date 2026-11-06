@@ -5,7 +5,7 @@ const th = {
   modesLabel: "ประเภทข้อมูลที่นำเข้า",
   modes: {
     materials: "ข้อมูลรับซื้อ",
-    storage: "บ่อเก็บ (Storage Location)",
+    storage: "สต็อกคงเหลือ",
   },
   upload: {
     add: "เพิ่มชุดข้อมูล",
@@ -16,29 +16,32 @@ const th = {
     commitName: "ชื่อ commit",
     submit: "เพิ่มข้อมูล",
     template: "ดาวน์โหลดหัวคอลัมน์",
-    storageAdd: "นำเข้าข้อมูลบ่อเก็บ",
+    storageAdd: "นำเข้าข้อมูลสต็อกคงเหลือ",
     storageHelp:
-      "ไฟล์ใหม่จะแทนที่ข้อมูลบ่อเก็บทั้งหมด เพราะเป็นสต็อก ณ ปัจจุบัน",
+      "ไฟล์ใหม่จะแทนที่ข้อมูลสต็อกคงเหลือทั้งหมด เพราะเป็นสต็อก ณ ปัจจุบัน",
     storageHint:
       "รองรับไฟล์ CSV หรือ Excel ต้องมีคอลัมน์ Plant, Storage Location และ Batch โดย Batch ห้ามซ้ำในไฟล์ คอลัมน์ที่ไม่ตรงกับฐานข้อมูลจะถูกข้าม",
-    storageSubmit: "แทนที่ข้อมูลบ่อเก็บ",
+    storageSubmit: "แทนที่ข้อมูลสต็อกคงเหลือ",
     storageCurrent: "ข้อมูลปัจจุบัน",
     storageCounts: (rows: string, locations: string) =>
       `${rows} Batch ใน ${locations} บ่อ`,
-    storageEmpty: "ยังไม่มีข้อมูลบ่อเก็บ",
+    storageEmpty: "ยังไม่มีข้อมูลสต็อกคงเหลือ",
     storageConfirm: (rows: string) =>
-      `แทนที่ข้อมูลบ่อเก็บเดิม ${rows} แถวด้วยไฟล์นี้ใช่หรือไม่? ข้อมูลเดิมจะถูกลบ`,
+      `แทนที่ข้อมูลสต็อกคงเหลือเดิม ${rows} แถวด้วยไฟล์นี้ใช่หรือไม่? ข้อมูลเดิมจะถูกลบ`,
   },
   progress: {
     title: "สถานะการนำเข้าข้อมูล",
     uploading: "กำลังส่งไฟล์",
     reading: "กำลังอ่านไฟล์",
-    validating: "กำลังตรวจหัวคอลัมน์",
+    validating: "กำลังตรวจข้อมูล",
     saving: "กำลังบันทึกข้อมูล",
     success: "นำเข้าข้อมูลสำเร็จ",
     error: "นำเข้าข้อมูลไม่สำเร็จ",
-    rows: (done: number, total: number) =>
-      `บันทึกแล้ว ${done.toLocaleString("th-TH")} / ${total.toLocaleString("th-TH")} แถว`,
+    rowsOf: (step: "validating" | "saving", done: number, total: number) =>
+      `${step === "saving" ? "บันทึกแล้ว" : "ตรวจแล้ว"} ${done.toLocaleString("th-TH")} / ${total.toLocaleString("th-TH")} แถว`,
+    readingHint: "ไฟล์ใหญ่อาจใช้เวลาอ่านสักครู่ ระบบยังทำงานอยู่",
+    elapsed: (time: string) => `ใช้เวลา ${time}`,
+    left: (time: string) => `เหลือประมาณ ${time}`,
     close: "ปิด",
     networkError: "เชื่อมต่อกับเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่",
   },
@@ -118,7 +121,7 @@ const en: typeof th = {
   title: "Import data",
   description: "Add or remove complete data sets, like a commit history",
   modesLabel: "Data to import",
-  modes: { materials: "Purchase lines", storage: "Storage locations" },
+  modes: { materials: "Purchase lines", storage: "Stock balance" },
   upload: {
     add: "Add a data set",
     help: "Import one CSV or Excel file as one record",
@@ -128,7 +131,7 @@ const en: typeof th = {
     commitName: "Commit name",
     submit: "Add data",
     template: "Download column headers",
-    storageAdd: "Import storage locations",
+    storageAdd: "Import stock balance",
     storageHelp:
       "A new file replaces all storage location data, since it is a snapshot of current stock",
     storageHint:
@@ -145,12 +148,16 @@ const en: typeof th = {
     title: "Import status",
     uploading: "Uploading file",
     reading: "Reading file",
-    validating: "Checking columns",
+    validating: "Checking data",
     saving: "Saving data",
     success: "Import complete",
     error: "Import failed",
-    rows: (done, total) =>
-      `Saved ${done.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} rows`,
+    rowsOf: (step, done, total) =>
+      `${step === "saving" ? "Saved" : "Checked"} ${done.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} rows`,
+    readingHint:
+      "Large files take a while to read; the import is still running.",
+    elapsed: (time) => `Elapsed ${time}`,
+    left: (time) => `about ${time} left`,
     close: "Close",
     networkError: "Could not connect to the server. Please try again.",
   },

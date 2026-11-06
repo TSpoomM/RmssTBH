@@ -4,7 +4,7 @@ A dashboard for viewing and analyzing rubber raw material purchases, including p
 
 ## Setup
 
-1. Install Node.js and Yarn 1, and prepare the project MySQL/MariaDB database with the `tb_materials`, `tb_material_imports`, `tb_analysis_views`, and `tb_storage_location` tables.
+1. Install Node.js and Yarn 1, and prepare the project MySQL/MariaDB database with the `tb_materials`, `tb_material_imports`, `tb_analysis_views`, and `tb_storage_location` tables, then run the scripts in `my-app/db/` in order (they add the summary tables described below and the customer grade tables for the storage page).
 2. Install dependencies (the project uses Yarn; there is no `package-lock.json`):
 
    ```bash
@@ -26,6 +26,17 @@ A dashboard for viewing and analyzing rubber raw material purchases, including p
 
    In production (`yarn build` then `yarn start`), the server loads each dashboard page once at startup and after every import, deletion or data cleaning, so the cache is ready before anyone opens a page.
 
+## Summary tables
+
+The dashboards do not read the purchase lines in `tb_materials` directly. They read two summaries built from them:
+
+| Table | One row per | Used by |
+| --- | --- | --- |
+| `tb_material_summary` | day, factory, material, area and vendor | purchasing, %DRC, vendors, risk, filter options |
+| `tb_material_document_summary` | the same, split by material document | quality (lab tests are averaged per document first) |
+
+Both keep the raw column names, so the dashboard filters and SQL work on them unchanged. `tb_material_summary_state` records the import revision they were built from. When the imports change (an import, deletion or data cleaning, or an edit made directly in the database), the next dashboard query rebuilds both in one transaction, and marks the cancelled lines in `tb_materials.drc_cancelled` first. The storage page still reads the lines, looking batches up by the indexed `batch_key` column.
+
 4. Start the app and open `http://localhost:5000`:
 
    ```bash
@@ -44,6 +55,7 @@ A dashboard for viewing and analyzing rubber raw material purchases, including p
 ## Project structure
 
 ```
+my-app/db/      SQL scripts that change the database schema, run in order.
 my-app/src/
   app/          Routes only: page.tsx loads data, actions.ts holds server actions, api/ holds route handlers.
   components/   UI, one folder per page (import/, storage/, analysis/ ...) plus shared layout/, ui/, charts/.

@@ -33,6 +33,43 @@ const formatDate = (date: string, language: LanguageMode) =>
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 
+// The month heading opens a year grid, so another year is one click away
+// rather than twelve presses of the month arrows.
+export class DateCalendar extends Component<{
+  maxValue?: CalendarDate;
+  minValue?: CalendarDate;
+}> {
+  render() {
+    const { maxValue, minValue } = this.props;
+
+    return (
+      <Calendar maxValue={maxValue} minValue={minValue}>
+        <Calendar.Header>
+          <Calendar.YearPickerTrigger className="rounded-lg px-2 py-1 font-semibold hover:bg-surface-secondary">
+            <Calendar.YearPickerTriggerHeading />
+            <Calendar.YearPickerTriggerIndicator />
+          </Calendar.YearPickerTrigger>
+          <Calendar.NavButton slot="previous" />
+          <Calendar.NavButton slot="next" />
+        </Calendar.Header>
+        <Calendar.Grid>
+          <Calendar.GridHeader>
+            {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
+          </Calendar.GridHeader>
+          <Calendar.GridBody>
+            {(date) => <Calendar.Cell date={date} />}
+          </Calendar.GridBody>
+        </Calendar.Grid>
+        <Calendar.YearPickerGrid>
+          <Calendar.YearPickerGridBody>
+            {({ year }) => <Calendar.YearPickerCell year={year} />}
+          </Calendar.YearPickerGridBody>
+        </Calendar.YearPickerGrid>
+      </Calendar>
+    );
+  }
+}
+
 export class DatePicker extends Component<DatePickerProps> {
   private handleChange = (date: CalendarDate | null) => {
     this.props.onChange(date?.toString());
@@ -89,21 +126,7 @@ export class DatePicker extends Component<DatePickerProps> {
             placement="bottom start"
             shouldFlip={false}
           >
-            <Calendar maxValue={lastDate} minValue={firstDate}>
-              <Calendar.Header>
-                <Calendar.NavButton slot="previous" />
-                <Calendar.Heading />
-                <Calendar.NavButton slot="next" />
-              </Calendar.Header>
-              <Calendar.Grid>
-                <Calendar.GridHeader>
-                  {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
-                </Calendar.GridHeader>
-                <Calendar.GridBody>
-                  {(date) => <Calendar.Cell date={date} />}
-                </Calendar.GridBody>
-              </Calendar.Grid>
-            </Calendar>
+            <DateCalendar maxValue={lastDate} minValue={firstDate} />
           </HeroDatePicker.Popover>
         </HeroDatePicker>
       </I18nProvider>

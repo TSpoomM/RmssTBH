@@ -2,12 +2,19 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { ImportBatch } from "@/src/core/models/import/importBatch.model";
 import type { ImportProgress } from "@/src/core/models/import/importProgress.model";
 
-import { quoteColumn, readImportFile, readTableColumns } from "./importFile";
+import {
+  insertImportRows,
+  readImportFile,
+  readTableColumns,
+} from "./importFile";
 
 import { UserError } from "@/src/lib/userError";
 import { dbPool } from "@/src/lib/db";
 import { clearQueryCache } from "@/src/lib/queryCache";
-import { materialTableName } from "@/src/core/services/summary/sql";
+import {
+  derivedMaterialColumns,
+  materialTableName,
+} from "@/src/core/services/summary/sql";
 
 type BatchRow = RowDataPacket & {
   id: number;
@@ -24,7 +31,11 @@ const legacyRowId = "rmss_record_id";
 
 export class MaterialImportService {
   columns() {
-    return readTableColumns(materialTableName, [batchColumn, legacyRowId]);
+    return readTableColumns(materialTableName, [
+      batchColumn,
+      legacyRowId,
+      ...derivedMaterialColumns,
+    ]);
   }
 
   async list(page: number) {
@@ -79,38 +90,16 @@ export class MaterialImportService {
       await connection.beginTransaction();
       const totalRows = rows.length;
 
-      onProgress?.({
-        stage: "saving",
-        percent: 40,
-        processedRows: 0,
-        totalRows,
-      });
       const [insert] = await connection.query<ResultSetHeader>(
         `INSERT INTO ${batchTable} (name, row_count) VALUES (?, ?)`,
         [name, totalRows],
       );
-      const fieldSql = [
-        ...headers.map(quoteColumn),
-        quoteColumn(batchColumn),
-      ].join(", ");
-      const placeholders = `(${headers.map(() => "?").join(", ")}, ?)`;
-      let lastPercent = 40;
 
-      for (let index = 0; index < rows.length; index += 100) {
-        const batch = rows.slice(index, index + 100);
-
-        await connection.query(
-          `INSERT INTO ${materialTable} (${fieldSql}) VALUES ${batch.map(() => placeholders).join(", ")}`,
-          batch.flatMap((row) => [...row, insert.insertId]),
-        );
-        const processedRows = index + batch.length;
-        const percent = 40 + Math.floor((processedRows / totalRows) * 59);
-
-        if (percent > lastPercent || processedRows === totalRows) {
-          onProgress?.({ stage: "saving", percent, processedRows, totalRows });
-          lastPercent = percent;
-        }
-      }
+      await insertImportRows(connection, materialTable, headers, rows, {
+        extraColumns: [batchColumn],
+        extra: [insert.insertId],
+        onProgress,
+      });
       await connection.commit();
       clearQueryCache();
 

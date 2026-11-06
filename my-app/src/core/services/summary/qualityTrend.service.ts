@@ -4,7 +4,7 @@ import type {
   MonthlyMaterialQualityModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
 
-import { MaterialQueryService } from "./materialQuery";
+import { DocumentQueryService } from "./documentQuery";
 import {
   documentTestColumns,
   materialDocumentExpression,
@@ -32,7 +32,7 @@ type MonthlyGroupedQualityRow = MonthlyQualityRow & {
 };
 
 // Each lab test month by month: how many documents were tested, and the result.
-export class QualityTrendService extends MaterialQueryService {
+export class QualityTrendService extends DocumentQueryService {
   async getMonthlyMaterialQuality(): Promise<MonthlyMaterialQualityModel[]> {
     const [rows] = await this.query<MonthlyQualityRow[]>(this.monthlySql(null));
 

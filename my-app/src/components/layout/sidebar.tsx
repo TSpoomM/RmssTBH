@@ -115,7 +115,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
               {siteConfig.name}
             </span>
             <span className="block truncate text-xs text-[var(--sidebar-muted)]">
-              Raw Material Dashboard
+              Raw Material Smart System
             </span>
           </span>
         )}

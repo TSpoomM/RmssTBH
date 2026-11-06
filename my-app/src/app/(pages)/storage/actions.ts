@@ -1,0 +1,104 @@
+"use server";
+
+import type {
+  CustomerGradeActionResult,
+  CustomerGradeInput,
+} from "@/src/core/models/storage/customerGrade.model";
+import type { LanguageMode } from "@/src/lib/navigation";
+
+import { revalidatePath } from "next/cache";
+
+import {
+  CustomerGradeService,
+  DuplicateGradeError,
+  maxCustomerLength,
+  maxGradeLength,
+} from "@/src/core/services/storage/customerGrade.service";
+import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
+import { getDictionary } from "@/src/i18n/dictionary";
+import {
+  parseStorageLimits,
+  parseStoragePriorities,
+} from "@/src/lib/storageQuality";
+
+const readText = (value: unknown, maxLength: number) =>
+  typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+
+const readCodes = (value: unknown) =>
+  Array.isArray(value)
+    ? [...new Set(value.filter((code) => typeof code === "string"))]
+    : [];
+
+const isId = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+
+export async function saveCustomerGrade(
+  input: CustomerGradeInput,
+  language: LanguageMode,
+): Promise<CustomerGradeActionResult> {
+  const t = getDictionary(language).pages.storage.actions;
+  // Anyone can call a server action, so the arguments are checked, not trusted.
+  const { id, customer, grade, factoryCodes, limits, priorities } = (input ??
+    {}) as Partial<Record<keyof CustomerGradeInput, unknown>>;
+  const customerName = readText(customer, maxCustomerLength);
+  const gradeName = readText(grade, maxGradeLength);
+  const parsedLimits = parseStorageLimits(limits);
+  const codes = readCodes(factoryCodes);
+
+  if (!customerName) return { ok: false, error: t.customerRequired };
+  if (!gradeName) return { ok: false, error: t.gradeRequired };
+  if (!parsedLimits) return { ok: false, error: t.invalidLimit };
+  if (id !== undefined && !isId(id)) return { ok: false, error: t.notFound };
+
+  try {
+    const { factories } =
+      await new PurchasingSummaryService().getFilterOptions();
+
+    if (
+      !codes.length ||
+      !codes.every((code) =>
+        factories.some((factory) => factory.value === code),
+      )
+    ) {
+      return { ok: false, error: t.factoryRequired };
+    }
+    await new CustomerGradeService().save({
+      id,
+      customer: customerName,
+      grade: gradeName,
+      factoryCodes: codes,
+      limits: parsedLimits,
+      priorities: parseStoragePriorities(priorities),
+    });
+    revalidatePath("/storage");
+
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof DuplicateGradeError) {
+      return { ok: false, error: t.duplicate };
+    }
+    console.error("saveCustomerGrade failed", error);
+
+    return { ok: false, error: t.saveFailed };
+  }
+}
+
+export async function deleteCustomerGrade(
+  id: number,
+  language: LanguageMode,
+): Promise<CustomerGradeActionResult> {
+  const t = getDictionary(language).pages.storage.actions;
+
+  if (!isId(id)) return { ok: false, error: t.notFound };
+
+  try {
+    await new CustomerGradeService().delete(id);
+    revalidatePath("/storage");
+
+    return { ok: true };
+  } catch (error) {
+    console.error("deleteCustomerGrade failed", error);
+
+    return { ok: false, error: t.deleteFailed };
+  }
+}

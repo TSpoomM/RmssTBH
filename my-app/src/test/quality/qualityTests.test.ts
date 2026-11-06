@@ -13,7 +13,7 @@ describe("quality test SQL", () => {
   it("builds one column per test", () => {
     expect(documentTestColumns.split(",\n")).toHaveLength(8);
     expect(documentTestColumns).toContain(
-      "AVG(CASE WHEN `DRC` BETWEEN 1 AND 100 THEN `DRC` END) AS drc",
+      "SUM(`test_drc_sum`) / NULLIF(SUM(`test_drc_count`), 0) AS drc",
     );
     expect(testSummaryColumns).toContain(
       "COUNT(pri) AS priCount, AVG(pri) AS priAverage",

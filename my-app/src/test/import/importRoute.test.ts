@@ -156,7 +156,7 @@ describe("import progress stream", () => {
     expect(response.status).toBe(413);
   });
 
-  it("imports storage locations without a commit name", async () => {
+  it("imports stock balance without a commit name", async () => {
     const response = await POST(request("storage"));
     const events = (await response.text())
       .trim()

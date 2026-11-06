@@ -1,4 +1,19 @@
 export const materialTableName = "tb_materials";
+// Purchase lines totalled per day, factory, material, area and vendor, keyed
+// by the raw `tb_materials` columns; see materialSummary.ts.
+export const summaryTableName = "tb_material_summary";
+// The same, also per material document, with the lab test totals.
+export const documentSummaryTableName = "tb_material_document_summary";
+export const summaryStateTableName = "tb_material_summary_state";
+// Summary total of the lines in a row.
+export const lineCountColumnName = "line_count";
+// Summary totals over the lines %DRC counts: their quantity, quantity times
+// line %DRC, and how many there are.
+export const drcQuantityColumnName = "line_drc_qty";
+export const drcWeightColumnName = "line_drc_weight";
+export const drcLineCountColumnName = "line_drc_count";
+// A summary row holds at least one line counted in %DRC.
+export const drcSummaryPredicate = `\`${drcLineCountColumnName}\` > 0`;
 // Placeholder for the (optionally filtered) material table; see `query()`.
 export const sourceToken = "{{material_source}}";
 export const quantityColumnName = "Qty in Un. of Entry";
@@ -48,22 +63,39 @@ export const cancelledDrcLineQuery = `
     OR cancelRank <= CASE WHEN quantity < 0 THEN positiveLines ELSE negativeLines END
 `;
 
-// Lines for %DRC, which is each line's quantity over its gross weight
-// (`lineDrc`). The cancelled lines (from `cancelledDrcLineQuery`) are passed in
-// as ids rather than joined, so each query scans the table once; every line
-// left over, positive or negative, is used as is. Unused batches are skipped.
-export const buildDrcLineSource = (cancelledLineIds: readonly number[]) => `(
-  SELECT material.*,
-    material.\`${quantityColumnName}\` * 100 / NULLIF(material.\`${grossWeightColumnName}\`, 0) AS lineDrc
-  FROM \`${materialTableName}\` AS material
-  WHERE ${usedBatchPredicate}
-  ${
-    cancelledLineIds.length
-      ? `AND material.rmss_record_id NOT IN (${cancelledLineIds.map(Number).join(", ")})`
-      : ""
-  }
-)`;
+// Each line's %DRC: its quantity over its gross weight.
+export const lineDrcExpression = `\`${quantityColumnName}\` * 100 / NULLIF(\`${grossWeightColumnName}\`, 0)`;
+// A line's %DRC reading is usable.
 export const validDrcPredicate = "lineDrc BETWEEN 1 AND 100";
+
+// Set on the lines `cancelledDrcLineQuery` finds each time the summary is
+// rebuilt.
+export const drcCancelledColumnName = "drc_cancelled";
+// `Batch` trimmed, stored and indexed by the database.
+export const batchKeyColumnName = "batch_key";
+// Columns the app derives; an import never fills them.
+export const derivedMaterialColumns = [
+  drcCancelledColumnName,
+  batchKeyColumnName,
+];
+
+// Purchase lines for %DRC (`lineDrc`), without unused batches and cancelled
+// lines; every line left over, positive or negative, is used as is.
+export const drcLineSource = `(
+  SELECT material.*, ${lineDrcExpression} AS lineDrc
+  FROM \`${materialTableName}\` AS material
+  WHERE ${usedBatchPredicate} AND material.\`${drcCancelledColumnName}\` = 0
+)`;
+
+// Changes whenever an import is added, deleted or cleaned (cleaning lowers an
+// import's row count).
+export const materialRevisionQuery = `
+  SELECT COUNT(*) AS batchCount,
+    COALESCE(MAX(id), 0) AS latestBatchId,
+    COALESCE(SUM(id), 0) AS batchIdSum,
+    COALESCE(SUM(row_count), 0) AS rowCountSum
+  FROM tb_material_imports
+`;
 export const vendorKeyExpression = "NULLIF(TRIM(`Vendor`), '')";
 export const vendorNameExpression = "MIN(NULLIF(TRIM(`Vendor Name`), ''))";
 export const testedDocumentExpression = `

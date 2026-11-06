@@ -2,7 +2,11 @@ import { read, utils } from "xlsx";
 
 export class ImportSpreadsheet {
   static parse(bytes: Uint8Array): string[][] {
-    const workbook = read(bytes, { type: "array", cellDates: true });
+    const workbook = read(bytes, {
+      type: "array",
+      cellDates: true,
+      dense: true,
+    });
     const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
 
     if (!firstSheet) throw new Error("ไฟล์ Excel ไม่มีแผ่นงาน");

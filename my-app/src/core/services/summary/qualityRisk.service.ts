@@ -4,7 +4,7 @@ import type {
   MaterialQualityRiskModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
 
-import { MaterialQueryService } from "./materialQuery";
+import { DocumentQueryService } from "./documentQuery";
 import {
   documentTestColumns,
   materialDocumentExpression,
@@ -15,6 +15,7 @@ import {
 } from "./qualityTests";
 import {
   districtExpression,
+  lineCountColumnName,
   provinceExpression,
   quantityColumnName,
   sourceToken,
@@ -87,7 +88,7 @@ const nameColumns = [
 ] as const;
 
 // Average lab results by where the rubber came from, or who sold it.
-export class QualityRiskService extends MaterialQueryService {
+export class QualityRiskService extends DocumentQueryService {
   async getMaterialQualityRisk(
     limit: number | null = 10,
   ): Promise<Record<MaterialQualityAreaType, MaterialQualityRiskModel[]>> {
@@ -124,7 +125,7 @@ export class QualityRiskService extends MaterialQueryService {
             ${nameColumns.map((column) => `${names[column] ?? "NULL"} AS ${column}`).join(",\n")},
             ${materialDocumentExpression} AS materialDocument,
             COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon,
-            COUNT(*) AS sampleCount,
+            SUM(\`${lineCountColumnName}\`) AS sampleCount,
             ${documentTestColumns}
           FROM ${sourceToken}
           GROUP BY ${groupFields}, ${materialDocumentExpression}

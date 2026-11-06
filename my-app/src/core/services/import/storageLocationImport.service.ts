@@ -2,7 +2,12 @@ import type { StorageLocationSummary } from "@/src/core/models/storage/storageLo
 import type { RowDataPacket } from "mysql2";
 import type { ImportProgress } from "@/src/core/models/import/importProgress.model";
 
-import { quoteColumn, readImportFile, readTableColumns } from "./importFile";
+import {
+  insertImportRows,
+  quoteColumn,
+  readImportFile,
+  readTableColumns,
+} from "./importFile";
 
 import { UserError } from "@/src/lib/userError";
 import { dbPool } from "@/src/lib/db";
@@ -78,32 +83,10 @@ export class StorageLocationImportService {
       await connection.beginTransaction();
       const totalRows = rows.length;
 
-      onProgress?.({
-        stage: "saving",
-        percent: 40,
-        processedRows: 0,
-        totalRows,
-      });
       await connection.query(`DELETE FROM ${storageTable}`);
-      const fieldSql = headers.map(quoteColumn).join(", ");
-      const placeholders = `(${headers.map(() => "?").join(", ")})`;
-      let lastPercent = 40;
-
-      for (let index = 0; index < rows.length; index += 100) {
-        const batch = rows.slice(index, index + 100);
-
-        await connection.query(
-          `INSERT INTO ${storageTable} (${fieldSql}) VALUES ${batch.map(() => placeholders).join(", ")}`,
-          batch.flat(),
-        );
-        const processedRows = index + batch.length;
-        const percent = 40 + Math.floor((processedRows / totalRows) * 59);
-
-        if (percent > lastPercent || processedRows === totalRows) {
-          onProgress?.({ stage: "saving", percent, processedRows, totalRows });
-          lastPercent = percent;
-        }
-      }
+      await insertImportRows(connection, storageTable, headers, rows, {
+        onProgress,
+      });
       await connection.commit();
 
       return totalRows;

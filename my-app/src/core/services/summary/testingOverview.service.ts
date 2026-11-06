@@ -5,7 +5,7 @@ import type {
   MaterialTestingVendorOverviewModel,
 } from "@/src/core/models/dashboard/qualityRisk.model";
 
-import { MaterialQueryService } from "./materialQuery";
+import { DocumentQueryService } from "./documentQuery";
 import {
   documentTestColumns,
   hasOtherTestPredicate,
@@ -46,7 +46,7 @@ type VendorOverviewRow = OverviewRow & {
 
 // How much of the purchased material was lab tested, overall and by factory
 // or vendor. Lines are averaged per document first, so a document counts once.
-export class TestingOverviewService extends MaterialQueryService {
+export class TestingOverviewService extends DocumentQueryService {
   // Every test in one pass; separate UNION branches make MariaDB rebuild the
   // per-document table for each test.
   async getMaterialQualityOverview(): Promise<MaterialQualityOverviewModel[]> {

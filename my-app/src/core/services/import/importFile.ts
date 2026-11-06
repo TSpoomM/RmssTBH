@@ -1,3 +1,4 @@
+import type { PoolConnection } from "mysql2/promise";
 import type { RowDataPacket } from "mysql2";
 import type { ImportProgress } from "@/src/core/models/import/importProgress.model";
 
@@ -21,6 +22,16 @@ export type ImportedRows = {
   headers: string[];
   rows: unknown[][];
 };
+
+/**
+ * Lets the event loop run, so progress already sent reaches the browser
+ * before the next long synchronous step.
+ */
+export const yieldToEventLoop = () =>
+  new Promise<void>((resolve) => setImmediate(resolve));
+
+/** Rows checked between progress updates while validating. */
+const validateChunk = 5000;
 
 const integerTypes = ["int", "bigint", "tinyint", "smallint", "mediumint"];
 const numberTypes = [...integerTypes, "double", "float", "decimal"];
@@ -65,6 +76,8 @@ export const readImportFile = async (
   if (!extension) throw new UserError("รองรับเฉพาะไฟล์ .csv, .xlsx และ .xls");
   if (file.size === 0) throw new UserError("ไฟล์ว่าง ไม่สามารถนำเข้าได้");
   onProgress?.({ stage: "reading", percent: 20 });
+  // Parsing blocks until done, so the "reading" update is flushed first.
+  await yieldToEventLoop();
   const bytes = new Uint8Array(await file.arrayBuffer());
   let parsed: string[][];
 
@@ -80,7 +93,15 @@ export const readImportFile = async (
   }
   if (parsed.length < 2)
     throw new UserError("ไฟล์ต้องมีหัวคอลัมน์และข้อมูลอย่างน้อย 1 แถว");
-  onProgress?.({ stage: "validating", percent: 35 });
+  const totalRows = parsed.length - 1;
+
+  onProgress?.({
+    stage: "validating",
+    percent: 25,
+    processedRows: 0,
+    totalRows,
+  });
+  await yieldToEventLoop();
   parsed = ImportCsv.omitLegacyDateColumn(parsed);
   const { mapped, missingRequired, duplicates } = ImportCsv.selectColumns(
     parsed[0],
@@ -143,8 +164,68 @@ export const readImportFile = async (
       return value;
     });
 
-  return {
-    headers: mapped.map(({ name }) => name),
-    rows: parsed.slice(1).map((row, index) => toValues(row, index)),
-  };
+  const rows: unknown[][] = new Array(totalRows);
+
+  for (let start = 0; start < totalRows; start += validateChunk) {
+    const end = Math.min(start + validateChunk, totalRows);
+
+    for (let index = start; index < end; index += 1)
+      rows[index] = toValues(parsed[index + 1], index);
+    onProgress?.({
+      stage: "validating",
+      percent: 25 + Math.floor((end / totalRows) * 15),
+      processedRows: end,
+      totalRows,
+    });
+    await yieldToEventLoop();
+  }
+
+  return { headers: mapped.map(({ name }) => name), rows };
+};
+
+/** Values per INSERT: large enough for few round trips, well under the packet limit. */
+const valuesPerInsert = 60_000;
+
+/**
+ * Inserts the rows in multi-row INSERTs on the given connection (inside the
+ * caller's transaction), reporting saving progress from 40% to 99%.
+ * `extra` values are appended to every row, such as the import batch id.
+ */
+export const insertImportRows = async (
+  connection: PoolConnection,
+  table: string,
+  headers: string[],
+  rows: unknown[][],
+  options: {
+    extraColumns?: string[];
+    extra?: unknown[];
+    onProgress?: (progress: ImportProgress) => void;
+  } = {},
+) => {
+  const { extraColumns = [], extra = [], onProgress } = options;
+  const totalRows = rows.length;
+  const columns = [...headers, ...extraColumns];
+  const fieldSql = columns.map(quoteColumn).join(", ");
+  const placeholders = `(${columns.map(() => "?").join(", ")})`;
+  const chunk = Math.max(100, Math.floor(valuesPerInsert / columns.length));
+
+  onProgress?.({ stage: "saving", percent: 40, processedRows: 0, totalRows });
+  for (let index = 0; index < totalRows; index += chunk) {
+    const batch = rows.slice(index, index + chunk);
+    const values: unknown[] = [];
+
+    batch.forEach((row) => values.push(...row, ...extra));
+    await connection.query(
+      `INSERT INTO ${table} (${fieldSql}) VALUES ${batch.map(() => placeholders).join(", ")}`,
+      values,
+    );
+    const processedRows = index + batch.length;
+
+    onProgress?.({
+      stage: "saving",
+      percent: 40 + Math.floor((processedRows / totalRows) * 59),
+      processedRows,
+      totalRows,
+    });
+  }
 };

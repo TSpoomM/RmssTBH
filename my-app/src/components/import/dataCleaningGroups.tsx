@@ -12,6 +12,7 @@ import { CircleAlert, LoaderCircle, Search } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { Input } from "../ui/input";
 
 type DataCleaningGroupsProps = {
   kind: DataCleaningGroupKind;
@@ -25,9 +26,9 @@ type DataCleaningGroupsProps = {
 
 type DataCleaningGroupsState = {
   load:
-    | { phase: "loading" }
-    | { phase: "ready"; groups: DataCleaningGroup[] }
-    | { phase: "error"; error: string };
+  | { phase: "loading" }
+  | { phase: "ready"; groups: DataCleaningGroup[] }
+  | { phase: "error"; error: string };
   query: string;
   visible: number;
 };
@@ -164,11 +165,10 @@ export class DataCleaningGroups extends Component<
                   </td>
                   <td className="px-3 py-1.5 text-right">
                     <span
-                      className={`rounded-full px-2 py-0.5 font-semibold ${
-                        line.removed
-                          ? "bg-danger-soft text-danger"
-                          : "bg-success-soft text-success"
-                      }`}
+                      className={`rounded-full px-2 py-0.5 font-semibold ${line.removed
+                        ? "bg-danger-soft text-danger"
+                        : "bg-success-soft text-success"
+                        }`}
                     >
                       {line.removed ? t.removed : t.kept}
                     </span>
@@ -192,12 +192,12 @@ export class DataCleaningGroups extends Component<
         {groups.length > pageSize ? (
           <label className="flex items-center gap-2 rounded-lg border border-field-border bg-surface-secondary px-3 py-2 text-sm">
             <Search className="shrink-0 text-muted" size={15} />
-            <input
+            <Input
               className="min-w-0 flex-1 bg-transparent outline-none"
               placeholder={t.search}
               value={query}
               onChange={(event) =>
-                this.setState({ query: event.target.value, visible: pageSize })
+                this.setState({ query: event, visible: pageSize })
               }
             />
           </label>

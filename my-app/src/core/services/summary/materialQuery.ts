@@ -7,8 +7,10 @@ import type {
 
 import { cache } from "react";
 
+import { ensureMaterialSummary, readMaterialRevision } from "./materialSummary";
 import {
   materialTableName,
+  summaryTableName,
   sourceToken,
   documentDateColumnName,
   monthExpression,
@@ -50,28 +52,11 @@ type AreaOptionRow = RowDataPacket & {
   subdistrictLocal: string | null;
 };
 
-type RevisionRow = RowDataPacket & {
-  batchCount: number | string;
-  latestBatchId: number | string;
-  batchIdSum: number | string;
-  rowCountSum: number | string;
-};
-
 // The import batches live in the shared database, so every app instance sees
 // a new cache key after an import, deletion or data cleaning (which lowers a
 // batch's row count) commits. React deduplicates this
 // check within a server render while each new request reads the current value.
-export const getMaterialRevision = cache(async () => {
-  const [[row]] = await dbPool.query<RevisionRow[]>(`
-    SELECT COUNT(*) AS batchCount,
-      COALESCE(MAX(id), 0) AS latestBatchId,
-      COALESCE(SUM(id), 0) AS batchIdSum,
-      COALESCE(SUM(row_count), 0) AS rowCountSum
-    FROM tb_material_imports
-  `);
-
-  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}:${row.rowCountSum}`;
-});
+export const getMaterialRevision = cache(() => readMaterialRevision(dbPool));
 
 export class MaterialQueryService {
   constructor(protected readonly filter: DashboardFilter = {}) {}
@@ -102,14 +87,20 @@ export class MaterialQueryService {
 
     const revision = await getMaterialRevision();
 
-    return cached(JSON.stringify([revision, finalSql, orderedParams]), () =>
-      dbPool.query<T>(finalSql, orderedParams),
+    return cached(
+      JSON.stringify([revision, finalSql, orderedParams]),
+      async () => {
+        await ensureMaterialSummary(revision);
+
+        return dbPool.query<T>(finalSql, orderedParams);
+      },
     );
   }
 
-  // The rows the dashboard filter applies to; a service may swap in derived rows.
+  // The rows the dashboard filter applies to: the summary, whose key columns
+  // match the purchase lines. A service may swap in other rows.
   protected async getBaseSource() {
-    return `\`${materialTableName}\``;
+    return `\`${summaryTableName}\``;
   }
 
   protected async getFilteredSource() {
@@ -214,23 +205,28 @@ export class MaterialQueryService {
 
     return cached(
       `filter-options-with-regions-and-local-areas-and-document-date-range:${revision}`,
-      () => this.loadFilterOptions(),
+      async () => {
+        await ensureMaterialSummary(revision);
+
+        return this.loadFilterOptions();
+      },
     );
   }
 
+  // Read from the summary, which keeps every value of these columns.
   private async loadFilterOptions(): Promise<DashboardFilterOptions> {
     const factoryQuery = dbPool.query<FilterOptionRow[]>(`
       SELECT
         ${factoryCodeExpression} AS value,
         MIN(${factoryNameExpression}) AS label
-      FROM \`${materialTableName}\`
+      FROM \`${summaryTableName}\`
       GROUP BY ${factoryCodeExpression}
       HAVING value IS NOT NULL
       ORDER BY value ASC
     `);
     const materialQuery = dbPool.query<FilterOptionRow[]>(`
       SELECT ${materialExpression} AS value, NULL AS label
-      FROM \`${materialTableName}\`
+      FROM \`${summaryTableName}\`
       GROUP BY ${materialExpression}
       ORDER BY value ASC
     `);
@@ -242,13 +238,13 @@ export class MaterialQueryService {
         NULLIF(TRIM(\`District Name Local\`), '') AS districtLocal,
         ${subdistrictExpression} AS subdistrict,
         NULLIF(TRIM(\`Origin Name Local\`), '') AS subdistrictLocal
-      FROM \`${materialTableName}\`
+      FROM \`${summaryTableName}\`
       WHERE ${provinceExpression} IS NOT NULL
       ORDER BY province ASC, district ASC, subdistrict ASC
     `);
     const monthQuery = dbPool.query<FilterOptionRow[]>(`
       SELECT DISTINCT ${monthExpression} AS value, NULL AS label
-      FROM \`${materialTableName}\`
+      FROM \`${summaryTableName}\`
       WHERE \`${documentDateColumnName}\` IS NOT NULL
       ORDER BY value ASC
     `);
@@ -256,7 +252,7 @@ export class MaterialQueryService {
       SELECT
         DATE_FORMAT(MIN(\`${documentDateColumnName}\`), '%Y-%m-%d') AS firstDate,
         DATE_FORMAT(MAX(\`${documentDateColumnName}\`), '%Y-%m-%d') AS lastDate
-      FROM \`${materialTableName}\`
+      FROM \`${summaryTableName}\`
     `);
     const [
       [factoryRows],

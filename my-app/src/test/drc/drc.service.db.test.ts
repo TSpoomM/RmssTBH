@@ -5,11 +5,23 @@ import type { DrcSummaryService as DrcSummaryServiceType } from "../../core/serv
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
-  buildDrcLineSource,
   cancelledDrcLineQuery,
+  lineDrcExpression,
+  materialTableName,
   quantityColumnName,
+  usedBatchPredicate,
   validDrcPredicate,
 } from "../../core/services/summary/sql";
+
+// The %DRC lines rebuilt from the purchase lines, leaving out the cancelled
+// lines by id, so the service's summary and stored flags are checked against
+// an independent result.
+const buildDrcLineSource = (cancelledLineIds: number[]) => `(
+  SELECT material.*, ${lineDrcExpression} AS lineDrc
+  FROM \`${materialTableName}\` AS material
+  WHERE ${usedBatchPredicate}
+  ${cancelledLineIds.length ? `AND material.rmss_record_id NOT IN (${cancelledLineIds.join(", ")})` : ""}
+)`;
 
 // Backs the "%DRC" page: the monthly trend, and the three vendor/factory/
 // material breakdown pies. All three queries share the same validity filter

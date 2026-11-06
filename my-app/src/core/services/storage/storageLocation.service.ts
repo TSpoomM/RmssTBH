@@ -3,8 +3,8 @@ import type {
   StorageBatchModel,
   StorageLocationModel,
   StorageQualityKey,
-  StorageQualityMinimum,
   StorageQualityValues,
+  StorageVolumeShare,
 } from "@/src/core/models/storage/storageLocation.model";
 
 import {
@@ -15,20 +15,29 @@ import {
   storagePlantColumn,
 } from "./storageSql";
 
-import { DrcSummaryService } from "@/src/core/services/summary/drc.service";
+import { MaterialQueryService } from "@/src/core/services/summary/materialQuery";
 import {
-  batchExpression,
+  batchKeyColumnName,
   documentDateColumnName,
+  factoryCodeExpression,
   materialExpression,
+  materialTableName,
+  provinceExpression,
   quantityColumnName,
+  drcLineSource,
   sourceToken,
   validDrcPredicate,
 } from "@/src/core/services/summary/sql";
 import { dbPool } from "@/src/lib/db";
+import {
+  recommendStorage,
+  type StorageRecommendation,
+} from "@/src/lib/storageRecommendation";
 import { toNumber } from "@/src/lib/formatters";
 import {
-  meetsStorageMinimums,
+  meetsStorageLimits,
   storageQualityKeys,
+  type StorageSearch,
 } from "@/src/lib/storageQuality";
 
 type StoredBatchRow = RowDataPacket & {
@@ -45,6 +54,12 @@ type BatchQualityRow = RowDataPacket &
     lastDocumentDate: string | null;
     volumeTon: number | string | null;
   };
+
+type BatchProvinceRow = RowDataPacket & {
+  batch: string;
+  province: string | null;
+  volumeTon: number | string | null;
+};
 
 const column = (name: string) => `\`${name}\``;
 const quantity = column(quantityColumnName);
@@ -93,14 +108,113 @@ const averageValues = (batches: StorageBatchModel[]): StorageQualityValues => {
   return averages;
 };
 
+// Names in alphabetical order, numbers by value: A2 before A10.
+const compareNames = new Intl.Collator("en", {
+  numeric: true,
+  sensitivity: "base",
+}).compare;
+
+type BatchFactoryRow = RowDataPacket & {
+  batch: string;
+  factoryCode: string | null;
+};
+
+// The factory each batch was bought for, over all purchase lines rather than
+// the dashboard filter, keyed in upper case like the batch quality.
+const getBatchFactories = async (batches: string[]) => {
+  const [rows] = await dbPool.query<BatchFactoryRow[]>(
+    `
+      SELECT ${column(batchKeyColumnName)} AS batch,
+        MIN(${factoryCodeExpression}) AS factoryCode
+      FROM ${column(materialTableName)}
+      WHERE ${column(batchKeyColumnName)} IN (${batches.map(() => "?").join(", ")})
+      GROUP BY ${column(batchKeyColumnName)}
+    `,
+    batches,
+  );
+
+  return new Map(
+    rows.flatMap((row): [string, string][] =>
+      row.factoryCode ? [[row.batch.toUpperCase(), row.factoryCode]] : [],
+    ),
+  );
+};
+
+const locationKeyOf = (row: Pick<StoredBatchRow, "plant" | "location">) =>
+  JSON.stringify([row.plant, row.location]);
+
+// The stock table is the source of each location (pond); its factory is the
+// one most of the location's own batches were bought for in the purchase
+// lines. A location none of whose batches were purchased has no factory.
+const getLocationFactories = (
+  stored: StoredBatchRow[],
+  factoryByBatch: Map<string, string>,
+) => {
+  const counts = new Map<string, Map<string, number>>();
+
+  stored.forEach((row) => {
+    const factory = factoryByBatch.get(row.batch.toUpperCase());
+
+    if (!factory) return;
+    const key = locationKeyOf(row);
+    const locationCounts = counts.get(key) ?? new Map<string, number>();
+
+    locationCounts.set(factory, (locationCounts.get(factory) ?? 0) + 1);
+    counts.set(key, locationCounts);
+  });
+
+  return new Map(
+    [...counts].map(([key, locationCounts]): [string, string] => [
+      key,
+      [...locationCounts].sort(
+        (first, second) =>
+          second[1] - first[1] || first[0].localeCompare(second[0]),
+      )[0][0],
+    ]),
+  );
+};
+
 // Answers "which storage location holds rubber of this quality": each stored
 // batch takes the quality of its purchase lines (cancellations netted, as on
-// the %DRC page, and narrowed by the dashboard filter), then batches are
-// grouped by location.
-export class StorageLocationService extends DrcSummaryService {
-  async getLocations(
-    minimums: StorageQualityMinimum[],
-  ): Promise<StorageLocationModel[]> {
+// the %DRC page), then batches are grouped by location. Every purchase line
+// counts, whatever its date: the stock is what is stored now, however long
+// ago it was bought.
+export class StorageLocationService extends MaterialQueryService {
+  // Batches need the purchase lines themselves, not the summary.
+  protected async getBaseSource() {
+    return `${drcLineSource} AS drc_line`;
+  }
+
+  /**
+   * The locations whose averages are within the limits (checked against
+   * each location's averages, not batch by batch), sorted by storage
+   * location, then plant. When none is, the closest are recommended,
+   * ranked by the priorities.
+   */
+  async search(search: Pick<StorageSearch, "limits" | "priorities">): Promise<{
+    locations: StorageLocationModel[];
+    recommendations: StorageRecommendation[];
+  }> {
+    const all = await this.listLocations();
+    const locations = all.filter((location) =>
+      meetsStorageLimits(location.averages, search.limits),
+    );
+
+    return {
+      locations,
+      recommendations: locations.length
+        ? []
+        : recommendStorage(all, search.limits, search.priorities),
+    };
+  }
+
+  /** The locations within the limits; see `search`. */
+  async getLocations(search: Pick<StorageSearch, "limits">) {
+    return (await this.search({ ...search, priorities: [] })).locations;
+  }
+
+  /** Every location in the stock table, with its batches that have quality data. */
+  private async listLocations(): Promise<StorageLocationModel[]> {
     // Stock changes outside the purchase imports, so it is read fresh.
     const [stored] = await dbPool.query<StoredBatchRow[]>(`
       SELECT
@@ -114,20 +228,24 @@ export class StorageLocationService extends DrcSummaryService {
 
     if (!stored.length) return [];
 
-    const qualityByBatch = await this.getBatchQuality(
-      stored.map((row) => row.batch),
-    );
+    const batchList = stored.map((row) => row.batch);
+    const [qualityByBatch, factoryByBatch] = await Promise.all([
+      this.getBatchQuality(batchList),
+      getBatchFactories(batchList),
+    ]);
+    const locationFactories = getLocationFactories(stored, factoryByBatch);
     const locations = new Map<
       string,
       StorageLocationModel & { qualityBatches: StorageBatchModel[] }
     >();
 
     stored.forEach((row) => {
-      const key = JSON.stringify([row.plant, row.location]);
+      const key = locationKeyOf(row);
       const location = locations.get(key) ?? {
         plant: row.plant ?? "-",
         location: row.location ?? "-",
         name: row.name,
+        factoryCode: locationFactories.get(key) ?? null,
         batchCount: 0,
         qualityBatchCount: 0,
         batches: [],
@@ -145,9 +263,9 @@ export class StorageLocationService extends DrcSummaryService {
 
     return [...locations.values()]
       .map(({ qualityBatches, ...location }) => {
-        const batches = qualityBatches
-          .filter((batch) => meetsStorageMinimums(batch.values, minimums))
-          .sort((first, second) => second.volumeTon - first.volumeTon);
+        const batches = [...qualityBatches].sort(
+          (first, second) => second.volumeTon - first.volumeTon,
+        );
 
         return {
           ...location,
@@ -160,21 +278,21 @@ export class StorageLocationService extends DrcSummaryService {
           averages: averageValues(batches),
         };
       })
-      .filter((location) => location.batches.length > 0)
       .sort(
         (first, second) =>
-          second.batches.length - first.batches.length ||
-          second.matchVolumeTon - first.matchVolumeTon,
+          compareNames(first.location, second.location) ||
+          compareNames(first.plant, second.plant),
       );
   }
 
   // Batches are passed as constants: MariaDB matches a long IN list quickly,
   // while joining the grouped lines back to the stock table is very slow.
   private async getBatchQuality(batches: string[]) {
-    const [rows] = await this.query<BatchQualityRow[]>(
-      `
+    const [[rows], provinces] = await Promise.all([
+      this.query<BatchQualityRow[]>(
+        `
         SELECT
-          ${batchExpression} AS batch,
+          ${column(batchKeyColumnName)} AS batch,
           MIN(${materialExpression}) AS materialDescription,
           DATE_FORMAT(MAX(${column(documentDateColumnName)}), '%Y-%m-%d') AS lastDocumentDate,
           SUM(${quantity}) / 1000 AS volumeTon,
@@ -182,11 +300,13 @@ export class StorageLocationService extends DrcSummaryService {
             NULLIF(SUM(CASE WHEN ${validDrcPredicate} THEN ${quantity} END), 0) AS drc,
           ${labTests.map((key) => `AVG(NULLIF(${column(labColumns[key])}, 0)) AS ${key}`).join(",\n          ")}
         FROM ${sourceToken}
-        WHERE ${batchExpression} IN (${batches.map(() => "?").join(", ")})
-        GROUP BY ${batchExpression}
+        WHERE ${column(batchKeyColumnName)} IN (${batches.map(() => "?").join(", ")})
+        GROUP BY ${column(batchKeyColumnName)}
       `,
-      batches,
-    );
+        batches,
+      ),
+      this.getBatchProvinces(batches),
+    ]);
 
     // Keyed in upper case, as the database compares batches without case.
     return new Map(
@@ -203,8 +323,44 @@ export class StorageLocationService extends DrcSummaryService {
               row[key] === null ? null : toNumber(row[key]),
             ]),
           ) as StorageQualityValues,
+          provinces: provinces.get(row.batch.toUpperCase()) ?? [],
         },
       ]),
     );
+  }
+
+  // Each batch's volume by the province it was bought from, over the same
+  // purchase lines as its quality; lines without a province are left out.
+  private async getBatchProvinces(batches: string[]) {
+    const [rows] = await this.query<BatchProvinceRow[]>(
+      `
+        SELECT
+          ${column(batchKeyColumnName)} AS batch,
+          ${provinceExpression} AS province,
+          SUM(${quantity}) / 1000 AS volumeTon
+        FROM ${sourceToken}
+        WHERE ${column(batchKeyColumnName)} IN (${batches.map(() => "?").join(", ")})
+          AND ${provinceExpression} IS NOT NULL
+        GROUP BY ${column(batchKeyColumnName)}, ${provinceExpression}
+      `,
+      batches,
+    );
+    const provinces = new Map<string, StorageVolumeShare[]>();
+
+    rows.forEach((row) => {
+      const volumeTon = toNumber(row.volumeTon);
+
+      if (!row.province || volumeTon <= 0) return;
+      const key = row.batch.toUpperCase();
+      const list = provinces.get(key) ?? [];
+
+      list.push({ name: row.province, volumeTon });
+      provinces.set(key, list);
+    });
+    provinces.forEach((list) =>
+      list.sort((first, second) => second.volumeTon - first.volumeTon),
+    );
+
+    return provinces;
   }
 }

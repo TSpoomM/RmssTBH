@@ -38,9 +38,17 @@ export const materialDocumentExpression =
 const columns = (build: (key: QualityTestKey, expression: string) => string) =>
   qualityTests.map(({ key, expression }) => build(key, expression)).join(",\n");
 
-/** Each test's average over a document's lines, named by the test key. */
+/** A test's total in the summary table, such as `test_pri_sum`. */
+export const testSummaryColumn = (key: string, total: "sum" | "count") =>
+  `\`test_${key}_${total}\``;
+
+/**
+ * Each test's average over a document's lines, named by the test key. The
+ * summary holds each test's sum and count, so the average is rebuilt from them.
+ */
 export const documentTestColumns = columns(
-  (key, expression) => `AVG(${expression}) AS ${key}`,
+  (key) =>
+    `SUM(${testSummaryColumn(key, "sum")}) / NULLIF(SUM(${testSummaryColumn(key, "count")}), 0) AS ${key}`,
 );
 
 /** Over documents: how many have each test, and its average. */

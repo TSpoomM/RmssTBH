@@ -22,9 +22,12 @@ vi.mock("@/src/lib/db", () => ({
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
 import { StorageLocationService } from "@/src/core/services/storage/storageLocation.service";
 import {
-  meetsStorageMinimums,
-  parseStorageMinimums,
-  serializeStorageMinimum,
+  buildStorageQuery,
+  describeStorageLimit,
+  meetsStorageLimits,
+  parseStorageGradeId,
+  parseStorageLimits,
+  parseStorageSearch,
 } from "@/src/lib/storageQuality";
 
 const values = (drc: number | null, pri: number | null = null) => ({
@@ -38,56 +41,203 @@ const values = (drc: number | null, pri: number | null = null) => ({
   ash: null,
 });
 
-describe("storage quality minimums", () => {
-  it("reads minimums in display order and drops unusable ones", () => {
-    // Old links may carry a maximum after a second colon; it is ignored.
+describe("storage quality limits", () => {
+  it("reads limits in display order and refuses values that are not numbers", () => {
     expect(
-      parseStorageMinimums(["drc:60:65", "pri:70", "ash:", "nope:1", "mv:x"]),
+      parseStorageLimits([
+        { key: "mv", bound: "max", value: 60 },
+        { key: "pri", bound: "min", value: 70 },
+        { key: "mv", bound: "min", value: 50 },
+        { key: "drc", bound: "min", value: 60 },
+        { key: "pri", bound: "max", value: 90 },
+      ]),
     ).toEqual([
-      { key: "pri", min: 70 },
-      { key: "drc", min: 60 },
+      { key: "pri", bound: "min", value: 70 },
+      { key: "pri", bound: "max", value: 90 },
+      { key: "mv", bound: "min", value: 50 },
+      { key: "mv", bound: "max", value: 60 },
     ]);
-    expect(serializeStorageMinimum({ key: "pri", min: 70 })).toBe("pri:70");
+    expect(
+      parseStorageLimits([{ key: "pri", bound: "min", value: "70" }]),
+    ).toBeNull();
+    expect(
+      parseStorageLimits([{ key: "pri", bound: "min", value: Infinity }]),
+    ).toBeNull();
+    expect(parseStorageLimits("pri:70")).toBeNull();
   });
 
-  it("keeps only batches reaching every minimum", () => {
-    const minimums = parseStorageMinimums(["drc:60", "pri:70"]);
+  it("shows a single bound with its sign and both as a range", () => {
+    const limits = [
+      { key: "pri", bound: "min", value: 70 },
+      { key: "dirt", bound: "max", value: 0.05 },
+      { key: "mv", bound: "min", value: 50 },
+      { key: "mv", bound: "max", value: 60 },
+    ] as const;
 
-    expect(meetsStorageMinimums(values(62, 70), minimums)).toBe(true);
-    expect(meetsStorageMinimums(values(62, 65), minimums)).toBe(false);
-    expect(meetsStorageMinimums(values(62, null), minimums)).toBe(false);
-    expect(meetsStorageMinimums(values(null), [])).toBe(true);
+    expect(describeStorageLimit([...limits], "pri")).toBe("≥ 70");
+    expect(describeStorageLimit([...limits], "dirt")).toBe("≤ 0.05");
+    expect(describeStorageLimit([...limits], "mv")).toBe("50 – 60");
+    expect(describeStorageLimit([...limits], "ash")).toBe("");
+  });
+
+  it("refuses an MV minimum above its maximum", () => {
+    expect(
+      parseStorageLimits([
+        { key: "mv", bound: "min", value: 70 },
+        { key: "mv", bound: "max", value: 60 },
+      ]),
+    ).toBeNull();
+  });
+
+  it("reads a search from the URL and writes it back", () => {
+    const search = parseStorageSearch({
+      customer: "Acme",
+      grade: "4",
+      factory: ["H1", "H2", "H1"],
+      pri_min: "70",
+      mv_min: "50",
+      mv_max: "60",
+      dirt_max: "x",
+    });
+
+    expect(search).toEqual({
+      customer: "Acme",
+      gradeId: 4,
+      limits: [
+        { key: "pri", bound: "min", value: 70 },
+        { key: "mv", bound: "min", value: 50 },
+        { key: "mv", bound: "max", value: 60 },
+      ],
+      priorities: ["p0", "pri", "mv"],
+    });
+    expect(parseStorageSearch({ priority: "mv,p0,xx,mv" }).priorities).toEqual([
+      "mv",
+      "p0",
+    ]);
+    expect(parseStorageSearch({ priority: "none" }).priorities).toEqual([]);
+    expect(
+      buildStorageQuery({
+        customer: null,
+        gradeId: null,
+        limits: [],
+        priorities: ["mv", "p0", "pri"],
+      }),
+    ).toBe("?priority=mv%2Cp0%2Cpri");
+    expect(
+      parseStorageSearch(
+        Object.fromEntries(
+          new URLSearchParams(buildStorageQuery(search)).entries(),
+        ),
+      ),
+    ).toMatchObject({ customer: "Acme", gradeId: 4, limits: search.limits });
+    expect(parseStorageSearch({ mv_min: "70", mv_max: "60" }).limits).toEqual(
+      [],
+    );
+    expect(
+      buildStorageQuery({
+        customer: null,
+        gradeId: null,
+        limits: [],
+        priorities: ["p0", "pri", "mv"],
+      }),
+    ).toBe("");
+  });
+
+  it("reads a grade id from the URL", () => {
+    expect(parseStorageGradeId("12")).toBe(12);
+    expect(parseStorageGradeId(["3", "4"])).toBe(3);
+    expect(parseStorageGradeId("0")).toBeNull();
+    expect(parseStorageGradeId("x")).toBeNull();
+    expect(parseStorageGradeId(undefined)).toBeNull();
+  });
+
+  it("keeps only values reaching every minimum", () => {
+    const limits = [
+      { key: "drc", bound: "min", value: 60 },
+      { key: "pri", bound: "min", value: 70 },
+    ] as const;
+
+    expect(meetsStorageLimits(values(62, 70), [...limits])).toBe(true);
+    expect(meetsStorageLimits(values(62, 65), [...limits])).toBe(false);
+    expect(meetsStorageLimits(values(62, null), [...limits])).toBe(false);
+    expect(meetsStorageLimits(values(null), [])).toBe(true);
+  });
+
+  it("keeps values at or under each maximum", () => {
+    const limits = [
+      { key: "dirt", bound: "max", value: 0.05 },
+      { key: "ash", bound: "max", value: 0.5 },
+    ] as const;
+    const batch = (dirt: number | null, ash: number | null) => ({
+      ...values(60),
+      dirt,
+      ash,
+    });
+
+    expect(meetsStorageLimits(batch(0.03, 0.5), [...limits])).toBe(true);
+    expect(meetsStorageLimits(batch(0.08, 0.4), [...limits])).toBe(false);
+    expect(meetsStorageLimits(batch(0.03, 0.6), [...limits])).toBe(false);
+    expect(meetsStorageLimits(batch(null, 0.4), [...limits])).toBe(false);
+  });
+
+  it("keeps MV within its range", () => {
+    const limits = [
+      { key: "mv", bound: "min", value: 50 },
+      { key: "mv", bound: "max", value: 60 },
+    ] as const;
+    const batch = (mv: number) => ({ ...values(60), mv });
+
+    expect(meetsStorageLimits(batch(55), [...limits])).toBe(true);
+    expect(meetsStorageLimits(batch(60), [...limits])).toBe(true);
+    expect(meetsStorageLimits(batch(49), [...limits])).toBe(false);
+    expect(meetsStorageLimits(batch(61), [...limits])).toBe(false);
   });
 });
 
 describe("StorageLocationService", () => {
-  it("groups matching batches by location, most matches first", async () => {
-    db.query.mockResolvedValueOnce([
-      [
-        { plant: "P1", location: "A01", name: "Pond A", batch: "b1" },
-        { plant: "P1", location: "A01", name: "Pond A", batch: "B2" },
-        { plant: "P1", location: "A01", name: "Pond A", batch: "B9" },
-        { plant: "P2", location: "B01", name: null, batch: "B3" },
-        { plant: "P2", location: "B02", name: null, batch: "B4" },
-      ],
-    ]);
-    const batch = (
-      name: string,
-      volumeTon: number,
-      drc: number,
-    ): StorageBatchModel => ({
-      batch: name,
-      materialDescription: "CUPLUMP",
-      lastDocumentDate: null,
-      volumeTon,
-      values: values(drc),
-    });
-    const quality = new Map([
-      ["B1", batch("B1", 1, 61)],
-      ["B2", batch("B2", 3, 63)],
-      ["B3", batch("B3", 10, 64)],
-      ["B4", batch("B4", 5, 70)],
-    ]);
+  const batch = (
+    name: string,
+    volumeTon: number,
+    drc: number,
+  ): StorageBatchModel => ({
+    batch: name,
+    materialDescription: "CUPLUMP",
+    lastDocumentDate: null,
+    volumeTon,
+    values: values(drc),
+    provinces: [],
+  });
+  const quality = new Map([
+    ["B1", batch("B1", 1, 61)],
+    ["B2", batch("B2", 3, 63)],
+    ["B3", batch("B3", 10, 64)],
+    ["B4", batch("B4", 5, 70)],
+  ]);
+
+  // The stock rows, then the factory each batch was bought for: plant P1's
+  // batches went to H2 and P2's to H1.
+  const load = (
+    search: Partial<Parameters<StorageLocationService["getLocations"]>[0]>,
+  ) => {
+    db.query
+      .mockResolvedValueOnce([
+        [
+          { plant: "P1", location: "A01", name: "Pond A", batch: "b1" },
+          { plant: "P1", location: "A01", name: "Pond A", batch: "B2" },
+          { plant: "P1", location: "A01", name: "Pond A", batch: "B9" },
+          { plant: "P1", location: "C01", name: null, batch: "B10" },
+          { plant: "P2", location: "B01", name: null, batch: "B3" },
+          { plant: "P2", location: "B02", name: null, batch: "B4" },
+        ],
+      ])
+      .mockResolvedValueOnce([
+        [
+          { batch: "B1", factoryCode: "H2" },
+          { batch: "B2", factoryCode: "H2" },
+          { batch: "B3", factoryCode: "H1" },
+          { batch: "B4", factoryCode: "H1" },
+        ],
+      ]);
     const service = new StorageLocationService();
 
     vi.spyOn(
@@ -95,26 +245,89 @@ describe("StorageLocationService", () => {
       "getBatchQuality",
     ).mockResolvedValue(quality);
 
-    const locations = await service.getLocations(
-      parseStorageMinimums(["drc:61"]),
-    );
+    return service.getLocations({ limits: [], ...search });
+  };
+
+  it("shows every location without a search, by storage location", async () => {
+    const locations = await load({});
+
+    expect(
+      locations.map((location) => [
+        location.location,
+        location.factoryCode,
+        location.batches.map((item) => item.batch),
+      ]),
+    ).toEqual([
+      ["A01", "H2", ["B2", "B1"]],
+      ["B01", "H1", ["B3"]],
+      ["B02", "H1", ["B4"]],
+      // None of C01's batches were purchased, so it has no factory.
+      ["C01", null, []],
+    ]);
+  });
+
+  it("keeps the locations of every factory whose averages are within the limits", async () => {
+    const locations = await load({
+      limits: [{ key: "drc", bound: "min", value: 65 }],
+    });
 
     expect(
       locations.map((location) => [
         location.location,
         location.batches.map((item) => item.batch),
       ]),
-    ).toEqual([
-      ["A01", ["B2", "B1"]],
-      ["B01", ["B3"]],
-      ["B02", ["B4"]],
-    ]);
-    expect(locations[0]).toMatchObject({
+    ).toEqual([["B02", ["B4"]]]);
+
+    // B1 (61) is under the limit, but the location's average (62.5) is not,
+    // so the location is kept with every batch.
+    const [pond] = await load({
+      limits: [{ key: "drc", bound: "min", value: 62 }],
+    });
+
+    expect(pond.batches.map((item) => item.batch)).toEqual(["B2", "B1"]);
+    expect(pond).toMatchObject({
+      location: "A01",
+      factoryCode: "H2",
       batchCount: 3,
       qualityBatchCount: 2,
       matchVolumeTon: 4,
     });
-    expect(locations[0].averages.drc).toBeCloseTo(62.5);
+    expect(pond.averages.drc).toBeCloseTo(62.5);
+
+    // Every batch of A01 is within the range, but not its average.
+    await expect(
+      load({
+        limits: [
+          { key: "drc", bound: "min", value: 63 },
+          { key: "drc", bound: "max", value: 63.5 },
+        ],
+      }),
+    ).resolves.toEqual([]);
+  });
+
+  it("sorts storage locations by name, numbers by value, then by plant", async () => {
+    db.query
+      .mockResolvedValueOnce([
+        [
+          { plant: "P2", location: "a10", name: null, batch: "B1" },
+          { plant: "P1", location: "B01", name: null, batch: "B2" },
+          { plant: "P2", location: "A2", name: null, batch: "B3" },
+          { plant: "P1", location: "A2", name: null, batch: "B4" },
+        ],
+      ])
+      .mockResolvedValueOnce([[]]);
+    const service = new StorageLocationService();
+
+    vi.spyOn(
+      service as unknown as { getBatchQuality: () => unknown },
+      "getBatchQuality",
+    ).mockResolvedValue(new Map());
+
+    expect(
+      (await service.getLocations({ limits: [] })).map(
+        (location) => `${location.plant}/${location.location}`,
+      ),
+    ).toEqual(["P1/A2", "P2/A2", "P2/a10", "P1/B01"]);
   });
 });
 
