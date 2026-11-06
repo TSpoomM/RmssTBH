@@ -1,6 +1,6 @@
 // The storage page. English is typed by the Thai text, so a missing key fails to compile.
 const th = {
-  title: "หาบ่อตามคุณภาพยาง",
+  title: "แนะนำบ่อ",
   description:
     "หาบ่อที่เก็บ Batch ตามคุณภาพ ประเภทยาง หรือ spec ของ Customer คุณภาพของแต่ละ Batch มาจากข้อมูลรับซื้อทั้งหมดของ Batch นั้น",
   min: "ขั้นต่ำ",
@@ -122,7 +122,7 @@ const th = {
 };
 
 const en: typeof th = {
-  title: "Find storage by rubber quality",
+  title: "Suggest storage",
   description:
     "Find the stock balance holding batches by quality, rubber type or customer spec. Each batch's quality comes from all of its purchase lines.",
   min: "Min",
