@@ -11,8 +11,6 @@ const th = {
       "แสดง 10 ผู้ขายแรกตามคอลัมน์ที่เรียง (ค่าเริ่มต้น: ยอดซื้อสูงสุด)",
     footnoteArea:
       "แสดง 10 พื้นที่แรกตามคอลัมน์ที่เรียง (ค่าเริ่มต้น: DRC สูงสุด)",
-    footnoteRiskColor:
-      "สีในตารางเป็นเกณฑ์เฝ้าระวังเบื้องต้นของค่าเฉลี่ยแต่ละตัวชี้วัด",
     riskTable: {
       title: "คุณภาพวัตถุดิบ",
       description: "ตารางความเสี่ยงคุณภาพเฉลี่ย แยกตามจังหวัด อำเภอ และตำบล",
@@ -47,8 +45,6 @@ const en: typeof th = {
       "Showing the first 10 vendors by the sorted column (default: highest purchase volume)",
     footnoteArea:
       "Showing the first 10 areas by the sorted column (default: highest DRC)",
-    footnoteRiskColor:
-      "Table colors are an initial watch threshold for each metric's average.",
     riskTable: {
       title: "Raw material quality",
       description:

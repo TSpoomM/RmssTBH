@@ -30,7 +30,7 @@ import { PriorityPicker } from "@/src/components/storage/priorityPicker";
 import { RangeInput } from "@/src/components/storage/rangeInput";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
-import { Select } from "@/src/components/ui/select";
+import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Toast } from "@/src/components/ui/toast";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
@@ -236,13 +236,17 @@ export class CustomerGradeManager extends Component<
                   )}
                 >
                   <span className="flex items-start gap-2">
+                    {/* Wrapped, not truncated: long grade names and several
+                        factories are common. */}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold">
+                      <span className="block text-sm font-bold break-words">
                         {grade.customer} · {grade.grade}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted">
-                        <Factory className="shrink-0" size={12} />
-                        {grade.factoryCodes.map(this.factoryLabel).join(", ")}
+                      <span className="mt-0.5 flex items-start gap-1 text-xs text-muted">
+                        <Factory className="mt-0.5 shrink-0" size={12} />
+                        <span className="min-w-0 break-words">
+                          {grade.factoryCodes.map(this.factoryLabel).join(", ")}
+                        </span>
                       </span>
                     </span>
                     <Button.Native
@@ -328,11 +332,12 @@ export class CustomerGradeManager extends Component<
             value={draft.grade}
             onChange={(grade) => this.setDraft({ grade })}
           />
-          <Select
+          <Autocomplete
             bordered
             borderColor="separator"
             borderRadius="lg"
             className="gap-1.5 sm:col-span-2 [&_label]:text-sm [&_label]:font-semibold"
+            emptyContent={t.filter.noResult}
             formatMultipleSelection={t.manager.factoriesSelected}
             isDisabled={pending}
             label={t.manager.factory}
@@ -341,15 +346,20 @@ export class CustomerGradeManager extends Component<
               label: factory.label,
             }))}
             placeholder={t.manager.chooseFactory}
-            selectedKeys={draft.factoryCodes}
+            searchPlaceholder={t.manager.searchFactory}
             selectionMode="multiple"
-            triggerClassName="bg-field-background text-sm"
-            onMultiSelectionChange={(factoryCodes) =>
-              this.setDraft({ factoryCodes })
+            triggerClassName="bg-field-background text-sm shadow-none"
+            value={draft.factoryCodes}
+            onChange={(keys) =>
+              this.setDraft({
+                factoryCodes: Array.isArray(keys) ? keys.map(String) : [],
+              })
             }
           />
         </div>
-        <section className="overflow-hidden rounded-xl border border-separator/70">
+        {/* shrink-0: clipped for its rounded corners, it would otherwise be
+            squeezed to the form's height instead of the form scrolling. */}
+        <section className="shrink-0 overflow-hidden rounded-xl border border-separator/70">
           <div className="flex items-start gap-2.5 border-b border-separator/70 bg-surface-secondary/60 px-4 py-3">
             <SlidersHorizontal
               className="mt-0.5 shrink-0 text-accent"
@@ -385,9 +395,11 @@ export class CustomerGradeManager extends Component<
           </div>
           <div className="border-t border-separator/70 p-4">
             <PriorityPicker
+              clearLabel={t.priority.clear}
               hint={t.priority.hint}
               isDisabled={pending}
               label={t.priority.label}
+              presetsLabel={t.priority.presets}
               value={draft.priorities}
               onChange={(priorities) => this.setDraft({ priorities })}
             />
@@ -404,7 +416,7 @@ export class CustomerGradeManager extends Component<
     return (
       <Modal.Backdrop isOpen onOpenChange={(open) => !open && this.close()}>
         <Modal.Container placement="center" scroll="inside" size="lg">
-          <Modal.Dialog className="h-[min(92vh,48rem)] p-0 sm:max-w-6xl">
+          <Modal.Dialog className="h-[min(92dvh,48rem)] w-full max-w-full p-0 sm:max-w-6xl">
             <div className="flex min-h-0 flex-1 flex-col">
               <div className="flex shrink-0 items-start justify-between gap-3 border-b border-separator/70 px-5 py-4">
                 <Modal.Heading className="text-lg font-bold text-foreground">
@@ -419,7 +431,9 @@ export class CustomerGradeManager extends Component<
                   <X size={18} />
                 </Button.Native>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:overflow-hidden">
+              {/* The row is capped at the dialog's height, so each column
+                  scrolls on its own rather than being cut off. */}
+              <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
                 {this.renderList()}
                 {this.renderForm()}
               </div>

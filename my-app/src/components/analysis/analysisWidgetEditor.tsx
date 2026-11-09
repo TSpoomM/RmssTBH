@@ -23,7 +23,7 @@ import {
   getChartAxes,
 } from "@/src/components/analysis/chartBuilderOptions";
 import { getMetricLabel } from "@/src/components/analysis/metricPresentation";
-import { Autocomplete } from "@/src/components/ui/autocomplete";
+import { MaterialFilter } from "@/src/components/dashboard/materialFilter";
 import { Button } from "@/src/components/ui/button";
 import { Checkbox } from "@/src/components/ui/checkbox";
 import { DatePicker } from "@/src/components/ui/datePicker";
@@ -387,8 +387,7 @@ export class AnalysisWidgetEditor extends Component<
 
   private renderFilterSection() {
     const { choices, language } = this.props;
-    const dictionary = getDictionary(language);
-    const t = dictionary.analysis.editor;
+    const t = getDictionary(language).analysis.editor;
     const { filter } = this.state.draft.settings;
     const hasFilter = Object.keys(filter).length > 0;
 
@@ -412,26 +411,16 @@ export class AnalysisWidgetEditor extends Component<
               this.setFilter({ factoryCodes })
             }
           />
-          <Autocomplete
-            bordered
-            borderColor="separator"
-            borderRadius="lg"
+          {/* The page filter's picker: grouped into Non TNR, TNR and FSC
+              submenus, with the TNR / FSC markers. */}
+          <MaterialFilter
             formatMultipleSelection={t.selected}
             label={t.materials}
-            options={choices.materials.map((material) => ({
-              id: material,
-              label: material,
-            }))}
+            materials={choices.materials}
             placeholder={t.allMaterials}
-            searchPlaceholder={dictionary.filterShell.searchMaterial}
-            selectionMode="multiple"
-            value={filter.materialDescriptions ?? []}
-            onChange={(keys) =>
-              this.setFilter({
-                materialDescriptions: Array.isArray(keys)
-                  ? keys.map(String)
-                  : [],
-              })
+            selected={filter.materialDescriptions ?? []}
+            onChange={(materialDescriptions) =>
+              this.setFilter({ materialDescriptions })
             }
           />
           <DatePicker

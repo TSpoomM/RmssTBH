@@ -9,14 +9,30 @@ import {
 } from "@/src/components/charts/rankedBarChart";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
+const spacingLeft = 20;
+const spacingRight = 42;
+
 export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChartProps> {
   private chart?: Highcharts.Chart;
   private containerRef = createRef<HTMLDivElement>();
   private mounted = false;
 
+  private resizeObserver?: ResizeObserver;
+  private renderedWidth = 0;
+
   componentDidMount() {
     this.mounted = true;
     this.renderChart();
+    // The layout depends on the card's width, so a resized card is laid out
+    // again (small changes are left to Highcharts' own reflow).
+    if (typeof ResizeObserver !== "undefined" && this.containerRef.current) {
+      this.resizeObserver = new ResizeObserver(() => {
+        const width = this.containerRef.current?.clientWidth ?? 0;
+
+        if (Math.abs(width - this.renderedWidth) > 40) this.renderChart();
+      });
+      this.resizeObserver.observe(this.containerRef.current);
+    }
   }
 
   componentDidUpdate() {
@@ -25,6 +41,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
 
   componentWillUnmount() {
     this.mounted = false;
+    this.resizeObserver?.disconnect();
     this.destroyChart();
   }
 
@@ -38,11 +55,49 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
     ).slice(0, maxItems);
   }
 
-  private getOptions(): Highcharts.Options {
+  private formatValue(value: number) {
+    return `${value.toLocaleString("th-TH", {
+      maximumFractionDigits: 2,
+      minimumFractionDigits: 2,
+    })}${this.props.valueSuffix ?? ""}`;
+  }
+
+  /**
+   * Fits the chart to its card: the name column takes at most 40% of the
+   * width (names wrap inside it rather than spilling out on the left), and
+   * the value axis leaves room after the longest bar for its value label.
+   */
+  private getLayout(containerWidth: number) {
+    const { dataLabelsEnabled = true, labelWidth = 220 } = this.props;
+    const width = containerWidth || 800;
+    const nameWidth = Math.max(
+      120,
+      Math.min(labelWidth, Math.round(width * 0.4)),
+    );
+    const plotWidth = Math.max(
+      120,
+      width - nameWidth - spacingRight - spacingLeft,
+    );
+    const longestValue = Math.max(
+      0,
+      ...this.getVisibleItems().map(
+        (item) => this.formatValue(item.value).length,
+      ),
+    );
+    // About 7.5px a character at 13px bold, plus the label's offset and padding.
+    const valueLabelWidth = dataLabelsEnabled ? longestValue * 7.5 + 26 : 0;
+    const share = Math.min(0.6, valueLabelWidth / plotWidth);
+
+    return {
+      nameWidth,
+      maxPadding: Math.max(0.08, share / (1 - share) + 0.04),
+    };
+  }
+
+  private getOptions(containerWidth: number): Highcharts.Options {
     const {
       dataLabelsEnabled = true,
       height,
-      labelWidth = 220,
       plotLines = [],
       maxValue,
       title,
@@ -51,6 +106,8 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
     } = this.props;
     const visibleItems = this.getVisibleItems();
     const chartHeight = height ?? Math.max(420, visibleItems.length * 48 + 120);
+    const { nameWidth, maxPadding } = this.getLayout(containerWidth);
+    const formatValue = (value: number) => this.formatValue(value);
 
     return {
       accessibility: {
@@ -62,8 +119,8 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
         },
         backgroundColor: "transparent",
         height: chartHeight,
-        marginLeft: labelWidth,
-        spacing: [24, 42, 28, 20],
+        marginLeft: nameWidth,
+        spacing: [24, spacingRight, 28, spacingLeft],
         style: {
           fontFamily: "var(--font-sans)",
         },
@@ -122,10 +179,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
           })),
           dataLabels: {
             formatter: function () {
-              return `${this.y?.toLocaleString("th-TH", {
-                maximumFractionDigits: 2,
-                minimumFractionDigits: 2,
-              })}${valueSuffix}`;
+              return formatValue(this.y ?? 0);
             },
           },
           name: xAxisTitle,
@@ -163,8 +217,12 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
             color: "var(--foreground)",
             fontSize: "14px",
             fontWeight: "700",
+            lineHeight: "16px",
             textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            // Wrapped within the name column, so a long name (with its
+            // TNR / FSC marker) is never cut off at the card's edge.
+            whiteSpace: "normal",
+            width: nameWidth - 16,
           },
         },
         lineColor: "var(--separator)",
@@ -184,7 +242,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
             fontSize: "13px",
           },
         },
-        maxPadding: 0.24,
+        maxPadding,
         max: maxValue,
         min: 0,
         plotLines: plotLines.map((line) => ({
@@ -222,7 +280,11 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
     this.destroyChart();
     container.replaceChildren();
 
-    this.chart = Highcharts.chart(container, this.getOptions());
+    this.renderedWidth = container.clientWidth;
+    this.chart = Highcharts.chart(
+      container,
+      this.getOptions(container.clientWidth),
+    );
   }
 
   private destroyChart() {

@@ -189,22 +189,43 @@ export class StorageLocationService extends MaterialQueryService {
    * The locations whose averages are within the limits (checked against
    * each location's averages, not batch by batch), sorted by storage
    * location, then plant. When none is, the closest are recommended,
-   * ranked by the priorities.
+   * ranked by the priorities. With `factoryCodes` (the factories approving
+   * the chosen grade), only their locations are searched, and each of those
+   * factories gets its own closest locations, in the order of `factoryCodes`.
    */
-  async search(search: Pick<StorageSearch, "limits" | "priorities">): Promise<{
+  async search(
+    search: Pick<StorageSearch, "limits" | "priorities"> & {
+      factoryCodes?: string[];
+    },
+  ): Promise<{
     locations: StorageLocationModel[];
     recommendations: StorageRecommendation[];
   }> {
-    const all = await this.listLocations();
+    const factoryCodes = search.factoryCodes ?? [];
+    const all = (await this.listLocations()).filter(
+      (location) =>
+        !factoryCodes.length ||
+        (location.factoryCode !== null &&
+          factoryCodes.includes(location.factoryCode)),
+    );
     const locations = all.filter((location) =>
       meetsStorageLimits(location.averages, search.limits),
     );
+
+    const recommend = (candidates: StorageLocationModel[]) =>
+      recommendStorage(candidates, search.limits, search.priorities);
 
     return {
       locations,
       recommendations: locations.length
         ? []
-        : recommendStorage(all, search.limits, search.priorities),
+        : factoryCodes.length
+          ? factoryCodes.flatMap((code) =>
+              recommend(
+                all.filter((location) => location.factoryCode === code),
+              ),
+            )
+          : recommend(all),
     };
   }
 

@@ -30,8 +30,12 @@ export default async function StoragePage({ searchParams }: PageProps) {
     new PurchasingSummaryService().getFilterOptions(),
   ]);
   const search = parseStorageSearch(params);
+  // A chosen grade can only be made by the factories approving it, so only
+  // their locations are shown; without a grade every location is.
+  const factoryCodes =
+    grades.find((grade) => grade.id === search.gradeId)?.factoryCodes ?? [];
   const { locations, recommendations } =
-    await new StorageLocationService().search(search);
+    await new StorageLocationService().search({ ...search, factoryCodes });
 
   return (
     <StoragePageView

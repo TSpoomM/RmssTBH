@@ -8,17 +8,10 @@ import type {
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import clsx from "clsx";
 
 import { DataTable, type DataTableColumn } from "@/src/components/ui/dataTable";
 import { getDictionary } from "@/src/i18n/dictionary";
 
-type RiskLevel = "low" | "medium" | "high";
-const riskBadgeClassName: Record<RiskLevel, string> = {
-  low: "bg-success/10 text-success ring-success/20",
-  medium: "bg-warning/12 text-warning ring-warning/25",
-  high: "bg-danger/10 text-danger ring-danger/25",
-};
 const numberFormatter = new Intl.NumberFormat("th-TH", {
   maximumFractionDigits: 0,
 });
@@ -26,16 +19,9 @@ const decimalFormatter = new Intl.NumberFormat("th-TH", {
   maximumFractionDigits: 2,
   minimumFractionDigits: 2,
 });
-const getCoverageRisk = (value: number): RiskLevel =>
-  value >= 95 ? "low" : value >= 80 ? "medium" : "high";
-
+// Plain values: no coverage targets are agreed yet to colour them by.
 const coverageBadge = (value: number) => (
-  <span
-    className={clsx(
-      "inline-flex min-w-20 justify-center rounded-md px-3 py-1 text-sm font-bold tabular-nums ring-1",
-      riskBadgeClassName[getCoverageRisk(value)],
-    )}
-  >
+  <span className="text-sm font-bold tabular-nums">
     {decimalFormatter.format(value)}%
   </span>
 );

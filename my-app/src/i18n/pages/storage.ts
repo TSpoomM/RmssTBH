@@ -34,6 +34,25 @@ const th = {
   priority: {
     label: "ลำดับความสำคัญ",
     hint: "กดเรียงค่าที่สำคัญที่สุดก่อน ใช้แนะนำบ่อเมื่อไม่มีบ่อไหนตรง spec ทั้งหมด",
+    presets: "ลำดับที่ใช้บ่อย",
+    clear: "ล้างลำดับความสำคัญ",
+  },
+  markers: {
+    tnr: "บ่อยาง TNR (Traceable)",
+    fsc: "บ่อยาง FSC",
+  },
+  rubberType: {
+    label: "ประเภทยาง",
+    all: "ทุกประเภทยาง",
+    types: { nonTnr: "Non-TNR", tnr: "TNR", fsc: "FSC" },
+    selected: (count: number) => `${count} ประเภทยาง`,
+    none: "ไม่มีบ่อของประเภทยางที่เลือก",
+  },
+  sort: {
+    label: "เรียงตาม",
+    location: "บ่อ",
+    by: (column: string) =>
+      `เรียงตาม ${column} (กดซ้ำเพื่อสลับ กดครั้งที่สามเพื่อกลับเป็นปกติ)`,
   },
   recommend: {
     title: "ไม่มีบ่อที่ตรง spec ทุกข้อ — บ่อที่ใกล้เคียงที่สุด",
@@ -46,13 +65,15 @@ const th = {
     high: (gap: string) => `เกิน ${gap}`,
     noData: "ไม่มีข้อมูล",
     priority: (rank: number) => `สำคัญอันดับ ${rank}`,
+    top: (count: number) => `ใกล้เคียงที่สุด ${count} บ่อ`,
+    noneInFactory: "ไม่มีบ่อที่มีข้อมูลคุณภาพในโรงงานนี้",
   },
   group: {
-    label: "จัดกลุ่ม",
-    modes: { none: "ไม่จัดกลุ่ม", factory: "โรงงาน", plant: "Plant" },
+    label: "",
+    modes: { none: "ไม่จัดกลุ่ม", factory: "โรงงาน" },
     all: "ทั้งหมด",
-    plant: (plant: string) => `Plant ${plant}`,
-    approved: "โรงงานนี้ approve grade ที่เลือก",
+    approvedOnly: (factories: string) =>
+      `เฉพาะบ่อของโรงงานที่ approve: ${factories}`,
   },
   kpi: {
     locations: "บ่อที่แสดง",
@@ -71,8 +92,12 @@ const th = {
     allCustomers: "ทุก Customer",
     grade: "Grade",
     noGrade: "ไม่เลือก grade",
+    searchCustomer: "ค้นหา Customer…",
+    searchGrade: "ค้นหา grade…",
+    noResult: "ไม่พบรายการที่ค้นหา",
     approvedBy: (grade: string) => `โรงงานที่ approve grade ${grade}:`,
     noApproval: "ยังไม่มีโรงงาน approve",
+    approvedOnly: "ค้นหาเฉพาะบ่อของโรงงานเหล่านี้",
     quality: "คุณภาพ",
     qualityHint:
       "เทียบกับค่าเฉลี่ยของบ่อ (ถ่วงตามปริมาณคงเหลือ) ใส่ช่องเดียวเป็น ≥ หรือ ≤ ใส่ทั้งสองช่องเป็นช่วง เว้นว่างช่องที่ไม่ใช้",
@@ -94,6 +119,7 @@ const th = {
     factory: "Factory approve",
     chooseFactory: "เลือกโรงงาน (เลือกได้หลายโรงงาน)",
     factoriesSelected: (count: number) => `${count} โรงงาน`,
+    searchFactory: "ค้นหาโรงงาน…",
     limits: "เกณฑ์คุณภาพ",
     limitsHint:
       "ใส่เป็นช่วง ต่ำสุด – สูงสุด ใส่แค่ช่องต่ำสุดเป็น ≥ ใส่แค่ช่องสูงสุดเป็น ≤ เว้นว่างทั้งสองช่องถ้าไม่ใช้",
@@ -156,6 +182,25 @@ const en: typeof th = {
   priority: {
     label: "Priority",
     hint: "Click the most important quality first; used to recommend locations when none meets the whole spec.",
+    presets: "Common orders",
+    clear: "Clear priorities",
+  },
+  markers: {
+    tnr: "TNR (traceable) rubber location",
+    fsc: "FSC rubber location",
+  },
+  rubberType: {
+    label: "Rubber type",
+    all: "All rubber types",
+    types: { nonTnr: "Non-TNR", tnr: "TNR", fsc: "FSC" },
+    selected: (count) => `${count} rubber types`,
+    none: "No location holds the chosen rubber types",
+  },
+  sort: {
+    label: "Sort by",
+    location: "Location",
+    by: (column) =>
+      `Sort by ${column} (click again to reverse, a third time to reset)`,
   },
   recommend: {
     title: "No location meets the whole spec — the closest ones",
@@ -168,13 +213,15 @@ const en: typeof th = {
     high: (gap) => `${gap} over`,
     noData: "No data",
     priority: (rank) => `Priority ${rank}`,
+    top: (count) => `${count} closest locations`,
+    noneInFactory: "No location with quality data in this factory",
   },
   group: {
     label: "Group by",
-    modes: { none: "None", factory: "Factory", plant: "Plant" },
+    modes: { none: "None", factory: "Factory" },
     all: "All",
-    plant: (plant) => `Plant ${plant}`,
-    approved: "This factory approves the chosen grade",
+    approvedOnly: (factories) =>
+      `Only locations of approving factories: ${factories}`,
   },
   kpi: {
     locations: "Locations shown",
@@ -193,8 +240,12 @@ const en: typeof th = {
     allCustomers: "All customers",
     grade: "Grade",
     noGrade: "No grade",
+    searchCustomer: "Search customers…",
+    searchGrade: "Search grades…",
+    noResult: "No matches found",
     approvedBy: (grade) => `Factories approving ${grade}:`,
     noApproval: "No factory approves it yet",
+    approvedOnly: "Only these factories' locations are searched",
     quality: "Quality",
     qualityHint:
       "Compared with each location's average, weighted by purchased volume. Fill one field for ≥ or ≤, both for a range; leave unused fields empty.",
@@ -217,6 +268,7 @@ const en: typeof th = {
     factory: "Factory approve",
     chooseFactory: "Choose factories",
     factoriesSelected: (count) => `${count} factories`,
+    searchFactory: "Search factories…",
     limits: "Quality limits",
     limitsHint:
       "Enter a range, min – max. Only a min means ≥, only a max means ≤; leave both empty when unused.",

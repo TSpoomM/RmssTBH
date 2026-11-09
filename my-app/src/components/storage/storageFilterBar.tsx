@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BadgeCheck,
   CircleAlert,
+  Factory,
   LoaderCircle,
   RotateCcw,
   Search,
@@ -19,7 +20,7 @@ import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { PriorityPicker } from "@/src/components/storage/priorityPicker";
 import { RangeInput } from "@/src/components/storage/rangeInput";
 import { Button } from "@/src/components/ui/button";
-import { Select } from "@/src/components/ui/select";
+import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
   buildStorageQuery,
@@ -166,28 +167,34 @@ class StorageFilterBarView extends Component<
 
     return (
       <div className="grid gap-4 sm:grid-cols-2">
-        <Select
+        <Autocomplete
           bordered
           borderColor="separator"
           borderRadius="lg"
           className={fieldClassName}
+          emptyContent={t.noResult}
           isDisabled={isPending}
           label={t.customer}
           options={[
             { id: anyKey, label: t.allCustomers },
             ...customers.map((customer) => ({ id: customer, label: customer })),
           ]}
-          selectedKey={draft.customer ?? anyKey}
-          triggerClassName="bg-field-background"
-          onSelectionChange={this.selectCustomer}
+          placeholder={t.allCustomers}
+          searchPlaceholder={t.searchCustomer}
+          triggerClassName="bg-field-background shadow-none"
+          value={draft.customer ?? anyKey}
+          onChange={(key) => this.selectCustomer(String(key ?? anyKey))}
         />
-        <Select
+        <Autocomplete
           bordered
           borderColor="separator"
           borderRadius="lg"
           className={fieldClassName}
+          emptyContent={t.noResult}
           isDisabled={isPending}
           label={t.grade}
+          placeholder={t.noGrade}
+          searchPlaceholder={t.searchGrade}
           options={[
             { id: anyKey, label: t.noGrade },
             ...customerGrades.map((grade) => ({
@@ -198,9 +205,9 @@ class StorageFilterBarView extends Component<
               textValue: `${grade.grade} ${grade.customer}`,
             })),
           ]}
-          selectedKey={draft.gradeId ? String(draft.gradeId) : anyKey}
-          triggerClassName="bg-field-background"
-          onSelectionChange={this.selectGrade}
+          triggerClassName="bg-field-background shadow-none"
+          value={draft.gradeId ? String(draft.gradeId) : anyKey}
+          onChange={(key) => this.selectGrade(String(key ?? anyKey))}
         />
       </div>
     );
@@ -215,24 +222,30 @@ class StorageFilterBarView extends Component<
     if (!grade) return null;
 
     return (
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-success/30 bg-success-soft/40 px-4 py-2.5 text-sm">
-        <span className="flex items-center gap-1.5 font-semibold text-success">
-          <BadgeCheck size={16} />
-          {t.approvedBy(grade.grade)}
-        </span>
+      <div className="flex flex-col gap-2 border-t border-separator/70 pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="flex items-center gap-1.5 font-bold text-success">
+            <BadgeCheck size={16} />
+            {t.approvedBy(grade.grade)}
+          </span>
+          {grade.factoryCodes.length ? (
+            grade.factoryCodes.map((code) => (
+              <span
+                key={code}
+                className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-soft/60 px-2.5 py-0.5 text-xs font-semibold text-success"
+              >
+                <Factory size={12} />
+                {factories.find((factory) => factory.value === code)?.label ??
+                  code}
+              </span>
+            ))
+          ) : (
+            <span className="text-muted">{t.noApproval}</span>
+          )}
+        </div>
         {grade.factoryCodes.length ? (
-          grade.factoryCodes.map((code) => (
-            <span
-              key={code}
-              className="rounded-md border border-success/30 bg-surface px-2 py-0.5 text-xs font-semibold"
-            >
-              {factories.find((factory) => factory.value === code)?.label ??
-                code}
-            </span>
-          ))
-        ) : (
-          <span className="text-muted">{t.noApproval}</span>
-        )}
+          <span className="text-xs text-muted">{t.approvedOnly}</span>
+        ) : null}
       </div>
     );
   }
@@ -279,13 +292,16 @@ class StorageFilterBarView extends Component<
         </div>
         <div className="border-t border-separator/70 pt-3">
           <PriorityPicker
+            clearLabel={t.priority.clear}
             hint={t.priority.hint}
             isDisabled={isPending}
             label={t.priority.label}
+            presetsLabel={t.priority.presets}
             value={draft.priorities}
             onChange={(priorities) => this.setDraft({ priorities })}
           />
         </div>
+        {this.renderApproval()}
       </section>
     );
   }
@@ -323,7 +339,6 @@ class StorageFilterBarView extends Component<
           }}
         >
           {this.renderSelects()}
-          {this.renderApproval()}
           {this.renderQuality()}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1 text-sm">

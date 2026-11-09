@@ -9,13 +9,18 @@ import type { LanguageMode } from "@/src/lib/navigation";
 import { Component } from "react";
 import clsx from "clsx";
 
-import {
-  getQualityRisk,
-  type QualityMetricKey,
-  type QualityRiskLevel,
-} from "@/src/core/domain/qualityThresholds";
 import { DataTable, type DataTableColumn } from "@/src/components/ui/dataTable";
 import { getDictionary } from "@/src/i18n/dictionary";
+
+type QualityMetricKey =
+  | "drc"
+  | "dirt"
+  | "n2"
+  | "p0"
+  | "p30"
+  | "pri"
+  | "mv"
+  | "ash";
 
 const metrics: { key: QualityMetricKey; label: string }[] = [
   { key: "drc", label: "DRC" },
@@ -28,11 +33,6 @@ const metrics: { key: QualityMetricKey; label: string }[] = [
   { key: "ash", label: "Ash" },
 ];
 
-const riskBadgeClassName: Record<QualityRiskLevel, string> = {
-  low: "bg-success/10 text-success ring-success/20",
-  medium: "bg-warning/12 text-warning ring-warning/25",
-  high: "bg-danger/10 text-danger ring-danger/25",
-};
 const numberFormatter = new Intl.NumberFormat("th-TH", {
   maximumFractionDigits: 0,
 });
@@ -112,13 +112,9 @@ export class QualityRiskTableView extends Component<{
         align: "center" as const,
         cellClassName: "px-2 text-center",
         sortValue: (row: MaterialQualityRiskModel) => row[key],
+        // Plain values: no thresholds are agreed yet to colour them by.
         render: (row: MaterialQualityRiskModel) => (
-          <span
-            className={clsx(
-              "inline-flex min-w-14 justify-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ring-1 sm:text-sm",
-              riskBadgeClassName[getQualityRisk(key, row[key])],
-            )}
-          >
+          <span className="text-xs font-bold tabular-nums sm:text-sm">
             {metricFormatter.format(row[key])}
           </span>
         ),
@@ -144,8 +140,7 @@ export class QualityRiskTableView extends Component<{
           rows={rows}
         />
         <p className="text-xs italic leading-6 text-muted sm:text-sm">
-          {mode === "vendor" ? t.footnoteVendor : t.footnoteArea}{" "}
-          {t.footnoteRiskColor}
+          {mode === "vendor" ? t.footnoteVendor : t.footnoteArea}
         </p>
       </>
     );
