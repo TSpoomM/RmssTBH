@@ -42,4 +42,22 @@ describe("import Excel workbooks", () => {
       );
     },
   );
+
+  it("reads date, time and date-time cells in local time", () => {
+    const sheet = utils.aoa_to_sheet([["Entry Date", "Time of Entry", "At"]]);
+
+    // 46000 is 2025-12-09; .5729166667 of a day is 13:45.
+    sheet.A2 = { t: "n", v: 46000, z: "dd.mm.yyyy" };
+    sheet.B2 = { t: "n", v: 0.5729166667, z: "hh:mm:ss" };
+    sheet.C2 = { t: "n", v: 46000.25, z: "dd.mm.yyyy hh:mm" };
+    sheet["!ref"] = "A1:C2";
+    const workbook = utils.book_new();
+
+    utils.book_append_sheet(workbook, sheet, "Materials");
+    const rows = ImportSpreadsheet.parse(
+      write(workbook, { bookType: "xlsx", type: "buffer" }) as Uint8Array,
+    );
+
+    expect(rows[1]).toEqual(["2025-12-09", "13:45:00", "2025-12-09 06:00:00"]);
+  });
 });

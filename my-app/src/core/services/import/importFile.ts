@@ -8,6 +8,7 @@ import { ImportCsv } from "@/src/lib/importCsv";
 import { ImportDate } from "@/src/lib/importDate";
 import { ImportNumber } from "@/src/lib/importNumber";
 import { ImportSpreadsheet } from "@/src/lib/importSpreadsheet";
+import { ImportTime } from "@/src/lib/importTime";
 
 export type ImportColumn = RowDataPacket & {
   name: string;
@@ -159,6 +160,16 @@ export const readImportFile = async (
           );
 
         return date;
+      }
+      if (column.type === "time") {
+        const time = ImportTime.normalize(value);
+
+        if (!time)
+          throw new UserError(
+            `แถว ${index + 2}: ${column.name} เป็นเวลาไม่ถูกต้อง (${value})`,
+          );
+
+        return time;
       }
 
       return value;
