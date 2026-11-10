@@ -87,6 +87,7 @@ export class DataCleaningModal extends Component<
   private format(value: number) {
     return value.toLocaleString(
       this.props.language === "th" ? "th-TH" : "en-US",
+      { maximumFractionDigits: 0 },
     );
   }
 

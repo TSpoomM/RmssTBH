@@ -371,7 +371,7 @@ export class StoragePageView extends Component<
           label={t.volume}
           tone="warning"
           unit={tonUnit}
-          value={this.format(volume, 1)}
+          value={this.format(volume, 0)}
         />
         <KpiTile
           hint={t.weighted}
@@ -467,7 +467,7 @@ export class StoragePageView extends Component<
                 {t.volume}
               </span>
               <span className="text-base font-extrabold tabular-nums text-accent">
-                {this.format(location.matchVolumeTon, 1)}
+                {this.format(location.matchVolumeTon, 0)}
               </span>{" "}
               <span className="text-xs font-bold text-muted">{tonUnit}</span>
             </span>
@@ -768,7 +768,7 @@ export class StoragePageView extends Component<
                     : t.unknownFactory}
                 </span>
                 <span>
-                  · {this.format(location.matchVolumeTon, 1)} {tonUnit}
+                  · {this.format(location.matchVolumeTon, 0)} {tonUnit}
                 </span>
                 {this.renderMarkers(location)}
               </span>

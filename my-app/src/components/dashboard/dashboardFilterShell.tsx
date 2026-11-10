@@ -60,6 +60,7 @@ type FilterShellComponentState = {
 const filterKeys: (keyof DashboardFilter)[] = [
   "factoryCodes",
   "materialDescriptions",
+  "vendors",
   "regions",
   "provinces",
   "districts",
@@ -175,6 +176,10 @@ class FilterShellComponent extends Component<
 
   private handleMaterialChange = (keys: string[]) => {
     this.update({ materialDescriptions: keys.length ? keys : undefined });
+  };
+
+  private handleVendorChange = (keys: string[]) => {
+    this.update({ vendors: keys.length ? keys : undefined });
   };
 
   private handleRegionChange = (keys: string[]) => {
@@ -370,7 +375,7 @@ class FilterShellComponent extends Component<
           ) : null}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {this.renderMultiSelect(
             t.factoryLabel,
             filter.factoryCodes,
@@ -389,6 +394,19 @@ class FilterShellComponent extends Component<
             selected={filter.materialDescriptions ?? []}
             onChange={this.handleMaterialChange}
           />
+          {this.renderAutocomplete(
+            t.vendorLabel,
+            filter.vendors,
+            t.allVendors,
+            options.vendors.map((vendor) => ({
+              id: vendor.value,
+              label: vendor.label,
+              description: vendor.value,
+              textValue: `${vendor.label} ${vendor.value}`,
+            })),
+            t.searchVendor,
+            this.handleVendorChange,
+          )}
           {this.renderAutocomplete(
             t.regionLabel,
             filter.regions,

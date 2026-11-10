@@ -167,7 +167,6 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
           language={language}
           plotLines={plotLines}
           series={dataset.series}
-          valueDecimals={2}
           valueSuffix={valueSuffix}
           yAxisTitle={unit}
         />

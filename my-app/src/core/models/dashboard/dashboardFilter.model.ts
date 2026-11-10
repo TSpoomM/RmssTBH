@@ -1,6 +1,8 @@
 export type DashboardFilter = {
   factoryCodes?: string[];
   materialDescriptions?: string[];
+  // Vendor codes (the `Vendor` column).
+  vendors?: string[];
   regions?: string[];
   provinces?: string[];
   districts?: string[];
@@ -18,6 +20,7 @@ export type AreaFilterOption = {
 export type DashboardFilterOptions = {
   factories: { value: string; label: string }[];
   materials: string[];
+  vendors: { value: string; label: string }[];
   regions: AreaFilterOption[];
   provinces: AreaFilterOption[];
   districts: AreaFilterOption[];

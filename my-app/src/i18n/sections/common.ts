@@ -4,7 +4,7 @@ import type { PageKey } from "@/src/core/models/page.model";
 const th = {
   site: {
     description:
-      "Dashboard วิเคราะห์การรับซื้อวัตถุดิบยาง คุณภาพ และความเสี่ยงการพึ่งพาผู้ขาย",
+      "Dashboard วิเคราะห์การรับยางวัตถุดิบยาง คุณภาพ และความเสี่ยงการพึ่งพาผู้ขาย",
   },
   sidebar: {
     mainNav: "เมนูหลัก",
@@ -17,7 +17,7 @@ const th = {
       tools: "เครื่องมือ",
     },
     items: {
-      purchasing: "การรับซื้อ",
+      purchasing: "การรับยาง",
       topVendors: "การจัดอันดับ",
       drc: "%DRC",
       quality: "การทดสอบ และ คุณภาพ",

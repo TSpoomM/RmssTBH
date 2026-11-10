@@ -32,7 +32,7 @@ const th = {
     modeDistrict: "อำเภอ",
     modeSubdistrict: "ตำบล",
     ariaLabel: "โหมดการจัดอันดับ",
-    description: "เรียงตามปริมาณรับซื้อรวม แยกสีตามประเภทยาง (ตัน)",
+    description: "เรียงตามปริมาณการรับยางรวม แยกสีตามประเภทยาง (ตัน)",
     title: (mode: string, count: number) => `${count} อันดับ${mode}สูงสุด`,
   },
   topByFactory: {

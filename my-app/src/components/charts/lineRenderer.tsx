@@ -11,6 +11,7 @@ import { LineSeries } from "@highcharts/react/series/Line";
 import { Button } from "@/src/components/ui/button";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { decimalsForSuffix } from "@/src/lib/formatters";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 const markerSymbols = [
@@ -108,13 +109,14 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
       legendEnabled,
       plotLines = [],
       series,
-      valueDecimals,
+      valueDecimals: valueDecimalsProp,
       valueSuffix = "",
       xAxisTitle,
       yAxisTitle,
       yMax,
       yMin,
     } = this.props;
+    const valueDecimals = valueDecimalsProp ?? decimalsForSuffix(valueSuffix);
     const shouldShowLegend = legendEnabled ?? series.length > 1;
 
     const chart = (
@@ -155,7 +157,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
           }}
         />
         <YAxis
-          allowDecimals={valueDecimals !== undefined && valueDecimals > 0}
+          allowDecimals={valueDecimals > 0}
           endOnTick={false}
           gridLineColor="var(--separator)"
           gridLineDashStyle="Dash"
@@ -226,7 +228,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
                 dashStyle: item.dashed ? "ShortDash" : "Solid",
                 dataLabels: {
                   enabled: dataLabelsEnabled,
-                  format: `{point.y:,.${valueDecimals ?? 2}f}`,
+                  format: `{point.y:,.${valueDecimals}f}`,
                   style: {
                     color: "var(--foreground)",
                     fontSize: "11px",

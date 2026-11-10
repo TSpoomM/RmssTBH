@@ -1,11 +1,11 @@
 // The purchasing page. English is typed by the Thai text, so a missing key fails to compile.
 const th = {
-  title: "การรับซื้อ",
+  title: "การรับยาง",
   description:
-    "แนวโน้มปริมาณรับซื้อรายเดือน สัดส่วนโรงงาน และแหล่งที่มาวัตถุดิบ",
+    "แนวโน้มปริมาณการรับยางรายเดือน สัดส่วนโรงงาน และแหล่งที่มาวัตถุดิบ",
   kpiTotalVolume: {
     label: "ปริมาณตัน",
-    description: "ปริมาณรับซื้อรวม",
+    description: "ปริมาณการรับยางรวม",
     unit: "ตัน",
   },
   kpiVendorCount: {
@@ -23,8 +23,8 @@ const th = {
     description: "พื้นที่ดำเนินงาน",
     unit: "โรงงาน",
   },
-  trendTitle: "แนวโน้มปริมาณรับซื้อ",
-  trendDescription: "ปริมาณรับซื้อรวมรายเดือน หน่วย: ตัน",
+  trendTitle: "แนวโน้มปริมาณการรับยาง",
+  trendDescription: "ปริมาณการรับยางรวมรายเดือน หน่วย: ตัน",
   trendByFactory: "แยกโรงงาน",
   trendByMaterial: "แยกตามประเภทยาง",
   trendTotal: "รวมทั้งหมด",
@@ -32,18 +32,18 @@ const th = {
   trendExcludingThungsong: "รวมทุกสาขา ยกเว้น ทุ่งสง",
   tonAxis: "ตัน",
   shareByFactoryTitle: "สัดส่วนตามสาขา",
-  shareByFactoryDescription: "สัดส่วนปริมาณรับซื้อรวมของแต่ละสาขา",
+  shareByFactoryDescription: "สัดส่วนปริมาณการรับยางรวมของแต่ละสาขา",
   byMaterialTitle: "ปริมาณตามประเภทยาง",
-  byMaterialDescription: "ปริมาณรับซื้อรวมของยางแต่ละประเภท (ตัน)",
+  byMaterialDescription: "ปริมาณการรับยางรวมของยางแต่ละประเภท (ตัน)",
   provinceTitle: "แหล่งที่มาวัตถุดิบตามจังหวัด",
   provinceDescription: (count: number) =>
-    `${count} จังหวัดที่มีปริมาณรับซื้อสูงสุด แยกสีตามประเภทยาง (ตัน)`,
+    `${count} จังหวัดที่มีปริมาณการรับยางสูงสุด แยกสีตามประเภทยาง (ตัน)`,
   districtTitle: "แหล่งที่มาวัตถุดิบตามอำเภอ",
   districtDescription: (count: number) =>
-    `${count} อำเภอที่มีปริมาณรับซื้อสูงสุด แยกสีตามประเภทยาง (ตัน)`,
+    `${count} อำเภอที่มีปริมาณการรับยางสูงสุด แยกสีตามประเภทยาง (ตัน)`,
   subdistrictTitle: "แหล่งที่มาวัตถุดิบตามตำบล",
   subdistrictDescription: (count: number) =>
-    `${count} ตำบลที่มีปริมาณรับซื้อสูงสุด แยกสีตามประเภทยาง (ตัน)`,
+    `${count} ตำบลที่มีปริมาณการรับยางสูงสุด แยกสีตามประเภทยาง (ตัน)`,
 };
 
 const en: typeof th = {

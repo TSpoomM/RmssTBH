@@ -23,10 +23,7 @@ export class StackedBarChart extends Component<
   { allSeriesVisible: boolean }
 > {
   static formatValue(value: number) {
-    return value.toLocaleString("th-TH", {
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 2,
-    });
+    return value.toLocaleString("th-TH", { maximumFractionDigits: 0 });
   }
   private chart?: Highcharts.Chart;
   private containerRef = createRef<HTMLDivElement>();

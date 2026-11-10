@@ -16,7 +16,7 @@ describe("presentPurchasingStats", () => {
 
     expect(thai.map((stat) => stat.id)).toEqual(stats.map((stat) => stat.id));
     expect(thai.map((stat) => stat.value)).toEqual([
-      "1,234.50",
+      "1,235",
       "12",
       "3",
       "2",

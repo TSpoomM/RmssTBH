@@ -16,6 +16,7 @@ describe("parseDashboardFilter", () => {
       Promise.resolve({
         factory: [" 01 ", "02"],
         material: "  ",
+        vendor: [" 1000123 ", "1000456"],
         from: "2025-01-17",
       }),
     );
@@ -23,6 +24,7 @@ describe("parseDashboardFilter", () => {
     expect(filter).toEqual({
       factoryCodes: ["01", "02"],
       materialDescriptions: undefined,
+      vendors: ["1000123", "1000456"],
       regions: undefined,
       provinces: undefined,
       districts: undefined,
@@ -152,6 +154,7 @@ describe("buildFilterQuery", () => {
     const query = buildFilterQuery({
       factoryCodes: ["01", "02"],
       materialDescriptions: ["RSS3"],
+      vendors: ["1000123"],
       regions: ["south", "north"],
       provinces: ["สงขลา"],
       districts: ['["สงขลา","หาดใหญ่"]'],
@@ -161,6 +164,7 @@ describe("buildFilterQuery", () => {
 
     expect(params.getAll("factory")).toEqual(["01", "02"]);
     expect(params.getAll("material")).toEqual(["RSS3"]);
+    expect(params.getAll("vendor")).toEqual(["1000123"]);
     expect(params.getAll("region")).toEqual(["south", "north"]);
     expect(params.getAll("province")).toEqual(["สงขลา"]);
     expect(params.getAll("district")).toEqual(['["สงขลา","หาดใหญ่"]']);

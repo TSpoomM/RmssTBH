@@ -7,13 +7,13 @@ import {
   type DashboardStatTone,
 } from "@/src/core/models/dashboard/dashboardStat.model";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { decimalFormatter, integerFormatter } from "@/src/lib/formatters";
+import { integerFormatter } from "@/src/lib/formatters";
 
 const statPresentation = {
   "total-volume": {
     dictionaryKey: "kpiTotalVolume",
     tone: "accent",
-    formatter: decimalFormatter,
+    formatter: integerFormatter,
   },
   "vendor-count": {
     dictionaryKey: "kpiVendorCount",

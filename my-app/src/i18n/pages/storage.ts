@@ -2,7 +2,7 @@
 const th = {
   title: "แนะนำบ่อ",
   description:
-    "หาบ่อที่เก็บ Batch ตามคุณภาพ ประเภทยาง หรือ spec ของ Customer คุณภาพของแต่ละ Batch มาจากข้อมูลรับซื้อทั้งหมดของ Batch นั้น",
+    "หาบ่อที่เก็บ Batch ตามคุณภาพ ประเภทยาง หรือ spec ของ Customer คุณภาพของแต่ละ Batch มาจากข้อมูลการรับยางทั้งหมดของ Batch นั้น",
   min: "ขั้นต่ำ",
   max: "สูงสุด",
   noStock:
@@ -13,12 +13,12 @@ const th = {
   withQuality: (count: string, total: string) =>
     `มีข้อมูลคุณภาพ ${count} จาก ${total} Batch`,
   noQuality: (count: string) => `ไม่มีข้อมูลคุณภาพ ${count} Batch`,
-  unknownFactory: "ไม่พบ Batch ในข้อมูลรับซื้อ",
+  unknownFactory: "ไม่พบ Batch ในข้อมูลการรับยาง",
   volume: "ปริมาณคงเหลือ",
   average: "เฉลี่ย",
   batch: "Batch",
   material: "ประเภทยาง",
-  lastDate: "รับซื้อล่าสุด",
+  lastDate: "การรับยางล่าสุด",
   showMore: (shown: string, total: string) => `แสดงเพิ่ม (${shown} / ${total})`,
   detail: {
     view: "ดู Batch",
@@ -138,7 +138,7 @@ const th = {
     customerRequired: "กรุณาใส่ชื่อ Customer",
     gradeRequired: "กรุณาใส่ชื่อ grade",
     factoryRequired:
-      "กรุณาเลือก Factory approve อย่างน้อย 1 โรงงานจากข้อมูลรับซื้อ",
+      "กรุณาเลือก Factory approve อย่างน้อย 1 โรงงานจากข้อมูลการรับยาง",
     invalidLimit: "เกณฑ์คุณภาพต้องเป็นตัวเลข และค่าต่ำสุดต้องไม่เกินค่าสูงสุด",
     duplicate: "Customer นี้มี grade ชื่อนี้อยู่แล้ว",
     notFound: "ไม่พบ grade นี้ อาจถูกลบไปแล้ว",

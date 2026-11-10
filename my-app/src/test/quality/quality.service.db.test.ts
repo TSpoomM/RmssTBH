@@ -286,7 +286,7 @@ describe.skipIf(!hasDb)("Quality services — quality page numbers", () => {
 
   // testedDocumentCount requires a valid DRC and at least one of the seven
   // other test columns. This is the numerator
-  // behind the quality page's "เอกสารที่ทดสอบ" (%) KPI. This just sanity-checks
+  // behind the quality page's "เที่ยวที่ทดสอบ" (%) KPI. This just sanity-checks
   // the invariant that must hold regardless of the data: you can't have more
   // tested documents than total documents at any factory.
   it("testedDocumentCount never exceeds totalCount for any factory", async () => {

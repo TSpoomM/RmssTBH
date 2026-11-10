@@ -10,6 +10,7 @@ import { PieSeries } from "@highcharts/react/series/Pie";
 
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { decimalsForSuffix } from "@/src/lib/formatters";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 const basePieChartOptions: ChartOptions = {
@@ -64,11 +65,13 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
       innerSizePercent = 55,
       language = "th",
       legendEnabled = true,
+      onSliceClick,
+      selectedIndex,
       slices,
       title,
       valueSuffix = "",
     } = this.props;
-    const pointFormat = `<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:,.2f}${valueSuffix}</b> ({point.percentage:.2f}%)`;
+    const pointFormat = `<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:,.${decimalsForSuffix(valueSuffix)}f}${valueSuffix}</b> ({point.percentage:.2f}%)`;
 
     return (
       <Chart height={height} options={basePieChartOptions}>
@@ -119,11 +122,24 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
               slice.color ??
               highchartsChartColors[index % highchartsChartColors.length],
             name: formatMaterialLabelMarkup(slice.name),
+            sliced: index === selectedIndex,
             y: slice.value,
           }))}
           name={getDictionary(language).charts.shareLabel}
           options={{
             innerSize: `${innerSizePercent}%`,
+            ...(onSliceClick
+              ? {
+                  cursor: "pointer",
+                  point: {
+                    events: {
+                      click: function () {
+                        onSliceClick(this.index);
+                      },
+                    },
+                  },
+                }
+              : {}),
           }}
         />
       </Chart>

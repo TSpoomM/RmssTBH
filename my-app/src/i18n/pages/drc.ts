@@ -33,6 +33,34 @@ const th = {
     "%DRC เฉลี่ยถ่วงน้ำหนักรายประเภทยาง คลิกที่ประเภทยางเพื่อดู %DRC ของแต่ละสาขา",
   byMaterialHint: "คลิกที่ประเภทยางในกราฟเพื่อดู %DRC แยกตามสาขา",
   byMaterialBreakdown: "%DRC เฉลี่ยแยกตามสาขา",
+  pieSelectHint: "คลิกชิ้นในกราฟหรือรายการ เพื่อเจาะลึกด้านล่าง",
+  drilldownTitle: (name: string) => `เจาะลึก %DRC: ${name}`,
+  drilldownDescription:
+    "คลิกชิ้นในกราฟวงกลมด้านบน หรือเลือกมุมมองและรายการ เพื่อดูว่าดีหรือแย่กว่าค่าเฉลี่ยเพราะอะไร",
+  drilldownDimension: "มุมมอง",
+  drilldownEntity: "เลือก",
+  dimensionVendor: "ผู้ขาย",
+  dimensionFactory: "สาขา",
+  dimensionMaterial: "ประเภทยาง",
+  dimensionProvince: "จังหวัด",
+  dimensionDistrict: "อำเภอ",
+  dimensionSubdistrict: "ตำบล",
+  kpiEntityDrc: "%DRC เฉลี่ย",
+  kpiVsOverall: (diff: string) => `${diff} จุด เทียบค่าเฉลี่ยรวม`,
+  kpiEntityVolume: "ปริมาณที่มีผล DRC",
+  kpiVolumeShare: (share: string) => `${share}% ของปริมาณทั้งหมด`,
+  kpiBestMonth: "เดือนที่ %DRC สูงสุด",
+  kpiWorstMonth: "เดือนที่ %DRC ต่ำสุด",
+  byMaterialChart: "%DRC แยกตามประเภทยาง",
+  byFactoryChart: "%DRC แยกตามสาขา",
+  monthlyChart: "%DRC รายเดือน เทียบค่าเฉลี่ยรวม",
+  overallSeries: "ค่าเฉลี่ยรวม",
+  partnerProvinceChart:
+    "มาจากจังหวัดไหน: 10 จังหวัดแรกตามปริมาณ และ %DRC ของแต่ละจังหวัด",
+  partnerVendorChart:
+    "ใครส่งมา: ผู้ขาย 10 อันดับแรกตามปริมาณ และ %DRC ของแต่ละราย",
+  averageLine: (value: string) => `เฉลี่ย ${value}%`,
+  noData: "ไม่มีข้อมูล",
 };
 
 const en: typeof th = {
@@ -74,6 +102,34 @@ const en: typeof th = {
     "Volume-weighted average %DRC by rubber type. Click a rubber type to see %DRC by factory.",
   byMaterialHint: "Click a rubber type in the chart to see %DRC by factory",
   byMaterialBreakdown: "Average %DRC by factory",
+  pieSelectHint: "Click a slice or a row to drill down below",
+  drilldownTitle: (name) => `%DRC drilldown: ${name}`,
+  drilldownDescription:
+    "Click a slice in the pies above, or pick a view and an item, to see why it sits above or below the average",
+  drilldownDimension: "View",
+  drilldownEntity: "Select",
+  dimensionVendor: "Vendor",
+  dimensionFactory: "Factory",
+  dimensionMaterial: "Rubber type",
+  dimensionProvince: "Province",
+  dimensionDistrict: "District",
+  dimensionSubdistrict: "Subdistrict",
+  kpiEntityDrc: "Average %DRC",
+  kpiVsOverall: (diff) => `${diff} pts vs. overall average`,
+  kpiEntityVolume: "Volume with DRC results",
+  kpiVolumeShare: (share) => `${share}% of all volume`,
+  kpiBestMonth: "Best %DRC month",
+  kpiWorstMonth: "Worst %DRC month",
+  byMaterialChart: "%DRC by rubber type",
+  byFactoryChart: "%DRC by factory",
+  monthlyChart: "Monthly %DRC vs. overall average",
+  overallSeries: "Overall average",
+  partnerProvinceChart:
+    "Where it comes from: top 10 provinces by volume and their %DRC",
+  partnerVendorChart:
+    "Who supplies it: top 10 vendors by volume and their %DRC",
+  averageLine: (value) => `Average ${value}%`,
+  noData: "No data",
 };
 
 export const drcPage = { th, en };

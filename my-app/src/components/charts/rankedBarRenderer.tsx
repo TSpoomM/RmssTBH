@@ -7,6 +7,7 @@ import {
   highchartsChartColors,
   type ThemedRankedBarChartProps,
 } from "@/src/components/charts/rankedBarChart";
+import { decimalsForSuffix } from "@/src/lib/formatters";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 const spacingLeft = 20;
@@ -56,9 +57,11 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
   }
 
   private formatValue(value: number) {
+    const digits = decimalsForSuffix(this.props.valueSuffix);
+
     return `${value.toLocaleString("th-TH", {
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 2,
+      maximumFractionDigits: digits,
+      minimumFractionDigits: digits,
     })}${this.props.valueSuffix ?? ""}`;
   }
 
@@ -200,8 +203,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
         borderColor: "var(--accent)",
         borderRadius: 8,
         borderWidth: 1,
-        pointFormat:
-          '<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:,.2f}</b>',
+        pointFormat: `<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:,.${decimalsForSuffix(valueSuffix)}f}</b>`,
         shadow: false,
         style: {
           color: "var(--overlay-foreground)",

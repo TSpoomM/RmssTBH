@@ -111,7 +111,7 @@ export class DrcBreakdown {
             this.options.custom as { volumeTon?: number } | undefined
           )?.volumeTon;
           const volume =
-            volumeTon?.toLocaleString("th-TH", { maximumFractionDigits: 2 }) ??
+            volumeTon?.toLocaleString("th-TH", { maximumFractionDigits: 0 }) ??
             "-";
 
           return `${this.name}: <b>${DrcBreakdown.format(this.y ?? 0)}</b><br/>${volume} ${volumeUnit}`;

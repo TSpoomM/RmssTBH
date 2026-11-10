@@ -2,6 +2,7 @@
 
 import type { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import type { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
+import type { ShareDrilldownModel } from "@/src/core/models/dashboard/shareDrilldown.model";
 import type { AreaMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import type { RankingMode } from "@/src/lib/dashboardMode";
 import type { LanguageMode } from "@/src/lib/navigation";
@@ -9,17 +10,16 @@ import type { TopRank } from "@/src/lib/topRank";
 
 import { Component } from "react";
 
-import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { TopByFactory } from "@/src/components/topRank/topByFactory";
 import { TopRankModeSwitch } from "@/src/components/topRank/topRankModeSwitch";
 import { TopRankingChart } from "@/src/components/topRank/topRankingView";
+import { TopShareDrilldown } from "@/src/components/topRank/topShareDrilldown";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
-import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { encodeAreaPath } from "@/src/lib/areaFilter";
 import { buildStackedBarData, type StackedBarData } from "@/src/lib/chartData";
-import { decimalFormatter } from "@/src/lib/formatters";
+import { integerFormatter } from "@/src/lib/formatters";
 
 type Props = {
   language: LanguageMode;
@@ -50,6 +50,8 @@ type Props = {
   materialVolumeBySubdistrict: Awaited<
     ReturnType<PurchasingSummaryService["getMaterialVolumeByAreaAndFactory"]>
   >;
+  vendorDrilldown: ShareDrilldownModel;
+  provinceDrilldown: ShareDrilldownModel;
 };
 
 const percentFormatter = new Intl.NumberFormat("th-TH", {
@@ -60,22 +62,6 @@ const sumVolume = (items: { totalVolumeTon: number }[]) =>
   items.reduce((sum, item) => sum + item.totalVolumeTon, 0);
 const sharePercent = (part: number, total: number) =>
   percentFormatter.format(total > 0 ? (part / total) * 100 : 0);
-const pieSlices = (
-  top: { name: string; totalVolumeTon: number }[],
-  othersVolumeTon: number,
-  othersLabel: string,
-) => [
-  ...top.map((item) => ({ name: item.name, value: item.totalVolumeTon })),
-  ...(othersVolumeTon > 0
-    ? [
-        {
-          color: "var(--surface-tertiary)",
-          name: othersLabel,
-          value: othersVolumeTon,
-        },
-      ]
-    : []),
-];
 const rankLabels = (categories: string[]) =>
   categories.map((name, index) => `${index + 1}. ${name}`);
 
@@ -139,6 +125,8 @@ export class TopVendorsPageView extends Component<Props> {
       materialVolumeByProvince,
       materialVolumeByDistrict,
       materialVolumeBySubdistrict,
+      vendorDrilldown,
+      provinceDrilldown,
     } = this.props;
     const dictionary = getDictionary(language);
     const t = dictionary.pages.topVendors;
@@ -192,8 +180,8 @@ export class TopVendorsPageView extends Component<Props> {
           <KpiRow>
             <KpiTile
               detail={t.kpiShareHint(
-                decimalFormatter.format(vendorTop[0]?.totalVolumeTon ?? 0),
-                decimalFormatter.format(totalVolumeTon),
+                integerFormatter.format(vendorTop[0]?.totalVolumeTon ?? 0),
+                integerFormatter.format(totalVolumeTon),
               )}
               hint={vendorTop[0]?.name}
               label={t.kpiTopVendor}
@@ -205,8 +193,8 @@ export class TopVendorsPageView extends Component<Props> {
             />
             <KpiTile
               detail={t.kpiShareHint(
-                decimalFormatter.format(vendorTopTotal),
-                decimalFormatter.format(totalVolumeTon),
+                integerFormatter.format(vendorTopTotal),
+                integerFormatter.format(totalVolumeTon),
               )}
               label={t.kpiTopVendorShare(topLimit)}
               tone="success"
@@ -215,8 +203,8 @@ export class TopVendorsPageView extends Component<Props> {
             />
             <KpiTile
               detail={t.kpiShareHint(
-                decimalFormatter.format(provinceTop[0]?.totalVolumeTon ?? 0),
-                decimalFormatter.format(totalVolumeTon),
+                integerFormatter.format(provinceTop[0]?.totalVolumeTon ?? 0),
+                integerFormatter.format(totalVolumeTon),
               )}
               hint={provinceTop[0]?.name}
               label={t.kpiTopProvince}
@@ -229,8 +217,8 @@ export class TopVendorsPageView extends Component<Props> {
             />
             <KpiTile
               detail={t.kpiShareHint(
-                decimalFormatter.format(provinceTopTotal),
-                decimalFormatter.format(totalVolumeTon),
+                integerFormatter.format(provinceTopTotal),
+                integerFormatter.format(totalVolumeTon),
               )}
               label={t.kpiTopProvinceShare(topLimit)}
               tone="danger"
@@ -267,40 +255,23 @@ export class TopVendorsPageView extends Component<Props> {
             rank={topLimit}
             searchParams={params}
           />
-          <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
-            <Panel>
-              <PanelHeader
-                description={t.pieVendorDescription(topLimit)}
-                title={t.pieVendorTitle(topLimit)}
-              />
-              <ThemedPieChart
-                height={Math.max(440, topLimit * 28)}
-                language={language}
-                slices={pieSlices(
-                  vendorTop,
-                  Math.max(0, totalVolumeTon - vendorTopTotal),
-                  t.pieVendorOthers,
-                )}
-                valueSuffix={dictionary.charts.tonSuffix}
-              />
-            </Panel>
-            <Panel>
-              <PanelHeader
-                description={t.pieProvinceDescription(topLimit)}
-                title={t.pieProvinceTitle(topLimit)}
-              />
-              <ThemedPieChart
-                height={Math.max(440, topLimit * 28)}
-                language={language}
-                slices={pieSlices(
-                  provinceTop,
-                  Math.max(0, totalVolumeTon - provinceTopTotal),
-                  t.pieProvinceOthers,
-                )}
-                valueSuffix={dictionary.charts.tonSuffix}
-              />
-            </Panel>
-          </div>
+          <TopShareDrilldown
+            language={language}
+            provinceDrilldown={provinceDrilldown}
+            provinces={provinceTop.map((item) => ({
+              key: item.name,
+              name: item.name,
+              totalVolumeTon: item.totalVolumeTon,
+            }))}
+            topLimit={topLimit}
+            totalVolumeTon={totalVolumeTon}
+            vendorDrilldown={vendorDrilldown}
+            vendors={topVendors.map((item) => ({
+              key: item.vendorKey,
+              name: item.vendor,
+              totalVolumeTon: item.totalVolumeTon,
+            }))}
+          />
           <TopByFactory
             data={topVendorsByFactory.map((item) => ({
               factoryCode: item.factoryCode,

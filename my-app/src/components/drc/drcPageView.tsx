@@ -1,18 +1,22 @@
 "use client";
 
 import type { DrcSummaryService } from "@/src/core/services/summary/drc.service";
+import type {
+  DrcDimension,
+  DrcDrilldownModel,
+} from "@/src/core/models/dashboard/drcDrilldown.model";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
 
-import { DrcPieCard } from "@/src/components/drc/drcPieCard";
+import { DrcExplorer } from "@/src/components/drc/drcExplorer";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { DrcSummary } from "@/src/core/domain/drcSummary";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { collectMonths, pivotMonthlySeries } from "@/src/lib/chartData";
-import { decimalFormatter } from "@/src/lib/formatters";
+import { integerFormatter } from "@/src/lib/formatters";
 
 type Props = {
   language: LanguageMode;
@@ -34,6 +38,7 @@ type Props = {
   drcBySubdistrict: Awaited<
     ReturnType<DrcSummaryService["getMaterialDrcByArea"]>
   >;
+  drilldowns: Record<DrcDimension, DrcDrilldownModel>;
 };
 
 const drcFormatter = new Intl.NumberFormat("th-TH", {
@@ -53,6 +58,7 @@ export class DrcPageView extends Component<Props> {
       drcByProvince,
       drcByDistrict,
       drcBySubdistrict,
+      drilldowns,
     } = this.props;
     const dictionary = getDictionary(language);
     const t = dictionary.pages.drc;
@@ -91,6 +97,23 @@ export class DrcPageView extends Component<Props> {
       (row) => row.factoryLabel,
       (row) => row.averageDrc,
     );
+    // Every factory's lines together give the overall %DRC per month.
+    const overallMonthly = new Map<string, number>();
+
+    months.forEach((month) => {
+      const rows = monthlyByFactory.filter((row) => row.month === month);
+      const volume = rows.reduce((sum, row) => sum + row.totalVolumeTon, 0);
+
+      if (volume > 0) {
+        overallMonthly.set(
+          month,
+          rows.reduce(
+            (sum, row) => sum + row.averageDrc * row.totalVolumeTon,
+            0,
+          ) / volume,
+        );
+      }
+    });
     const materialSeries = pivotMonthlySeries(
       monthlyByMaterial,
       months,
@@ -122,7 +145,7 @@ export class DrcPageView extends Component<Props> {
               value={
                 period.averageDrc === null
                   ? "-"
-                  : decimalFormatter.format(period.totalVolumeTon)
+                  : integerFormatter.format(period.totalVolumeTon)
               }
             />
             <KpiTile
@@ -180,44 +203,52 @@ export class DrcPageView extends Component<Props> {
               },
             ]}
           />
-          <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
-            <DrcPieCard
-              data={drcByVendor}
-              description={t.byVendorPieDescription}
-              language={language}
-              title={t.byVendorTitle}
-            />
-            <DrcPieCard
-              data={drcByFactory}
-              description={t.byFactoryPieDescription}
-              language={language}
-              title={t.byFactoryTitle}
-            />
-            <DrcPieCard
-              data={drcByMaterial}
-              description={t.byMaterialPieDescription}
-              language={language}
-              title={t.byMaterialTitle}
-            />
-            <DrcPieCard
-              data={drcByProvince}
-              description={t.byProvinceDescription}
-              language={language}
-              title={t.byProvinceTitle}
-            />
-            <DrcPieCard
-              data={drcByDistrict}
-              description={t.byDistrictDescription}
-              language={language}
-              title={t.byDistrictTitle}
-            />
-            <DrcPieCard
-              data={drcBySubdistrict}
-              description={t.bySubdistrictDescription}
-              language={language}
-              title={t.bySubdistrictTitle}
-            />
-          </div>
+          <DrcExplorer
+            drilldowns={drilldowns}
+            language={language}
+            months={months}
+            overallDrc={period.averageDrc}
+            overallMonthly={overallMonthly}
+            pies={[
+              {
+                dimension: "vendor",
+                title: t.byVendorTitle,
+                description: t.byVendorPieDescription,
+                data: drcByVendor,
+              },
+              {
+                dimension: "factory",
+                title: t.byFactoryTitle,
+                description: t.byFactoryPieDescription,
+                data: drcByFactory,
+              },
+              {
+                dimension: "material",
+                title: t.byMaterialTitle,
+                description: t.byMaterialPieDescription,
+                data: drcByMaterial,
+              },
+              {
+                dimension: "province",
+                title: t.byProvinceTitle,
+                description: t.byProvinceDescription,
+                data: drcByProvince,
+              },
+              {
+                dimension: "district",
+                title: t.byDistrictTitle,
+                description: t.byDistrictDescription,
+                data: drcByDistrict,
+              },
+              {
+                dimension: "subdistrict",
+                title: t.bySubdistrictTitle,
+                description: t.bySubdistrictDescription,
+                data: drcBySubdistrict,
+              },
+            ]}
+            totalVolumeTon={period.totalVolumeTon}
+          />
         </div>
       </>
     );

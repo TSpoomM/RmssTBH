@@ -94,6 +94,6 @@ export const formatMetricValue = (
   value === null
     ? "-"
     : value.toLocaleString(formatValueLocale[language], {
-        maximumFractionDigits: 2,
-        minimumFractionDigits: 2,
+        maximumFractionDigits: metric.unit === "percent" ? 2 : 0,
+        minimumFractionDigits: metric.unit === "percent" ? 2 : 0,
       });

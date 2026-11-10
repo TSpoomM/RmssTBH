@@ -20,6 +20,7 @@ import {
   provinceExpression,
   districtExpression,
   subdistrictExpression,
+  vendorKeyExpression,
 } from "./sql";
 
 import { dbPool } from "@/src/lib/db";
@@ -109,6 +110,7 @@ export class MaterialQueryService {
     const {
       factoryCodes,
       materialDescriptions,
+      vendors,
       regions,
       provinces,
       districts,
@@ -129,6 +131,13 @@ export class MaterialQueryService {
         `${materialExpression} IN (${materialDescriptions.map(() => "?").join(", ")})`,
       );
       sourceParams.push(...materialDescriptions);
+    }
+
+    if (vendors?.length) {
+      conditions.push(
+        `${vendorKeyExpression} IN (${vendors.map(() => "?").join(", ")})`,
+      );
+      sourceParams.push(...vendors);
     }
 
     if (regions?.length) {
@@ -204,7 +213,7 @@ export class MaterialQueryService {
     const revision = await getMaterialRevision();
 
     return cached(
-      `filter-options-with-regions-and-local-areas-and-document-date-range:${revision}`,
+      `filter-options-with-vendors-regions-local-areas-and-date-range:${revision}`,
       async () => {
         await ensureMaterialSummary(revision);
 
@@ -229,6 +238,14 @@ export class MaterialQueryService {
       FROM \`${summaryTableName}\`
       GROUP BY ${materialExpression}
       ORDER BY value ASC
+    `);
+    const vendorQuery = dbPool.query<FilterOptionRow[]>(`
+      SELECT
+        ${vendorKeyExpression} AS value,
+        MIN(NULLIF(TRIM(\`Vendor Name\`), '')) AS label
+      FROM \`${summaryTableName}\`
+      GROUP BY ${vendorKeyExpression}
+      HAVING value IS NOT NULL
     `);
     const areaQuery = dbPool.query<AreaOptionRow[]>(`
       SELECT DISTINCT
@@ -257,12 +274,14 @@ export class MaterialQueryService {
     const [
       [factoryRows],
       [materialRows],
+      [vendorRows],
       [areaRows],
       [monthRows],
       [dateRangeRows],
     ] = await Promise.all([
       factoryQuery,
       materialQuery,
+      vendorQuery,
       areaQuery,
       monthQuery,
       dateRangeQuery,
@@ -326,6 +345,12 @@ export class MaterialQueryService {
       materials: materialRows
         .map((row) => row.value ?? "N/A")
         .sort((first, second) => first.localeCompare(second, "th")),
+      vendors: vendorRows
+        .map((row) => ({
+          value: row.value ?? "",
+          label: row.label ?? row.value ?? "",
+        }))
+        .sort((first, second) => first.label.localeCompare(second.label, "th")),
       regions: thaiRegions
         .filter((region) =>
           [...provinces.keys()].some(

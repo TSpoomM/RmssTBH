@@ -1,4 +1,5 @@
 import { TopVendorsPageView } from "@/src/components/topRank/topVendorsPageView";
+import { ShareDrilldownService } from "@/src/core/services/summary/shareDrilldown.service";
 import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
 import {
@@ -23,6 +24,7 @@ export default async function TopVendorsPage({
   const filter = await parseDashboardFilter(searchParams);
   const purchasing = new PurchasingSummaryService(filter);
   const vendors = new VendorSummaryService(filter);
+  const drilldown = new ShareDrilldownService(filter);
   const [
     topVendors,
     materialVolumeByVendor,
@@ -32,6 +34,8 @@ export default async function TopVendorsPage({
     materialVolumeByProvince,
     materialVolumeByDistrict,
     materialVolumeBySubdistrict,
+    vendorDrilldown,
+    provinceDrilldown,
   ] = await Promise.all([
     vendors.getTopVendors(topLimit),
     mode === "vendor"
@@ -49,6 +53,8 @@ export default async function TopVendorsPage({
     mode === "subdistrict"
       ? purchasing.getMaterialVolumeByAreaAndFactory("subdistrict")
       : Promise.resolve([]),
+    drilldown.getVendorDrilldown(topLimit),
+    drilldown.getProvinceDrilldown(topLimit),
   ]);
 
   return (
@@ -60,10 +66,12 @@ export default async function TopVendorsPage({
       materialVolumeByVendor={materialVolumeByVendor}
       mode={mode}
       params={params}
+      provinceDrilldown={provinceDrilldown}
       provinceVolumes={provinceVolumes}
       topLimit={topLimit}
       topVendors={topVendors}
       topVendorsByFactory={topVendorsByFactory}
+      vendorDrilldown={vendorDrilldown}
       volumeByFactory={volumeByFactory}
     />
   );

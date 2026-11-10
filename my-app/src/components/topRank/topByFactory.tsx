@@ -6,7 +6,7 @@ import { Component } from "react";
 
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { decimalFormatter } from "@/src/lib/formatters";
+import { integerFormatter } from "@/src/lib/formatters";
 
 export type RankedByFactoryItem = {
   factoryCode: string;
@@ -67,7 +67,7 @@ export class TopByFactory extends Component<TopByFactoryProps> {
                           {item.name}
                         </span>
                         <span className="shrink-0 font-bold tabular-nums text-foreground">
-                          {decimalFormatter.format(item.totalVolumeTon)}
+                          {integerFormatter.format(item.totalVolumeTon)}
                           {t.tonSuffix}
                         </span>
                       </div>

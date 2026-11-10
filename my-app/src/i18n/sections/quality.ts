@@ -1,7 +1,7 @@
 // Lab test names and the testing overview tables. English is typed by the Thai text, so a missing key fails to compile.
 const th = {
   qualityMetrics: {
-    document: "เอกสาร",
+    document: "เที่ยว",
     tested: "ตรวจ",
     province: "จังหวัด",
     district: "อำเภอ",
@@ -18,17 +18,17 @@ const th = {
   },
   testingOverview: {
     title: "การทดสอบ",
-    description: "ความครอบคลุมของแต่ละรายการทดสอบเทียบกับเอกสารรับซื้อทั้งหมด",
+    description: "ความครอบคลุมของแต่ละรายการทดสอบเทียบกับเที่ยวการรับยางทั้งหมด",
     modeOverview: "ภาพรวมทุกรายการ",
     modeFactory: "แยกตามโรงงาน",
     modeVendor: "ผู้ขาย",
     testName: "รายการทดสอบ",
     coverage: "ความครอบคลุม",
     inspectedCount: "จำนวนที่ตรวจ",
-    average: "เฉลี่ยต่อเอกสาร",
+    average: "เฉลี่ยต่อเที่ยว",
     tested: "ตรวจ",
     totalDocuments: "ทั้งหมด",
-    documentsUnit: "เอกสาร",
+    documentsUnit: "เที่ยว",
     itemsUnit: "รายการ",
   },
 };

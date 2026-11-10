@@ -124,11 +124,9 @@ export class StorageLocationModal extends Component<
                       {share.name}
                     </span>
                     <span className="shrink-0 tabular-nums">
-                      <span className="font-bold">
-                        {this.format(percent, 1)}%
-                      </span>{" "}
+                      <span className="font-bold">{this.format(percent)}%</span>{" "}
                       <span className="text-xs text-muted">
-                        {this.format(share.volumeTon, 1)} {tonUnit}
+                        {this.format(share.volumeTon, 0)} {tonUnit}
                       </span>
                     </span>
                   </span>
@@ -214,7 +212,7 @@ export class StorageLocationModal extends Component<
         align: "right",
         sortValue: (batch) => batch.volumeTon,
         cellClassName: "text-right tabular-nums",
-        render: (batch) => this.format(batch.volumeTon, 3),
+        render: (batch) => this.format(batch.volumeTon, 0),
       },
       ...this.props.columns.map(
         (key): DataTableColumn<StorageBatchModel> => ({
@@ -327,7 +325,7 @@ export class StorageLocationModal extends Component<
                     label={t.volume}
                     tone="warning"
                     unit={tonUnit}
-                    value={this.format(location.matchVolumeTon, 1)}
+                    value={this.format(location.matchVolumeTon, 0)}
                   />
                   <KpiTile
                     hint={

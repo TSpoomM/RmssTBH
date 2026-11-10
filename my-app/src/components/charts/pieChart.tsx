@@ -16,6 +16,10 @@ export type ThemedPieChartProps = {
   innerSizePercent?: number;
   language?: LanguageMode;
   legendEnabled?: boolean;
+  /** Fires with the clicked slice's index; makes the slices clickable. */
+  onSliceClick?: (index: number) => void;
+  /** Pulls this slice out of the ring. */
+  selectedIndex?: number;
   slices: ThemedPieChartSlice[];
   title?: string;
   valueSuffix?: string;

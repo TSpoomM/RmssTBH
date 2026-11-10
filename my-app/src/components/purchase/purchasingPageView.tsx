@@ -136,7 +136,7 @@ export class PurchasingPageView extends Component<Props> {
                 label: t.trendByFactory,
                 series: factorySeries,
                 valueSuffix: dictionary.charts.tonSuffix,
-                valueDecimals: 2,
+                valueDecimals: 0,
                 yAxisTitle: t.tonAxis,
               },
               {
@@ -144,7 +144,7 @@ export class PurchasingPageView extends Component<Props> {
                 label: t.trendByMaterial,
                 series: materialSeries,
                 valueSuffix: dictionary.charts.tonSuffix,
-                valueDecimals: 2,
+                valueDecimals: 0,
                 yAxisTitle: t.tonAxis,
               },
               {
@@ -152,7 +152,7 @@ export class PurchasingPageView extends Component<Props> {
                 label: t.trendTotal,
                 series: [totalSeries, excludingThungsongSeries],
                 valueSuffix: dictionary.charts.tonSuffix,
-                valueDecimals: 2,
+                valueDecimals: 0,
                 yAxisTitle: t.tonAxis,
               },
             ]}

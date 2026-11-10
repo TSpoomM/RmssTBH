@@ -13,6 +13,7 @@ export type DashboardSearchParams = Promise<
 export const filterParamKeys = {
   factoryCodes: "factory",
   materialDescriptions: "material",
+  vendors: "vendor",
   regions: "region",
   provinces: "province",
   districts: "district",
@@ -24,6 +25,7 @@ export const filterParamKeys = {
 const arrayFilterKeys: (keyof DashboardFilter)[] = [
   "factoryCodes",
   "materialDescriptions",
+  "vendors",
   "regions",
   "provinces",
   "districts",
@@ -108,6 +110,7 @@ export const parseFilterRecord = (
     materialDescriptions: readParams(
       params[filterParamKeys.materialDescriptions],
     ),
+    vendors: readParams(params[filterParamKeys.vendors]),
     regions: regions?.length ? regions : undefined,
     provinces: readParams(params[filterParamKeys.provinces]),
     districts: readParams(params[filterParamKeys.districts])?.filter((value) =>

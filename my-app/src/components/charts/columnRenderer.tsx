@@ -11,6 +11,7 @@ import {
   highchartsChartColors,
   type ThemedColumnChartProps,
 } from "@/src/components/charts/columnChart";
+import { decimalsForSuffix } from "@/src/lib/formatters";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 const baseColumnChartOptions: ChartOptions = {
@@ -68,6 +69,7 @@ const getChartOptions = (
   stacked: boolean,
   showStackLabels: boolean,
   stackLabelMinValue: number,
+  valueDecimals: number,
 ): ChartOptions => ({
   ...baseColumnChartOptions,
   plotOptions: {
@@ -86,7 +88,7 @@ const getChartOptions = (
               value: stackLabelMinValue,
             }
           : undefined,
-        format: stacked ? "{series.name}" : "{point.y:,.2f}",
+        format: stacked ? "{series.name}" : `{point.y:,.${valueDecimals}f}`,
         inside: stacked,
         overflow: "justify",
         padding: stacked ? 4 : 6,
@@ -123,6 +125,7 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
       xAxisTitle,
       yAxisTitle,
     } = this.props;
+    const valueDecimals = decimalsForSuffix(valueSuffix);
     const shouldShowLegend = legendEnabled ?? series.length > 1;
 
     return (
@@ -133,6 +136,7 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
           stacked,
           showStackLabels,
           stackLabelMinValue,
+          valueDecimals,
         )}
       >
         {title ? (
@@ -228,7 +232,7 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartProps>
             color: "var(--overlay-foreground)",
             fontSize: "13px",
           }}
-          valueDecimals={2}
+          valueDecimals={valueDecimals}
           valueSuffix={valueSuffix}
         />
         {series.map((item, index) => (

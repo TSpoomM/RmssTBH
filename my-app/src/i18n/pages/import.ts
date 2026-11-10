@@ -4,7 +4,7 @@ const th = {
   description: "เพิ่มหรือลบข้อมูลเป็นชุด คล้ายประวัติการ commit",
   modesLabel: "ประเภทข้อมูลที่นำเข้า",
   modes: {
-    materials: "ข้อมูลรับซื้อ",
+    materials: "ข้อมูลการรับยาง",
     storage: "สต็อกคงเหลือ",
   },
   upload: {
