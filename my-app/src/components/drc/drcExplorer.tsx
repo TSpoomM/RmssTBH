@@ -7,14 +7,22 @@ import type {
 import type { MaterialDrcSummaryModel } from "@/src/core/models/dashboard/qualityRisk.model";
 import type { LanguageMode } from "@/src/lib/navigation";
 
-import { Component, createRef } from "react";
+import { Component } from "react";
+import clsx from "clsx";
+import {
+  Factory,
+  Map as MapIcon,
+  MapPin,
+  Package,
+  Signpost,
+  Store,
+} from "lucide-react";
 
-import { DrcPieCard } from "@/src/components/drc/drcPieCard";
 import { ThemedLineChart } from "@/src/components/charts/lineChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import { KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
-import { Select } from "@/src/components/ui/select";
+import { MaterialLabel } from "@/src/components/ui/materialLabel";
 import { DrcSummary, type EntitySummary } from "@/src/core/domain/drcSummary";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { formatMonthLabel } from "@/src/lib/chartData";
@@ -44,25 +52,34 @@ type DrcExplorerState = {
   selectedName: string | null;
 };
 
+const dimensionIcons = {
+  vendor: Store,
+  factory: Factory,
+  material: Package,
+  province: MapPin,
+  district: MapIcon,
+  subdistrict: Signpost,
+};
+
 const signedFormatter = new Intl.NumberFormat("th-TH", {
   maximumFractionDigits: 2,
   minimumFractionDigits: 2,
   signDisplay: "exceptZero",
 });
 
-// The %DRC pies, and a drilldown into the entity picked in any of them: how
-// far it sits from the overall %DRC, which rubber types and months drive
-// that, and where its rubber comes from (or who supplies it).
+// The vendors, factories, rubber types or areas as a list by volume with
+// their %DRC; picking one shows, beside the list, how far it sits from the
+// overall %DRC, which rubber types and months drive that, and where its
+// rubber comes from (or who supplies it). Laid out like the Top Rank
+// drilldown.
 export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
   state: DrcExplorerState = { dimension: "vendor", selectedName: null };
-
-  private panelRef = createRef<HTMLDivElement>();
 
   private getPie(dimension: DrcDimension) {
     return this.props.pies.find((pie) => pie.dimension === dimension);
   }
 
-  // Largest first, as the pie slices.
+  // Largest first.
   private getEntities(dimension: DrcDimension) {
     return DrcSummary.summarizeByEntity(
       this.getPie(dimension)?.data ?? [],
@@ -74,14 +91,6 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
       entities.find((entity) => entity.name === this.state.selectedName) ??
       entities[0]
     );
-  }
-
-  private handlePieSelect(dimension: DrcDimension, name: string) {
-    this.setState({ dimension, selectedName: name });
-    this.panelRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
   }
 
   private getDimensionLabel(dimension: DrcDimension) {
@@ -97,6 +106,23 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
     }[dimension];
   }
 
+  private volumeShare(volumeTon: number) {
+    const { totalVolumeTon } = this.props;
+
+    return percentFormatter.format(
+      totalVolumeTon > 0 ? (volumeTon / totalVolumeTon) * 100 : 0,
+    );
+  }
+
+  // Above the overall %DRC reads as good, below as a warning.
+  private drcTone(averageDrc: number) {
+    const { overallDrc } = this.props;
+
+    if (overallDrc === null) return "text-foreground";
+
+    return averageDrc >= overallDrc ? "text-success" : "text-warning";
+  }
+
   private renderEmpty() {
     const t = getDictionary(this.props.language).pages.drc;
 
@@ -107,8 +133,128 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
     );
   }
 
+  private renderDimensionSwitch() {
+    const t = getDictionary(this.props.language).pages.drc;
+
+    return (
+      <div
+        aria-label={t.drilldownDimension}
+        className="inline-flex w-max max-w-full flex-wrap rounded-xl border border-separator bg-surface-secondary p-1"
+        role="group"
+      >
+        {this.props.pies.map(({ dimension }) => {
+          const isActive = this.state.dimension === dimension;
+          const Icon = dimensionIcons[dimension];
+
+          return (
+            <button
+              key={dimension}
+              aria-pressed={isActive}
+              className={clsx(
+                "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors",
+                isActive
+                  ? "bg-accent text-accent-foreground shadow-sm"
+                  : "text-muted hover:bg-accent-soft hover:text-accent",
+              )}
+              type="button"
+              onClick={() => this.setState({ dimension, selectedName: null })}
+            >
+              <Icon size={16} strokeWidth={2.3} />
+              {this.getDimensionLabel(dimension)}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // Each entity with its %DRC; the bars show its volume relative to the
+  // largest one.
+  private renderList(entities: EntitySummary[], selected: EntitySummary) {
+    const { language } = this.props;
+    const tonUnit = getDictionary(language).charts.tonUnit;
+    const largest = Math.max(
+      ...entities.map((entity) => entity.totalVolumeTon),
+      0,
+    );
+
+    return (
+      // Kept in view beside the taller detail while it scrolls.
+      <ul
+        aria-label={this.getDimensionLabel(this.state.dimension)}
+        className="-mx-1 flex max-h-96 min-w-0 flex-col gap-1 overflow-y-auto px-1 lg:sticky lg:top-4 lg:max-h-[calc(100vh-8rem)] lg:self-start"
+      >
+        {entities.map((entity, index) => {
+          const isSelected = entity === selected;
+
+          return (
+            <li key={entity.name}>
+              <button
+                aria-current={isSelected ? "true" : undefined}
+                className={clsx(
+                  "flex w-full flex-col gap-1.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+                  isSelected
+                    ? "border-accent bg-accent-soft"
+                    : "border-transparent hover:border-separator hover:bg-surface-secondary",
+                )}
+                type="button"
+                onClick={() => this.setState({ selectedName: entity.name })}
+              >
+                <span className="flex min-w-0 items-start gap-2.5">
+                  <span
+                    className={clsx(
+                      "grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold tabular-nums",
+                      isSelected
+                        ? "bg-accent text-accent-foreground"
+                        : "bg-surface-secondary text-muted",
+                    )}
+                  >
+                    {index + 1}
+                  </span>
+                  <span
+                    className={clsx(
+                      "line-clamp-2 min-w-0 flex-1 text-sm leading-snug font-semibold break-words",
+                      isSelected ? "text-accent" : "text-foreground",
+                    )}
+                    title={entity.name}
+                  >
+                    <MaterialLabel name={entity.name} />
+                  </span>
+                  <span
+                    className={clsx(
+                      "shrink-0 text-sm font-bold tabular-nums",
+                      this.drcTone(entity.averageDrc),
+                    )}
+                  >
+                    {percentFormatter.format(entity.averageDrc)}%
+                  </span>
+                </span>
+                <span className="flex items-center gap-2.5 pl-8.5">
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-secondary">
+                    <span
+                      className={clsx(
+                        "block h-full rounded-full",
+                        isSelected ? "bg-accent" : "bg-accent/45",
+                      )}
+                      style={{
+                        width: `${largest > 0 ? (entity.totalVolumeTon / largest) * 100 : 0}%`,
+                      }}
+                    />
+                  </span>
+                  <span className="w-24 shrink-0 text-right text-xs tabular-nums text-muted">
+                    {integerFormatter.format(entity.totalVolumeTon)} {tonUnit}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   private renderKpis(selected: EntitySummary) {
-    const { language, overallDrc, totalVolumeTon } = this.props;
+    const { language, overallDrc } = this.props;
     const dictionary = getDictionary(language);
     const t = dictionary.pages.drc;
     const monthly = this.props.drilldowns[this.state.dimension].monthly.filter(
@@ -125,7 +271,7 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
     const diff = overallDrc === null ? null : selected.averageDrc - overallDrc;
 
     return (
-      <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-3 2xl:grid-cols-4">
         <KpiTile
           detail={
             diff === null
@@ -138,13 +284,7 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
           value={percentFormatter.format(selected.averageDrc)}
         />
         <KpiTile
-          detail={t.kpiVolumeShare(
-            percentFormatter.format(
-              totalVolumeTon > 0
-                ? (selected.totalVolumeTon / totalVolumeTon) * 100
-                : 0,
-            ),
-          )}
+          detail={t.kpiVolumeShare(this.volumeShare(selected.totalVolumeTon))}
           label={t.kpiEntityVolume}
           unit={dictionary.charts.tonUnit}
           value={integerFormatter.format(selected.totalVolumeTon)}
@@ -191,14 +331,16 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
     );
     const withVolume = (name: string, volumeTon: number) =>
       `${name} (${integerFormatter.format(volumeTon)} ${tonUnit})`;
+    const section = "min-w-0 rounded-xl border border-separator/70 p-3";
+    const heading = "mb-2 text-sm font-bold text-foreground";
 
     return (
       <>
-        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
-          <div className="min-w-0">
-            <p className="mb-2 text-sm font-bold text-foreground">
+        <div className="grid min-w-0 grid-cols-1 gap-5 2xl:grid-cols-2">
+          <section className={section}>
+            <h4 className={heading}>
               {dimension === "material" ? t.byFactoryChart : t.byMaterialChart}
-            </p>
+            </h4>
             <ThemedRankedBarChart
               key={chartKey}
               height={Math.max(220, selected.materials.length * 46 + 100)}
@@ -212,11 +354,9 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
               valueSuffix="%"
               xAxisTitle="%DRC"
             />
-          </div>
-          <div className="min-w-0">
-            <p className="mb-2 text-sm font-bold text-foreground">
-              {t.monthlyChart}
-            </p>
+          </section>
+          <section className={section}>
+            <h4 className={heading}>{t.monthlyChart}</h4>
             {monthly.size > 0 ? (
               <ThemedLineChart
                 key={chartKey}
@@ -245,14 +385,14 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
             ) : (
               this.renderEmpty()
             )}
-          </div>
+          </section>
         </div>
-        <div className="min-w-0">
-          <p className="mb-2 text-sm font-bold text-foreground">
+        <section className={section}>
+          <h4 className={heading}>
             {dimension === "vendor"
               ? t.partnerProvinceChart
               : t.partnerVendorChart}
-          </p>
+          </h4>
           {partners.length > 0 ? (
             <ThemedRankedBarChart
               key={chartKey}
@@ -271,104 +411,66 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
           ) : (
             this.renderEmpty()
           )}
-        </div>
+        </section>
       </>
     );
   }
 
-  private renderDrilldown() {
-    const { language, pies } = this.props;
-    const { dimension } = this.state;
-    const t = getDictionary(language).pages.drc;
-    const entities = this.getEntities(dimension);
-    const selected = this.getSelected(entities);
+  private renderDetail(entities: EntitySummary[], selected: EntitySummary) {
+    const t = getDictionary(this.props.language).pages.drc;
+    const Icon = dimensionIcons[this.state.dimension];
 
     return (
-      <div ref={this.panelRef} className="min-w-0 scroll-mt-20">
-        <Panel>
-          <PanelHeader
-            actions={
-              <div className="flex min-w-0 flex-wrap items-end gap-2">
-                <Select
-                  bordered
-                  borderColor="separator"
-                  className="min-w-36 sm:w-40"
-                  label={t.drilldownDimension}
-                  options={pies.map((pie) => ({
-                    id: pie.dimension,
-                    label: this.getDimensionLabel(pie.dimension),
-                  }))}
-                  selectedKey={dimension}
-                  triggerClassName="bg-field-background"
-                  onSelectionChange={(key) =>
-                    this.setState({
-                      dimension: key as DrcDimension,
-                      selectedName: null,
-                    })
-                  }
-                />
-                <Select
-                  bordered
-                  borderColor="separator"
-                  className="min-w-48 sm:w-72"
-                  label={t.drilldownEntity}
-                  options={entities.map((entity, index) => ({
-                    id: entity.name,
-                    label: `${index + 1}. ${entity.name}`,
-                    textValue: entity.name,
-                  }))}
-                  selectedKey={selected?.name}
-                  triggerClassName="bg-field-background"
-                  onSelectionChange={(name) =>
-                    this.setState({ selectedName: name })
-                  }
-                />
-              </div>
-            }
-            description={t.drilldownDescription}
-            title={t.drilldownTitle(selected?.name ?? "-")}
-          />
-          {selected ? (
-            <div className="flex min-w-0 flex-col gap-5">
-              {this.renderKpis(selected)}
-              {this.renderCharts(selected)}
-            </div>
-          ) : (
-            this.renderEmpty()
-          )}
-        </Panel>
+      <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+            <Icon size={19} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-muted">
+              #{entities.indexOf(selected) + 1} ·{" "}
+              {t.kpiVolumeShare(this.volumeShare(selected.totalVolumeTon))}
+            </p>
+            <h3
+              className="truncate text-lg font-bold text-foreground"
+              title={selected.name}
+            >
+              <MaterialLabel name={selected.name} />
+            </h3>
+          </div>
+        </div>
+        {this.renderKpis(selected)}
+        {this.renderCharts(selected)}
       </div>
     );
   }
 
   render() {
-    const { language, pies } = this.props;
+    const { language } = this.props;
+    const { dimension } = this.state;
     const t = getDictionary(language).pages.drc;
-    const selectedName = this.getSelected(
-      this.getEntities(this.state.dimension),
-    )?.name;
+    const pie = this.getPie(dimension);
+    const entities = this.getEntities(dimension);
+    const selected = this.getSelected(entities);
 
     return (
-      <>
-        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
-          {pies.map((pie) => (
-            <DrcPieCard
-              key={pie.dimension}
-              data={pie.data}
-              description={`${pie.description} · ${t.pieSelectHint}`}
-              language={language}
-              selectedName={
-                pie.dimension === this.state.dimension
-                  ? selectedName
-                  : undefined
-              }
-              title={pie.title}
-              onSelect={(name) => this.handlePieSelect(pie.dimension, name)}
-            />
-          ))}
-        </div>
-        {this.renderDrilldown()}
-      </>
+      <Panel>
+        <PanelHeader
+          actions={this.renderDimensionSwitch()}
+          description={pie ? `${pie.description} · ${t.listHint}` : t.listHint}
+          title={pie?.title ?? "%DRC"}
+        />
+        {selected ? (
+          <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(280px,380px)_minmax(0,1fr)]">
+            {this.renderList(entities, selected)}
+            <div className="min-w-0 border-t border-separator/60 pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+              {this.renderDetail(entities, selected)}
+            </div>
+          </div>
+        ) : (
+          this.renderEmpty()
+        )}
+      </Panel>
     );
   }
 }

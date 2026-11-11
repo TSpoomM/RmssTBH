@@ -33,12 +33,9 @@ const th = {
     "%DRC เฉลี่ยถ่วงน้ำหนักรายประเภทยาง คลิกที่ประเภทยางเพื่อดู %DRC ของแต่ละสาขา",
   byMaterialHint: "คลิกที่ประเภทยางในกราฟเพื่อดู %DRC แยกตามสาขา",
   byMaterialBreakdown: "%DRC เฉลี่ยแยกตามสาขา",
-  pieSelectHint: "คลิกชิ้นในกราฟหรือรายการ เพื่อเจาะลึกด้านล่าง",
-  drilldownTitle: (name: string) => `เจาะลึก %DRC: ${name}`,
-  drilldownDescription:
-    "คลิกชิ้นในกราฟวงกลมด้านบน หรือเลือกมุมมองและรายการ เพื่อดูว่าดีหรือแย่กว่าค่าเฉลี่ยเพราะอะไร",
   drilldownDimension: "มุมมอง",
-  drilldownEntity: "เลือก",
+  listHint:
+    "ตัวเลขขวาคือ %DRC เฉลี่ย (เขียว = สูงกว่าค่าเฉลี่ยรวม) แถบคือปริมาณ คลิกรายการเพื่อดูว่าดีหรือแย่กว่าค่าเฉลี่ยเพราะอะไร",
   dimensionVendor: "ผู้ขาย",
   dimensionFactory: "สาขา",
   dimensionMaterial: "ประเภทยาง",
@@ -102,12 +99,9 @@ const en: typeof th = {
     "Volume-weighted average %DRC by rubber type. Click a rubber type to see %DRC by factory.",
   byMaterialHint: "Click a rubber type in the chart to see %DRC by factory",
   byMaterialBreakdown: "Average %DRC by factory",
-  pieSelectHint: "Click a slice or a row to drill down below",
-  drilldownTitle: (name) => `%DRC drilldown: ${name}`,
-  drilldownDescription:
-    "Click a slice in the pies above, or pick a view and an item, to see why it sits above or below the average",
   drilldownDimension: "View",
-  drilldownEntity: "Select",
+  listHint:
+    "The number on the right is the average %DRC (green = above the overall average); bars show volume. Pick one to see why it sits above or below the average",
   dimensionVendor: "Vendor",
   dimensionFactory: "Factory",
   dimensionMaterial: "Rubber type",
