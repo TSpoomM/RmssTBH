@@ -6,6 +6,8 @@ const th = {
   modes: {
     materials: "ข้อมูลการรับยาง",
     storage: "สต็อกคงเหลือ",
+    batchMerges: "ที่มา Batch ปิดบ่อ",
+    mergedTests: "ผลแล็บหลังปิดบ่อ",
   },
   upload: {
     add: "เพิ่มชุดข้อมูล",
@@ -28,6 +30,27 @@ const th = {
     storageEmpty: "ยังไม่มีข้อมูลสต็อกคงเหลือ",
     storageConfirm: (rows: string) =>
       `แทนที่ข้อมูลสต็อกคงเหลือเดิม ${rows} แถวด้วยไฟล์นี้ใช่หรือไม่? ข้อมูลเดิมจะถูกลบ`,
+    replaceConfirm: (rows: string) =>
+      `แทนที่ข้อมูลเดิม ${rows} แถวด้วยไฟล์นี้ใช่หรือไม่? ข้อมูลเดิมจะถูกลบ`,
+    closing: {
+      batchMerges: {
+        add: "นำเข้าที่มา Batch ปิดบ่อ",
+        help: "Batch เดิมแต่ละตัว (และบ่อที่มา) ถูกรวมเป็น Batch 193 ตัวไหน ไฟล์ใหม่จะแทนที่ข้อมูลเดิมทั้งหมด",
+        hint: "รองรับไฟล์ CSV หรือ Excel ต้องมีคอลัมน์ Merged Batch, Original Batch และ Original Batch Quantity คอลัมน์ที่ไม่ตรงกับฐานข้อมูลจะถูกข้าม",
+        submit: "แทนที่ข้อมูลที่มา Batch",
+      },
+      mergedTests: {
+        add: "นำเข้าผลแล็บหลังปิดบ่อ",
+        help: "ค่าคุณภาพของ Batch 193 หลังปิดบ่อ ใช้ Sample Number ล่าสุดของแต่ละ Batch ไฟล์ใหม่จะแทนที่ข้อมูลเดิมทั้งหมด",
+        hint: "รองรับไฟล์ CSV หรือ Excel ต้องมีคอลัมน์ Batch และ Sample Number คอลัมน์ N/A จะถูกข้าม ส่วน %DRC จะบันทึกลง DRC",
+        submit: "แทนที่ผลแล็บหลังปิดบ่อ",
+      },
+    },
+    closingCounts: (rows: string, batches: string) =>
+      `${rows} แถว · ${batches} Batch`,
+    closingEmpty: "ยังไม่มีข้อมูล",
+    closingMissing:
+      "ยังไม่มีตารางในฐานข้อมูล กรุณา run sql/2026-11-11-pond-closing.sql",
   },
   progress: {
     title: "สถานะการนำเข้าข้อมูล",
@@ -36,6 +59,8 @@ const th = {
     validating: "กำลังตรวจข้อมูล",
     saving: "กำลังบันทึกข้อมูล",
     success: "นำเข้าข้อมูลสำเร็จ",
+    skipped: (rows: string) =>
+      `ข้าม ${rows} แถวที่มีอยู่ในระบบแล้ว (Batch, Entry Date และ Time of Entry ตรงกัน)`,
     error: "นำเข้าข้อมูลไม่สำเร็จ",
     rowsOf: (step: "validating" | "saving", done: number, total: number) =>
       `${step === "saving" ? "บันทึกแล้ว" : "ตรวจแล้ว"} ${done.toLocaleString("th-TH")} / ${total.toLocaleString("th-TH")} แถว`,
@@ -61,7 +86,7 @@ const th = {
   },
   cleaning: {
     title: "ล้างข้อมูลรายการยกเลิก",
-    rule: "รายการที่ Batch จังหวัด และอำเภอเดียวกันถือเป็นกลุ่มเดียวกัน กลุ่มที่บวกลบแล้วเป็น 0 จะถูกลบทั้งกลุ่ม และรายการติดลบจะหักล้างกับรายการบวกที่มีปริมาณและน้ำหนักเท่ากัน ส่วน Batch ที่ขึ้นต้นด้วย 193 ไม่ได้ใช้ จะถูกลบทั้งหมด",
+    rule: "รายการที่ Batch จังหวัด และอำเภอเดียวกันถือเป็นกลุ่มเดียวกัน กลุ่มที่บวกลบแล้วเป็น 0 จะถูกลบทั้งกลุ่ม และรายการติดลบจะหักล้างกับรายการบวกที่มีปริมาณและน้ำหนักเท่ากัน รวมถึง Batch 193 จากการปิดบ่อด้วย",
     loading: "กำลังตรวจสอบข้อมูล…",
     cleaning: "กำลังลบรายการที่หักล้างกัน…",
     duplicates: "Batch ซ้ำ (จังหวัด/อำเภอเดียวกัน)",
@@ -69,7 +94,6 @@ const th = {
     withCancellations: "กลุ่มที่มีรายการยกเลิก",
     fullyCancelled: "กลุ่มที่หักล้างกันหมด (รวมเป็น 0)",
     paired: "รายการที่จับคู่หักล้างกัน",
-    unused: "Batch 193 (ไม่ได้ใช้)",
     removable: "จะลบทั้งหมด",
     groups: (count: string) => `${count} กลุ่ม`,
     lines: (count: string) => `${count} รายการ`,
@@ -121,7 +145,12 @@ const en: typeof th = {
   title: "Import data",
   description: "Add or remove complete data sets, like a commit history",
   modesLabel: "Data to import",
-  modes: { materials: "Purchase lines", storage: "Stock balance" },
+  modes: {
+    materials: "Purchase lines",
+    storage: "Stock balance",
+    batchMerges: "Pond closing batches",
+    mergedTests: "Pond closing lab results",
+  },
   upload: {
     add: "Add a data set",
     help: "Import one CSV or Excel file as one record",
@@ -143,6 +172,26 @@ const en: typeof th = {
     storageEmpty: "No storage location data yet",
     storageConfirm: (rows) =>
       `Replace the current ${rows} storage rows with this file? The current rows will be deleted.`,
+    replaceConfirm: (rows) =>
+      `Replace the current ${rows} rows with this file? The current data will be deleted.`,
+    closing: {
+      batchMerges: {
+        add: "Import pond closing batches",
+        help: "Which original batches (and storage locations) went into each 193 batch. A new file replaces all current data.",
+        hint: "Supports CSV or Excel with Merged Batch, Original Batch and Original Batch Quantity columns. Unmatched columns are ignored.",
+        submit: "Replace batch sources",
+      },
+      mergedTests: {
+        add: "Import pond closing lab results",
+        help: "Quality of the 193 batches after closing; each batch uses its latest Sample Number. A new file replaces all current data.",
+        hint: "Supports CSV or Excel with Batch and Sample Number columns. N/A columns are ignored; %DRC maps to DRC.",
+        submit: "Replace lab results",
+      },
+    },
+    closingCounts: (rows, batches) => `${rows} rows · ${batches} batches`,
+    closingEmpty: "No data yet",
+    closingMissing:
+      "The table does not exist yet. Run sql/2026-11-11-pond-closing.sql first.",
   },
   progress: {
     title: "Import status",
@@ -151,6 +200,8 @@ const en: typeof th = {
     validating: "Checking data",
     saving: "Saving data",
     success: "Import complete",
+    skipped: (rows) =>
+      `Skipped ${rows} rows already imported (same Batch, Entry Date and Time of Entry)`,
     error: "Import failed",
     rowsOf: (step, done, total) =>
       `${step === "saving" ? "Saved" : "Checked"} ${done.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} rows`,
@@ -177,7 +228,7 @@ const en: typeof th = {
   },
   cleaning: {
     title: "Clean cancelled lines",
-    rule: "Lines with the same Batch, province and district form one group. Groups that net to 0 are removed entirely, and each negative line cancels a positive line of the same quantity and weight. Batches starting with 193 are not used and are removed entirely.",
+    rule: "Lines with the same Batch, province and district form one group. Groups that net to 0 are removed entirely, and each negative line cancels a positive line of the same quantity and weight. Merged 193 batches from closing a pond are cleaned the same way.",
     loading: "Checking data…",
     cleaning: "Removing cancelled lines…",
     duplicates: "Repeated batches (same province/district)",
@@ -185,7 +236,6 @@ const en: typeof th = {
     withCancellations: "Groups with cancellations",
     fullyCancelled: "Groups that fully cancel (net 0)",
     paired: "Lines cancelled in pairs",
-    unused: "Batch 193 (unused)",
     removable: "Total to remove",
     groups: (count) => `${count} groups`,
     lines: (count) => `${count} lines`,

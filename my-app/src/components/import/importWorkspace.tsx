@@ -1,9 +1,11 @@
 "use client";
 
-import type {
-  ImportBatchPage,
-  ImportMode,
-  ImportPageActions,
+import {
+  importModes,
+  type ImportBatchPage,
+  type ImportMode,
+  type ImportPageActions,
+  type TableSnapshotSummary,
 } from "@/src/core/models/import/importActions.model";
 import type {
   ImportProgress,
@@ -35,6 +37,8 @@ type ImportWorkspaceProps = {
   /** The import history; only purchase lines keep one. */
   list?: ImportBatchPage;
   storageSummary?: StorageLocationSummary;
+  /** Size of a pond closing table; null until the table is created. */
+  tableSummary?: TableSnapshotSummary | null;
 };
 
 type ImportWorkspaceState = {
@@ -47,6 +51,7 @@ type ImportWorkspaceState = {
   uploadFileName: string;
   processedRows: number;
   totalRows: number;
+  skippedRows: number;
   cleaningOpen: boolean;
 };
 
@@ -69,6 +74,7 @@ export class ImportWorkspace extends Component<
     uploadFileName: "",
     processedRows: 0,
     totalRows: 0,
+    skippedRows: 0,
     cleaningOpen: false,
   };
   private fileRef = createRef<HTMLInputElement>();
@@ -85,10 +91,12 @@ export class ImportWorkspace extends Component<
     const anchor = document.createElement("a");
 
     anchor.href = url;
-    anchor.download =
-      this.props.mode === "storage"
-        ? "rmss-storage-location-template.csv"
-        : "rmss-materials-template.csv";
+    anchor.download = {
+      materials: "rmss-materials-template.csv",
+      storage: "rmss-storage-location-template.csv",
+      batchMerges: "rmss-batch-merges-template.csv",
+      mergedTests: "rmss-merged-batch-tests-template.csv",
+    }[this.props.mode];
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -100,6 +108,7 @@ export class ImportWorkspace extends Component<
         pending: false,
         uploadPhase: "success",
         uploadProgress: 100,
+        skippedRows: event.skippedRows ?? 0,
       });
     } else if (event.stage === "error") {
       this.setState({
@@ -123,16 +132,20 @@ export class ImportWorkspace extends Component<
 
   private upload = () => {
     const { file, commitName } = this.state;
-    const { mode, storageSummary } = this.props;
+    const { mode, storageSummary, tableSummary } = this.props;
     const t = this.getText();
-    const isStorage = mode === "storage";
+    const isSnapshot = mode !== "materials";
+    const replacedRows =
+      mode === "storage" ? storageSummary?.rowCount : tableSummary?.rowCount;
 
-    if (!file || (!isStorage && !commitName.trim())) return;
+    if (!file || (!isSnapshot && !commitName.trim())) return;
     if (
-      isStorage &&
-      storageSummary?.rowCount &&
+      isSnapshot &&
+      replacedRows &&
       !window.confirm(
-        t.upload.storageConfirm(storageSummary.rowCount.toLocaleString()),
+        mode === "storage"
+          ? t.upload.storageConfirm(replacedRows.toLocaleString())
+          : t.upload.replaceConfirm(replacedRows.toLocaleString()),
       )
     )
       return;
@@ -140,7 +153,7 @@ export class ImportWorkspace extends Component<
 
     form.set("file", file);
     form.set("mode", mode);
-    if (!isStorage) form.set("commitName", commitName.trim());
+    if (!isSnapshot) form.set("commitName", commitName.trim());
     const request = new XMLHttpRequest();
 
     request.open("POST", "/api/import");
@@ -152,6 +165,7 @@ export class ImportWorkspace extends Component<
       uploadError: "",
       uploadFileName: file.name,
       processedRows: 0,
+      skippedRows: 0,
       totalRows: 0,
     });
 
@@ -243,12 +257,12 @@ export class ImportWorkspace extends Component<
         aria-label={t.modesLabel}
         className="inline-flex w-fit rounded-xl border border-separator bg-surface-secondary p-1"
       >
-        {(["materials", "storage"] as const).map((item) => (
+        {importModes.map((item) => (
           <Link
             key={item}
             aria-current={item === mode ? "page" : undefined}
             className="rounded-lg px-4 py-2 text-sm font-semibold text-muted hover:text-accent aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground aria-[current=page]:shadow-sm"
-            href={item === "storage" ? "/import?mode=storage" : "/import"}
+            href={item === "materials" ? "/import" : `/import?mode=${item}`}
           >
             {t.modes[item]}
           </Link>
@@ -258,10 +272,22 @@ export class ImportWorkspace extends Component<
   }
 
   private renderUpload() {
-    const { mode, storageSummary } = this.props;
+    const { mode, storageSummary, tableSummary } = this.props;
     const { commitName, file, pending } = this.state;
     const t = this.getText().upload;
     const isStorage = mode === "storage";
+    const isSnapshot = mode !== "materials";
+    const text =
+      mode === "batchMerges" || mode === "mergedTests"
+        ? t.closing[mode]
+        : isStorage
+          ? {
+              add: t.storageAdd,
+              help: t.storageHelp,
+              hint: t.storageHint,
+              submit: t.storageSubmit,
+            }
+          : { add: t.add, help: t.help, hint: t.fileHint, submit: t.submit };
 
     return (
       <Panel>
@@ -280,10 +306,10 @@ export class ImportWorkspace extends Component<
               {t.template}
             </Button>
           }
-          description={isStorage ? t.storageHelp : t.help}
-          title={isStorage ? t.storageAdd : t.add}
+          description={text.help}
+          title={text.add}
         />
-        {isStorage ? null : (
+        {isSnapshot ? null : (
           <Input
             className="max-w-xl"
             inputProps={{ maxLength: 255 }}
@@ -310,18 +336,32 @@ export class ImportWorkspace extends Component<
           <Button
             borderRadius="xl"
             className="h-auto px-5 py-3 font-bold"
-            isDisabled={!file || (!isStorage && !commitName.trim()) || pending}
+            isDisabled={!file || (!isSnapshot && !commitName.trim()) || pending}
             type="button"
             variant="primary"
             onClick={this.upload}
           >
             <Upload size={17} />
-            {isStorage ? t.storageSubmit : t.submit}
+            {text.submit}
           </Button>
         </div>
-        <p className="text-xs text-muted">
-          {isStorage ? t.storageHint : t.fileHint}
-        </p>
+        <p className="text-xs text-muted">{text.hint}</p>
+        {isSnapshot && !isStorage ? (
+          <p className="flex items-center gap-2 rounded-xl bg-surface-secondary px-4 py-3 text-sm">
+            <Warehouse className="shrink-0 text-accent" size={18} />
+            <span className="font-semibold">{t.storageCurrent}:</span>
+            <span className="text-muted">
+              {tableSummary === null
+                ? t.closingMissing
+                : tableSummary?.rowCount
+                  ? t.closingCounts(
+                      tableSummary.rowCount.toLocaleString(),
+                      tableSummary.batchCount.toLocaleString(),
+                    )
+                  : t.closingEmpty}
+            </span>
+          </p>
+        ) : null}
         {isStorage ? (
           <p className="flex items-center gap-2 rounded-xl bg-surface-secondary px-4 py-3 text-sm">
             <Warehouse className="shrink-0 text-accent" size={18} />
@@ -355,6 +395,7 @@ export class ImportWorkspace extends Component<
             phase={uploadPhase}
             processedRows={this.state.processedRows}
             progress={this.state.uploadProgress}
+            skippedRows={this.state.skippedRows}
             totalRows={this.state.totalRows}
             onClose={this.closeUploadModal}
           />

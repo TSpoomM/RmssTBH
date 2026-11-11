@@ -10,8 +10,10 @@ import {
 
 import { UserError } from "@/src/lib/userError";
 import { dbPool } from "@/src/lib/db";
+import { ImportTime } from "@/src/lib/importTime";
 import { clearQueryCache } from "@/src/lib/queryCache";
 import {
+  batchKeyColumnName,
   derivedMaterialColumns,
   materialTableName,
 } from "@/src/core/services/summary/sql";
@@ -23,11 +25,38 @@ type BatchRow = RowDataPacket & {
   createdAt: Date | string;
 };
 type CountRow = RowDataPacket & { total: number };
+type EntryRow = RowDataPacket & {
+  batch: string;
+  entryDate: string | null;
+  entryTime: string | null;
+};
 
 const batchTable = "`tb_material_imports`";
 const materialTable = `\`${materialTableName}\``;
 const batchColumn = "rmss_import_batch_id";
 const legacyRowId = "rmss_record_id";
+const batchColumnName = "Batch";
+const entryDateColumn = "Entry Date";
+const entryTimeColumn = "Time of Entry";
+/** Batches looked up per query when checking for lines already imported. */
+const batchesPerLookup = 1000;
+
+// A line is the same one again when its batch was entered at the same date
+// and time. Batches compare without case, as in the database; times are
+// compared as HH:MM:SS whatever way the file wrote them.
+const entryKey = (
+  batch: string,
+  date: string | null,
+  time: string | null,
+) => {
+  const rawTime = (time ?? "").trim();
+
+  return JSON.stringify([
+    batch.trim().toUpperCase(),
+    date ?? "",
+    ImportTime.normalize(rawTime) ?? rawTime,
+  ]);
+};
 
 export class MaterialImportService {
   columns() {
@@ -79,11 +108,19 @@ export class MaterialImportService {
 
     if (!name || name.length > 255)
       throw new UserError("ชื่อ commit ต้องมี 1–255 ตัวอักษร");
-    const { headers, rows } = await readImportFile(
+    const { headers, rows: fileRows } = await readImportFile(
       file,
       await this.columns(),
       onProgress,
+      [batchColumnName, entryDateColumn, entryTimeColumn],
     );
+    const rows = await this.skipImportedLines(headers, fileRows);
+    const skippedRows = fileRows.length - rows.length;
+
+    if (!rows.length)
+      throw new UserError(
+        `ทุกแถวในไฟล์ (${skippedRows.toLocaleString("th-TH")} แถว) มีอยู่ในระบบแล้ว ไม่มีข้อมูลใหม่ให้นำเข้า`,
+      );
     const connection = await dbPool.getConnection();
 
     try {
@@ -103,13 +140,64 @@ export class MaterialImportService {
       await connection.commit();
       clearQueryCache();
 
-      return 1;
+      return { importedRows: totalRows, skippedRows };
     } catch (error) {
       await connection.rollback();
       throw error;
     } finally {
       connection.release();
     }
+  }
+
+  /**
+   * Leaves out the lines an earlier import already brought in: the same
+   * Batch with the same Entry Date and Time of Entry. Lines without a batch
+   * are always kept. Repeats within the file itself are kept too, as a
+   * purchase and its cancellation can share a batch.
+   */
+  private async skipImportedLines(headers: string[], rows: unknown[][]) {
+    const [batchIndex, dateIndex, timeIndex] = [
+      batchColumnName,
+      entryDateColumn,
+      entryTimeColumn,
+    ].map((name) => headers.indexOf(name));
+    const text = (value: unknown) =>
+      value === null || value === undefined ? null : String(value);
+    const batchOf = (row: unknown[]) => (text(row[batchIndex]) ?? "").trim();
+    const batches = [
+      ...new Set(
+        rows.map((row) => batchOf(row).toUpperCase()).filter(Boolean),
+      ),
+    ];
+    const imported = new Set<string>();
+
+    for (let index = 0; index < batches.length; index += batchesPerLookup) {
+      const chunk = batches.slice(index, index + batchesPerLookup);
+      const [existing] = await dbPool.query<EntryRow[]>(
+        `SELECT \`${batchKeyColumnName}\` AS batch,
+          DATE_FORMAT(\`${entryDateColumn}\`, '%Y-%m-%d') AS entryDate,
+          \`${entryTimeColumn}\` AS entryTime
+         FROM ${materialTable}
+         WHERE \`${batchKeyColumnName}\` IN (${chunk.map(() => "?").join(", ")})`,
+        chunk,
+      );
+
+      existing.forEach((row) =>
+        imported.add(entryKey(row.batch, row.entryDate, row.entryTime)),
+      );
+    }
+    if (!imported.size) return rows;
+
+    return rows.filter((row) => {
+      const batch = batchOf(row);
+
+      return (
+        !batch ||
+        !imported.has(
+          entryKey(batch, text(row[dateIndex]), text(row[timeIndex])),
+        )
+      );
+    });
   }
 
   async delete(ids: number[]) {

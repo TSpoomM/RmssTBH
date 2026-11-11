@@ -1,6 +1,7 @@
-import type {
-  ImportMode,
-  ImportPageActions,
+import {
+  importModes,
+  type ImportMode,
+  type ImportPageActions,
 } from "@/src/core/models/import/importActions.model";
 
 import {
@@ -13,6 +14,7 @@ import {
 import { ImportWorkspace } from "@/src/components/import/importWorkspace";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
+import { MergedBatchImportService } from "@/src/core/services/import/mergedBatchImport.service";
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
 import { getServerLanguage } from "@/src/lib/language";
 
@@ -27,9 +29,18 @@ const actions: ImportPageActions = {
   getDataCleaningPreview,
 };
 
-// Loads what the chosen mode needs: the storage table's size, or a page of
+// Loads what the chosen mode needs: the replaced table's size, or a page of
 // the purchase import history.
 const loadMode = async (mode: ImportMode, page: number) => {
+  if (mode === "batchMerges" || mode === "mergedTests") {
+    const service = new MergedBatchImportService(mode);
+    const [columns, tableSummary] = await Promise.all([
+      service.columns(),
+      service.summary(),
+    ]);
+
+    return { columns, tableSummary };
+  }
   if (mode === "storage") {
     const service = new StorageLocationImportService();
     const [columns, storageSummary] = await Promise.all([
@@ -54,7 +65,7 @@ export default async function ImportPage({ searchParams }: PageProps) {
     searchParams,
     getServerLanguage(),
   ]);
-  const mode: ImportMode = modeParam === "storage" ? "storage" : "materials";
+  const mode = importModes.find((item) => item === modeParam) ?? "materials";
   const { columns, ...data } = await loadMode(mode, Number(page ?? 1));
 
   return (

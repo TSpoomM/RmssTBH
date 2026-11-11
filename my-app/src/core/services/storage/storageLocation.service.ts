@@ -2,6 +2,7 @@ import type { RowDataPacket } from "mysql2";
 import type {
   StorageBatchModel,
   StorageLocationModel,
+  StoragePondClosing,
   StorageQualityKey,
   StorageQualityValues,
   StorageVolumeShare,
@@ -14,6 +15,7 @@ import {
   storageLocationTableName,
   storagePlantColumn,
 } from "./storageSql";
+import { readMergedBatches } from "./mergedBatches";
 
 import { MaterialQueryService } from "@/src/core/services/summary/materialQuery";
 import {
@@ -34,6 +36,10 @@ import {
   type StorageRecommendation,
 } from "@/src/lib/storageRecommendation";
 import { toNumber } from "@/src/lib/formatters";
+import {
+  findOriginPond,
+  resolveMergedBatches,
+} from "@/src/lib/mergedBatchQuality";
 import {
   meetsStorageLimits,
   storageQualityKeys,
@@ -178,7 +184,8 @@ const getLocationFactories = (
 // batch takes the quality of its purchase lines (cancellations netted, as on
 // the %DRC page), then batches are grouped by location. Every purchase line
 // counts, whatever its date: the stock is what is stored now, however long
-// ago it was bought.
+// ago it was bought. A merged batch from closing a pond (193, in PS00) has no
+// purchase lines of its own; see `resolveMergedBatches`.
 export class StorageLocationService extends MaterialQueryService {
   // Batches need the purchase lines themselves, not the summary.
   protected async getBaseSource() {
@@ -250,10 +257,38 @@ export class StorageLocationService extends MaterialQueryService {
     if (!stored.length) return [];
 
     const batchList = stored.map((row) => row.batch);
-    const [qualityByBatch, factoryByBatch] = await Promise.all([
-      this.getBatchQuality(batchList),
-      getBatchFactories(batchList),
-    ]);
+    const { qualityByBatch, factoryByBatch, sources } =
+      await this.getStoredBatches(batchList);
+    // A merged batch is listed in the pond it came from, where the rubber
+    // stays, rather than where the system moved it.
+    const closings = new Map<string, StoragePondClosing>();
+    const names = new Map(
+      stored.flatMap((row): [string, string][] =>
+        row.name ? [[locationKeyOf(row), row.name]] : [],
+      ),
+    );
+
+    stored.forEach((row) => {
+      const pond = findOriginPond(row.batch, sources, row.location);
+
+      if (
+        !pond ||
+        (pond.plant === row.plant && pond.location === row.location)
+      )
+        return;
+      const key = locationKeyOf(pond);
+      const closing = closings.get(key) ?? { mergedBatches: [] };
+
+      closing.mergedBatches.push({
+        batch: row.batch,
+        systemPlant: row.plant ?? "-",
+        systemLocation: row.location ?? "-",
+      });
+      closings.set(key, closing);
+      row.plant = pond.plant;
+      row.location = pond.location;
+      row.name = names.get(key) ?? null;
+    });
     const locationFactories = getLocationFactories(stored, factoryByBatch);
     const locations = new Map<
       string,
@@ -297,6 +332,9 @@ export class StorageLocationService extends MaterialQueryService {
             0,
           ),
           averages: averageValues(batches),
+          ...(closings.has(locationKeyOf(location))
+            ? { closing: closings.get(locationKeyOf(location)) }
+            : {}),
         };
       })
       .sort(
@@ -304,6 +342,31 @@ export class StorageLocationService extends MaterialQueryService {
           compareNames(first.location, second.location) ||
           compareNames(first.plant, second.plant),
       );
+  }
+
+  // Quality and factory of each stored batch: purchased batches from their
+  // purchase lines, merged batches from their tests and original batches.
+  private async getStoredBatches(batches: string[]) {
+    const [qualityByBatch, factoryByBatch, merged] = await Promise.all([
+      this.getBatchQuality(batches),
+      getBatchFactories(batches),
+      readMergedBatches(batches),
+    ]);
+    const originals = merged.purchasedOriginals.filter(
+      (batch) => !qualityByBatch.has(batch),
+    );
+    const purchased = originals.length
+      ? new Map([...qualityByBatch, ...(await this.getBatchQuality(originals))])
+      : qualityByBatch;
+
+    resolveMergedBatches(batches, { ...merged, purchased }).forEach(
+      (quality, key) => qualityByBatch.set(key, quality),
+    );
+    merged.factories.forEach((factory, key) => {
+      if (!factoryByBatch.has(key)) factoryByBatch.set(key, factory);
+    });
+
+    return { qualityByBatch, factoryByBatch, sources: merged.sources };
   }
 
   // Batches are passed as constants: MariaDB matches a long IN list quickly,

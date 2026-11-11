@@ -16,8 +16,6 @@ import {
   grossWeightColumnName,
   provinceExpression,
   quantityColumnName,
-  unusedBatchPredicate,
-  usedBatchPredicate,
 } from "@/src/core/services/summary/sql";
 
 type CancelledLineRow = RowDataPacket & {
@@ -37,9 +35,7 @@ type GroupSummaryRow = RowDataPacket & {
 
 type LineCountRow = RowDataPacket & {
   negativeLines: number | string | null;
-  unusedBatchLines: number | string | null;
 };
-type RecordIdRow = RowDataPacket & { rmss_record_id: number };
 type ImportCountRow = RowDataPacket & {
   importId: number;
   lineCount: number | string;
@@ -70,7 +66,7 @@ const groupKindFilters: Record<DataCleaningGroupKind, string> = {
 
 // Removes the purchase lines that cancellations reverse, using the same rule
 // as %DRC (see `cancelledDrcLineQuery`), so every page sees the cleaned data.
-// Lines of unused batches are removed too and left out of the groups.
+// Merged (193) batches from closing a pond are kept and cleaned the same way.
 export class DataCleaningService {
   async preview(): Promise<DataCleaningPreview> {
     const [[[groups]], [[counts]], cancelled] = await Promise.all([
@@ -89,15 +85,13 @@ export class DataCleaningService {
             SUM(${quantity} < 0) AS negativeLines,
             SUM(${quantity}) AS netQuantity
           FROM ${materialTable}
-          WHERE ${batchExpression} IS NOT NULL AND ${usedBatchPredicate}
+          WHERE ${batchExpression} IS NOT NULL
           GROUP BY ${batchExpression}, ${provinceExpression}, ${districtExpression}
           HAVING COUNT(*) > 1
         ) AS batch_group
       `),
       dbPool.query<LineCountRow[]>(`
-        SELECT
-          SUM(${quantity} < 0 AND ${usedBatchPredicate}) AS negativeLines,
-          SUM(COALESCE(${unusedBatchPredicate}, 0)) AS unusedBatchLines
+        SELECT SUM(${quantity} < 0) AS negativeLines
         FROM ${materialTable}
       `),
       this.findCancelledLines(dbPool),
@@ -119,7 +113,6 @@ export class DataCleaningService {
       removableNegativeLines,
       remainingNegativeLines:
         Number(counts.negativeLines ?? 0) - removableNegativeLines,
-      unusedBatchLines: Number(counts.unusedBatchLines ?? 0),
     };
   }
 
@@ -132,7 +125,7 @@ export class DataCleaningService {
         ${provinceExpression} AS province,
         ${districtExpression} AS district
       FROM ${materialTable}
-      WHERE ${batchExpression} IS NOT NULL AND ${usedBatchPredicate}
+      WHERE ${batchExpression} IS NOT NULL
       GROUP BY ${batchExpression}, ${provinceExpression}, ${districtExpression}
       HAVING COUNT(*) > 1 AND ${groupKindFilters[kind]}
     `);
@@ -204,22 +197,15 @@ export class DataCleaningService {
     return [...groups.values()];
   }
 
-  // Deletes the cancelled lines and the unused batches, and lowers each
-  // import's row count to match.
+  // Deletes the cancelled lines and lowers each import's row count to match.
   async clean() {
     const connection = await dbPool.getConnection();
 
     try {
       await connection.beginTransaction();
-      const [unusedRows] = await connection.query<RecordIdRow[]>(
-        `SELECT rmss_record_id FROM ${materialTable} WHERE ${unusedBatchPredicate}`,
+      const ids = (await this.findCancelledLines(connection)).map(
+        (line) => line.rmss_record_id,
       );
-      const ids = [
-        ...(await this.findCancelledLines(connection)).map(
-          (line) => line.rmss_record_id,
-        ),
-        ...unusedRows.map((row) => Number(row.rmss_record_id)),
-      ];
 
       if (ids.length) {
         const idList = ids.join(", ");

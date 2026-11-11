@@ -16,7 +16,7 @@ import {
   quantityColumnName,
   summaryStateTableName,
   summaryTableName,
-  usedBatchPredicate,
+  purchaseBatchPredicate,
 } from "./sql";
 
 import { dbPool } from "@/src/lib/db";
@@ -48,7 +48,7 @@ const sharedKeyColumns = [
   "Vendor Name",
 ];
 
-const drcLine = `${usedBatchPredicate} AND ${quote(drcCancelledColumnName)} = 0 AND ${lineDrcExpression} BETWEEN 1 AND 100`;
+const drcLine = `${quote(drcCancelledColumnName)} = 0 AND ${lineDrcExpression} BETWEEN 1 AND 100`;
 const quantity = quote(quantityColumnName);
 
 const lineTotals: [column: string, expression: string][] = [
@@ -69,10 +69,13 @@ const buildInsertSql = (
     )
     SELECT ${[...keyColumns, ...totals.map(([, expression]) => expression)].join(",\n      ")}
     FROM ${quote(materialTableName)}
+    WHERE ${purchaseBatchPredicate}
     GROUP BY ${keyColumns.join(", ")}
   `;
 };
 
+// Merged (193) batch lines are left out of both summaries, so every
+// dashboard counts each purchase once.
 // Volumes and %DRC by day: small, and growing with the days and vendors
 // bought from rather than with the lines. The local names feed the filter.
 const buildSummarySql = buildInsertSql(

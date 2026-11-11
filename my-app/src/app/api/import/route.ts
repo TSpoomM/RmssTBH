@@ -3,6 +3,7 @@ import type { ImportProgressEvent } from "@/src/core/models/import/importProgres
 import { revalidatePath } from "next/cache";
 
 import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
+import { MergedBatchImportService } from "@/src/core/services/import/mergedBatchImport.service";
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
 import { warmDashboardCache } from "@/src/lib/cacheWarmup";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
@@ -72,20 +73,23 @@ export async function POST(request: Request) {
           const file = form.get("file");
           const commitName = form.get("commitName");
           const mode = form.get("mode") ?? "materials";
+          let skippedRows: number | undefined;
 
           if (!(file instanceof File))
             throw new UserError("กรุณาเลือกไฟล์ CSV หรือ Excel");
 
           if (mode === "storage") {
             await new StorageLocationImportService().importFile(file, emit);
+          } else if (mode === "batchMerges" || mode === "mergedTests") {
+            await new MergedBatchImportService(mode).importFile(file, emit);
           } else if (mode === "materials") {
             if (typeof commitName !== "string")
               throw new UserError("กรุณาใส่ชื่อ commit");
-            await new MaterialImportService().importFile(
+            ({ skippedRows } = await new MaterialImportService().importFile(
               file,
               commitName,
               emit,
-            );
+            ));
           } else {
             throw new UserError("โหมดนำเข้าไม่ถูกต้อง");
           }
@@ -97,7 +101,7 @@ export async function POST(request: Request) {
           } catch (error) {
             console.error("Refreshing import pages failed", error);
           }
-          emit({ stage: "complete", percent: 100 });
+          emit({ stage: "complete", percent: 100, skippedRows });
         } catch (error) {
           console.error("Import upload failed", error);
           emit({

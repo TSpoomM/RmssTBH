@@ -19,6 +19,7 @@ import {
   ChevronsUpDown,
   Factory,
   Lightbulb,
+  Lock,
   Warehouse,
 } from "lucide-react";
 
@@ -29,6 +30,7 @@ import { CustomerGradeManager } from "@/src/components/storage/customerGradeMana
 import { LimitPills } from "@/src/components/storage/limitPills";
 import { StorageFilterBar } from "@/src/components/storage/storageFilterBar";
 import {
+  describeSystemLocations,
   formatStorageNumber,
   StorageLocationModal,
 } from "@/src/components/storage/storageLocationModal";
@@ -125,8 +127,11 @@ const valueGridClassName =
 const locationKey = (location: StorageLocationModel) =>
   `${location.plant}|${location.location}`;
 
-/** How the location list is split: not at all, or into tabs per factory. */
-type GroupMode = "none" | "factory";
+/**
+ * How the location list is split: not at all, into tabs per factory, or only
+ * the merged batches of closing ponds, where the system holds them (PS00).
+ */
+type GroupMode = "none" | "factory" | "closing";
 
 type LocationGroup = {
   key: string;
@@ -136,7 +141,7 @@ type LocationGroup = {
   batchCount: number;
 };
 
-const groupModes: GroupMode[] = ["none", "factory"];
+const groupModes: GroupMode[] = ["none", "factory", "closing"];
 
 const markerOrder: MaterialMarker[] = ["tnr", "fsc"];
 
@@ -422,6 +427,15 @@ export class StoragePageView extends Component<
                   {location.name ?? " "}
                 </span>
               </span>
+              {location.closing ? (
+                <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-md bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning">
+                  <Lock className="shrink-0" size={12} />
+                  <span className="truncate">
+                    {t.closing.badge} ·{" "}
+                    {t.closing.system(describeSystemLocations(location))}
+                  </span>
+                </span>
+              ) : null}
               {/* One line each, whatever their width: the factory (with the
                   TNR / FSC badges), then the batches with quality data. */}
               <span className="flex flex-col items-start gap-1 text-xs">
@@ -641,6 +655,97 @@ export class StoragePageView extends Component<
     );
   }
 
+  // One row per merged batch the system holds in PS00, with the pond its
+  // rubber is actually in; opening a row shows that pond.
+  private renderClosing(locations: StorageLocationModel[]) {
+    const t = this.getText();
+    const tonUnit = getDictionary(this.props.language).charts.tonUnit;
+    const rows = locations.flatMap((location) =>
+      (location.closing?.mergedBatches ?? []).map((merged) => ({
+        location,
+        merged,
+        quality: location.batches.find((batch) => batch.batch === merged.batch),
+      })),
+    );
+
+    if (!rows.length)
+      return (
+        <p className="rounded-xl border border-dashed border-separator px-4 py-10 text-center text-sm text-muted">
+          {t.closing.none}
+        </p>
+      );
+
+    return (
+      <ul className="flex flex-col gap-2">
+        {rows.map(({ location, merged, quality }) => (
+          <li key={`${locationKey(location)}|${merged.batch}`}>
+            <Button.Native
+              className="group flex w-full flex-col gap-4 rounded-xl border border-separator/70 bg-surface p-4 text-left transition-colors hover:border-accent/60 hover:bg-accent-soft/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:flex-row lg:items-center"
+              onClick={() => this.setState({ viewing: locationKey(location) })}
+            >
+              <span className="flex min-w-0 items-start gap-3 lg:w-80 lg:shrink-0">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-warning-soft text-warning">
+                  <Lock size={19} />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold">
+                      {merged.systemPlant} · {merged.systemLocation}
+                    </span>
+                    <span className="block truncate text-xs text-muted">
+                      {t.batch} {merged.batch}
+                    </span>
+                  </span>
+                  <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-md bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning">
+                    <Warehouse className="shrink-0" size={12} />
+                    <span className="truncate">
+                      {t.closing.fromPond(
+                        `${location.plant} · ${location.location}${location.name ? ` — ${location.name}` : ""}`,
+                      )}
+                    </span>
+                  </span>
+                </span>
+              </span>
+              <span
+                className={clsx(
+                  valueGridClassName,
+                  "border-t border-separator/60 pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4",
+                )}
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-xs text-muted">
+                    {t.volume}
+                  </span>
+                  <span className="text-base font-extrabold tabular-nums text-accent">
+                    {quality ? this.format(quality.volumeTon, 0) : "-"}
+                  </span>{" "}
+                  <span className="text-xs font-bold text-muted">
+                    {tonUnit}
+                  </span>
+                </span>
+                {qualityColumns.map((key) => (
+                  <span key={key} className="min-w-0">
+                    <span className="block truncate text-xs text-muted">
+                      {storageQualityLabels[key]}
+                    </span>
+                    <span className="text-base font-bold tabular-nums">
+                      {this.format(quality?.values[key] ?? null)}
+                    </span>
+                  </span>
+                ))}
+              </span>
+              <ChevronRight
+                aria-hidden
+                className="hidden shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent lg:block"
+                size={18}
+              />
+            </Button.Native>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   // Grouped, the list is split into tabs rather than one heading after
   // another.
   private renderLocations() {
@@ -648,6 +753,7 @@ export class StoragePageView extends Component<
     const { groupMode, activeGroup } = this.state;
     const t = this.getText().group;
 
+    if (groupMode === "closing") return this.renderClosing(locations);
     if (groupMode === "none") {
       return (
         <div className="flex flex-col gap-2">

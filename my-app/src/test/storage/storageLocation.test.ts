@@ -18,6 +18,15 @@ const db = vi.hoisted(() => ({
 vi.mock("@/src/lib/db", () => ({
   dbPool: { query: db.query, getConnection: async () => db.connection },
 }));
+// No pond has been closed here; mergedBatchQuality.test.ts covers merged batches.
+vi.mock("@/src/core/services/storage/mergedBatches", () => ({
+  readMergedBatches: async () => ({
+    sources: new Map(),
+    tests: new Map(),
+    factories: new Map(),
+    purchasedOriginals: [],
+  }),
+}));
 
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
 import { StorageLocationService } from "@/src/core/services/storage/storageLocation.service";

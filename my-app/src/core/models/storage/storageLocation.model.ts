@@ -52,6 +52,22 @@ export type StorageLocationModel = {
   matchVolumeTon: number;
   /** Volume-weighted averages over the matching batches. */
   averages: StorageQualityValues;
+  /** Set while the pond is closed (ปิดบ่อ): its rubber is here but the system holds it elsewhere. */
+  closing?: StoragePondClosing;
+};
+
+/**
+ * A pond being closed: no rubber is added until it is used up. The system
+ * moved its batches, merged, to another location (PS00); they are shown
+ * here, where the rubber actually is, until they leave the stock.
+ */
+export type StoragePondClosing = {
+  mergedBatches: {
+    batch: string;
+    /** Where the system holds the batch, such as "PS00". */
+    systemPlant: string;
+    systemLocation: string;
+  }[];
 };
 
 /** How much the storage location table holds. */

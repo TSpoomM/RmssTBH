@@ -9,7 +9,7 @@ import {
   lineDrcExpression,
   materialTableName,
   quantityColumnName,
-  usedBatchPredicate,
+  purchaseBatchPredicate,
   validDrcPredicate,
 } from "../../core/services/summary/sql";
 
@@ -19,7 +19,7 @@ import {
 const buildDrcLineSource = (cancelledLineIds: number[]) => `(
   SELECT material.*, ${lineDrcExpression} AS lineDrc
   FROM \`${materialTableName}\` AS material
-  WHERE ${usedBatchPredicate}
+  WHERE ${purchaseBatchPredicate}
   ${cancelledLineIds.length ? `AND material.rmss_record_id NOT IN (${cancelledLineIds.join(", ")})` : ""}
 )`;
 

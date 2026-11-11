@@ -12,8 +12,6 @@ export type DataCleaningPreview = {
   removablePositiveLines: number;
   removableNegativeLines: number;
   remainingNegativeLines: number;
-  // Lines of unused batches (Batch starting with 193), removed outright.
-  unusedBatchLines: number;
 };
 
 // Repeated groups by outcome: every line removed, some lines left after

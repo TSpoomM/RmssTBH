@@ -8,7 +8,13 @@ export type ImportProgress = {
 export type ImportProgressEvent =
   | ImportProgress
   | {
-      stage: "complete" | "error";
+      stage: "complete";
+      percent: number;
+      /** Lines left out because an earlier import already holds them. */
+      skippedRows?: number;
+    }
+  | {
+      stage: "error";
       percent: number;
       error?: string;
     };

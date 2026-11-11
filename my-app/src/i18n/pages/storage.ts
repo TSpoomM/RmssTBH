@@ -14,6 +14,14 @@ const th = {
     `มีข้อมูลคุณภาพ ${count} จาก ${total} Batch`,
   noQuality: (count: string) => `ไม่มีข้อมูลคุณภาพ ${count} Batch`,
   unknownFactory: "ไม่พบ Batch ในข้อมูลการรับยาง",
+  closing: {
+    badge: "กำลังปิดบ่อ",
+    system: (locations: string) => `ในระบบอยู่ที่ ${locations}`,
+    fromPond: (pond: string) => `มาจากบ่อ ${pond}`,
+    none: "ไม่มีบ่อที่กำลังปิดอยู่",
+    detail: (batches: string, locations: string) =>
+      `บ่อนี้กำลังปิดบ่อ ไม่แนะนำให้เติมยางจนกว่าจะใช้หมด ยางยังอยู่ที่บ่อนี้ แต่ในระบบถูกรวมเป็น Batch ${batches} และย้ายไปอยู่ที่ ${locations}`,
+  },
   volume: "ปริมาณคงเหลือ",
   average: "เฉลี่ย",
   batch: "Batch",
@@ -70,7 +78,11 @@ const th = {
   },
   group: {
     label: "",
-    modes: { none: "ไม่จัดกลุ่ม", factory: "โรงงาน" },
+    modes: {
+      none: "ทั้งหมด",
+      factory: "แยกตามโรงงาน",
+      closing: "บ่อที่ปิดอยู่ (PS00)",
+    },
     all: "ทั้งหมด",
     approvedOnly: (factories: string) =>
       `เฉพาะบ่อของโรงงานที่ approve: ${factories}`,
@@ -162,6 +174,14 @@ const en: typeof th = {
     `${count} of ${total} batches have quality data`,
   noQuality: (count) => `${count} batches without quality data`,
   unknownFactory: "Batches not in purchase data",
+  closing: {
+    badge: "Closing",
+    system: (locations) => `In the system at ${locations}`,
+    fromPond: (pond) => `From pond ${pond}`,
+    none: "No pond is closing",
+    detail: (batches, locations) =>
+      `This pond is closing: not suggest to added until it is used up. The rubber is still here, but the system merged it into batch ${batches} and moved it to ${locations}.`,
+  },
   volume: "Purchased",
   average: "Avg",
   batch: "Batch",
@@ -218,7 +238,7 @@ const en: typeof th = {
   },
   group: {
     label: "Group by",
-    modes: { none: "None", factory: "Factory" },
+    modes: { none: "Overall", factory: "Factory", closing: "Closing (PS00)" },
     all: "All",
     approvedOnly: (factories) =>
       `Only locations of approving factories: ${factories}`,

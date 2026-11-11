@@ -29,9 +29,12 @@ export const districtExpression = "NULLIF(TRIM(`District Name`), '')";
 export const subdistrictExpression = "NULLIF(TRIM(`Origin Name`), '')";
 export const grossWeightColumnName = "Gross weight";
 export const batchExpression = "NULLIF(TRIM(`Batch`), '')";
-// Batches starting with 193 are not used; data cleaning deletes them.
-export const unusedBatchPredicate = `${batchExpression} LIKE '193%'`;
-export const usedBatchPredicate = `COALESCE(${batchExpression}, '') NOT LIKE '193%'`;
+// Closing a pond (ปิดบ่อ) merges its batches into a new batch starting with
+// 193, stored in PS00. Those lines move rubber already counted under the
+// original batches, so the purchase dashboards leave them out; they are kept
+// for the storage pages.
+export const mergedBatchPredicate = `${batchExpression} LIKE '193%'`;
+export const purchaseBatchPredicate = `COALESCE(${batchExpression}, '') NOT LIKE '193%'`;
 
 const batchAreaPartition = `${batchExpression}, ${provinceExpression}, ${districtExpression}`;
 const lineSizePartition = `${batchAreaPartition}, ABS(\`${quantityColumnName}\`), ABS(\`${grossWeightColumnName}\`)`;
@@ -56,7 +59,7 @@ export const cancelledDrcLineQuery = `
     INNER JOIN (
       SELECT DISTINCT ${batchExpression} AS batchKey
       FROM \`${materialTableName}\`
-      WHERE \`${quantityColumnName}\` < 0 AND ${batchExpression} IS NOT NULL AND ${usedBatchPredicate}
+      WHERE \`${quantityColumnName}\` < 0 AND ${batchExpression} IS NOT NULL
     ) AS cancelled_batch ON cancelled_batch.batchKey = ${batchExpression}
   ) AS ranked_line
   WHERE batchQuantity = 0
@@ -79,12 +82,12 @@ export const derivedMaterialColumns = [
   batchKeyColumnName,
 ];
 
-// Purchase lines for %DRC (`lineDrc`), without unused batches and cancelled
-// lines; every line left over, positive or negative, is used as is.
+// Purchase lines for %DRC (`lineDrc`), without merged (193) batches and
+// cancelled lines; every line left over, positive or negative, is used as is.
 export const drcLineSource = `(
   SELECT material.*, ${lineDrcExpression} AS lineDrc
   FROM \`${materialTableName}\` AS material
-  WHERE ${usedBatchPredicate} AND material.\`${drcCancelledColumnName}\` = 0
+  WHERE ${purchaseBatchPredicate} AND material.\`${drcCancelledColumnName}\` = 0
 )`;
 
 // Changes whenever an import is added, deleted or cleaned (cleaning lowers an

@@ -49,9 +49,7 @@ type Section = {
 };
 
 const removableLines = (preview: DataCleaningPreview) =>
-  preview.removablePositiveLines +
-  preview.removableNegativeLines +
-  preview.unusedBatchLines;
+  preview.removablePositiveLines + preview.removableNegativeLines;
 
 // Previews what data cleaning would remove, lists the batches behind each
 // figure, and runs the clean once confirmed.
@@ -172,7 +170,6 @@ export class DataCleaningModal extends Component<
         ),
       ],
       [t.paired, t.lines(format(preview.pairedLines))],
-      [t.unused, t.lines(format(preview.unusedBatchLines))],
     ];
 
     return (
@@ -196,9 +193,6 @@ export class DataCleaningModal extends Component<
                   format(preview.removablePositiveLines),
                   format(preview.removableNegativeLines),
                 )}
-                {preview.unusedBatchLines
-                  ? ` + ${t.unused} ${format(preview.unusedBatchLines)}`
-                  : ""}
               </span>
             </dd>
           </div>

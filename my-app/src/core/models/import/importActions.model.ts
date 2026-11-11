@@ -5,8 +5,25 @@ import type {
 } from "./dataCleaning.model";
 import type { ImportBatch } from "./importBatch.model";
 
-/** What the import page imports: purchase lines, or the storage location snapshot. */
-export type ImportMode = "materials" | "storage";
+/**
+ * What the import page imports: purchase lines, or a snapshot replacing a
+ * whole table: the storage locations, the batches merged by closing a pond,
+ * or the merged batches' lab results.
+ */
+export type ImportMode = "materials" | "storage" | "batchMerges" | "mergedTests";
+
+export const importModes: ImportMode[] = [
+  "materials",
+  "storage",
+  "batchMerges",
+  "mergedTests",
+];
+
+/** How much a pond closing table holds. */
+export type TableSnapshotSummary = {
+  rowCount: number;
+  batchCount: number;
+};
 
 /** One page of the import history. */
 export type ImportBatchPage = {

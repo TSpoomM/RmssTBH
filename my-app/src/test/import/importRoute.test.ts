@@ -31,6 +31,8 @@ vi.mock("@/src/core/services/import/materialImport.service", () => ({
         processedRows: 2,
         totalRows: 2,
       });
+
+      return { importedRows: 2, skippedRows: 3 };
     }
   },
 }));
@@ -88,6 +90,7 @@ describe("import progress stream", () => {
       ["saving", 99],
       ["complete", 100],
     ]);
+    expect(events.at(-1).skippedRows).toBe(3);
   });
 
   it("reports a processing error without claiming completion", async () => {

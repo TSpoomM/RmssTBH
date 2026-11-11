@@ -11,7 +11,7 @@ import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, type ReactNode } from "react";
 import { Modal } from "@heroui/react";
-import { Factory, MapPin, Sprout, Warehouse, X } from "lucide-react";
+import { Factory, Lock, MapPin, Sprout, Warehouse, X } from "lucide-react";
 
 import { KpiTile } from "@/src/components/layout/kpiTile";
 import { Button } from "@/src/components/ui/button";
@@ -51,6 +51,16 @@ const totalShares = (shares: StorageVolumeShare[]) => {
     .filter((share) => share.volumeTon > 0)
     .sort((first, second) => second.volumeTon - first.volumeTon);
 };
+
+// Where the system holds a closing pond's batches, such as "PS00".
+export const describeSystemLocations = (location: StorageLocationModel) =>
+  [
+    ...new Set(
+      location.closing?.mergedBatches.map(
+        (batch) => `${batch.systemPlant} · ${batch.systemLocation}`,
+      ),
+    ),
+  ].join(", ");
 
 export const formatStorageNumber = (
   value: number | null,
@@ -313,6 +323,20 @@ export class StorageLocationModal extends Component<
                 </Button.Native>
               </div>
               <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5">
+                {location.closing ? (
+                  <p className="flex items-start gap-2 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning">
+                    <Lock className="mt-0.5 shrink-0" size={16} />
+                    <span>
+                      <span className="font-bold">{t.closing.badge}</span> —{" "}
+                      {t.closing.detail(
+                        location.closing.mergedBatches
+                          .map((batch) => batch.batch)
+                          .join(", "),
+                        describeSystemLocations(location),
+                      )}
+                    </span>
+                  </p>
+                ) : null}
                 <div className="grid gap-3 sm:grid-cols-3">
                   <KpiTile
                     hint={t.kpi.ofTotal(location.batchCount.toLocaleString())}

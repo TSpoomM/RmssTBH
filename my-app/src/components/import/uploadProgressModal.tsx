@@ -32,6 +32,8 @@ type UploadProgressModalProps = {
   progress: number;
   processedRows: number;
   totalRows: number;
+  /** Lines the import left out as already imported. */
+  skippedRows: number;
   error: string;
   onClose: () => void;
 };
@@ -230,6 +232,11 @@ export class UploadProgressModal extends Component<
         </div>
         {phase === "error" ? (
           <p className="mt-4 break-words text-sm text-danger">{error}</p>
+        ) : null}
+        {phase === "success" && this.props.skippedRows > 0 ? (
+          <p className="mt-4 text-sm text-muted">
+            {t.skipped(this.props.skippedRows.toLocaleString())}
+          </p>
         ) : null}
         {!this.isBusy() ? (
           <div className="mt-6 flex justify-end">
