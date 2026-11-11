@@ -28,7 +28,6 @@ export default async function TopVendorsPage({
   const [
     topVendors,
     materialVolumeByVendor,
-    topVendorsByFactory,
     volumeByFactory,
     provinceVolumes,
     materialVolumeByProvince,
@@ -36,12 +35,14 @@ export default async function TopVendorsPage({
     materialVolumeBySubdistrict,
     vendorDrilldown,
     provinceDrilldown,
+    factoryDrilldown,
+    materialDrilldown,
+    materialVolumes,
   ] = await Promise.all([
     vendors.getTopVendors(topLimit),
     mode === "vendor"
       ? vendors.getMaterialVolumeByVendor()
       : Promise.resolve([]),
-    vendors.getTopVendorsByFactory(topLimit),
     purchasing.getPurchaseVolumeByFactory(),
     purchasing.getProvinceSourceVolumes(),
     mode === "province"
@@ -55,10 +56,16 @@ export default async function TopVendorsPage({
       : Promise.resolve([]),
     drilldown.getVendorDrilldown(topLimit),
     drilldown.getProvinceDrilldown(topLimit),
+    drilldown.getFactoryDrilldown(),
+    drilldown.getMaterialDrilldown(),
+    drilldown.getMaterialVolumes(),
   ]);
 
   return (
     <TopVendorsPageView
+      factoryDrilldown={factoryDrilldown}
+      materialDrilldown={materialDrilldown}
+      materialVolumes={materialVolumes}
       language={language}
       materialVolumeByDistrict={materialVolumeByDistrict}
       materialVolumeByProvince={materialVolumeByProvince}
@@ -70,7 +77,6 @@ export default async function TopVendorsPage({
       provinceVolumes={provinceVolumes}
       topLimit={topLimit}
       topVendors={topVendors}
-      topVendorsByFactory={topVendorsByFactory}
       vendorDrilldown={vendorDrilldown}
       volumeByFactory={volumeByFactory}
     />

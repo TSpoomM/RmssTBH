@@ -9,6 +9,7 @@ import { DocumentQueryService } from "./documentQuery";
 import {
   documentDateColumnName,
   factoryCodeExpression,
+  materialExpression,
   quantityColumnName,
   sourceToken,
   vendorKeyExpression,
@@ -46,7 +47,7 @@ const provinceKeyExpression =
 const documentExpression = "NULLIF(TRIM(`Material Document`), '')";
 const quantity = `\`${quantityColumnName}\``;
 
-const owners: Record<"vendor" | "province", Owner> = {
+const owners: Record<"vendor" | "province" | "factory" | "material", Owner> = {
   vendor: {
     key: vendorKeyExpression,
     rankFilter: "1 = 1",
@@ -60,7 +61,23 @@ const owners: Record<"vendor" | "province", Owner> = {
     partKey: vendorKeyExpression,
     partName: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression})`,
   },
+  // Like the factory totals, a rubber type counts only lines with a factory.
+  material: {
+    key: materialExpression,
+    rankFilter: `${factoryCodeExpression} IS NOT NULL`,
+    partKey: vendorKeyExpression,
+    partName: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression})`,
+  },
+  factory: {
+    key: factoryCodeExpression,
+    rankFilter: `${factoryCodeExpression} IS NOT NULL`,
+    partKey: vendorKeyExpression,
+    partName: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression})`,
+  },
 };
+
+// Every factory and rubber type is listed, so the limit only has to exceed their number.
+const allFactories = 1000;
 
 // The ranking groups names exactly as written ("Surat Thani" and
 // "SURAT THANI" are two provinces), so the join compares them as binary too.
@@ -80,7 +97,8 @@ const topOwnerCte = (owner: Owner) => `
   )
 `;
 
-// Breaks the top vendors down by province and the top provinces by vendor,
+// Breaks the top vendors down by province and the top provinces and the
+// factories by vendor,
 // and counts their deliveries per month.
 export class ShareDrilldownService extends DocumentQueryService {
   getVendorDrilldown(limit: number) {
@@ -89,6 +107,37 @@ export class ShareDrilldownService extends DocumentQueryService {
 
   getProvinceDrilldown(limit: number) {
     return this.getDrilldown(owners.province, limit);
+  }
+
+  // Each factory's vendors and its deliveries per month.
+  getFactoryDrilldown() {
+    return this.getDrilldown(owners.factory, allFactories);
+  }
+
+  // Each rubber type's vendors and its deliveries per month.
+  getMaterialDrilldown() {
+    return this.getDrilldown(owners.material, allFactories);
+  }
+
+  // Every rubber type's volume, the list the material drilldown picks from.
+  async getMaterialVolumes(): Promise<ShareBreakdownModel[]> {
+    const [rows] = await this.query<BreakdownRow[]>(`
+      SELECT
+        ${materialExpression} AS ownerKey,
+        ${materialExpression} AS name,
+        COALESCE(SUM(${quantity}), 0) / 1000 AS totalVolumeTon
+      FROM ${sourceToken}
+      WHERE ${owners.material.rankFilter}
+      GROUP BY ${materialExpression}
+      HAVING totalVolumeTon > 0
+      ORDER BY totalVolumeTon DESC
+    `);
+
+    return rows.map((row) => ({
+      ownerKey: row.ownerKey ?? "",
+      name: row.name ?? "N/A",
+      totalVolumeTon: toNumber(row.totalVolumeTon),
+    }));
   }
 
   private async getDrilldown(

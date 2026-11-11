@@ -2,7 +2,10 @@
 
 import type { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
 import type { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
-import type { ShareDrilldownModel } from "@/src/core/models/dashboard/shareDrilldown.model";
+import type {
+  ShareBreakdownModel,
+  ShareDrilldownModel,
+} from "@/src/core/models/dashboard/shareDrilldown.model";
 import type { AreaMaterialVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import type { RankingMode } from "@/src/lib/dashboardMode";
 import type { LanguageMode } from "@/src/lib/navigation";
@@ -10,7 +13,6 @@ import type { TopRank } from "@/src/lib/topRank";
 
 import { Component } from "react";
 
-import { TopByFactory } from "@/src/components/topRank/topByFactory";
 import { TopRankModeSwitch } from "@/src/components/topRank/topRankModeSwitch";
 import { TopRankingChart } from "@/src/components/topRank/topRankingView";
 import { TopShareDrilldown } from "@/src/components/topRank/topShareDrilldown";
@@ -29,9 +31,6 @@ type Props = {
   topVendors: Awaited<ReturnType<VendorSummaryService["getTopVendors"]>>;
   materialVolumeByVendor: Awaited<
     ReturnType<VendorSummaryService["getMaterialVolumeByVendor"]>
-  >;
-  topVendorsByFactory: Awaited<
-    ReturnType<VendorSummaryService["getTopVendorsByFactory"]>
   >;
   volumeByFactory: Awaited<
     ReturnType<PurchasingSummaryService["getPurchaseVolumeByFactory"]>
@@ -52,6 +51,9 @@ type Props = {
   >;
   vendorDrilldown: ShareDrilldownModel;
   provinceDrilldown: ShareDrilldownModel;
+  factoryDrilldown: ShareDrilldownModel;
+  materialDrilldown: ShareDrilldownModel;
+  materialVolumes: ShareBreakdownModel[];
 };
 
 const percentFormatter = new Intl.NumberFormat("th-TH", {
@@ -119,7 +121,9 @@ export class TopVendorsPageView extends Component<Props> {
       topLimit,
       topVendors,
       materialVolumeByVendor,
-      topVendorsByFactory,
+      factoryDrilldown,
+      materialDrilldown,
+      materialVolumes,
       volumeByFactory,
       provinceVolumes,
       materialVolumeByProvince,
@@ -256,7 +260,19 @@ export class TopVendorsPageView extends Component<Props> {
             searchParams={params}
           />
           <TopShareDrilldown
+            factories={volumeByFactory.map((item) => ({
+              key: item.factoryCode,
+              name: item.factoryLabel,
+              totalVolumeTon: item.totalVolumeTon,
+            }))}
+            factoryDrilldown={factoryDrilldown}
             language={language}
+            materialDrilldown={materialDrilldown}
+            materials={materialVolumes.map((item) => ({
+              key: item.ownerKey,
+              name: item.name,
+              totalVolumeTon: item.totalVolumeTon,
+            }))}
             provinceDrilldown={provinceDrilldown}
             provinces={provinceTop.map((item) => ({
               key: item.name,
@@ -271,18 +287,6 @@ export class TopVendorsPageView extends Component<Props> {
               name: item.vendor,
               totalVolumeTon: item.totalVolumeTon,
             }))}
-          />
-          <TopByFactory
-            data={topVendorsByFactory.map((item) => ({
-              factoryCode: item.factoryCode,
-              factoryLabel: item.factoryLabel,
-              name: item.vendor,
-              rank: item.rank,
-              totalVolumeTon: item.totalVolumeTon,
-            }))}
-            description={t.byFactoryDescription(topLimit)}
-            language={language}
-            title={t.byFactoryTitle(topLimit)}
           />
         </div>
       </>

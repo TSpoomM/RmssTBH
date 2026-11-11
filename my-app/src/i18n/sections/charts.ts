@@ -35,9 +35,6 @@ const th = {
     description: "เรียงตามปริมาณการรับยางรวม แยกสีตามประเภทยาง (ตัน)",
     title: (mode: string, count: number) => `${count} อันดับ${mode}สูงสุด`,
   },
-  topByFactory: {
-    tonSuffix: " ตัน",
-  },
 };
 
 const en: typeof th = {
@@ -76,9 +73,6 @@ const en: typeof th = {
     description:
       "Sorted by total purchase volume, colored by rubber type (tons)",
     title: (mode, count) => `Top ${count} ${mode} by volume`,
-  },
-  topByFactory: {
-    tonSuffix: " tons",
   },
 };
 
