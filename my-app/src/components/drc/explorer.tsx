@@ -19,7 +19,7 @@ import {
 
 import { DrcEntityCharts } from "@/src/components/drc/entityCharts";
 import { DrcEntityList } from "@/src/components/drc/entityList";
-import { DrcNoData, signedFormatter } from "@/src/components/drc/format";
+import { DrcNoData } from "@/src/components/drc/format";
 import { KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { MaterialLabel } from "@/src/components/ui/materialLabel";
@@ -179,18 +179,20 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
     return (
       <div className="grid min-w-0 grid-cols-2 gap-3 2xl:grid-cols-4">
         <KpiTile
-          detail={
-            diff === null
-              ? undefined
-              : t.kpiVsOverall(signedFormatter.format(diff))
-          }
+          // detail={
+          //   diff === null
+          //     ? undefined
+          //     : {t.kpiVsOverall}t.kpiVsOverall(signedFormatter.format(diff))
+          // }
+          detail={t.kpiVsOverall}
           label={t.kpiEntityDrc}
           tone={diff !== null && diff < 0 ? "warning" : "success"}
           unit="%"
           value={percentFormatter.format(selected.averageDrc)}
         />
         <KpiTile
-          detail={t.kpiVolumeShare(this.volumeShare(selected.totalVolumeTon))}
+          // detail={t.kpiVolumeShare(this.volumeShare(selected.totalVolumeTon))}
+          detail={t.kpiVolumeShare}
           hint={t.kpiTrips(
             integerFormatter.format(
               this.getTrips(selected).reduce((sum, row) => sum + row.trips, 0),
@@ -229,9 +231,12 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
             <Icon size={19} />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-muted">
+            {/* <p className="text-xs font-semibold text-muted">
               #{entities.indexOf(selected) + 1} ·{" "}
               {t.kpiVolumeShare(this.volumeShare(selected.totalVolumeTon))}
+            </p> */}
+            <p className="text-xs font-semibold text-muted">
+              {t.kpiVolumeShare}
             </p>
             <h3
               className="truncate text-lg font-bold text-foreground"
