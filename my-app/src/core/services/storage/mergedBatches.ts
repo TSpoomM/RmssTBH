@@ -151,17 +151,29 @@ const readTests = async (batches: string[]) => {
     else if (sampleOf(row) === sampleOf(current[0])) current.push(row);
   });
   latest.forEach((sampleRows, key) => {
+    // The sample's reading, weighted by each row's quantity as on the
+    // purchase side; a plain mean when the rows carry no quantity.
     const average = (key: StorageQualityKey) => {
-      const values = sampleRows
-        .map((row) => row[key])
-        .filter((value) => value !== null)
-        .map(toNumber)
+      const readings = sampleRows
+        .filter((row) => row[key] !== null)
+        .map((row) => ({
+          value: toNumber(row[key]),
+          weight:
+            row.quantity === null ? 0 : Math.max(toNumber(row.quantity), 0),
+        }))
         // %DRC readings outside 1–100 are unusable, as for purchases.
-        .filter((value) => key !== "drc" || (value >= 1 && value <= 100));
+        .filter(({ value }) => key !== "drc" || (value >= 1 && value <= 100));
 
-      return values.length
-        ? values.reduce((sum, value) => sum + value, 0) / values.length
-        : null;
+      if (!readings.length) return null;
+      const weight = readings.reduce((sum, reading) => sum + reading.weight, 0);
+
+      return weight > 0
+        ? readings.reduce(
+            (sum, reading) => sum + reading.value * reading.weight,
+            0,
+          ) / weight
+        : readings.reduce((sum, reading) => sum + reading.value, 0) /
+            readings.length;
     };
     const quantities = sampleRows
       .map((row) => row.quantity)

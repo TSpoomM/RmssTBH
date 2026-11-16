@@ -153,3 +153,35 @@ export const getProvincesForRegions = (regions: readonly string[]) =>
   thaiRegions
     .filter((region) => regions.includes(region.value))
     .flatMap((region) => [...region.provinces]);
+
+/**
+ * A region's name in the page language, from its id (or the "unknown" id the
+ * SQL region expression gives provinces outside the list).
+ */
+export const thaiRegionLabel = (region: string, language: "th" | "en") => {
+  const found = thaiRegions.find((item) => item.value === region);
+
+  if (found) return language === "th" ? found.localLabel : found.label;
+
+  return language === "th" ? "ไม่ระบุภาค" : "Unknown region";
+};
+
+/** Names the rows of a region view, which the services key by region id. */
+export const labelRegionRows = <T extends { name: string }>(
+  rows: T[],
+  language: "th" | "en",
+) => rows.map((row) => ({ ...row, name: thaiRegionLabel(row.name, language) }));
+
+/**
+ * The region a province lies in, named in the page language; provinces
+ * outside the list (blank, misspelt, abroad) group as unknown, so region
+ * totals still add up to every province.
+ */
+export const thaiRegionNameForProvince = (
+  province: string | null | undefined,
+  language: "th" | "en",
+) => {
+  const region = province ? getThaiRegionForProvince(province) : undefined;
+
+  return thaiRegionLabel(region ?? "unknown", language);
+};

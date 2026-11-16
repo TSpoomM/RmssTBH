@@ -7,6 +7,8 @@ import {
   type DashboardSearchParams,
 } from "@/src/lib/dashboardFilter";
 import { getServerLanguage } from "@/src/lib/language";
+import { AreaNamer } from "@/src/lib/areaNames";
+import { thaiRegionLabel } from "@/src/lib/thaiRegions";
 
 export const dynamic = "force-dynamic";
 
@@ -35,11 +37,28 @@ export default async function QualityPage({
     trend.getMonthlyQualityByMaterial(),
   ]);
 
+  // The service keys regions by id; name them in the page language.
+  // Areas in the page language.
+  const names = new AreaNamer(
+    await new QualityRiskService(filter).getAreaNames(),
+    language,
+  );
+  const qualityRisk = {
+    ...materialQualityRisk,
+    province: names.rows(materialQualityRisk.province),
+    district: names.rows(materialQualityRisk.district),
+    subdistrict: names.rows(materialQualityRisk.subdistrict),
+    region: materialQualityRisk.region.map((row) => ({
+      ...row,
+      regionName: thaiRegionLabel(row.regionName ?? "", language),
+    })),
+  };
+
   return (
     <QualityPageView
       factoryData={factoryData}
       language={language}
-      materialQualityRisk={materialQualityRisk}
+      materialQualityRisk={qualityRisk}
       monthlyQuality={monthlyQuality}
       monthlyQualityByMaterial={monthlyQualityByMaterial}
       overviewData={overviewData}

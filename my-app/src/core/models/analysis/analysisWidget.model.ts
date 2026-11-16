@@ -89,6 +89,7 @@ export type AnalysisViewModel = {
 
 export type AnalysisPresetId =
   | "purchasing-overview"
+  | "year-compare"
   | "quality-overview"
   | "vendor-overview"
   | "area-overview";

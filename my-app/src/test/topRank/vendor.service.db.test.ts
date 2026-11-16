@@ -79,6 +79,7 @@ describe.skipIf(!hasDb)(
         COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
       FROM \`${materialTableName}\`
       WHERE NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
+        AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
       GROUP BY NULLIF(TRIM(\`Vendor\`), '')
       ORDER BY totalVolumeTon DESC
       LIMIT 1
@@ -166,6 +167,7 @@ describe.skipIf(!hasDb)(
         DATE_FORMAT(\`Document Date\`, '%Y-%m') AS month
       FROM \`${materialTableName}\`
       WHERE NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
+        AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
         AND \`Document Date\` IS NOT NULL
       GROUP BY factoryCode, materialDescription, month
       HAVING factoryCode IS NOT NULL AND SUM(\`${quantityColumnName}\`) > 0
@@ -242,7 +244,9 @@ describe.skipIf(!hasDb)(
        FROM \`${materialTableName}\`
        WHERE \`Document Date\` >= ?
          AND \`Document Date\` < DATE_ADD(?, INTERVAL 1 DAY)
-         AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL`,
+         AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
+         -- A closed pond's merged batch moves rubber already counted.
+         AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'`,
         [sample.date, sample.date],
       );
 

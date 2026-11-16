@@ -7,20 +7,39 @@ import { Component, createRef } from "react";
 import Highcharts from "highcharts";
 
 import { Button } from "@/src/components/ui/button";
+import {
+  ChartTypeSwitch,
+  type ChartVariant,
+} from "@/src/components/charts/chartTypeSwitch";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 
 type StackedBarChartProps = StackedBarData & {
+  /** Offer other ways to draw the chart; on by default. */
+  chartTypes?: boolean;
   labelWidth?: number;
   language?: LanguageMode;
   valueSuffix?: string;
   xAxisTitle?: string;
 };
 
+type StackedVariant = Extract<
+  ChartVariant,
+  "stacked" | "percent" | "stackedColumn"
+>;
+
+// Parts of each total: lying stacks (long names), each part's share of its
+// row (100%), or upright stacks.
+const stackedVariants: StackedVariant[] = [
+  "stacked",
+  "percent",
+  "stackedColumn",
+];
+
 export class StackedBarChart extends Component<
   StackedBarChartProps,
-  { allSeriesVisible: boolean }
+  { allSeriesVisible: boolean; variant: StackedVariant }
 > {
   static formatValue(value: number) {
     return value.toLocaleString("th-TH", { maximumFractionDigits: 0 });
@@ -29,15 +48,19 @@ export class StackedBarChart extends Component<
   private containerRef = createRef<HTMLDivElement>();
   private mounted = false;
   private updatingAllSeries = false;
-  state = { allSeriesVisible: true };
+  state = { allSeriesVisible: true, variant: "stacked" as StackedVariant };
 
   componentDidMount() {
     this.mounted = true;
     this.renderChart();
   }
 
-  componentDidUpdate(previousProps: StackedBarChartProps) {
+  componentDidUpdate(
+    previousProps: StackedBarChartProps,
+    previousState: { variant: StackedVariant },
+  ) {
     if (
+      previousState.variant !== this.state.variant ||
       previousProps.categories !== this.props.categories ||
       previousProps.series !== this.props.series ||
       previousProps.labelWidth !== this.props.labelWidth ||
@@ -87,6 +110,10 @@ export class StackedBarChart extends Component<
     } = this.props;
     const t = getDictionary(language).charts;
     const xAxisTitle = this.props.xAxisTitle ?? t.tonUnit;
+    const { variant } = this.state;
+    const upright = variant === "stackedColumn";
+    const percent = variant === "percent";
+    const type = upright ? "column" : "bar";
 
     return {
       accessibility: {
@@ -94,13 +121,13 @@ export class StackedBarChart extends Component<
       },
       chart: {
         backgroundColor: "transparent",
-        height: Math.max(360, categories.length * 44 + 140),
-        marginLeft: labelWidth,
+        height: upright ? 480 : Math.max(360, categories.length * 44 + 140),
+        marginLeft: upright ? undefined : labelWidth,
         spacing: [16, 48, 16, 12],
         style: {
           fontFamily: "var(--font-sans)",
         },
-        type: "bar",
+        type,
       },
       colors: highchartsChartColors,
       credits: {
@@ -120,13 +147,13 @@ export class StackedBarChart extends Component<
         symbolRadius: 3,
       },
       plotOptions: {
-        bar: {
+        [type]: {
           borderColor: "var(--surface)",
           borderRadius: 3,
           borderWidth: 1,
           groupPadding: 0.1,
-          maxPointWidth: 30,
-          stacking: "normal",
+          maxPointWidth: upright ? 56 : 30,
+          stacking: percent ? "percent" : "normal",
         },
         series: {
           animation: {
@@ -143,7 +170,7 @@ export class StackedBarChart extends Component<
         color: highchartsChartColors[index % highchartsChartColors.length],
         data: item.data,
         name: formatMaterialLabelMarkup(item.name),
-        type: "bar",
+        type,
         events: {
           show: this.syncAllSeriesVisible,
           hide: this.syncAllSeriesVisible,
@@ -168,7 +195,8 @@ export class StackedBarChart extends Component<
           const total = points.reduce((sum, point) => sum + (point.y ?? 0), 0);
           const lines = points.map(
             (point) =>
-              `<span style="color:${point.color}">●</span> ${point.series.name}: <b>${StackedBarChart.formatValue(point.y ?? 0)}${valueSuffix}</b>`,
+              `<span style="color:${point.color}">●</span> ${point.series.name}: <b>${StackedBarChart.formatValue(point.y ?? 0)}${valueSuffix}</b>` +
+              (percent ? ` (${(point.percentage ?? 0).toFixed(1)}%)` : ""),
           );
 
           return [
@@ -183,7 +211,7 @@ export class StackedBarChart extends Component<
         labels: {
           style: {
             color: "var(--foreground)",
-            fontSize: "13px",
+            fontSize: upright ? "12px" : "13px",
             fontWeight: "700",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
@@ -197,16 +225,19 @@ export class StackedBarChart extends Component<
         gridLineColor: "var(--separator)",
         gridLineDashStyle: "Dash",
         labels: {
+          format: percent ? "{value}%" : undefined,
           style: {
             color: "var(--muted)",
             fontSize: "12px",
           },
         },
+        max: percent ? 100 : undefined,
         maxPadding: 0.12,
         min: 0,
         reversedStacks: false,
         stackLabels: {
-          enabled: true,
+          // Every 100% stack totals the same, so its label says nothing.
+          enabled: !percent,
           formatter: function () {
             return StackedBarChart.formatValue(this.total ?? 0);
           },
@@ -222,7 +253,7 @@ export class StackedBarChart extends Component<
             color: "var(--muted)",
             fontWeight: "700",
           },
-          text: xAxisTitle,
+          text: percent ? t.shareLabel : xAxisTitle,
         },
       },
     };
@@ -275,6 +306,16 @@ export class StackedBarChart extends Component<
 
     return (
       <>
+        {this.props.chartTypes === false ? null : (
+          <ChartTypeSwitch
+            language={this.props.language}
+            value={this.state.variant}
+            variants={stackedVariants}
+            onChange={(next) =>
+              this.setState({ variant: next as StackedVariant })
+            }
+          />
+        )}
         <div ref={this.containerRef} className="min-w-0" />
         {this.props.series.length > 1 ? (
           <div className="flex justify-center pt-2">

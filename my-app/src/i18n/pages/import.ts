@@ -60,7 +60,7 @@ const th = {
     saving: "กำลังบันทึกข้อมูล",
     success: "นำเข้าข้อมูลสำเร็จ",
     skipped: (rows: string) =>
-      `ข้าม ${rows} แถวที่มีอยู่ในระบบแล้ว (Batch, Entry Date และ Time of Entry ตรงกัน)`,
+      `ข้าม ${rows} แถวที่ซ้ำ — มีอยู่ในระบบแล้ว หรือซ้ำกันในไฟล์ (เก็บแถวล่าสุดไว้) โดยดูจาก Batch, Entry Date และ Time of Entry`,
     error: "นำเข้าข้อมูลไม่สำเร็จ",
     rowsOf: (step: "validating" | "saving", done: number, total: number) =>
       `${step === "saving" ? "บันทึกแล้ว" : "ตรวจแล้ว"} ${done.toLocaleString("th-TH")} / ${total.toLocaleString("th-TH")} แถว`,
@@ -131,6 +131,7 @@ const th = {
     search: "ค้นหา Batch จังหวัด หรืออำเภอ",
     net: "สุทธิ",
     date: "วันที่",
+    enteredAt: "เวลาบันทึก (SAP)",
     vendor: "ผู้ขาย",
     status: "สถานะ",
     removed: "ลบ",
@@ -201,7 +202,7 @@ const en: typeof th = {
     saving: "Saving data",
     success: "Import complete",
     skipped: (rows) =>
-      `Skipped ${rows} rows already imported (same Batch, Entry Date and Time of Entry)`,
+      `Skipped ${rows} repeated rows — already imported, or repeated in the file (the last copy is kept) — matched by Batch, Entry Date and Time of Entry`,
     error: "Import failed",
     rowsOf: (step, done, total) =>
       `${step === "saving" ? "Saved" : "Checked"} ${done.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} rows`,
@@ -272,6 +273,7 @@ const en: typeof th = {
     search: "Search batch, province or district",
     net: "Net",
     date: "Date",
+    enteredAt: "Entered (SAP)",
     vendor: "Vendor",
     status: "Status",
     removed: "Remove",

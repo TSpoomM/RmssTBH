@@ -1,15 +1,15 @@
 "use client";
 
 import type { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
-import type { AreaMode } from "@/src/lib/dashboardMode";
+import type { AreaNameTable } from "@/src/lib/areaNames";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
 
 import { ThemedPieChart } from "@/src/components/charts/pieChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
-import { MaterialSourceVolumeChart } from "@/src/components/purchase/provinceVolumeChart";
 import { PurchasingStats } from "@/src/components/purchase/purchasingStats";
+import { SourceMapPanel } from "@/src/components/purchase/sourceMap";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
@@ -22,9 +22,9 @@ import {
 } from "@/src/lib/chartData";
 
 type Props = {
+  // Thai area names, shown on Thai pages; see `AreaNamer`.
+  areaNames: AreaNameTable;
   language: LanguageMode;
-  mode: AreaMode;
-  params: Record<string, string | string[] | undefined>;
   summaryStats: Awaited<
     ReturnType<PurchasingSummaryService["getSummaryStats"]>
   >;
@@ -40,16 +40,8 @@ type Props = {
   volumeByMaterial: Awaited<
     ReturnType<PurchasingSummaryService["getVolumeByMaterial"]>
   >;
-  materialVolumeByProvince: Awaited<
-    ReturnType<
-      PurchasingSummaryService["getMaterialVolumeByProvinceAndFactory"]
-    >
-  >;
-  materialVolumeByDistrict: Awaited<
-    ReturnType<PurchasingSummaryService["getMaterialVolumeByAreaAndFactory"]>
-  >;
-  materialVolumeBySubdistrict: Awaited<
-    ReturnType<PurchasingSummaryService["getMaterialVolumeByAreaAndFactory"]>
+  sourceAreaVolumes: Awaited<
+    ReturnType<PurchasingSummaryService["getSourceAreaVolumes"]>
   >;
 };
 
@@ -57,16 +49,12 @@ export class PurchasingPageView extends Component<Props> {
   render() {
     const {
       language,
-      mode,
-      params,
       summaryStats,
       monthlyVolume,
       monthlyVolumeByMaterial,
       volumeByFactory,
       volumeByMaterial,
-      materialVolumeByProvince,
-      materialVolumeByDistrict,
-      materialVolumeBySubdistrict,
+      sourceAreaVolumes,
     } = this.props;
     const dictionary = getDictionary(language);
     const t = dictionary.pages.purchasing;
@@ -134,6 +122,7 @@ export class PurchasingPageView extends Component<Props> {
               {
                 id: "factory",
                 label: t.trendByFactory,
+                additive: true,
                 series: factorySeries,
                 valueSuffix: dictionary.charts.tonSuffix,
                 valueDecimals: 0,
@@ -142,6 +131,7 @@ export class PurchasingPageView extends Component<Props> {
               {
                 id: "material",
                 label: t.trendByMaterial,
+                additive: true,
                 series: materialSeries,
                 valueSuffix: dictionary.charts.tonSuffix,
                 valueDecimals: 0,
@@ -179,23 +169,22 @@ export class PurchasingPageView extends Component<Props> {
                 title={t.byMaterialTitle}
               />
               <ThemedRankedBarChart
+                shares
                 items={volumeByMaterial.map((item) => ({
                   name: item.materialDescription,
                   value: item.totalVolumeTon,
                 }))}
                 labelWidth={310}
+                language={language}
                 valueSuffix={dictionary.charts.tonSuffix}
                 xAxisTitle={dictionary.charts.tonUnit}
               />
             </Panel>
           </div>
-          <MaterialSourceVolumeChart
+          <SourceMapPanel
+            areaNames={this.props.areaNames}
             language={language}
-            materialVolumeByDistrict={materialVolumeByDistrict}
-            materialVolumeByProvince={materialVolumeByProvince}
-            materialVolumeBySubdistrict={materialVolumeBySubdistrict}
-            mode={mode}
-            searchParams={params}
+            rows={sourceAreaVolumes}
           />
         </div>
       </>

@@ -69,6 +69,7 @@ describe.skipIf(!hasDb)("VendorSummaryService risk page numbers", () => {
               COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
             FROM \`${materialTableName}\`
             WHERE NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') = ?
+              AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
               AND NULLIF(TRIM(\`Vendor\`), '') IS NOT NULL
             GROUP BY NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), ''), NULLIF(TRIM(\`Vendor\`), '')
           ) vendor_volume
@@ -125,6 +126,46 @@ describe.skipIf(!hasDb)("VendorSummaryService risk page numbers", () => {
         factory.topVendorShare,
       );
       expect(factory.topTwoShare).toBeLessThanOrEqual(100.01);
+    });
+  });
+  // The monthly chart: in each month, each factory's biggest vendor's share
+  // of that factory's volume, recomputed for the latest month without
+  // window functions.
+  it("the monthly top-vendor share matches the latest month's lines", async () => {
+    const monthly = await service.getMonthlyVendorDependency();
+    const month = monthly.at(-1)?.month;
+
+    expect(month).toBeTruthy();
+    const [raw] = await dbPool.query<
+      (RowDataPacket & { factoryCode: string; share: number | string })[]
+    >(
+      `SELECT factoryCode, MAX(volume) / SUM(volume) * 100 AS share
+       FROM (
+         SELECT NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') AS factoryCode,
+           NULLIF(TRIM(\`Vendor\`), '') AS vendorKey,
+           SUM(\`${quantityColumnName}\`) AS volume
+         FROM \`${materialTableName}\`
+         WHERE DATE_FORMAT(\`Document Date\`, '%Y-%m') = ?
+           AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
+         GROUP BY factoryCode, vendorKey
+         HAVING factoryCode IS NOT NULL AND vendorKey IS NOT NULL
+       ) AS vendor_volume
+       GROUP BY factoryCode
+       ORDER BY factoryCode`,
+      [month],
+    );
+    const latest = monthly.filter((row) => row.month === month);
+
+    expect(latest.map((row) => row.factoryCode)).toEqual(
+      raw.map((row) => row.factoryCode),
+    );
+    latest.forEach((row, index) => {
+      const expected = Number(raw[index].share);
+
+      expect(
+        Math.abs(row.topVendorShare - expected),
+        `${month} ${row.factoryCode}: ${row.topVendorShare} vs ${expected}`,
+      ).toBeLessThan(0.01);
     });
   });
 });

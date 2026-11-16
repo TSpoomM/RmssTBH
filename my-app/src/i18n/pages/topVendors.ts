@@ -18,7 +18,7 @@ const th = {
   pieMaterialTitle: "ส่วนแบ่งรายประเภทยาง",
   pieMaterialOthers: "ประเภทยางอื่น",
   drilldownDescription:
-    "% คือส่วนแบ่งจากปริมาณการรับยางทั้งหมด คลิกรายชื่อเพื่อดูว่ามาจากไหนและส่งกี่เที่ยว",
+    "% คือส่วนแบ่งจากปริมาณการรับยางทั้งหมด คลิกรายชื่อเพื่อดูว่ามาจากจังหวัดไหน ส่งโรงงานไหน เป็นยางประเภทใด และใครขาย",
   drilldownShare: (percent: string) => `${percent}% ของปริมาณทั้งหมด`,
   drilldownModeLabel: "ดูตาม",
   drilldownModeVendor: "ผู้ขาย",
@@ -26,23 +26,20 @@ const th = {
   drilldownModeFactory: "โรงงาน",
   drilldownModeMaterial: "ประเภทยาง",
   drilldownVolume: "ปริมาณรวม",
-  drilldownTrips: "จำนวนเที่ยวส่ง",
-  drilldownTripsHint: "นับจาก Material Document ไม่รวมเที่ยวที่ถูกยกเลิก",
-  drilldownAvgPerTrip: "เฉลี่ยต่อเที่ยว",
-  drilldownProvinceCount: "จำนวนจังหวัดต้นทาง",
-  drilldownVendorCount: "จำนวนผู้ขายในจังหวัด",
-  drilldownFactoryVendorCount: "จำนวนผู้ขายในโรงงาน",
-  drilldownMaterialVendorCount: "จำนวนผู้ขายยางประเภทนี้",
-  drilldownByProvince: "ปริมาณแยกตามจังหวัดต้นทาง",
-  drilldownByVendor: (count: number) => `ผู้ขาย ${count} อันดับแรกในจังหวัดนี้`,
-  drilldownByFactoryVendor: (count: number) =>
-    `ผู้ขาย ${count} อันดับแรกในโรงงานนี้`,
-  drilldownByMaterialVendor: (count: number) =>
-    `ผู้ขาย ${count} อันดับแรกของยางประเภทนี้`,
-  drilldownTripsByMonth: "จำนวนเที่ยวส่งรายเดือน",
+  drilldownPartCount: {
+    vendor: "จำนวนผู้ขาย",
+    province: "จำนวนจังหวัดต้นทาง",
+    factory: "จำนวนโรงงานที่ส่ง",
+    material: "จำนวนประเภทยาง",
+  },
+  drilldownPartTitle: {
+    vendor: "ปริมาณแยกตามผู้ขาย",
+    province: "ปริมาณแยกตามจังหวัดต้นทาง",
+    factory: "ปริมาณแยกตามโรงงาน",
+    material: "ปริมาณแยกตามประเภทยาง",
+  },
+  drilldownPartTop: (count: number) => ` (${count} อันดับแรก)`,
   drilldownNoData: "ไม่มีข้อมูล",
-  tripUnit: "เที่ยว",
-  tripSuffix: " เที่ยว",
 };
 
 const en: typeof th = {
@@ -63,7 +60,7 @@ const en: typeof th = {
   pieMaterialTitle: "Share by rubber type",
   pieMaterialOthers: "Other rubber types",
   drilldownDescription:
-    "% is the share of all purchase volume. Pick one from the list to see where it comes from and how many deliveries it made",
+    "% is the share of all purchase volume. Pick one from the list to see its source provinces, factories, rubber types and vendors",
   drilldownShare: (percent) => `${percent}% of all volume`,
   drilldownModeLabel: "View by",
   drilldownModeVendor: "Vendor",
@@ -71,21 +68,20 @@ const en: typeof th = {
   drilldownModeFactory: "Factory",
   drilldownModeMaterial: "Rubber type",
   drilldownVolume: "Total volume",
-  drilldownTrips: "Deliveries",
-  drilldownTripsHint: "Counted by Material Document, excluding cancelled ones",
-  drilldownAvgPerTrip: "Average per delivery",
-  drilldownProvinceCount: "Source provinces",
-  drilldownVendorCount: "Vendors in province",
-  drilldownFactoryVendorCount: "Vendors in factory",
-  drilldownMaterialVendorCount: "Vendors of this type",
-  drilldownByProvince: "Volume by source province",
-  drilldownByVendor: (count) => `Top ${count} vendors in this province`,
-  drilldownByFactoryVendor: (count) => `Top ${count} vendors in this factory`,
-  drilldownByMaterialVendor: (count) => `Top ${count} vendors of this type`,
-  drilldownTripsByMonth: "Deliveries by month",
+  drilldownPartCount: {
+    vendor: "Vendors",
+    province: "Source provinces",
+    factory: "Factories delivered to",
+    material: "Rubber types",
+  },
+  drilldownPartTitle: {
+    vendor: "Volume by vendor",
+    province: "Volume by source province",
+    factory: "Volume by factory",
+    material: "Volume by rubber type",
+  },
+  drilldownPartTop: (count) => ` (top ${count})`,
   drilldownNoData: "No data",
-  tripUnit: "deliveries",
-  tripSuffix: " deliveries",
 };
 
 export const topVendorsPage = { th, en };

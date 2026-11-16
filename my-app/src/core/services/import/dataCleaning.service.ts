@@ -13,6 +13,9 @@ import {
   districtExpression,
   materialTableName,
   documentDateColumnName,
+  entryDateColumnName,
+  entryOrder,
+  entryTimeColumnName,
   grossWeightColumnName,
   provinceExpression,
   quantityColumnName,
@@ -50,6 +53,7 @@ type GroupLineRow = GroupKeyRow & {
   provinceLocal: string | null;
   districtLocal: string | null;
   documentDate: string | null;
+  enteredAt: string | null;
   vendorName: string | null;
   quantity: number | string;
   grossWeight: number | string;
@@ -149,12 +153,14 @@ export class DataCleaningService {
           ${districtExpression} AS district,
           NULLIF(TRIM(material.\`District Name Local\`), '') AS districtLocal,
           DATE_FORMAT(material.\`${documentDateColumnName}\`, '%Y-%m-%d') AS documentDate,
+          CONCAT_WS(' ', DATE_FORMAT(material.\`${entryDateColumnName}\`, '%Y-%m-%d'),
+            NULLIF(TRIM(material.\`${entryTimeColumnName}\`), '')) AS enteredAt,
           NULLIF(TRIM(material.\`Vendor Name\`), '') AS vendorName,
           material.${quantity} AS quantity,
           material.${grossWeight} AS grossWeight
         FROM ${materialTable} AS material
         WHERE ${batchExpression} IN (${batches.map(() => "?").join(", ")})
-        ORDER BY batch, province, district, documentDate, id
+        ORDER BY batch, province, district, ${entryOrder}, id
       `,
         batches,
       ),
@@ -182,6 +188,7 @@ export class DataCleaningService {
       const line = {
         id: Number(row.id),
         documentDate: row.documentDate,
+        enteredAt: row.enteredAt || null,
         vendorName: row.vendorName,
         quantity: Number(row.quantity),
         grossWeight: Number(row.grossWeight),

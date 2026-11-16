@@ -1,21 +1,20 @@
 "use client";
 
-import type { ShareDrilldownModel } from "@/src/core/models/dashboard/shareDrilldown.model";
+import type {
+  ShareDrilldownModel,
+  ShareKind,
+} from "@/src/core/models/dashboard/shareDrilldown.model";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
 import clsx from "clsx";
 import { Factory, MapPin, Package, Store } from "lucide-react";
 
-import { ThemedColumnChart } from "@/src/components/charts/columnChart";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
 import { KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { formatMonthLabel } from "@/src/lib/chartData";
 import { integerFormatter } from "@/src/lib/formatters";
-
-type ShareKind = "vendor" | "province" | "factory" | "material";
 
 export type ShareOwner = {
   key: string;
@@ -43,8 +42,16 @@ type TopShareDrilldownState = {
   selectedKey: string | null;
 };
 
-// A province's vendors can run into the hundreds; show the biggest only.
-const vendorBreakdownLimit = 10;
+const shareKinds: ShareKind[] = ["vendor", "province", "factory", "material"];
+
+// How many parts each breakdown shows: vendors and provinces can run into the
+// hundreds, so only the biggest; factories and rubber types are few.
+const partLimits: Record<ShareKind, number | null> = {
+  vendor: null, // the Top N
+  province: 10,
+  factory: 20,
+  material: 20,
+};
 
 const kindIcons = {
   vendor: Store,
@@ -59,10 +66,10 @@ const shareFormatter = new Intl.NumberFormat("en-US", {
 });
 
 // The Top N vendors or provinces, or every factory or rubber type, as a
-// ranked list with
-// their share of all purchases; picking one shows, beside the list, where that
-// vendor's rubber comes from (or who delivers from that province or to that
-// factory or of that rubber type) and how many deliveries were made each month.
+// ranked list with their share of all purchases; picking one shows, beside
+// the list, its volume on each of the other three views: a vendor's source
+// provinces, factories and rubber types, a province's vendors, factories and
+// rubber types, and so on.
 export class TopShareDrilldown extends Component<
   TopShareDrilldownProps,
   TopShareDrilldownState
@@ -257,7 +264,7 @@ export class TopShareDrilldown extends Component<
   }
 
   private renderDetail() {
-    const { language } = this.props;
+    const { language, topLimit } = this.props;
     const { kind } = this.state;
     const dictionary = getDictionary(language);
     const t = dictionary.pages.topVendors;
@@ -271,21 +278,18 @@ export class TopShareDrilldown extends Component<
       factory: this.props.factoryDrilldown,
       material: this.props.materialDrilldown,
     }[kind];
-    // A factory or rubber type shows as many of its vendors as the Top N.
-    const breakdownLimit =
-      kind === "factory" || kind === "material"
-        ? this.props.topLimit
-        : vendorBreakdownLimit;
     const Icon = kindIcons[kind];
-    const breakdown = drilldown.breakdown.filter(
-      (row) => row.ownerKey === selected.key,
-    );
-    const trips = drilldown.trips.filter(
-      (row) => row.ownerKey === selected.key,
-    );
-    const tripCount = trips.reduce((sum, row) => sum + row.trips, 0);
-    const tripVolume = trips.reduce((sum, row) => sum + row.totalVolumeTon, 0);
     const tonUnit = dictionary.charts.tonUnit;
+    const parts = shareKinds
+      .filter((part) => part !== kind)
+      .map((part) => ({
+        part,
+        limit: partLimits[part] ?? topLimit,
+        rows: (drilldown[part] ?? []).filter(
+          (row) => row.ownerKey === selected.key,
+        ),
+      }));
+    const tones = ["success", "warning", "danger"] as const;
 
     return (
       <div className="flex min-w-0 flex-col gap-5">
@@ -312,89 +316,57 @@ export class TopShareDrilldown extends Component<
             unit={tonUnit}
             value={integerFormatter.format(selected.totalVolumeTon)}
           />
-          <KpiTile
-            hint={t.drilldownTripsHint}
-            label={t.drilldownTrips}
-            tone="success"
-            unit={t.tripUnit}
-            value={integerFormatter.format(tripCount)}
-          />
-          <KpiTile
-            label={t.drilldownAvgPerTrip}
-            tone="warning"
-            unit={tonUnit}
-            value={
-              tripCount > 0
-                ? integerFormatter.format(tripVolume / tripCount)
-                : "-"
-            }
-          />
-          <KpiTile
-            label={
-              {
-                vendor: t.drilldownProvinceCount,
-                province: t.drilldownVendorCount,
-                factory: t.drilldownFactoryVendorCount,
-                material: t.drilldownMaterialVendorCount,
-              }[kind]
-            }
-            tone="danger"
-            value={integerFormatter.format(breakdown.length)}
-          />
+          {parts.map(({ part, rows }, index) => (
+            <KpiTile
+              key={part}
+              label={t.drilldownPartCount[part]}
+              tone={tones[index]}
+              value={integerFormatter.format(rows.length)}
+            />
+          ))}
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-5 2xl:grid-cols-2">
-          <section className="min-w-0 rounded-xl border border-separator/70 p-3">
-            <h4 className="mb-2 text-sm font-bold text-foreground">
-              {
-                {
-                  vendor: t.drilldownByProvince,
-                  province: t.drilldownByVendor(breakdownLimit),
-                  factory: t.drilldownByFactoryVendor(breakdownLimit),
-                  material: t.drilldownByMaterialVendor(breakdownLimit),
-                }[kind]
-              }
-            </h4>
-            {breakdown.length > 0 ? (
-              <ThemedRankedBarChart
-                key={`${kind}-${selected.key}`}
-                height={Math.min(breakdown.length, breakdownLimit) * 40 + 90}
-                items={breakdown.map((row) => ({
-                  name: row.name,
-                  value: row.totalVolumeTon,
-                }))}
-                labelWidth={kind === "vendor" ? 160 : 220}
-                maxItems={breakdownLimit}
-                valueSuffix={dictionary.charts.tonSuffix}
-                xAxisTitle={tonUnit}
-              />
-            ) : (
-              this.renderEmpty()
-            )}
-          </section>
-          <section className="min-w-0 rounded-xl border border-separator/70 p-3">
-            <h4 className="mb-2 text-sm font-bold text-foreground">
-              {t.drilldownTripsByMonth}
-            </h4>
-            {trips.length > 0 ? (
-              <ThemedColumnChart
-                key={`${kind}-${selected.key}`}
-                categories={trips.map((row) =>
-                  formatMonthLabel(row.month, language),
+          {parts.map(({ part, limit, rows }, index) => {
+            const shown = Math.min(rows.length, limit);
+
+            return (
+              <section
+                key={part}
+                className={clsx(
+                  "min-w-0 rounded-xl border border-separator/70 p-3",
+                  // The third breakdown takes the full width below the pair.
+                  index === parts.length - 1 &&
+                    parts.length % 2 === 1 &&
+                    "2xl:col-span-2",
                 )}
-                height={320}
-                series={[
-                  {
-                    name: t.drilldownTrips,
-                    data: trips.map((row) => row.trips),
-                  },
-                ]}
-                valueSuffix={t.tripSuffix}
-                yAxisTitle={t.tripUnit}
-              />
-            ) : (
-              this.renderEmpty()
-            )}
-          </section>
+              >
+                <h4 className="mb-2 text-sm font-bold text-foreground">
+                  {t.drilldownPartTitle[part]}
+                  {rows.length > limit ? t.drilldownPartTop(limit) : null}
+                </h4>
+                {rows.length > 0 ? (
+                  <ThemedRankedBarChart
+                    key={`${kind}-${selected.key}-${part}`}
+                    shares
+                    height={shown * 40 + 90}
+                    items={rows.map((row) => ({
+                      name: row.name,
+                      value: row.totalVolumeTon,
+                    }))}
+                    labelWidth={
+                      part === "vendor" || part === "factory" ? 220 : 160
+                    }
+                    language={language}
+                    maxItems={limit}
+                    valueSuffix={dictionary.charts.tonSuffix}
+                    xAxisTitle={tonUnit}
+                  />
+                ) : (
+                  this.renderEmpty()
+                )}
+              </section>
+            );
+          })}
         </div>
       </div>
     );

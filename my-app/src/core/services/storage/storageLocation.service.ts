@@ -88,6 +88,14 @@ const labColumns: Record<(typeof labTests)[number], string> = {
   ash: "Ash",
 };
 
+// A lab result over a batch's lines, each weighted by its quantity, counting
+// only the lines tested (a result of 0 is untested), as on the quality pages.
+const weightedLabAverage = (name: string) => {
+  const reading = `NULLIF(${column(name)}, 0)`;
+
+  return `SUM(${reading} * ${quantity}) / NULLIF(SUM(CASE WHEN ${reading} IS NOT NULL THEN ${quantity} END), 0)`;
+};
+
 const emptyValues = (): StorageQualityValues =>
   Object.fromEntries(
     storageQualityKeys.map((key) => [key, null]),
@@ -271,10 +279,7 @@ export class StorageLocationService extends MaterialQueryService {
     stored.forEach((row) => {
       const pond = findOriginPond(row.batch, sources, row.location);
 
-      if (
-        !pond ||
-        (pond.plant === row.plant && pond.location === row.location)
-      )
+      if (!pond || (pond.plant === row.plant && pond.location === row.location))
         return;
       const key = locationKeyOf(pond);
       const closing = closings.get(key) ?? { mergedBatches: [] };
@@ -382,7 +387,7 @@ export class StorageLocationService extends MaterialQueryService {
           SUM(${quantity}) / 1000 AS volumeTon,
           SUM(CASE WHEN ${validDrcPredicate} THEN lineDrc * ${quantity} END) /
             NULLIF(SUM(CASE WHEN ${validDrcPredicate} THEN ${quantity} END), 0) AS drc,
-          ${labTests.map((key) => `AVG(NULLIF(${column(labColumns[key])}, 0)) AS ${key}`).join(",\n          ")}
+          ${labTests.map((key) => `${weightedLabAverage(labColumns[key])} AS ${key}`).join(",\n          ")}
         FROM ${sourceToken}
         WHERE ${column(batchKeyColumnName)} IN (${batches.map(() => "?").join(", ")})
         GROUP BY ${column(batchKeyColumnName)}

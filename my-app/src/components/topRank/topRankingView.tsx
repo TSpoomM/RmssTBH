@@ -37,6 +37,12 @@ export class TopRankingChart extends Component<TopRankingChartProps> {
         labelWidth: 320,
       },
       {
+        id: "region" as const,
+        label: t.modeRegion,
+        icon: MapPin,
+        labelWidth: 200,
+      },
+      {
         id: "province" as const,
         label: t.modeProvince,
         icon: MapPin,

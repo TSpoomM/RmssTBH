@@ -160,6 +160,7 @@ export class DrcBreakdownExplorer extends Component<
               {this.props.breakdownLabel ?? t.defaultBreakdownLabel}
             </p>
             <ThemedRankedBarChart
+              language={this.props.language}
               key={selected?.name}
               height={Math.max(220, materials.length * 46 + 100)}
               items={materials.map((item) => ({

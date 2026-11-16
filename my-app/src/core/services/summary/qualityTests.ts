@@ -1,14 +1,18 @@
 import type { MaterialQualityOverviewModel } from "@/src/core/models/dashboard/qualityRisk.model";
 
+import { lineDrcExpression } from "./sql";
+
 import { toNumber } from "@/src/lib/formatters";
 
-// The eight lab tests, in display order. Each document's value is the average
-// of its lines; zero means "not tested" (DRC outside 1–100 is a bad reading).
+// The eight tests, in display order, as each purchase line's reading; NULL is
+// "not tested". Lab results of zero are untested. %DRC is the line's quantity
+// over its gross weight, as on the %DRC page (readings outside 1–100 are bad),
+// not the lab's DRC column. Every average weights each line by its quantity.
 export const qualityTests = [
   {
     name: "DRC",
     key: "drc",
-    expression: "CASE WHEN `DRC` BETWEEN 1 AND 100 THEN `DRC` END",
+    expression: `CASE WHEN ${lineDrcExpression} BETWEEN 1 AND 100 THEN ${lineDrcExpression} END`,
   },
   { name: "Dirt", key: "dirt", expression: "NULLIF(`Dirt`, 0)" },
   { name: "N2", key: "n2", expression: "NULLIF(`N2`, 0)" },
@@ -38,26 +42,45 @@ export const materialDocumentExpression =
 const columns = (build: (key: QualityTestKey, expression: string) => string) =>
   qualityTests.map(({ key, expression }) => build(key, expression)).join(",\n");
 
-/** A test's total in the summary table, such as `test_pri_sum`. */
-export const testSummaryColumn = (key: string, total: "sum" | "count") =>
-  `\`test_${key}_${total}\``;
+/**
+ * A test's total in the summary table, over the document's tested lines:
+ * `sum` is reading × quantity, `qty` their quantity, `count` how many.
+ */
+export const testSummaryColumn = (
+  key: string,
+  total: "sum" | "qty" | "count",
+) => `\`test_${key}_${total}\``;
+
+/** The quantity column a document's test is weighted by, such as `priQty`. */
+const weightColumn = (key: QualityTestKey) => `${key}Qty`;
 
 /**
- * Each test's average over a document's lines, named by the test key. The
- * summary holds each test's sum and count, so the average is rebuilt from them.
+ * Each test's quantity-weighted average over a document's lines, named by the
+ * test key, with the quantity it covers (`priQty`) to weight it again.
  */
 export const documentTestColumns = columns(
   (key) =>
-    `SUM(${testSummaryColumn(key, "sum")}) / NULLIF(SUM(${testSummaryColumn(key, "count")}), 0) AS ${key}`,
+    `SUM(${testSummaryColumn(key, "sum")}) / NULLIF(SUM(${testSummaryColumn(key, "qty")}), 0) AS ${key},\n` +
+    `SUM(${testSummaryColumn(key, "qty")}) AS ${weightColumn(key)}`,
 );
+
+/**
+ * A test's average over documents, each weighted by the quantity it was
+ * measured on: the same as weighting every tested line by its quantity.
+ */
+export const weightedTestAverage = (key: QualityTestKey) =>
+  `SUM(${key} * ${weightColumn(key)}) / NULLIF(SUM(CASE WHEN ${key} IS NOT NULL THEN ${weightColumn(key)} END), 0)`;
 
 /** Over documents: how many have each test, and its average. */
 export const testSummaryColumns = columns(
-  (key) => `COUNT(${key}) AS ${key}Count, AVG(${key}) AS ${key}Average`,
+  (key) =>
+    `COUNT(${key}) AS ${key}Count, ${weightedTestAverage(key)} AS ${key}Average`,
 );
 
 /** Over documents: each test's average, named by the test key. */
-export const testAverageColumns = columns((key) => `AVG(${key}) AS ${key}`);
+export const testAverageColumns = columns(
+  (key) => `${weightedTestAverage(key)} AS ${key}`,
+);
 
 const otherTests = qualityTests.filter(({ key }) => key !== "drc");
 

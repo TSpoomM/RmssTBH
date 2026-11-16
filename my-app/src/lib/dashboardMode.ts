@@ -1,15 +1,26 @@
-export type AreaMode = "province" | "district" | "subdistrict";
+// Area levels, largest first: region (ภาค), province, district, subdistrict.
+// Every page offers them in this order.
+export const areaModes = [
+  "region",
+  "province",
+  "district",
+  "subdistrict",
+] as const;
+export type AreaMode = (typeof areaModes)[number];
 export type RankingMode = "vendor" | AreaMode;
 
 const firstValue = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
+
+const isAreaMode = (value: string | undefined): value is AreaMode =>
+  (areaModes as readonly string[]).includes(value ?? "");
 
 export const parseAreaMode = (
   value: string | string[] | undefined,
 ): AreaMode => {
   const mode = firstValue(value);
 
-  return mode === "district" || mode === "subdistrict" ? mode : "province";
+  return isAreaMode(mode) ? mode : "province";
 };
 
 export const parseRankingMode = (
@@ -17,9 +28,7 @@ export const parseRankingMode = (
 ): RankingMode => {
   const mode = firstValue(value);
 
-  return mode === "province" || mode === "district" || mode === "subdistrict"
-    ? mode
-    : "vendor";
+  return isAreaMode(mode) ? mode : "vendor";
 };
 
 export const buildDashboardModeHref = (

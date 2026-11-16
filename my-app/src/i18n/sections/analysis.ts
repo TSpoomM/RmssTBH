@@ -12,6 +12,7 @@ const th = {
       month: "ช่วงเวลา",
       factory: "โรงงาน",
       material: "ประเภทยาง",
+      region: "ภาค",
       province: "จังหวัด",
       district: "อำเภอ",
       vendor: "ผู้ขาย",
@@ -37,6 +38,7 @@ const th = {
       material: "แยกตามประเภทยาง",
       test: "แยกตามรายการตรวจ",
       total: "รวมเป็นเส้นเดียว",
+      year: "เทียบรายปี (เดือนต่อเดือน)",
     },
     sorts: { desc: "มากไปน้อย", asc: "น้อยไปมาก", name: "ตามชื่อ" },
     heights: { sm: "เตี้ย", md: "ปกติ", lg: "สูง" },
@@ -53,6 +55,10 @@ const th = {
       "volume-by-material": {
         label: "ปริมาณการรับยางตามประเภทยาง",
         description: "ปริมาณการรับยางของแต่ละประเภทยาง",
+      },
+      "volume-by-region": {
+        label: "ปริมาณการรับยางตามภาค",
+        description: "แหล่งที่มาวัตถุดิบ ตามภาค",
       },
       "volume-by-province": {
         label: "ปริมาณการรับยางตามจังหวัด",
@@ -77,6 +83,10 @@ const th = {
       "drc-by-material": {
         label: "%DRC ตามประเภทยาง",
         description: "%DRC เฉลี่ยถ่วงน้ำหนักตามปริมาณของแต่ละประเภทยาง",
+      },
+      "drc-by-region": {
+        label: "%DRC ตามภาค",
+        description: "%DRC เฉลี่ยถ่วงน้ำหนักตามปริมาณของแต่ละภาค",
       },
       "drc-by-province": {
         label: "%DRC ตามจังหวัด",
@@ -129,6 +139,11 @@ const th = {
       "purchasing-overview": {
         label: "ภาพรวมการรับยาง",
         description: "ปริมาณการรับยางตามช่วงเวลา รายโรงงาน และสัดส่วนประเภทยาง",
+      },
+      "year-compare": {
+        label: "เทียบเดือนต่อเดือน แต่ละปี",
+        description:
+          "ปริมาณรายเดือนและรายไตรมาส กับ %DRC หนึ่งเส้นต่อหนึ่งปี เทียบเดือนเดียวกันข้ามปี",
       },
       "quality-overview": {
         label: "คุณภาพ และ %DRC",
@@ -271,6 +286,7 @@ const en: typeof th = {
       month: "Time",
       factory: "Factory",
       material: "Rubber type",
+      region: "Region",
       province: "Province",
       district: "District",
       vendor: "Vendor",
@@ -296,6 +312,7 @@ const en: typeof th = {
       material: "By rubber type",
       test: "By test",
       total: "One combined line",
+      year: "Year on year (month by month)",
     },
     sorts: { desc: "Highest first", asc: "Lowest first", name: "By name" },
     heights: { sm: "Short", md: "Normal", lg: "Tall" },
@@ -312,6 +329,10 @@ const en: typeof th = {
       "volume-by-material": {
         label: "Purchase volume by rubber type",
         description: "Purchase volume of each rubber type",
+      },
+      "volume-by-region": {
+        label: "Purchase volume by region",
+        description: "Where raw material comes from, by region",
       },
       "volume-by-province": {
         label: "Purchase volume by province",
@@ -336,6 +357,10 @@ const en: typeof th = {
       "drc-by-material": {
         label: "%DRC by rubber type",
         description: "Volume-weighted average %DRC of each rubber type",
+      },
+      "drc-by-region": {
+        label: "%DRC by region",
+        description: "Volume-weighted %DRC of each region",
       },
       "drc-by-province": {
         label: "%DRC by province",
@@ -388,6 +413,11 @@ const en: typeof th = {
       "purchasing-overview": {
         label: "Purchasing overview",
         description: "Volume over time, by factory, and rubber type mix",
+      },
+      "year-compare": {
+        label: "Month by month, each year",
+        description:
+          "Monthly and quarterly volume and %DRC, one line per year, comparing the same month across years",
       },
       "quality-overview": {
         label: "Quality and %DRC",

@@ -9,6 +9,7 @@ import type { PurchaseVolumeByFactoryModel } from "@/src/core/models/dashboard/f
 import type {
   AreaMaterialVolumeModel,
   ProvinceMaterialVolumeModel,
+  SourceAreaVolumeModel,
 } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
 import type { MaterialVolumeModel } from "@/src/core/models/dashboard/dashboardFilter.model";
 
@@ -67,6 +68,17 @@ type ProvinceSourceVolumeRow = RowDataPacket & {
   factoryCode: string | null;
   factoryName: string | null;
   provinceName: string | null;
+  totalVolumeTon: number | string | null;
+};
+
+type SourceAreaVolumeRow = RowDataPacket & {
+  provinceName: string | null;
+  districtName: string | null;
+  subdistrictName: string | null;
+  provinceNameLocal: string | null;
+  districtNameLocal: string | null;
+  subdistrictNameLocal: string | null;
+  materialDescription: string | null;
   totalVolumeTon: number | string | null;
 };
 
@@ -238,6 +250,46 @@ export class PurchasingSummaryService extends MaterialQueryService {
       provinceName: row.provinceName ?? "-",
       districtName: row.districtName ?? "-",
       subdistrictName: row.subdistrictName ?? undefined,
+      materialDescription: row.materialDescription ?? "N/A",
+      totalVolumeTon: toNumber(row.totalVolumeTon),
+    }));
+  }
+
+  // Every province's volume down to subdistrict and rubber type, for the
+  // source map. Like the province ranking, only lines with a factory count.
+  // The Thai names place each area on the map, as they match its shapes
+  // better than the English ones.
+  async getSourceAreaVolumes(): Promise<SourceAreaVolumeModel[]> {
+    const province = "NULLIF(TRIM(`Province Name`), '')";
+    const district = "NULLIF(TRIM(`District Name`), '')";
+    const subdistrict = "NULLIF(TRIM(`Origin Name`), '')";
+    const provinceLocal = "NULLIF(TRIM(`Province Name Local`), '')";
+    const districtLocal = "NULLIF(TRIM(`District Name Local`), '')";
+    const subdistrictLocal = "NULLIF(TRIM(`Origin Name Local`), '')";
+    const [rows] = await this.query<SourceAreaVolumeRow[]>(`
+      SELECT
+        ${province} AS provinceName,
+        ${district} AS districtName,
+        ${subdistrict} AS subdistrictName,
+        ${provinceLocal} AS provinceNameLocal,
+        ${districtLocal} AS districtNameLocal,
+        ${subdistrictLocal} AS subdistrictNameLocal,
+        ${materialExpression} AS materialDescription,
+        COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS totalVolumeTon
+      FROM ${sourceToken}
+      WHERE ${factoryCodeExpression} IS NOT NULL AND ${province} IS NOT NULL
+      GROUP BY ${province}, ${district}, ${subdistrict}, ${provinceLocal},
+        ${districtLocal}, ${subdistrictLocal}, ${materialExpression}
+      HAVING totalVolumeTon <> 0
+    `);
+
+    return rows.map((row) => ({
+      provinceName: row.provinceName ?? "-",
+      districtName: row.districtName,
+      subdistrictName: row.subdistrictName,
+      provinceNameLocal: row.provinceNameLocal,
+      districtNameLocal: row.districtNameLocal,
+      subdistrictNameLocal: row.subdistrictNameLocal,
       materialDescription: row.materialDescription ?? "N/A",
       totalVolumeTon: toNumber(row.totalVolumeTon),
     }));

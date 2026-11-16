@@ -103,27 +103,51 @@ const buildSummarySql = buildInsertSql(
   ],
 );
 
-// Lab tests also by material document, as the quality pages average each
-// document's lines first. A document's lines can come from several areas,
-// so it cannot be folded into the daily summary.
+// A test's reading on a line that counts: cancelled lines (a purchase and the
+// negative line cancelling it) are dropped, so every line left has a positive
+// quantity to weight its reading by.
+const testReading = (expression: string) =>
+  `CASE WHEN ${quote(drcCancelledColumnName)} = 0 THEN ${expression} END`;
+
+// Lab tests also by material document, as the quality pages count tested
+// documents. A document's lines can come from several areas, so it cannot be
+// folded into the daily summary. Each test keeps reading × quantity and the
+// quantity, so any grouping can rebuild the quantity-weighted average.
 const buildDocumentSummarySql = buildInsertSql(
   documentSummaryTableName,
   [...sharedKeyColumns, "Material Document"],
   [
     ...lineTotals,
-    ...qualityTests.flatMap(({ key, expression }): [string, string][] => [
-      [testSummaryColumn(key, "sum"), `SUM(${expression})`],
-      [testSummaryColumn(key, "count"), `COUNT(${expression})`],
-    ]),
+    ...qualityTests.flatMap(({ key, expression }): [string, string][] => {
+      const reading = testReading(expression);
+
+      return [
+        [testSummaryColumn(key, "sum"), `SUM(${reading} * ${quantity})`],
+        [
+          testSummaryColumn(key, "qty"),
+          `SUM(CASE WHEN ${reading} IS NOT NULL THEN ${quantity} END)`,
+        ],
+        [testSummaryColumn(key, "count"), `COUNT(${reading})`],
+      ];
+    }),
   ],
 );
+
+/**
+ * The version of how the summaries are built. Bump it whenever their columns
+ * or formulas change: the revision then changes too, so the summaries are
+ * rebuilt and every cached result is dropped, without restarting the server.
+ * 2: quantity-weighted lab tests (`test_*_qty`), cancelled lines left out.
+ * 3: cancellations paired by entry time.
+ */
+const summaryFormat = 3;
 
 export const readMaterialRevision = async (
   db: Pick<Pool | PoolConnection, "query">,
 ) => {
   const [[row]] = await db.query<RevisionRow[]>(materialRevisionQuery);
 
-  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}:${row.rowCountSum}`;
+  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}:${row.rowCountSum}:f${summaryFormat}`;
 };
 
 const markCancelledLines = async (connection: PoolConnection) => {

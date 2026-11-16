@@ -2,13 +2,13 @@ import type { RowDataPacket } from "mysql2";
 import type {
   ShareBreakdownModel,
   ShareDrilldownModel,
-  MonthlyTripModel,
+  ShareKind,
 } from "@/src/core/models/dashboard/shareDrilldown.model";
 
-import { DocumentQueryService } from "./documentQuery";
+import { MaterialQueryService } from "./materialQuery";
 import {
-  documentDateColumnName,
   factoryCodeExpression,
+  factoryNameExpression,
   materialExpression,
   quantityColumnName,
   sourceToken,
@@ -24,66 +24,56 @@ type BreakdownRow = RowDataPacket & {
   totalVolumeTon: number | string | null;
 };
 
-type TripRow = RowDataPacket & {
-  ownerKey: string | null;
-  month: string | null;
-  trips: number | string | null;
-  totalVolumeTon: number | string | null;
-};
-
-type Owner = {
-  // Groups the lines into owners (vendors or provinces).
+type View = {
+  // Groups the lines into owners or parts.
   key: string;
-  // Only lines that count towards the owner ranking.
+  // The display name (an aggregate).
+  name: string;
+  // Only lines that count towards this view's owner ranking.
   rankFilter: string;
-  // The other side of the breakdown and its display name.
-  partKey: string;
-  partName: string;
 };
 
 // Matches the province names the ranking page groups by.
 const provinceKeyExpression =
   "COALESCE(NULLIF(TRIM(`Province Name`), ''), 'N/A')";
-const documentExpression = "NULLIF(TRIM(`Material Document`), '')";
 const quantity = `\`${quantityColumnName}\``;
+// Like the factory list: "name (code)", or the code alone.
+const factoryLabelExpression = `COALESCE(CONCAT(NULLIF(TRIM(MIN(${factoryNameExpression})), ''), ' (', ${factoryCodeExpression}, ')'), ${factoryCodeExpression})`;
 
-const owners: Record<"vendor" | "province" | "factory" | "material", Owner> = {
+const shareKinds: ShareKind[] = ["vendor", "province", "factory", "material"];
+
+const views: Record<ShareKind, View> = {
   vendor: {
     key: vendorKeyExpression,
+    name: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression})`,
     rankFilter: "1 = 1",
-    partKey: provinceKeyExpression,
-    partName: provinceKeyExpression,
   },
+  // The province ranking leaves out lines without a factory.
   province: {
     key: provinceKeyExpression,
-    // The province ranking leaves out lines without a factory.
+    name: `MIN(${provinceKeyExpression})`,
     rankFilter: `${factoryCodeExpression} IS NOT NULL`,
-    partKey: vendorKeyExpression,
-    partName: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression})`,
+  },
+  factory: {
+    key: factoryCodeExpression,
+    name: factoryLabelExpression,
+    rankFilter: `${factoryCodeExpression} IS NOT NULL`,
   },
   // Like the factory totals, a rubber type counts only lines with a factory.
   material: {
     key: materialExpression,
+    name: `MIN(${materialExpression})`,
     rankFilter: `${factoryCodeExpression} IS NOT NULL`,
-    partKey: vendorKeyExpression,
-    partName: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression})`,
-  },
-  factory: {
-    key: factoryCodeExpression,
-    rankFilter: `${factoryCodeExpression} IS NOT NULL`,
-    partKey: vendorKeyExpression,
-    partName: `COALESCE(${vendorNameExpression}, ${vendorKeyExpression})`,
   },
 };
 
 // Every factory and rubber type is listed, so the limit only has to exceed their number.
-const allFactories = 1000;
+const allOwners = 1000;
 
 // The ranking groups names exactly as written ("Surat Thani" and
 // "SURAT THANI" are two provinces), so the join compares them as binary too.
-// The top vendors or provinces by volume, read per material document so a
-// delivery (one document) can be counted.
-const topOwnerCte = (owner: Owner) => `
+// The top owners by volume.
+const topOwnerCte = (owner: View) => `
   WITH top_owner AS (
     SELECT ownerKey AS topKey FROM (
       SELECT ${owner.key} AS ownerKey, SUM(${quantity}) AS volume
@@ -97,26 +87,24 @@ const topOwnerCte = (owner: Owner) => `
   )
 `;
 
-// Breaks the top vendors down by province and the top provinces and the
-// factories by vendor,
-// and counts their deliveries per month.
-export class ShareDrilldownService extends DocumentQueryService {
+// Breaks each listed owner (a top vendor or province, a factory or a rubber
+// type) down by the other three views, so picking one shows where its
+// rubber comes from, where it goes, what it is and who sells it.
+export class ShareDrilldownService extends MaterialQueryService {
   getVendorDrilldown(limit: number) {
-    return this.getDrilldown(owners.vendor, limit);
+    return this.getDrilldown("vendor", limit);
   }
 
   getProvinceDrilldown(limit: number) {
-    return this.getDrilldown(owners.province, limit);
+    return this.getDrilldown("province", limit);
   }
 
-  // Each factory's vendors and its deliveries per month.
   getFactoryDrilldown() {
-    return this.getDrilldown(owners.factory, allFactories);
+    return this.getDrilldown("factory", allOwners);
   }
 
-  // Each rubber type's vendors and its deliveries per month.
   getMaterialDrilldown() {
-    return this.getDrilldown(owners.material, allFactories);
+    return this.getDrilldown("material", allOwners);
   }
 
   // Every rubber type's volume, the list the material drilldown picks from.
@@ -127,7 +115,7 @@ export class ShareDrilldownService extends DocumentQueryService {
         ${materialExpression} AS name,
         COALESCE(SUM(${quantity}), 0) / 1000 AS totalVolumeTon
       FROM ${sourceToken}
-      WHERE ${owners.material.rankFilter}
+      WHERE ${views.material.rankFilter}
       GROUP BY ${materialExpression}
       HAVING totalVolumeTon > 0
       ORDER BY totalVolumeTon DESC
@@ -141,19 +129,22 @@ export class ShareDrilldownService extends DocumentQueryService {
   }
 
   private async getDrilldown(
-    owner: Owner,
+    owner: ShareKind,
     limit: number,
   ): Promise<ShareDrilldownModel> {
-    const [breakdown, trips] = await Promise.all([
-      this.getBreakdown(owner, limit),
-      this.getMonthlyTrips(owner, limit),
-    ]);
+    const parts = shareKinds.filter((kind) => kind !== owner);
+    const breakdowns = await Promise.all(
+      parts.map((part) => this.getBreakdown(views[owner], views[part], limit)),
+    );
 
-    return { breakdown, trips };
+    return Object.fromEntries(
+      parts.map((part, index) => [part, breakdowns[index]]),
+    );
   }
 
   private async getBreakdown(
-    owner: Owner,
+    owner: View,
+    part: View,
     limit: number,
   ): Promise<ShareBreakdownModel[]> {
     const [rows] = await this.query<BreakdownRow[]>(
@@ -161,13 +152,13 @@ export class ShareDrilldownService extends DocumentQueryService {
         ${topOwnerCte(owner)}
         SELECT
           ${owner.key} AS ownerKey,
-          ${owner.partKey} AS partKey,
-          ${owner.partName} AS name,
+          ${part.key} AS partKey,
+          ${part.name} AS name,
           COALESCE(SUM(${quantity}), 0) / 1000 AS totalVolumeTon
         FROM ${sourceToken}
         INNER JOIN top_owner ON CAST(top_owner.topKey AS BINARY) = CAST(${owner.key} AS BINARY)
         WHERE ${owner.rankFilter}
-        GROUP BY ${owner.key}, ${owner.partKey}
+        GROUP BY ${owner.key}, ${part.key}
         HAVING partKey IS NOT NULL AND totalVolumeTon > 0
         ORDER BY ownerKey ASC, totalVolumeTon DESC
       `,
@@ -177,46 +168,6 @@ export class ShareDrilldownService extends DocumentQueryService {
     return rows.map((row) => ({
       ownerKey: row.ownerKey ?? "",
       name: row.name ?? "-",
-      totalVolumeTon: toNumber(row.totalVolumeTon),
-    }));
-  }
-
-  // A delivery is one material document whose lines net to more than zero,
-  // so a cancelled delivery and its return document are not counted.
-  private async getMonthlyTrips(
-    owner: Owner,
-    limit: number,
-  ): Promise<MonthlyTripModel[]> {
-    const [rows] = await this.query<TripRow[]>(
-      `
-        ${topOwnerCte(owner)}
-        SELECT
-          ownerKey,
-          month,
-          COUNT(*) AS trips,
-          SUM(documentQuantity) / 1000 AS totalVolumeTon
-        FROM (
-          SELECT
-            ${owner.key} AS ownerKey,
-            DATE_FORMAT(MIN(\`${documentDateColumnName}\`), '%Y-%m') AS month,
-            SUM(${quantity}) AS documentQuantity
-          FROM ${sourceToken}
-          INNER JOIN top_owner ON CAST(top_owner.topKey AS BINARY) = CAST(${owner.key} AS BINARY)
-          WHERE ${owner.rankFilter} AND ${documentExpression} IS NOT NULL
-          GROUP BY ${owner.key}, ${documentExpression}
-          HAVING documentQuantity > 0
-        ) AS delivery
-        WHERE month IS NOT NULL
-        GROUP BY ownerKey, month
-        ORDER BY ownerKey ASC, month ASC
-      `,
-      [limit],
-    );
-
-    return rows.map((row) => ({
-      ownerKey: row.ownerKey ?? "",
-      month: row.month ?? "",
-      trips: toNumber(row.trips),
       totalVolumeTon: toNumber(row.totalVolumeTon),
     }));
   }

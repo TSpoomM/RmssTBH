@@ -69,8 +69,7 @@ type StoragePageViewState = {
   managing: boolean;
   /** The location whose batches are open in a modal. */
   viewing: string | null;
-  groupMode: GroupMode;
-  /** The group tab shown; null shows every group. */
+  /** The tab shown: a factory, the closing ponds, or null for every location. */
   activeGroup: string | null;
   /** The kinds of rubber shown; empty shows every kind. */
   rubberTypes: RubberType[];
@@ -127,12 +126,6 @@ const valueGridClassName =
 const locationKey = (location: StorageLocationModel) =>
   `${location.plant}|${location.location}`;
 
-/**
- * How the location list is split: not at all, into tabs per factory, or only
- * the merged batches of closing ponds, where the system holds them (PS00).
- */
-type GroupMode = "none" | "factory" | "closing";
-
 type LocationGroup = {
   key: string;
   label: string;
@@ -141,7 +134,11 @@ type LocationGroup = {
   batchCount: number;
 };
 
-const groupModes: GroupMode[] = ["none", "factory", "closing"];
+/**
+ * The tab of the merged batches of closing ponds, where the system holds them
+ * (PS00). Factory tabs are keyed by factory code, so it cannot clash.
+ */
+const closingTab = "__closing";
 
 const markerOrder: MaterialMarker[] = ["tnr", "fsc"];
 
@@ -186,7 +183,6 @@ export class StoragePageView extends Component<
   state: StoragePageViewState = {
     managing: false,
     viewing: null,
-    groupMode: "none",
     activeGroup: null,
     rubberTypes: [],
     sort: null,
@@ -388,7 +384,7 @@ export class StoragePageView extends Component<
     );
   }
 
-  private renderLocation(location: StorageLocationModel) {
+  private renderLocation(location: StorageLocationModel, showFactory: boolean) {
     const { language } = this.props;
     const t = this.getText();
     const tonUnit = getDictionary(language).charts.tonUnit;
@@ -439,10 +435,9 @@ export class StoragePageView extends Component<
               {/* One line each, whatever their width: the factory (with the
                   TNR / FSC badges), then the batches with quality data. */}
               <span className="flex flex-col items-start gap-1 text-xs">
-                {this.state.groupMode !== "factory" ||
-                getLocationMarkers(location).length ? (
+                {showFactory || getLocationMarkers(location).length ? (
                   <span className="flex flex-wrap items-center gap-1.5">
-                    {this.state.groupMode !== "factory" ? (
+                    {showFactory ? (
                       <span className="inline-flex items-center gap-1 rounded-md bg-surface-secondary px-1.5 py-0.5 font-medium">
                         <Factory size={12} />
                         {location.factoryCode
@@ -560,43 +555,6 @@ export class StoragePageView extends Component<
     );
   }
 
-  private renderModeSwitch() {
-    const { groupMode } = this.state;
-    const t = this.getText().group;
-
-    return (
-      <div className="flex items-center gap-2 text-sm">
-        <span className="hidden font-semibold text-muted sm:inline">
-          {t.label}
-        </span>
-        <div
-          aria-label={t.label}
-          className="inline-flex rounded-lg border border-separator bg-surface-secondary/60 p-0.5"
-          role="radiogroup"
-        >
-          {groupModes.map((mode) => (
-            <Button.Native
-              key={mode}
-              aria-checked={groupMode === mode}
-              className={clsx(
-                "rounded-md px-3 py-1.5 text-sm font-semibold transition-colors",
-                groupMode === mode
-                  ? "bg-surface text-accent shadow-sm"
-                  : "text-muted hover:text-foreground",
-              )}
-              role="radio"
-              onClick={() =>
-                this.setState({ groupMode: mode, activeGroup: null })
-              }
-            >
-              {t.modes[mode]}
-            </Button.Native>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   private renderRubberTypeSelect() {
     const t = this.getText().rubberType;
 
@@ -655,18 +613,23 @@ export class StoragePageView extends Component<
     );
   }
 
-  // One row per merged batch the system holds in PS00, with the pond its
-  // rubber is actually in; opening a row shows that pond.
-  private renderClosing(locations: StorageLocationModel[]) {
-    const t = this.getText();
-    const tonUnit = getDictionary(this.props.language).charts.tonUnit;
-    const rows = locations.flatMap((location) =>
+  /** One row per merged batch the system holds in PS00, with its pond. */
+  private getClosingRows(locations: StorageLocationModel[]) {
+    return locations.flatMap((location) =>
       (location.closing?.mergedBatches ?? []).map((merged) => ({
         location,
         merged,
         quality: location.batches.find((batch) => batch.batch === merged.batch),
       })),
     );
+  }
+
+  // The merged batches of closing ponds, each with the pond its rubber is
+  // actually in; opening a row shows that pond.
+  private renderClosing(locations: StorageLocationModel[]) {
+    const t = this.getText();
+    const tonUnit = getDictionary(this.props.language).charts.tonUnit;
+    const rows = this.getClosingRows(locations);
 
     if (!rows.length)
       return (
@@ -746,25 +709,15 @@ export class StoragePageView extends Component<
     );
   }
 
-  // Grouped, the list is split into tabs rather than one heading after
-  // another.
+  // Tabs: every location, one per factory, then the closing ponds' merged
+  // batches (shown while any pond is closing).
   private renderLocations() {
     const locations = this.getShownLocations();
-    const { groupMode, activeGroup } = this.state;
+    const { activeGroup } = this.state;
     const t = this.getText().group;
-
-    if (groupMode === "closing") return this.renderClosing(locations);
-    if (groupMode === "none") {
-      return (
-        <div className="flex flex-col gap-2">
-          {this.renderSortHeader()}
-          <ul className="flex flex-col gap-2">
-            {locations.map((location) => this.renderLocation(location))}
-          </ul>
-        </div>
-      );
-    }
     const groups = this.getGroups();
+    const closingCount = this.getClosingRows(locations).length;
+    const isClosing = activeGroup === closingTab && closingCount > 0;
     // A tab left without locations by a new search shows them all.
     const active = groups.find((group) => group.key === activeGroup);
     const shown = active ? active.locations : locations;
@@ -775,7 +728,7 @@ export class StoragePageView extends Component<
           className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
           role="tablist"
         >
-          {this.renderTab(null, t.all, locations.length, !active)}
+          {this.renderTab(null, t.all, locations.length, !active && !isClosing)}
           {groups.map((group) =>
             this.renderTab(
               group.key,
@@ -784,11 +737,20 @@ export class StoragePageView extends Component<
               group === active,
             ),
           )}
+          {closingCount
+            ? this.renderTab(closingTab, t.closing, closingCount, isClosing)
+            : null}
         </div>
-        {this.renderSortHeader()}
-        <ul className="flex flex-col gap-2">
-          {shown.map((location) => this.renderLocation(location))}
-        </ul>
+        {isClosing ? (
+          this.renderClosing(locations)
+        ) : (
+          <>
+            {this.renderSortHeader()}
+            <ul className="flex flex-col gap-2">
+              {shown.map((location) => this.renderLocation(location, !active))}
+            </ul>
+          </>
+        )}
       </div>
     );
   }
@@ -908,7 +870,7 @@ export class StoragePageView extends Component<
       this.isShown(location),
     );
     const t = this.getText();
-    const { groupMode, activeGroup } = this.state;
+    const { activeGroup } = this.state;
     // Every suggestion ranked together, whichever factory it is in.
     const ranked = recommendStorage(
       recommendations.map(({ location }) => location),
@@ -936,10 +898,7 @@ export class StoragePageView extends Component<
         ({ location }) => (location.factoryCode ?? "") === code,
       ),
     }));
-    const active =
-      groupMode === "factory"
-        ? groups.find((group) => group.key === activeGroup)
-        : undefined;
+    const active = groups.find((group) => group.key === activeGroup);
     const shown = active ? active.items : ranked;
 
     return (
@@ -959,22 +918,20 @@ export class StoragePageView extends Component<
             </span>
           </span>
         </div>
-        {groupMode === "factory" ? (
-          <div
-            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-            role="tablist"
-          >
-            {this.renderTab(null, t.group.all, ranked.length, !active)}
-            {groups.map((group) =>
-              this.renderTab(
-                group.key,
-                group.label,
-                group.items.length,
-                group === active,
-              ),
-            )}
-          </div>
-        ) : null}
+        <div
+          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+          role="tablist"
+        >
+          {this.renderTab(null, t.group.all, ranked.length, !active)}
+          {groups.map((group) =>
+            this.renderTab(
+              group.key,
+              group.label,
+              group.items.length,
+              group === active,
+            ),
+          )}
+        </div>
         {active ? (
           <p className="text-xs font-semibold text-muted">
             {t.recommend.top(active.items.length)}
@@ -1054,14 +1011,9 @@ export class StoragePageView extends Component<
         <Panel>
           <PanelHeader
             actions={
-              locations.length || this.props.recommendations.length ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  {this.renderRubberTypeSelect()}
-                  {shown.length || hasRecommendations
-                    ? this.renderModeSwitch()
-                    : null}
-                </div>
-              ) : undefined
+              locations.length || this.props.recommendations.length
+                ? this.renderRubberTypeSelect()
+                : undefined
             }
             description={this.renderSearchSummary()}
             title={t.locations(shown.length.toLocaleString())}

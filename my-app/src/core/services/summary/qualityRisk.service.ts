@@ -11,6 +11,7 @@ import {
   qualityTests,
   testAverageColumns,
   testedDocumentPredicate,
+  weightedTestAverage,
   type QualityAverageRow,
 } from "./qualityTests";
 import {
@@ -18,6 +19,7 @@ import {
   lineCountColumnName,
   provinceExpression,
   quantityColumnName,
+  regionExpression,
   sourceToken,
   subdistrictExpression,
   vendorKeyExpression,
@@ -30,6 +32,7 @@ type DbNumber = number | string | null;
 
 type QualityRiskRow = RowDataPacket &
   QualityAverageRow & {
+    regionName: string | null;
     provinceName: string | null;
     districtName: string | null;
     subdistrictName: string | null;
@@ -44,24 +47,35 @@ type AreaConfig = {
   /** Columns naming the area; the others are selected as NULL. */
   names: Partial<
     Record<
-      "provinceName" | "districtName" | "subdistrictName" | "vendorName",
+      | "regionName"
+      | "provinceName"
+      | "districtName"
+      | "subdistrictName"
+      | "vendorName",
       string
     >
   >;
   orderBy: string;
 };
 
+// Areas rank by their quantity-weighted %DRC.
+const drcAverage = weightedTestAverage("drc");
+
 const areaConfigs: Record<MaterialQualityAreaType, AreaConfig> = {
+  region: {
+    names: { regionName: regionExpression },
+    orderBy: `${drcAverage} DESC, regionName ASC`,
+  },
   province: {
     names: { provinceName: provinceExpression },
-    orderBy: "AVG(drc) DESC, provinceName ASC",
+    orderBy: `${drcAverage} DESC, provinceName ASC`,
   },
   district: {
     names: {
       provinceName: provinceExpression,
       districtName: districtExpression,
     },
-    orderBy: "AVG(drc) DESC, provinceName ASC, districtName ASC",
+    orderBy: `${drcAverage} DESC, provinceName ASC, districtName ASC`,
   },
   subdistrict: {
     names: {
@@ -69,8 +83,7 @@ const areaConfigs: Record<MaterialQualityAreaType, AreaConfig> = {
       districtName: districtExpression,
       subdistrictName: subdistrictExpression,
     },
-    orderBy:
-      "AVG(drc) DESC, provinceName ASC, districtName ASC, subdistrictName ASC",
+    orderBy: `${drcAverage} DESC, provinceName ASC, districtName ASC, subdistrictName ASC`,
   },
   vendor: {
     names: {
@@ -81,6 +94,7 @@ const areaConfigs: Record<MaterialQualityAreaType, AreaConfig> = {
 };
 
 const nameColumns = [
+  "regionName",
   "provinceName",
   "districtName",
   "subdistrictName",
@@ -93,6 +107,7 @@ export class QualityRiskService extends DocumentQueryService {
     limit: number | null = 10,
   ): Promise<Record<MaterialQualityAreaType, MaterialQualityRiskModel[]>> {
     const areaTypes: MaterialQualityAreaType[] = [
+      "region",
       "province",
       "district",
       "subdistrict",
@@ -149,6 +164,7 @@ export class QualityRiskService extends DocumentQueryService {
 
     return rows.map((row) => ({
       areaType,
+      regionName: row.regionName ?? undefined,
       provinceName: row.provinceName ?? "-",
       districtName: row.districtName ?? undefined,
       subdistrictName: row.subdistrictName ?? undefined,

@@ -135,6 +135,7 @@ export class QualityPageView extends Component<Props> {
             districtData={materialQualityRisk.district}
             language={language}
             provinceData={materialQualityRisk.province}
+            regionData={materialQualityRisk.region}
             subdistrictData={materialQualityRisk.subdistrict}
             title={t.riskTitle}
             vendorData={materialQualityRisk.vendor}

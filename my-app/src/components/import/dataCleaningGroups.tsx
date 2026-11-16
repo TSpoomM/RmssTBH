@@ -26,9 +26,9 @@ type DataCleaningGroupsProps = {
 
 type DataCleaningGroupsState = {
   load:
-  | { phase: "loading" }
-  | { phase: "ready"; groups: DataCleaningGroup[] }
-  | { phase: "error"; error: string };
+    | { phase: "loading" }
+    | { phase: "ready"; groups: DataCleaningGroup[] }
+    | { phase: "error"; error: string };
   query: string;
   visible: number;
 };
@@ -124,6 +124,7 @@ export class DataCleaningGroups extends Component<
             <thead className="text-muted">
               <tr className="text-left">
                 <th className="px-3 py-1.5 font-medium">{t.date}</th>
+                <th className="px-3 py-1.5 font-medium">{t.enteredAt}</th>
                 <th className="px-3 py-1.5 font-medium">{t.vendor}</th>
                 <th className="px-3 py-1.5 text-right font-medium">Qty</th>
                 <th className="px-3 py-1.5 text-right font-medium">Gross</th>
@@ -141,6 +142,9 @@ export class DataCleaningGroups extends Component<
                 >
                   <td className="whitespace-nowrap px-3 py-1.5">
                     {line.documentDate ?? "-"}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-1.5">
+                    {line.enteredAt ?? "-"}
                   </td>
                   <td
                     className="max-w-40 truncate px-3 py-1.5"
@@ -165,10 +169,11 @@ export class DataCleaningGroups extends Component<
                   </td>
                   <td className="px-3 py-1.5 text-right">
                     <span
-                      className={`rounded-full px-2 py-0.5 font-semibold ${line.removed
-                        ? "bg-danger-soft text-danger"
-                        : "bg-success-soft text-success"
-                        }`}
+                      className={`rounded-full px-2 py-0.5 font-semibold ${
+                        line.removed
+                          ? "bg-danger-soft text-danger"
+                          : "bg-success-soft text-success"
+                      }`}
                     >
                       {line.removed ? t.removed : t.kept}
                     </span>

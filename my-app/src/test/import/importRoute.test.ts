@@ -147,7 +147,8 @@ describe("import progress stream", () => {
     expect(response.status).toBe(403);
   });
 
-  it("refuses a file over the size limit before reading it", async () => {
+  // There is no size limit for now (it used to be 50 MB).
+  it("does not refuse a large upload by its size", async () => {
     const response = await POST(
       new Request("http://localhost/api/import", {
         method: "POST",
@@ -156,7 +157,7 @@ describe("import progress stream", () => {
       }),
     );
 
-    expect(response.status).toBe(413);
+    expect(response.status).not.toBe(413);
   });
 
   it("imports stock balance without a commit name", async () => {

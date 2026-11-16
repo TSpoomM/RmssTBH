@@ -1,4 +1,5 @@
 export type MaterialQualityAreaType =
+  | "region"
   | "province"
   | "district"
   | "subdistrict"
@@ -6,6 +7,8 @@ export type MaterialQualityAreaType =
 
 export type MaterialQualityRiskModel = {
   areaType: MaterialQualityAreaType;
+  // The region's id from the service; the page swaps in its name.
+  regionName?: string;
   provinceName: string;
   districtName?: string;
   subdistrictName?: string;

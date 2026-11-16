@@ -13,7 +13,7 @@ const th = {
   withQuality: (count: string, total: string) =>
     `มีข้อมูลคุณภาพ ${count} จาก ${total} Batch`,
   noQuality: (count: string) => `ไม่มีข้อมูลคุณภาพ ${count} Batch`,
-  unknownFactory: "ไม่พบ Batch ในข้อมูลการรับยาง",
+  unknownFactory: "บ่อที่ไม่มียาง",
   closing: {
     badge: "กำลังปิดบ่อ",
     system: (locations: string) => `ในระบบอยู่ที่ ${locations}`,
@@ -77,13 +77,8 @@ const th = {
     noneInFactory: "ไม่มีบ่อที่มีข้อมูลคุณภาพในโรงงานนี้",
   },
   group: {
-    label: "",
-    modes: {
-      none: "ทั้งหมด",
-      factory: "แยกตามโรงงาน",
-      closing: "บ่อที่ปิดอยู่ (PS00)",
-    },
     all: "ทั้งหมด",
+    closing: "บ่อที่ปิดอยู่ (PS00)",
     approvedOnly: (factories: string) =>
       `เฉพาะบ่อของโรงงานที่ approve: ${factories}`,
   },
@@ -173,7 +168,7 @@ const en: typeof th = {
   withQuality: (count, total) =>
     `${count} of ${total} batches have quality data`,
   noQuality: (count) => `${count} batches without quality data`,
-  unknownFactory: "Batches not in purchase data",
+  unknownFactory: "tubeless pond",
   closing: {
     badge: "Closing",
     system: (locations) => `In the system at ${locations}`,
@@ -237,9 +232,8 @@ const en: typeof th = {
     noneInFactory: "No location with quality data in this factory",
   },
   group: {
-    label: "Group by",
-    modes: { none: "Overall", factory: "Factory", closing: "Closing (PS00)" },
     all: "All",
+    closing: "Closing (PS00)",
     approvedOnly: (factories) =>
       `Only locations of approving factories: ${factories}`,
   },

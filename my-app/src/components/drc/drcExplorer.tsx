@@ -11,11 +11,14 @@ import { Component } from "react";
 import clsx from "clsx";
 import {
   Factory,
+  Globe,
   Map as MapIcon,
   MapPin,
   Package,
+  ChartLine,
   Signpost,
   Store,
+  Table2,
 } from "lucide-react";
 
 import { ThemedLineChart } from "@/src/components/charts/lineChart";
@@ -41,21 +44,23 @@ type DrcExplorerProps = {
   drilldowns: Record<DrcDimension, DrcDrilldownModel>;
   months: string[];
   // Volume-weighted %DRC of everything, per month and for the whole period.
-  overallMonthly: Map<string, number>;
   overallDrc: number | null;
   totalVolumeTon: number;
 };
 
 type DrcExplorerState = {
   dimension: DrcDimension;
-  // The selected entity's name; the largest one when unset or gone.
+  // The selected entity's name; the highest %DRC when unset or gone.
   selectedName: string | null;
+  // The monthly %DRC as a line chart, or as a table with volumes and deliveries.
+  monthlyView: "chart" | "table";
 };
 
 const dimensionIcons = {
   vendor: Store,
   factory: Factory,
   material: Package,
+  region: Globe,
   province: MapPin,
   district: MapIcon,
   subdistrict: Signpost,
@@ -73,17 +78,31 @@ const signedFormatter = new Intl.NumberFormat("th-TH", {
 // rubber comes from (or who supplies it). Laid out like the Top Rank
 // drilldown.
 export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
-  state: DrcExplorerState = { dimension: "vendor", selectedName: null };
+  state: DrcExplorerState = {
+    dimension: "vendor",
+    selectedName: null,
+    monthlyView: "chart",
+  };
 
   private getPie(dimension: DrcDimension) {
     return this.props.pies.find((pie) => pie.dimension === dimension);
   }
 
-  // Largest first.
+  // Highest %DRC first; the larger one first on a tie.
   private getEntities(dimension: DrcDimension) {
     return DrcSummary.summarizeByEntity(
       this.getPie(dimension)?.data ?? [],
-    ).sort((first, second) => second.totalVolumeTon - first.totalVolumeTon);
+    ).sort(
+      (first, second) =>
+        second.averageDrc - first.averageDrc ||
+        second.totalVolumeTon - first.totalVolumeTon,
+    );
+  }
+
+  private getTrips(selected: EntitySummary) {
+    return this.props.drilldowns[this.state.dimension].trips.filter(
+      (row) => row.name === selected.name,
+    );
   }
 
   private getSelected(entities: EntitySummary[]) {
@@ -100,6 +119,7 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
       vendor: t.dimensionVendor,
       factory: t.dimensionFactory,
       material: t.dimensionMaterial,
+      region: t.dimensionRegion,
       province: t.dimensionProvince,
       district: t.dimensionDistrict,
       subdistrict: t.dimensionSubdistrict,
@@ -285,6 +305,11 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
         />
         <KpiTile
           detail={t.kpiVolumeShare(this.volumeShare(selected.totalVolumeTon))}
+          hint={t.kpiTrips(
+            integerFormatter.format(
+              this.getTrips(selected).reduce((sum, row) => sum + row.trips, 0),
+            ),
+          )}
           label={t.kpiEntityVolume}
           unit={dictionary.charts.tonUnit}
           value={integerFormatter.format(selected.totalVolumeTon)}
@@ -308,7 +333,7 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
   }
 
   private renderCharts(selected: EntitySummary) {
-    const { language, months, overallMonthly } = this.props;
+    const { language, months } = this.props;
     const { dimension } = this.state;
     const dictionary = getDictionary(language);
     const t = dictionary.pages.drc;
@@ -342,6 +367,7 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
               {dimension === "material" ? t.byFactoryChart : t.byMaterialChart}
             </h4>
             <ThemedRankedBarChart
+              language={this.props.language}
               key={chartKey}
               height={Math.max(220, selected.materials.length * 46 + 100)}
               items={selected.materials.map((item) => ({
@@ -356,8 +382,17 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
             />
           </section>
           <section className={section}>
-            <h4 className={heading}>{t.monthlyChart}</h4>
-            {monthly.size > 0 ? (
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <h4 className="text-sm font-bold text-foreground">
+                {t.monthlyChart}
+              </h4>
+              {this.renderMonthlyViewSwitch()}
+            </div>
+            {monthly.size === 0 ? (
+              this.renderEmpty()
+            ) : this.state.monthlyView === "table" ? (
+              this.renderMonthlyTable(selected)
+            ) : (
               <ThemedLineChart
                 key={chartKey}
                 categories={months.map((month) =>
@@ -370,20 +405,13 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
                     name: selected.name,
                     data: months.map((month) => monthly.get(month) ?? null),
                   },
-                  {
-                    name: t.overallSeries,
-                    data: months.map(
-                      (month) => overallMonthly.get(month) ?? null,
-                    ),
-                    color: "var(--muted)",
-                    dashed: true,
-                  },
                 ]}
+                // The selected one's own average over the period, a straight
+                // line each month is read against.
+                plotLines={averageLine}
                 valueSuffix="%"
                 yAxisTitle="%DRC"
               />
-            ) : (
-              this.renderEmpty()
             )}
           </section>
         </div>
@@ -395,6 +423,7 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
           </h4>
           {partners.length > 0 ? (
             <ThemedRankedBarChart
+              language={this.props.language}
               key={chartKey}
               keepOrder
               height={partners.length * 46 + 100}
@@ -413,6 +442,134 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
           )}
         </section>
       </>
+    );
+  }
+
+  private renderMonthlyViewSwitch() {
+    const t = getDictionary(this.props.language).pages.drc.monthlyView;
+    const options = [
+      { id: "chart" as const, Icon: ChartLine, label: t.chart },
+      { id: "table" as const, Icon: Table2, label: t.table },
+    ];
+
+    return (
+      <div
+        aria-label={t.label}
+        className="inline-flex shrink-0 rounded-lg border border-separator bg-surface-secondary/60 p-0.5"
+        role="radiogroup"
+      >
+        {options.map(({ id, Icon, label }) => {
+          const isActive = this.state.monthlyView === id;
+
+          return (
+            <button
+              key={id}
+              aria-checked={isActive}
+              aria-label={label}
+              className={clsx(
+                "grid size-7 place-items-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+                isActive
+                  ? "bg-surface text-accent shadow-sm"
+                  : "text-muted hover:text-foreground",
+              )}
+              role="radio"
+              title={label}
+              type="button"
+              onClick={() => this.setState({ monthlyView: id })}
+            >
+              <Icon aria-hidden size={15} />
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // Each month's %DRC and how far it sits from the period's average, with
+  // the volume and the deliveries behind it, and the whole period last.
+  private renderMonthlyTable(selected: EntitySummary) {
+    const { language, months } = this.props;
+    const t = getDictionary(language).pages.drc;
+    const monthly = new Map(
+      this.props.drilldowns[this.state.dimension].monthly
+        .filter((row) => row.name === selected.name)
+        .map((row) => [row.month, row]),
+    );
+    const trips = new Map(
+      this.getTrips(selected).map((row) => [row.month, row.trips]),
+    );
+    const rows = months.filter(
+      (month) => monthly.has(month) || trips.has(month),
+    );
+    const totalTrips = [...trips.values()].reduce(
+      (sum, value) => sum + value,
+      0,
+    );
+    const diffCell = (value: number | undefined) => {
+      if (value === undefined) return "-";
+      const diff = value - selected.averageDrc;
+
+      return (
+        <span className={diff < 0 ? "text-warning" : "text-success"}>
+          {signedFormatter.format(diff)}
+        </span>
+      );
+    };
+    const cell = "px-3 py-2 text-right tabular-nums";
+    const head = "px-3 py-2 text-right font-semibold";
+
+    return (
+      <div className="max-h-[340px] overflow-auto rounded-lg border border-separator/70">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="sticky top-0 bg-surface-secondary text-xs text-muted">
+            <tr>
+              <th className="px-3 py-2 text-left font-semibold">
+                {t.tableMonth}
+              </th>
+              <th className={head}>%DRC</th>
+              <th className={head}>{t.tableDiff}</th>
+              <th className={head}>{t.tableVolume}</th>
+              <th className={head}>{t.tableTrips}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((month) => {
+              const row = monthly.get(month);
+
+              return (
+                <tr key={month} className="border-t border-separator/60">
+                  <td className="px-3 py-2 text-left font-medium">
+                    {formatMonthLabel(month, language)}
+                  </td>
+                  <td className={clsx(cell, "font-semibold")}>
+                    {row ? percentFormatter.format(row.averageDrc) : "-"}
+                  </td>
+                  <td className={cell}>{diffCell(row?.averageDrc)}</td>
+                  <td className={cell}>
+                    {row ? integerFormatter.format(row.totalVolumeTon) : "-"}
+                  </td>
+                  <td className={cell}>
+                    {integerFormatter.format(trips.get(month) ?? 0)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot className="sticky bottom-0 bg-surface-secondary font-bold">
+            <tr className="border-t border-separator">
+              <td className="px-3 py-2 text-left">{t.tableTotal}</td>
+              <td className={cell}>
+                {percentFormatter.format(selected.averageDrc)}
+              </td>
+              <td className={cell}>-</td>
+              <td className={cell}>
+                {integerFormatter.format(selected.totalVolumeTon)}
+              </td>
+              <td className={cell}>{integerFormatter.format(totalTrips)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     );
   }
 

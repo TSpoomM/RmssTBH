@@ -5,7 +5,7 @@ import Highcharts from "highcharts";
 
 import {
   highchartsChartColors,
-  type ThemedRankedBarChartProps,
+  type ThemedRankedBarChartRendererProps,
 } from "@/src/components/charts/rankedBarChart";
 import { decimalsForSuffix } from "@/src/lib/formatters";
 import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
@@ -13,7 +13,7 @@ import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
 const spacingLeft = 20;
 const spacingRight = 42;
 
-export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChartProps> {
+export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChartRendererProps> {
   private chart?: Highcharts.Chart;
   private containerRef = createRef<HTMLDivElement>();
   private mounted = false;
@@ -105,11 +105,20 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
       maxValue,
       title,
       valueSuffix = "",
+      variant,
       xAxisTitle = "tons",
     } = this.props;
     const visibleItems = this.getVisibleItems();
-    const chartHeight = height ?? Math.max(420, visibleItems.length * 48 + 120);
-    const { nameWidth, maxPadding } = this.getLayout(containerWidth);
+    // Upright columns put the names under the bars, so their height does not
+    // grow with the number of items.
+    const upright = variant === "column";
+    const type = upright ? "column" : "bar";
+    const chartHeight = upright
+      ? Math.min(Math.max(height ?? 420, 360), 520)
+      : (height ?? Math.max(420, visibleItems.length * 48 + 120));
+    const layout = this.getLayout(containerWidth);
+    const nameWidth = upright ? undefined : layout.nameWidth;
+    const maxPadding = upright ? 0.12 : layout.maxPadding;
     const formatValue = (value: number) => this.formatValue(value);
 
     return {
@@ -123,11 +132,11 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
         backgroundColor: "transparent",
         height: chartHeight,
         marginLeft: nameWidth,
-        spacing: [24, spacingRight, 28, spacingLeft],
+        spacing: [24, upright ? 20 : spacingRight, 28, spacingLeft],
         style: {
           fontFamily: "var(--font-sans)",
         },
-        type: "bar",
+        type,
       },
       colors: highchartsChartColors,
       credits: {
@@ -137,27 +146,27 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
         enabled: false,
       },
       plotOptions: {
-        bar: {
+        [type]: {
           borderColor: "transparent",
           borderRadius: 6,
           colorByPoint: true,
           dataLabels: {
-            align: "left",
+            align: upright ? "center" : "left",
             crop: false,
             enabled: dataLabelsEnabled,
             inside: false,
             overflow: "allow",
-            padding: 8,
+            padding: upright ? 4 : 8,
             style: {
               color: "var(--foreground)",
-              fontSize: "13px",
+              fontSize: upright ? "12px" : "13px",
               fontWeight: "700",
               textOutline: "none",
             },
-            x: 10,
+            x: upright ? 0 : 10,
           },
           groupPadding: 0.08,
-          maxPointWidth: 42,
+          maxPointWidth: upright ? 64 : 42,
           pointPadding: 0.04,
         },
         series: {
@@ -186,7 +195,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
             },
           },
           name: xAxisTitle,
-          type: "bar",
+          type,
         },
       ],
       title: {
@@ -215,17 +224,24 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
         type: "category",
         labels: {
           reserveSpace: true,
-          style: {
-            color: "var(--foreground)",
-            fontSize: "14px",
-            fontWeight: "700",
-            lineHeight: "16px",
-            textOverflow: "ellipsis",
-            // Wrapped within the name column, so a long name (with its
-            // TNR / FSC marker) is never cut off at the card's edge.
-            whiteSpace: "normal",
-            width: nameWidth - 16,
-          },
+          style: upright
+            ? {
+                color: "var(--foreground)",
+                fontSize: "12px",
+                fontWeight: "700",
+                textOverflow: "ellipsis",
+              }
+            : {
+                color: "var(--foreground)",
+                fontSize: "14px",
+                fontWeight: "700",
+                lineHeight: "16px",
+                textOverflow: "ellipsis",
+                // Wrapped within the name column, so a long name (with its
+                // TNR / FSC marker) is never cut off at the card's edge.
+                whiteSpace: "normal",
+                width: layout.nameWidth - 16,
+              },
         },
         lineColor: "var(--separator)",
         tickLength: 0,

@@ -14,7 +14,12 @@ import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing
 import { QualityTrendService } from "@/src/core/services/summary/qualityTrend.service";
 import { TestingOverviewService } from "@/src/core/services/summary/testingOverview.service";
 import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
+import { AreaNamer } from "@/src/lib/areaNames";
 import { formatMonthLabel } from "@/src/lib/chartData";
+import {
+  thaiRegionLabel,
+  thaiRegionNameForProvince,
+} from "@/src/lib/thaiRegions";
 
 /** Pool size that covers every vendor, for rankings that must see them all. */
 const allEntities = 1000;
@@ -114,6 +119,23 @@ const periodOf = (month: string, period: AnalysisPeriod) => {
   return month;
 };
 
+/** The month or quarter within its year, for comparing years: "03", "Q1". */
+const periodWithinYear = (month: string, period: AnalysisPeriod) =>
+  period === "quarter"
+    ? `Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`
+    : month.slice(5, 7);
+
+const formatWithinYearLabel = (bucket: string, language: LanguageMode) =>
+  bucket.startsWith("Q")
+    ? bucket
+    : new Date(2000, Number(bucket) - 1, 1).toLocaleDateString(
+        language === "th" ? "th-TH" : "en-GB",
+        { month: "short" },
+      );
+
+const formatYearLabel = (year: string, language: LanguageMode) =>
+  String(Number(year) + (language === "th" ? 543 : 0));
+
 const formatPeriodLabel = (
   bucket: string,
   period: AnalysisPeriod,
@@ -134,25 +156,40 @@ export const buildSeries = (
   {
     limit,
     period,
+    split,
     summary,
-  }: Pick<AnalysisWidgetSettings, "limit" | "period" | "summary">,
+  }: Pick<AnalysisWidgetSettings, "limit" | "period" | "summary"> &
+    Partial<Pick<AnalysisWidgetSettings, "split">>,
   language: LanguageMode,
 ): AnalysisSeriesDataset => {
-  const bucketOf = (row: SeriesRow) => periodOf(row.month, period);
+  // By year: one line per year, over the months (or quarters) of a year.
+  const byYear = split === "year";
+  const calendarBucketOf = (row: SeriesRow) => periodOf(row.month, period);
+  const bucketOf = byYear
+    ? (row: SeriesRow) => periodWithinYear(row.month, period)
+    : calendarBucketOf;
+  const keyOf = byYear
+    ? (row: SeriesRow) => row.month.slice(0, 4)
+    : (row: SeriesRow) => row.key;
   const buckets = Array.from(new Set(rows.map(bucketOf))).sort();
-  const byKey = groupBy(rows, (row) => row.key);
-  // The largest series first, then cut to the limit; the headline number below
-  // still covers every series.
-  const keys = Array.from(byKey.keys())
-    .map((key) => ({ key, size: foldOf(metric, byKey.get(key)!) ?? 0 }))
-    .sort((first, second) => second.size - first.size)
-    .slice(0, limit);
+  const byKey = groupBy(rows, keyOf);
+  // The largest series first (years: the latest ones, oldest first), then cut
+  // to the limit; the headline number below still covers every series.
+  const keys = byYear
+    ? Array.from(byKey.keys())
+        .sort()
+        .slice(-limit)
+        .map((key) => ({ key }))
+    : Array.from(byKey.keys())
+        .map((key) => ({ key, size: foldOf(metric, byKey.get(key)!) ?? 0 }))
+        .sort((first, second) => second.size - first.size)
+        .slice(0, limit);
   const series = keys.map(({ key }) => {
     const keyRows = byKey.get(key)!;
     const byBucket = groupBy(keyRows, bucketOf);
 
     return {
-      name: keyRows[0].name,
+      name: byYear ? formatYearLabel(key, language) : keyRows[0].name,
       data: buckets.map((bucket) => {
         const bucketRows = byBucket.get(bucket);
 
@@ -160,22 +197,30 @@ export const buildSeries = (
       }),
     };
   });
-  const latestRows = rows.filter((row) => bucketOf(row) === buckets.at(-1));
+  // The headline number counts calendar periods, whichever way the lines go.
+  const calendarBuckets = Array.from(
+    new Set(rows.map(calendarBucketOf)),
+  ).sort();
+  const latestRows = rows.filter(
+    (row) => calendarBucketOf(row) === calendarBuckets.at(-1),
+  );
   const headline =
     summary === "total"
       ? sumOf(rows)
       : summary === "latest"
         ? foldOf(metric, latestRows)
         : metric.additive
-          ? buckets.length
-            ? sumOf(rows) / buckets.length
+          ? calendarBuckets.length
+            ? sumOf(rows) / calendarBuckets.length
             : null
           : averageOf(rows);
 
   return {
     kind: "series",
     categories: buckets.map((bucket) =>
-      formatPeriodLabel(bucket, period, language),
+      byYear
+        ? formatWithinYearLabel(bucket, language)
+        : formatPeriodLabel(bucket, period, language),
     ),
     series,
     summary: headline,
@@ -214,6 +259,14 @@ export class AnalysisMetricService {
     private readonly language: LanguageMode = "th",
   ) {}
 
+  // Names areas in the page language.
+  private async getAreaNamer() {
+    return new AreaNamer(
+      await this.getPurchasing().getAreaNames(),
+      this.language,
+    );
+  }
+
   getFilterOptions() {
     return this.getPurchasing().getFilterOptions();
   }
@@ -238,8 +291,11 @@ export class AnalysisMetricService {
     { split }: AnalysisWidgetSettings,
   ): Promise<SeriesRow[] | null> {
     const totalName = this.language === "th" ? "รวมทั้งหมด" : "Total";
+    // By year, every factory adds up to one value a month first.
     const withTotal = (rows: SeriesRow[]) =>
-      split === "total" ? totalOf(rows, metric, totalName) : rows;
+      split === "total" || split === "year"
+        ? totalOf(rows, metric, totalName)
+        : rows;
 
     switch (metric.id) {
       case "volume-monthly":
@@ -338,23 +394,47 @@ export class AnalysisMetricService {
           }),
         );
 
-      case "volume-by-province":
+      // Each region is the sum of its provinces.
+      case "volume-by-region": {
+        const totals = new Map<string, number>();
+
+        (await this.getPurchasing().getProvinceSourceVolumes()).forEach(
+          (row) => {
+            const name = thaiRegionNameForProvince(
+              row.provinceName,
+              this.language,
+            );
+
+            totals.set(name, (totals.get(name) ?? 0) + row.totalVolumeTon);
+          },
+        );
+
+        return [...totals].map(([name, value]) => ({ name, value }));
+      }
+
+      case "volume-by-province": {
+        const names = await this.getAreaNamer();
+
         return (await this.getPurchasing().getProvinceSourceVolumes()).map(
           (row) => ({
-            name: row.provinceName,
+            name: names.province(row.provinceName),
             value: row.totalVolumeTon,
           }),
         );
+      }
 
-      case "volume-by-district":
+      case "volume-by-district": {
+        const names = await this.getAreaNamer();
+
         return (
           await this.getPurchasing().getMaterialVolumeByAreaAndFactory(
             "district",
           )
         ).map((row) => ({
-          name: `${row.districtName} / ${row.provinceName}`,
+          name: names.path(`${row.districtName} / ${row.provinceName}`),
           value: row.totalVolumeTon,
         }));
+      }
 
       case "volume-by-vendor":
         return (await this.getVendor().getTopVendors(allEntities)).map(
@@ -378,13 +458,23 @@ export class AnalysisMetricService {
           weight: row.totalVolumeTon,
         }));
 
+      case "drc-by-region":
+        return (await this.getDrc().getMaterialDrcByArea("region", limit)).map(
+          (row) => ({
+            name: thaiRegionLabel(row.name, this.language),
+            value: row.averageDrc,
+            weight: row.totalVolumeTon,
+          }),
+        );
+
       case "drc-by-province":
       case "drc-by-district": {
         const area = metric.id === "drc-by-province" ? "province" : "district";
+        const names = await this.getAreaNamer();
 
         return (await this.getDrc().getMaterialDrcByArea(area, limit)).map(
           (row) => ({
-            name: row.name,
+            name: names.path(row.name),
             value: row.averageDrc,
             weight: row.totalVolumeTon,
           }),

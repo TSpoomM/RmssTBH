@@ -36,6 +36,12 @@ type AreaSampleRow = RowDataPacket & {
 // never runs, so an unconfigured machine never pays for any of this.
 const hasDb = Boolean(process.env.DB_HOST);
 
+// The purchase lines the dashboards count: every line except those of a
+// closed pond's merged batch (Batch 193…), which move rubber already
+// counted under its original batches. Written out here rather than imported,
+// so the check stays independent of the service.
+const purchaseLines = `FROM \`${materialTableName}\` WHERE COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'`;
+
 const findStat = (
   stats: Awaited<ReturnType<PurchasingSummaryServiceType["getSummaryStats"]>>,
   id: string,
@@ -89,7 +95,7 @@ describe.skipIf(!hasDb)(
       const totalVolume = findStat(stats, "total-volume");
 
       const [[raw]] = await dbPool.query<TotalRow[]>(
-        `SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total FROM \`${materialTableName}\``,
+        `SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total ${purchaseLines}`,
       );
       const expected = Number(raw?.total ?? 0);
 
@@ -165,6 +171,7 @@ describe.skipIf(!hasDb)(
       SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
       FROM \`${materialTableName}\`
       WHERE NULLIF(TRIM(\`Province Name\`), '') = ?
+        AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
         AND NULLIF(TRIM(\`District Name\`), '') = ?
         AND NULLIF(TRIM(\`Origin Name\`), '') = ?
     `,
@@ -201,6 +208,7 @@ describe.skipIf(!hasDb)(
       SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
       FROM \`${materialTableName}\`
       WHERE LOWER(REPLACE(\`Province Name\`, ' ', '')) IN (${provinces.map(() => "?").join(", ")})
+        AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
     `,
         provinces,
       );
@@ -217,7 +225,7 @@ describe.skipIf(!hasDb)(
       const vendorCount = findStat(stats, "vendor-count");
 
       const [[raw]] = await dbPool.query<CountRow[]>(
-        `SELECT COUNT(DISTINCT NULLIF(TRIM(\`Vendor\`), '')) AS count FROM \`${materialTableName}\``,
+        `SELECT COUNT(DISTINCT NULLIF(TRIM(\`Vendor\`), '')) AS count ${purchaseLines}`,
       );
 
       expect(vendorCount).toBe(Number(raw?.count ?? 0));
@@ -228,7 +236,7 @@ describe.skipIf(!hasDb)(
       const provinceCount = findStat(stats, "province-count");
 
       const [[raw]] = await dbPool.query<CountRow[]>(
-        `SELECT COUNT(DISTINCT NULLIF(TRIM(\`Province Name\`), '')) AS count FROM \`${materialTableName}\``,
+        `SELECT COUNT(DISTINCT NULLIF(TRIM(\`Province Name\`), '')) AS count ${purchaseLines}`,
       );
 
       expect(provinceCount).toBe(Number(raw?.count ?? 0));
@@ -239,7 +247,7 @@ describe.skipIf(!hasDb)(
       const factoryCount = findStat(stats, "factory-count");
 
       const [[raw]] = await dbPool.query<CountRow[]>(
-        `SELECT COUNT(DISTINCT NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '')) AS count FROM \`${materialTableName}\``,
+        `SELECT COUNT(DISTINCT NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '')) AS count ${purchaseLines}`,
       );
 
       expect(factoryCount).toBe(Number(raw?.count ?? 0));
@@ -310,6 +318,7 @@ describe.skipIf(!hasDb)(
         SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
         FROM \`${materialTableName}\`
         WHERE NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') IS NOT NULL
+          AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
           AND NULLIF(TRIM(\`Province Name\`), '') IS NOT NULL
           AND NULLIF(TRIM(\`District Name\`), '') IS NOT NULL
           ${areaType === "subdistrict" ? "AND NULLIF(TRIM(`Origin Name`), '') IS NOT NULL" : ""}
@@ -356,6 +365,7 @@ describe.skipIf(!hasDb)(
       SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
       FROM \`${materialTableName}\`
       WHERE DATE_FORMAT(\`Document Date\`, '%Y-%m') = ?
+        AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
         AND COALESCE(NULLIF(TRIM(\`Material Description\`), ''), 'N/A') = ?
     `,
         [sample.month, sample.materialDescription],

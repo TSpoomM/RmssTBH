@@ -17,6 +17,8 @@ export type TrendPlotLine = {
 export type TrendView = {
   id: string;
   label: string;
+  /** The series are parts of one total, so they can be stacked. */
+  additive?: boolean;
   series: TrendSeries[];
   valueSuffix?: string;
   valueDecimals?: number;

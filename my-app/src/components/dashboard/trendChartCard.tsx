@@ -105,6 +105,7 @@ export class TrendChartCard extends Component<
           // Remount per view/data so Highcharts never diffs series in place.
           <div key={`${view.id}|${months.join(",")}`} className="min-w-0">
             <ThemedLineChart
+              additive={view.additive}
               categories={months.map((month) =>
                 formatMonthLabel(month, language),
               )}

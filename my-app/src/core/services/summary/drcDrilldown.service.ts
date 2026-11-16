@@ -4,8 +4,10 @@ import type {
   DrcDrilldownModel,
   DrcEntityMonthModel,
   DrcEntityPartnerModel,
+  DrcEntityTripModel,
 } from "@/src/core/models/dashboard/drcDrilldown.model";
 
+import { DocumentQueryService } from "./documentQuery";
 import { MaterialQueryService } from "./materialQuery";
 import {
   documentDateColumnName,
@@ -16,6 +18,8 @@ import {
   factoryNameExpression,
   materialExpression,
   monthExpression,
+  quantityColumnName,
+  regionExpression,
   sourceToken,
   vendorKeyExpression,
   vendorNameExpression,
@@ -81,6 +85,12 @@ const dimensions: Record<DrcDimension, Dimension> = {
     limit: null,
     partner: "vendor",
   },
+  // Named by region id; the page labels them.
+  region: {
+    ...areaDimension([regionExpression]),
+    limit: 10,
+    partner: "vendor",
+  },
   province: { ...areaDimension([province]), limit: 10, partner: "vendor" },
   district: {
     ...areaDimension([district, province]),
@@ -98,10 +108,17 @@ const dimensions: Record<DrcDimension, Dimension> = {
 const partnerLimit = 10;
 
 type MonthRow = RowDataPacket & {
+  entityKey: string | null;
   name: string | null;
   month: string | null;
   totalVolumeTon: number | string | null;
   averageDrc: number | string | null;
+};
+
+type TripRow = RowDataPacket & {
+  entityKey: string | null;
+  month: string | null;
+  trips: number | string | null;
 };
 
 type PartnerRow = RowDataPacket & {
@@ -132,12 +149,34 @@ const topEntityCte = (dimension: Dimension) => `
 // monthly %DRC, and its biggest partners with their %DRC.
 export class DrcDrilldownService extends MaterialQueryService {
   async getDrilldown(name: DrcDimension): Promise<DrcDrilldownModel> {
-    const [monthly, partners] = await Promise.all([
-      this.getMonthly(dimensions[name]),
-      this.getPartners(dimensions[name]),
+    const dimension = dimensions[name];
+    const [monthRows, partners] = await Promise.all([
+      this.getMonthly(dimension),
+      this.getPartners(dimension),
+    ]);
+    // Deliveries are counted for the very entities the months show.
+    const names = new Map(monthRows.map((row) => [row.entityKey, row.name]));
+    const tripRows = await new DrcTripQuery(this.filter).getTrips(dimension, [
+      ...names.keys(),
     ]);
 
-    return { monthly, partners };
+    return {
+      monthly: monthRows.map(({ entityKey: _key, ...row }) => row),
+      partners,
+      trips: tripRows.flatMap((row): DrcEntityTripModel[] => {
+        const entityName = names.get(row.entityKey ?? "");
+
+        return entityName === undefined
+          ? []
+          : [
+              {
+                name: entityName,
+                month: row.month ?? "",
+                trips: toNumber(row.trips),
+              },
+            ];
+      }),
+    };
   }
 
   private limitParams(dimension: Dimension) {
@@ -146,11 +185,12 @@ export class DrcDrilldownService extends MaterialQueryService {
 
   private async getMonthly(
     dimension: Dimension,
-  ): Promise<DrcEntityMonthModel[]> {
+  ): Promise<(DrcEntityMonthModel & { entityKey: string })[]> {
     const [rows] = await this.query<MonthRow[]>(
       `
         ${topEntityCte(dimension)}
         SELECT
+          top_entity.entityKey AS entityKey,
           MIN(top_entity.entityName) AS name,
           ${monthExpression} AS month,
           SUM(${quantity}) / 1000 AS totalVolumeTon,
@@ -167,6 +207,7 @@ export class DrcDrilldownService extends MaterialQueryService {
     );
 
     return rows.map((row) => ({
+      entityKey: row.entityKey ?? "",
       name: row.name ?? "-",
       month: row.month ?? "",
       totalVolumeTon: toNumber(row.totalVolumeTon),
@@ -211,5 +252,39 @@ export class DrcDrilldownService extends MaterialQueryService {
       totalVolumeTon: toNumber(row.totalVolumeTon),
       averageDrc: toNumber(row.averageDrc),
     }));
+  }
+}
+
+const documentExpression = "NULLIF(TRIM(`Material Document`), '')";
+const lineQuantity = `\`${quantityColumnName}\``;
+
+// Counts deliveries from the per-document summary: a delivery is one material
+// document whose lines net to more than zero, so a cancelled delivery and its
+// return document are not counted.
+class DrcTripQuery extends DocumentQueryService {
+  async getTrips(dimension: Dimension, entityKeys: string[]) {
+    if (entityKeys.length === 0) return [];
+    const [rows] = await this.query<TripRow[]>(
+      `
+        SELECT entityKey, month, COUNT(*) AS trips
+        FROM (
+          SELECT
+            ${dimension.key} AS entityKey,
+            DATE_FORMAT(MIN(\`${documentDateColumnName}\`), '%Y-%m') AS month,
+            SUM(${lineQuantity}) AS documentQuantity
+          FROM ${sourceToken}
+          WHERE ${dimension.valid} AND ${documentExpression} IS NOT NULL
+            AND ${dimension.key} IN (${entityKeys.map(() => "?").join(", ")})
+          GROUP BY ${dimension.key}, ${documentExpression}
+          HAVING documentQuantity > 0
+        ) AS delivery
+        WHERE month IS NOT NULL
+        GROUP BY entityKey, month
+        ORDER BY entityKey ASC, month ASC
+      `,
+      entityKeys,
+    );
+
+    return rows;
   }
 }

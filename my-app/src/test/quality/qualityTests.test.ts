@@ -10,13 +10,15 @@ import {
 } from "@/src/core/services/summary/qualityTests";
 
 describe("quality test SQL", () => {
-  it("builds one column per test", () => {
-    expect(documentTestColumns.split(",\n")).toHaveLength(8);
+  it("weights each test by the quantity it was measured on", () => {
+    // A value and its quantity per test.
+    expect(documentTestColumns.split(",\n")).toHaveLength(16);
     expect(documentTestColumns).toContain(
-      "SUM(`test_drc_sum`) / NULLIF(SUM(`test_drc_count`), 0) AS drc",
+      "SUM(`test_drc_sum`) / NULLIF(SUM(`test_drc_qty`), 0) AS drc",
     );
+    expect(documentTestColumns).toContain("SUM(`test_drc_qty`) AS drcQty");
     expect(testSummaryColumns).toContain(
-      "COUNT(pri) AS priCount, AVG(pri) AS priAverage",
+      "COUNT(pri) AS priCount, SUM(pri * priQty) / NULLIF(SUM(CASE WHEN pri IS NOT NULL THEN priQty END), 0) AS priAverage",
     );
   });
 

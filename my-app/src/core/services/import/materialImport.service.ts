@@ -44,11 +44,7 @@ const batchesPerLookup = 1000;
 // A line is the same one again when its batch was entered at the same date
 // and time. Batches compare without case, as in the database; times are
 // compared as HH:MM:SS whatever way the file wrote them.
-const entryKey = (
-  batch: string,
-  date: string | null,
-  time: string | null,
-) => {
+const entryKey = (batch: string, date: string | null, time: string | null) => {
   const rawTime = (time ?? "").trim();
 
   return JSON.stringify([
@@ -119,7 +115,7 @@ export class MaterialImportService {
 
     if (!rows.length)
       throw new UserError(
-        `ทุกแถวในไฟล์ (${skippedRows.toLocaleString("th-TH")} แถว) มีอยู่ในระบบแล้ว ไม่มีข้อมูลใหม่ให้นำเข้า`,
+        `ทุกแถวในไฟล์ (${skippedRows.toLocaleString("th-TH")} แถว) ซ้ำกับข้อมูลในระบบแล้ว ไม่มีข้อมูลใหม่ให้นำเข้า`,
       );
     const connection = await dbPool.getConnection();
 
@@ -150,10 +146,13 @@ export class MaterialImportService {
   }
 
   /**
-   * Leaves out the lines an earlier import already brought in: the same
-   * Batch with the same Entry Date and Time of Entry. Lines without a batch
-   * are always kept. Repeats within the file itself are kept too, as a
-   * purchase and its cancellation can share a batch.
+   * Leaves out repeated lines: the same Batch entered at the same Entry Date
+   * and Time of Entry. Each SAP posting — a purchase, its cancellation, a
+   * re-entry — has its own entry time, so lines sharing all three are the
+   * same posting exported twice. A line an earlier import brought in is
+   * skipped; a line the file repeats is kept once, as its last copy (the
+   * latest export of it). Lines missing a batch, entry date or entry time
+   * can't be told apart and are always kept.
    */
   private async skipImportedLines(headers: string[], rows: unknown[][]) {
     const [batchIndex, dateIndex, timeIndex] = [
@@ -164,10 +163,19 @@ export class MaterialImportService {
     const text = (value: unknown) =>
       value === null || value === undefined ? null : String(value);
     const batchOf = (row: unknown[]) => (text(row[batchIndex]) ?? "").trim();
+    const keyOf = (row: unknown[]) => {
+      const batch = batchOf(row);
+      const date = text(row[dateIndex]);
+      const time = (text(row[timeIndex]) ?? "").trim();
+
+      return batch && date && time ? entryKey(batch, date, time) : null;
+    };
+    const keys = rows.map(keyOf);
+    const lastIndex = new Map<string, number>();
+
+    keys.forEach((key, index) => key && lastIndex.set(key, index));
     const batches = [
-      ...new Set(
-        rows.map((row) => batchOf(row).toUpperCase()).filter(Boolean),
-      ),
+      ...new Set(rows.map((row) => batchOf(row).toUpperCase()).filter(Boolean)),
     ];
     const imported = new Set<string>();
 
@@ -186,17 +194,11 @@ export class MaterialImportService {
         imported.add(entryKey(row.batch, row.entryDate, row.entryTime)),
       );
     }
-    if (!imported.size) return rows;
 
-    return rows.filter((row) => {
-      const batch = batchOf(row);
+    return rows.filter((_, index) => {
+      const key = keys[index];
 
-      return (
-        !batch ||
-        !imported.has(
-          entryKey(batch, text(row[dateIndex]), text(row[timeIndex])),
-        )
-      );
+      return !key || (lastIndex.get(key) === index && !imported.has(key));
     });
   }
 

@@ -10,10 +10,8 @@ import { UserError, publicErrorMessage } from "@/src/lib/userError";
 
 export const runtime = "nodejs";
 
-/** Files are read whole into memory, so larger uploads are refused up front. */
-const maxImportBytes = 50 * 1024 * 1024;
-const tooLarge = () =>
-  Response.json({ error: "ไฟล์ใหญ่เกิน 50 MB" }, { status: 413 });
+// TODO: put a size limit back (it was 50 MB, answered with 413). Files are
+// read whole into memory, so a very large upload uses that much memory.
 
 /**
  * Whether the request comes from a page of this site. Browsers always send
@@ -39,9 +37,6 @@ export async function POST(request: Request) {
       { error: "คำขอไม่ได้มาจากหน้าเว็บนี้" },
       { status: 403 },
     );
-  if (Number(request.headers.get("content-length")) > maxImportBytes)
-    return tooLarge();
-
   let form: FormData;
 
   try {
@@ -54,11 +49,6 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  // A chunked upload has no content length, so the file itself is checked too.
-  const upload = form.get("file");
-
-  if (upload instanceof File && upload.size > maxImportBytes) return tooLarge();
-
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {

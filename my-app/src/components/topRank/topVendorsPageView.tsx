@@ -20,10 +20,14 @@ import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { encodeAreaPath } from "@/src/lib/areaFilter";
+import { AreaNamer, type AreaNameTable } from "@/src/lib/areaNames";
 import { buildStackedBarData, type StackedBarData } from "@/src/lib/chartData";
 import { integerFormatter } from "@/src/lib/formatters";
+import { thaiRegionNameForProvince } from "@/src/lib/thaiRegions";
 
 type Props = {
+  // Thai area names, shown on Thai pages; see `AreaNamer`.
+  areaNames: AreaNameTable;
   language: LanguageMode;
   mode: RankingMode;
   params: Record<string, string | string[] | undefined>;
@@ -134,6 +138,15 @@ export class TopVendorsPageView extends Component<Props> {
     } = this.props;
     const dictionary = getDictionary(language);
     const t = dictionary.pages.topVendors;
+    const names = new AreaNamer(this.props.areaNames, language);
+    // Provinces a breakdown lists, named in the page language.
+    const nameProvinces = (drilldown: ShareDrilldownModel) => ({
+      ...drilldown,
+      province: drilldown.province?.map((row) => ({
+        ...row,
+        name: names.province(row.name),
+      })),
+    });
     const totalVolumeTon = sumVolume(volumeByFactory);
     const vendorTop = topVendors.map((item) => ({
       name: item.vendor,
@@ -210,7 +223,7 @@ export class TopVendorsPageView extends Component<Props> {
                 integerFormatter.format(provinceTop[0]?.totalVolumeTon ?? 0),
                 integerFormatter.format(totalVolumeTon),
               )}
-              hint={provinceTop[0]?.name}
+              hint={names.province(provinceTop[0]?.name)}
               label={t.kpiTopProvince}
               tone="warning"
               unit="%"
@@ -236,20 +249,45 @@ export class TopVendorsPageView extends Component<Props> {
                 ...vendorStacked,
                 categories: rankLabels(topVendors.map((item) => item.vendor)),
               },
+              region: buildAreaRanking(
+                materialVolumeByProvince.map((row) => ({
+                  ...row,
+                  districtName: "",
+                })),
+                (row) => [
+                  thaiRegionNameForProvince(row.provinceName, language),
+                ],
+                topLimit,
+              ),
               province: {
                 ...provinceStacked,
-                categories: rankLabels(provinceStacked.categories),
+                categories: rankLabels(
+                  provinceStacked.categories.map((name) =>
+                    names.province(name),
+                  ),
+                ),
               },
               district: buildAreaRanking(
                 materialVolumeByDistrict,
-                (row) => [row.provinceName, row.districtName],
+                (row) => [
+                  names.province(row.provinceName),
+                  names.district(row.provinceName, row.districtName),
+                ],
                 topLimit,
               ),
               subdistrict: buildAreaRanking(
                 materialVolumeBySubdistrict,
                 (row) =>
                   row.subdistrictName
-                    ? [row.provinceName, row.districtName, row.subdistrictName]
+                    ? [
+                        names.province(row.provinceName),
+                        names.district(row.provinceName, row.districtName),
+                        names.subdistrict(
+                          row.provinceName,
+                          row.districtName,
+                          row.subdistrictName,
+                        ),
+                      ]
                     : null,
                 topLimit,
               ),
@@ -265,9 +303,9 @@ export class TopVendorsPageView extends Component<Props> {
               name: item.factoryLabel,
               totalVolumeTon: item.totalVolumeTon,
             }))}
-            factoryDrilldown={factoryDrilldown}
+            factoryDrilldown={nameProvinces(factoryDrilldown)}
             language={language}
-            materialDrilldown={materialDrilldown}
+            materialDrilldown={nameProvinces(materialDrilldown)}
             materials={materialVolumes.map((item) => ({
               key: item.ownerKey,
               name: item.name,
@@ -276,12 +314,12 @@ export class TopVendorsPageView extends Component<Props> {
             provinceDrilldown={provinceDrilldown}
             provinces={provinceTop.map((item) => ({
               key: item.name,
-              name: item.name,
+              name: names.province(item.name),
               totalVolumeTon: item.totalVolumeTon,
             }))}
             topLimit={topLimit}
             totalVolumeTon={totalVolumeTon}
-            vendorDrilldown={vendorDrilldown}
+            vendorDrilldown={nameProvinces(vendorDrilldown)}
             vendors={topVendors.map((item) => ({
               key: item.vendorKey,
               name: item.vendor,

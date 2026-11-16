@@ -82,6 +82,12 @@ export const fitWidgetSettings = (
     merged.summary = defaults.summary;
   }
 
+  // Years compared over the months or quarters of a year; by whole years
+  // each line would be a single point.
+  if (merged.split === "year" && merged.period === "year") {
+    merged.period = "month";
+  }
+
   return merged;
 };
 

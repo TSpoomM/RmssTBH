@@ -26,6 +26,7 @@ import {
 import { dbPool } from "@/src/lib/db";
 import { cached } from "@/src/lib/queryCache";
 import { decodeAreaPath, encodeAreaPath } from "@/src/lib/areaFilter";
+import { areaNameKey, type AreaNameTable } from "@/src/lib/areaNames";
 import {
   getProvincesForRegions,
   getThaiRegionForProvince,
@@ -206,6 +207,49 @@ export class MaterialQueryService {
       source: `(SELECT * FROM ${baseSource} WHERE ${conditions.join(" AND ")}) AS \`${materialTableName}\``,
       sourceParams,
     };
+  }
+
+  // The Thai name of every area, by its English names; see `AreaNamer`.
+  // Like the options, it ignores the active filter.
+  async getAreaNames(): Promise<AreaNameTable> {
+    const revision = await getMaterialRevision();
+
+    return cached(`area-names:${revision}`, async () => {
+      await ensureMaterialSummary(revision);
+      const [rows] = await dbPool.query<AreaOptionRow[]>(`
+        SELECT DISTINCT
+          ${provinceExpression} AS province,
+          NULLIF(TRIM(\`Province Name Local\`), '') AS provinceLocal,
+          ${districtExpression} AS district,
+          NULLIF(TRIM(\`District Name Local\`), '') AS districtLocal,
+          ${subdistrictExpression} AS subdistrict,
+          NULLIF(TRIM(\`Origin Name Local\`), '') AS subdistrictLocal
+        FROM \`${summaryTableName}\`
+        WHERE ${provinceExpression} IS NOT NULL
+      `);
+      const table: AreaNameTable = {
+        provinces: {},
+        districts: {},
+        subdistricts: {},
+      };
+
+      rows.forEach((row) => {
+        if (row.provinceLocal) {
+          table.provinces[areaNameKey(row.province)] = row.provinceLocal;
+        }
+        if (row.district && row.districtLocal) {
+          table.districts[areaNameKey(row.province, row.district)] =
+            row.districtLocal;
+        }
+        if (row.district && row.subdistrict && row.subdistrictLocal) {
+          table.subdistricts[
+            areaNameKey(row.province, row.district, row.subdistrict)
+          ] = row.subdistrictLocal;
+        }
+      });
+
+      return table;
+    });
   }
 
   // Options ignore the active filter, but change when import batches change.

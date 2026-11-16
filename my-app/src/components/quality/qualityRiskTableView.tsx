@@ -55,7 +55,12 @@ export class QualityRiskTableView extends Component<{
       </span>
     );
     const nameColumn = (
-      key: "provinceName" | "districtName" | "subdistrictName" | "vendorName",
+      key:
+        | "regionName"
+        | "provinceName"
+        | "districtName"
+        | "subdistrictName"
+        | "vendorName",
       label: string,
     ): DataTableColumn<MaterialQualityRiskModel> => ({
       key,
@@ -74,7 +79,9 @@ export class QualityRiskTableView extends Component<{
     });
     const columns: DataTableColumn<MaterialQualityRiskModel>[] = [];
 
-    if (mode === "province") {
+    if (mode === "region") {
+      columns.push(nameColumn("regionName", t.region));
+    } else if (mode === "province") {
       columns.push(nameColumn("provinceName", t.province));
     } else if (mode === "district") {
       columns.push(nameColumn("districtName", t.district));
@@ -134,7 +141,7 @@ export class QualityRiskTableView extends Component<{
           rowKey={(row, index) =>
             mode === "vendor"
               ? `${row.vendorName ?? "unknown"}-${index}`
-              : `${row.provinceName}-${row.districtName ?? "all"}-${row.subdistrictName ?? "all"}`
+              : `${row.regionName ?? "all"}-${row.provinceName}-${row.districtName ?? "all"}-${row.subdistrictName ?? "all"}`
           }
           rowLimit={10}
           rows={rows}

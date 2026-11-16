@@ -33,6 +33,7 @@ type Props = {
   monthlyByMaterial: Awaited<
     ReturnType<DrcSummaryService["getMonthlyDrcByMaterial"]>
   >;
+  drcByRegion: Awaited<ReturnType<DrcSummaryService["getMaterialDrcByArea"]>>;
   drcByProvince: Awaited<ReturnType<DrcSummaryService["getMaterialDrcByArea"]>>;
   drcByDistrict: Awaited<ReturnType<DrcSummaryService["getMaterialDrcByArea"]>>;
   drcBySubdistrict: Awaited<
@@ -55,6 +56,7 @@ export class DrcPageView extends Component<Props> {
       monthlyByVendor,
       monthlyByFactory,
       monthlyByMaterial,
+      drcByRegion,
       drcByProvince,
       drcByDistrict,
       drcBySubdistrict,
@@ -97,23 +99,6 @@ export class DrcPageView extends Component<Props> {
       (row) => row.factoryLabel,
       (row) => row.averageDrc,
     );
-    // Every factory's lines together give the overall %DRC per month.
-    const overallMonthly = new Map<string, number>();
-
-    months.forEach((month) => {
-      const rows = monthlyByFactory.filter((row) => row.month === month);
-      const volume = rows.reduce((sum, row) => sum + row.totalVolumeTon, 0);
-
-      if (volume > 0) {
-        overallMonthly.set(
-          month,
-          rows.reduce(
-            (sum, row) => sum + row.averageDrc * row.totalVolumeTon,
-            0,
-          ) / volume,
-        );
-      }
-    });
     const materialSeries = pivotMonthlySeries(
       monthlyByMaterial,
       months,
@@ -208,7 +193,6 @@ export class DrcPageView extends Component<Props> {
             language={language}
             months={months}
             overallDrc={period.averageDrc}
-            overallMonthly={overallMonthly}
             pies={[
               {
                 dimension: "vendor",
@@ -227,6 +211,12 @@ export class DrcPageView extends Component<Props> {
                 title: t.byMaterialTitle,
                 description: t.byMaterialPieDescription,
                 data: drcByMaterial,
+              },
+              {
+                dimension: "region",
+                title: t.byRegionTitle,
+                description: t.byRegionDescription,
+                data: drcByRegion,
               },
               {
                 dimension: "province",

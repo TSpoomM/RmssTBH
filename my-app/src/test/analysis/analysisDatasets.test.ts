@@ -44,6 +44,40 @@ describe("buildSeries", () => {
     ).toEqual([17.5, 30]);
   });
 
+  it("draws one line per year over the months, to compare years", () => {
+    const rows = [
+      row("2024-01", "total", 5),
+      row("2024-03", "total", 7),
+      row("2025-01", "total", 6),
+      row("2025-02", "total", 8),
+    ];
+    const dataset = buildSeries(
+      rows,
+      volume,
+      { limit: 10, period: "month", split: "year", summary: "total" },
+      "th",
+    );
+
+    expect(dataset.series.map((line) => line.name)).toEqual(["2567", "2568"]);
+    expect(dataset.categories).toHaveLength(3);
+    expect(dataset.series[0].data).toEqual([5, null, 7]);
+    expect(dataset.series[1].data).toEqual([6, 8, null]);
+    expect(dataset.summary).toBe(26);
+    // Only the latest years fit the limit; the headline still counts them all.
+    expect(
+      buildSeries(
+        rows,
+        volume,
+        { limit: 1, period: "quarter", split: "year", summary: "total" },
+        "en",
+      ),
+    ).toMatchObject({
+      categories: ["Q1"],
+      series: [{ name: "2025", data: [14] }],
+      summary: 26,
+    });
+  });
+
   it("labels quarters and years in the reader's calendar", () => {
     const rows = [row("2025-02", "A", 1)];
 

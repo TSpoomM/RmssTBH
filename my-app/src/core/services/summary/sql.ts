@@ -1,3 +1,9 @@
+import {
+  normalizeProvinceName,
+  provinceMatchExpression,
+  thaiRegions,
+} from "@/src/lib/thaiRegions";
+
 export const materialTableName = "tb_materials";
 // Purchase lines totalled per day, factory, material, area and vendor, keyed
 // by the raw `tb_materials` columns; see materialSummary.ts.
@@ -27,6 +33,23 @@ export const materialExpression =
 export const provinceExpression = "NULLIF(TRIM(`Province Name`), '')";
 export const districtExpression = "NULLIF(TRIM(`District Name`), '')";
 export const subdistrictExpression = "NULLIF(TRIM(`Origin Name`), '')";
+// The region (ภาค) of a line's province, as a `ThaiRegionId`, with the same
+// province list and name matching as the region filter (thaiRegions.ts).
+// Provinces outside that list are `unknownRegionId`, so the regions still add
+// up to every province; lines without a province have none.
+export const unknownRegionId = "unknown";
+export const regionExpression = `CASE
+  WHEN ${provinceExpression} IS NULL THEN NULL
+  ${thaiRegions
+    .map(
+      (region) =>
+        `WHEN ${provinceMatchExpression(provinceExpression)} IN (${region.provinces
+          .map((province) => `'${normalizeProvinceName(province)}'`)
+          .join(", ")}) THEN '${region.value}'`,
+    )
+    .join("\n  ")}
+  ELSE '${unknownRegionId}'
+END`;
 export const grossWeightColumnName = "Gross weight";
 export const batchExpression = "NULLIF(TRIM(`Batch`), '')";
 // Closing a pond (ปิดบ่อ) merges its batches into a new batch starting with
@@ -36,13 +59,22 @@ export const batchExpression = "NULLIF(TRIM(`Batch`), '')";
 export const mergedBatchPredicate = `${batchExpression} LIKE '193%'`;
 export const purchaseBatchPredicate = `COALESCE(${batchExpression}, '') NOT LIKE '193%'`;
 
+export const entryDateColumnName = "Entry Date";
+export const entryTimeColumnName = "Time of Entry";
+// When SAP entered a line; stored as a date and an HH:MM:SS text. Lines from
+// files without the entry columns fall back to their document date.
+export const entryOrder = `COALESCE(\`${entryDateColumnName}\`, \`${documentDateColumnName}\`), STR_TO_DATE(\`${entryTimeColumnName}\`, '%H:%i:%s')`;
+
 const batchAreaPartition = `${batchExpression}, ${provinceExpression}, ${districtExpression}`;
 const lineSizePartition = `${batchAreaPartition}, ABS(\`${quantityColumnName}\`), ABS(\`${grossWeightColumnName}\`)`;
 
 // Lines dropped from %DRC. Cancellations arrive as negative lines in the same
 // batch, province and district: a batch whose lines net to zero is dropped
 // entirely, and each negative line cancels one positive line of the same size.
-// Only batches holding a negative line are ranked.
+// Lines pair in the order SAP entered them (Entry Date, Time of Entry), so a
+// cancellation takes out the earliest purchases and the latest entry of a
+// re-entered line is the one kept. Only batches holding a negative line are
+// ranked.
 export const cancelledDrcLineQuery = `
   SELECT rmss_record_id, quantity, batchQuantity = 0 AS wholeBatch
   FROM (
@@ -53,7 +85,7 @@ export const cancelledDrcLineQuery = `
       SUM(\`${quantityColumnName}\` < 0) OVER (PARTITION BY ${lineSizePartition}) AS negativeLines,
       ROW_NUMBER() OVER (
         PARTITION BY ${lineSizePartition}, SIGN(\`${quantityColumnName}\`)
-        ORDER BY \`${documentDateColumnName}\`, line.rmss_record_id
+        ORDER BY ${entryOrder}, line.rmss_record_id
       ) AS cancelRank
     FROM \`${materialTableName}\` AS line
     INNER JOIN (

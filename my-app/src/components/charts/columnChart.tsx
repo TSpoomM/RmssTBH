@@ -1,9 +1,15 @@
 "use client";
 
 import type { TrendPlotLine } from "@/src/lib/chartData";
+import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
 import dynamic from "next/dynamic";
+
+import {
+  ChartTypeSwitch,
+  type ChartVariant,
+} from "@/src/components/charts/chartTypeSwitch";
 
 // A 10-colour categorical palette for chart series/slices, in earthy tones that
 // sit with the site's green theme. Most charts here sort largest-first and
@@ -41,8 +47,11 @@ export type ThemedColumnChartSeries = {
 
 export type ThemedColumnChartProps = {
   categories: string[];
+  /** Offer other ways to draw the chart; on by default. */
+  chartTypes?: boolean;
   dataLabelsEnabled?: boolean;
   height?: number;
+  language?: LanguageMode;
   legendEnabled?: boolean;
   maxValue?: number;
   minValue?: number;
@@ -57,7 +66,16 @@ export type ThemedColumnChartProps = {
   yAxisTitle?: string;
 };
 
-const ThemedColumnChartRenderer = dynamic(
+export type ThemedColumnChartVariant = Extract<
+  ChartVariant,
+  "column" | "bar" | "line" | "area" | "stackedColumn" | "percent" | "grouped"
+>;
+
+export type ThemedColumnChartRendererProps = ThemedColumnChartProps & {
+  variant: ThemedColumnChartVariant;
+};
+
+const ThemedColumnChartRenderer = dynamic<ThemedColumnChartRendererProps>(
   () =>
     import("@/src/components/charts/columnRenderer").then(
       (module) => module.ThemedColumnChartRenderer,
@@ -67,8 +85,46 @@ const ThemedColumnChartRenderer = dynamic(
   },
 );
 
-export class ThemedColumnChart extends Component<ThemedColumnChartProps> {
+// Stacked parts: their totals, their shares (100%), or side by side. Plain
+// values: upright or lying bars (long names read better lying), or a line or
+// area for a sequence such as months.
+const getColumnVariants = ({
+  stacked,
+}: ThemedColumnChartProps): ThemedColumnChartVariant[] =>
+  stacked
+    ? ["stackedColumn", "percent", "grouped"]
+    : ["column", "bar", "line", "area"];
+
+export class ThemedColumnChart extends Component<
+  ThemedColumnChartProps,
+  { variant: ThemedColumnChartVariant | null }
+> {
+  state = { variant: null };
+
   render() {
-    return <ThemedColumnChartRenderer {...this.props} />;
+    const { chartTypes = true, language } = this.props;
+    const variants = getColumnVariants(this.props);
+    const chosen: ThemedColumnChartVariant | null = this.state.variant;
+    const variant = chosen && variants.includes(chosen) ? chosen : variants[0];
+
+    return (
+      <>
+        {chartTypes ? (
+          <ChartTypeSwitch
+            language={language}
+            value={variant}
+            variants={variants}
+            onChange={(next) =>
+              this.setState({ variant: next as ThemedColumnChartVariant })
+            }
+          />
+        ) : null}
+        <ThemedColumnChartRenderer
+          key={variant}
+          {...this.props}
+          variant={variant}
+        />
+      </>
+    );
   }
 }

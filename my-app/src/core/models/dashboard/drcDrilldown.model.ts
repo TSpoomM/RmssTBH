@@ -3,6 +3,7 @@ export type DrcDimension =
   | "vendor"
   | "factory"
   | "material"
+  | "region"
   | "province"
   | "district"
   | "subdistrict";
@@ -24,7 +25,16 @@ export type DrcEntityPartnerModel = {
   averageDrc: number;
 };
 
+// An entity's deliveries in a month: material documents with a positive net
+// quantity, whether or not they have a %DRC.
+export type DrcEntityTripModel = {
+  name: string;
+  month: string;
+  trips: number;
+};
+
 export type DrcDrilldownModel = {
   monthly: DrcEntityMonthModel[];
   partners: DrcEntityPartnerModel[];
+  trips: DrcEntityTripModel[];
 };

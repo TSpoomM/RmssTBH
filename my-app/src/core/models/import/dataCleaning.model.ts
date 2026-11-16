@@ -24,6 +24,9 @@ export type DataCleaningGroupKind =
 export type DataCleaningLine = {
   id: number;
   documentDate: string | null;
+  // When SAP entered the line (Entry Date and Time of Entry); cancellations
+  // pair with lines in this order.
+  enteredAt: string | null;
   vendorName: string | null;
   quantity: number;
   grossWeight: number;

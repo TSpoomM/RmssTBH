@@ -11,6 +11,7 @@ export type AnalysisDimension =
   | "month"
   | "factory"
   | "material"
+  | "region"
   | "province"
   | "district"
   | "vendor"
@@ -31,19 +32,24 @@ export type AnalysisAggregate = "sum" | "avg" | "latest";
 
 export type AnalysisMetricUnit = "ton" | "percent" | "none";
 
-/** What a series' lines are split by. */
-export type AnalysisSplit = "factory" | "material" | "test" | "total";
+/**
+ * What a series' lines are split by. "year" draws one line per year over the
+ * months (or quarters) of a year, to compare the same month year on year.
+ */
+export type AnalysisSplit = "factory" | "material" | "test" | "total" | "year";
 
 export type AnalysisMetricId =
   | "volume-monthly"
   | "volume-by-factory"
   | "volume-by-material"
+  | "volume-by-region"
   | "volume-by-province"
   | "volume-by-district"
   | "volume-by-vendor"
   | "drc-monthly"
   | "drc-by-factory"
   | "drc-by-material"
+  | "drc-by-region"
   | "drc-by-province"
   | "drc-by-district"
   | "drc-by-vendor"

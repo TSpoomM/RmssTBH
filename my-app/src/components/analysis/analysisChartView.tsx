@@ -144,6 +144,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
       if (chartType === "column") {
         return (
           <ThemedColumnChart
+            chartTypes={false}
             categories={dataset.categories}
             dataLabelsEnabled={settings.dataLabels}
             height={height}
@@ -152,7 +153,8 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
               data: entry.data.map((value) => value ?? 0),
               name: entry.name,
             }))}
-            stacked={dataset.series.length > 1}
+            // Years side by side: stacking them would add up different years.
+            stacked={dataset.series.length > 1 && settings.split !== "year"}
             valueSuffix={valueSuffix}
             yAxisTitle={unit}
           />
@@ -161,6 +163,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
 
       return (
         <ThemedLineChart
+          chartTypes={false}
           categories={dataset.categories}
           dataLabelsEnabled={settings.dataLabels}
           height={height}
@@ -176,6 +179,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     if (chartType === "pie") {
       return (
         <ThemedPieChart
+          chartTypes={false}
           height={height}
           language={language}
           slices={dataset.items.map((item) => ({
@@ -190,6 +194,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     if (chartType === "column") {
       return (
         <ThemedColumnChart
+          chartTypes={false}
           categories={dataset.items.map((item) => item.name)}
           dataLabelsEnabled={settings.dataLabels}
           height={height}
@@ -209,6 +214,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
 
     return (
       <ThemedRankedBarChart
+        chartTypes={false}
         keepOrder
         dataLabelsEnabled={settings.dataLabels}
         height={Math.max(height, dataset.items.length * 34 + 90)}

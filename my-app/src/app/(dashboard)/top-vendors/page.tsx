@@ -45,7 +45,8 @@ export default async function TopVendorsPage({
       : Promise.resolve([]),
     purchasing.getPurchaseVolumeByFactory(),
     purchasing.getProvinceSourceVolumes(),
-    mode === "province"
+    // Regions are summed from the provinces.
+    mode === "province" || mode === "region"
       ? purchasing.getMaterialVolumeByProvinceAndFactory()
       : Promise.resolve([]),
     mode === "district"
@@ -60,9 +61,11 @@ export default async function TopVendorsPage({
     drilldown.getMaterialDrilldown(),
     drilldown.getMaterialVolumes(),
   ]);
+  const areaNames = await purchasing.getAreaNames();
 
   return (
     <TopVendorsPageView
+      areaNames={areaNames}
       factoryDrilldown={factoryDrilldown}
       materialDrilldown={materialDrilldown}
       materialVolumes={materialVolumes}

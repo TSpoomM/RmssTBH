@@ -3,6 +3,7 @@ const th = {
   qualityMetrics: {
     document: "เที่ยว",
     tested: "ตรวจ",
+    region: "ภาค",
     province: "จังหวัด",
     district: "อำเภอ",
     subdistrict: "ตำบล",
@@ -37,6 +38,7 @@ const en: typeof th = {
   qualityMetrics: {
     document: "Documents",
     tested: "Tested",
+    region: "Region",
     province: "Province",
     district: "District",
     subdistrict: "Subdistrict",

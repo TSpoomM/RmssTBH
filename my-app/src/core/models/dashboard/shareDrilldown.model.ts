@@ -1,20 +1,16 @@
-// One part of a top vendor's or top province's volume: for a vendor, a
-// province it delivers from; for a province, a vendor delivering from it.
+// The four ways the Top Rank drilldown lists its owners; each owner is also
+// broken down by the other three.
+export type ShareKind = "vendor" | "province" | "factory" | "material";
+
+// One part of an owner's volume on another view: for a vendor, a province it
+// delivers from, a factory it delivers to or a rubber type it sells.
 export type ShareBreakdownModel = {
   ownerKey: string;
   name: string;
   totalVolumeTon: number;
 };
 
-// Deliveries (material documents with a positive net quantity) per month.
-export type MonthlyTripModel = {
-  ownerKey: string;
-  month: string;
-  trips: number;
-  totalVolumeTon: number;
-};
-
-export type ShareDrilldownModel = {
-  breakdown: ShareBreakdownModel[];
-  trips: MonthlyTripModel[];
-};
+// An owner view's breakdowns, by the view they break down by.
+export type ShareDrilldownModel = Partial<
+  Record<ShareKind, ShareBreakdownModel[]>
+>;

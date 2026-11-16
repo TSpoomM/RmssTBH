@@ -35,6 +35,9 @@ const th = {
   shareByFactoryDescription: "สัดส่วนปริมาณการรับยางรวมของแต่ละสาขา",
   byMaterialTitle: "ปริมาณตามประเภทยาง",
   byMaterialDescription: "ปริมาณการรับยางรวมของยางแต่ละประเภท (ตัน)",
+  regionTitle: "แหล่งที่มาวัตถุดิบตามภาค",
+  regionDescription: (_count: number) =>
+    "ปริมาณการรับยางของทุกภาค แยกสีตามประเภทยาง (ตัน)",
   provinceTitle: "แหล่งที่มาวัตถุดิบตามจังหวัด",
   provinceDescription: (count: number) =>
     `${count} จังหวัดที่มีปริมาณการรับยางสูงสุด แยกสีตามประเภทยาง (ตัน)`,
@@ -44,6 +47,51 @@ const th = {
   subdistrictTitle: "แหล่งที่มาวัตถุดิบตามตำบล",
   subdistrictDescription: (count: number) =>
     `${count} ตำบลที่มีปริมาณการรับยางสูงสุด แยกสีตามประเภทยาง (ตัน)`,
+  mapTitle: "แผนที่แหล่งที่มาวัตถุดิบ",
+  mapDescription:
+    "ความสูงและสีตามปริมาณการรับยาง (ตัน) แบ่งพื้นที่ตามโหมดที่เลือก: จังหวัด อำเภอ หรือตำบล คลิกพื้นที่บนแผนที่หรือในรายการด้านขวา เพื่อซูมและปักหมุด หรือสลับเป็นกราฟเพื่อดูพื้นที่ที่รับยางมากที่สุดแยกตามประเภทยาง",
+  mapHint:
+    "3 มิติ: ลากเพื่อหมุน คลิกขวาค้างแล้วลากเพื่อเลื่อน · 2 มิติ: ลากเพื่อเลื่อน · เลื่อนลูกกลิ้งเพื่อซูม ·ความสูงใช้สเกลรากที่สองเพื่อให้จังหวัดที่ส่งน้อยยังมองเห็น ชี้ที่พื้นที่เพื่อดูตัวเลขจริง · พื้นที่สีเทาคือไม่มีการรับยาง",
+  mapDisplayLabel: "รูปแบบการแสดง",
+  mapDisplayMap: "แผนที่",
+  mapDisplayChart: "กราฟ",
+  mapViewLabel: "มุมมองแผนที่",
+  mapView3d: "3 มิติ",
+  mapView2d: "2 มิติ",
+  mapShowCountry: "ดูทั้งประเทศ",
+  mapCountry: "ภาพรวมทั้งประเทศ",
+  mapCountryHint: (provinces: string) => `${provinces} จังหวัดที่ส่งยาง`,
+  mapCountryBack: "ภาพรวม",
+  mapShowMore: (shown: string, total: string) =>
+    `แสดงเพิ่ม (${shown} / ${total})`,
+  mapFocusing: "กำลังดู",
+  mapRecenter: "กลับกึ่งกลาง",
+  mapRecenterHint:
+    "กลับไปที่จังหวัดที่ซูมไว้ล่าสุด (หรือทั้งประเทศ) และตั้งมุมกล้องใหม่",
+  mapShare: (percent: string) => `${percent}% ของปริมาณทั้งหมด`,
+  mapVolume: "ปริมาณรวม",
+  mapTopMaterial: "ประเภทยางหลัก",
+  mapTopProvince: "จังหวัดหลัก",
+  mapProvinceCount: "จำนวนจังหวัดที่ส่ง",
+  mapDistrictCount: "จำนวนอำเภอที่ส่ง",
+  mapSubdistrictCount: "จำนวนตำบลที่ส่ง",
+  mapLevelLabel: "ดูตาม",
+  mapLevelRegion: "ภาค",
+  mapLevelProvince: "จังหวัด",
+  mapLevelDistrict: "อำเภอ",
+  mapLevelSubdistrict: "ตำบล",
+  mapLevelMaterial: "ประเภทยาง",
+  mapUnknown: "ไม่ระบุ",
+  mapPinProvince: "จ.",
+  mapPinDistrict: "อ.",
+  mapPinSubdistrict: "ต.",
+  mapLoading: "กำลังโหลดแผนที่…",
+  mapUpdating: "กำลังอัปเดตแผนที่…",
+  mapError: "โหลดแผนที่ไม่สำเร็จ",
+  mapNoData: "ไม่มีข้อมูล",
+  mapNotOnMap: "ไม่พบบนแผนที่",
+  mapNotOnMapHint:
+    "ชื่อพื้นที่นี้ในข้อมูลไม่ตรงกับพื้นที่ใดบนแผนที่ของจังหวัดนี้",
 };
 
 const en: typeof th = {
@@ -82,6 +130,9 @@ const en: typeof th = {
   shareByFactoryDescription: "Share of total purchase volume by factory",
   byMaterialTitle: "Volume by rubber type",
   byMaterialDescription: "Total purchase volume by rubber type (tons)",
+  regionTitle: "Raw material sources by region",
+  regionDescription: () =>
+    "Purchase volume of every region, colored by rubber type (tons)",
   provinceTitle: "Raw material sources by province",
   provinceDescription: (count) =>
     `Top ${count} provinces by purchase volume, colored by rubber type (tons)`,
@@ -91,6 +142,50 @@ const en: typeof th = {
   subdistrictTitle: "Raw material sources by subdistrict",
   subdistrictDescription: (count) =>
     `Top ${count} subdistricts by purchase volume, colored by rubber type (tons)`,
+  mapTitle: "Raw material source map",
+  mapDescription:
+    "Raised and coloured by purchase volume (tons), split into provinces, districts or subdistricts by the view chosen. Click an area on the map or in the list to zoom to and pin it, or switch to the chart for the largest areas by rubber type",
+  mapHint:
+    "3D: drag to rotate, right-drag to pan · 2D: drag to pan · scroll to zoom ·heights use a square-root scale so small provinces stay visible; hover an area for the exact volume · grey areas have no purchases",
+  mapDisplayLabel: "Display",
+  mapDisplayMap: "Map",
+  mapDisplayChart: "Chart",
+  mapViewLabel: "Map view",
+  mapView3d: "3D",
+  mapView2d: "2D",
+  mapShowCountry: "Whole country",
+  mapCountry: "Whole country",
+  mapCountryHint: (provinces) => `${provinces} supplying provinces`,
+  mapCountryBack: "Overview",
+  mapShowMore: (shown, total) => `Show more (${shown} / ${total})`,
+  mapFocusing: "Viewing",
+  mapRecenter: "Recenter",
+  mapRecenterHint:
+    "Back to the province last zoomed to (or the whole country), with the camera angle reset",
+  mapShare: (percent) => `${percent}% of all volume`,
+  mapVolume: "Total volume",
+  mapTopMaterial: "Main rubber type",
+  mapTopProvince: "Main province",
+  mapProvinceCount: "Source provinces",
+  mapDistrictCount: "Source districts",
+  mapSubdistrictCount: "Source subdistricts",
+  mapLevelLabel: "View by",
+  mapLevelRegion: "Region",
+  mapLevelProvince: "Province",
+  mapLevelDistrict: "District",
+  mapLevelSubdistrict: "Subdistrict",
+  mapLevelMaterial: "Rubber type",
+  mapUnknown: "Not specified",
+  mapPinProvince: "Province",
+  mapPinDistrict: "District",
+  mapPinSubdistrict: "Subdistrict",
+  mapLoading: "Loading map…",
+  mapUpdating: "Updating map…",
+  mapError: "Could not load the map",
+  mapNoData: "No data",
+  mapNotOnMap: "Not on the map",
+  mapNotOnMapHint:
+    "This area's name in the data matches no area on this province's map",
 };
 
 export const purchasingPage = { th, en };

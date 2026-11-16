@@ -17,6 +17,7 @@ import {
   drcQuantityColumnName,
   drcWeightColumnName,
   drcSummaryPredicate,
+  regionExpression,
 } from "./sql";
 import { MaterialQueryService } from "./materialQuery";
 
@@ -62,13 +63,15 @@ type MonthlyMaterialDrcRow = RowDataPacket & {
 
 export class DrcSummaryService extends MaterialQueryService {
   async getMaterialDrcByArea(
-    area: "province" | "district" | "subdistrict",
+    area: "region" | "province" | "district" | "subdistrict",
     limit = 10,
   ): Promise<MaterialDrcSummaryModel[]> {
     const province = "NULLIF(TRIM(`Province Name`), '')";
     const district = "NULLIF(TRIM(`District Name`), '')";
     const subdistrict = "NULLIF(TRIM(`Origin Name`), '')";
+    // Regions are named by id (see `regionExpression`); the page labels them.
     const fields = {
+      region: [regionExpression],
       province: [province],
       district: [district, province],
       subdistrict: [subdistrict, district, province],

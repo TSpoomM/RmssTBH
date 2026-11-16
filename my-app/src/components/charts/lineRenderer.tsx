@@ -1,12 +1,21 @@
 "use client";
 
 import type { ChartOptions, HighchartsReactRefObject } from "@highcharts/react";
-import type { ThemedLineChartProps } from "@/src/components/charts/lineChart";
+import type {
+  ThemedLineChartRendererProps,
+  ThemedLineChartVariant,
+} from "@/src/components/charts/lineChart";
 
 import { Component, createRef } from "react";
-import { Chart, Legend, Tooltip, XAxis, YAxis } from "@highcharts/react";
+import {
+  Chart,
+  Legend,
+  Series,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "@highcharts/react";
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
-import { LineSeries } from "@highcharts/react/series/Line";
 
 import { Button } from "@/src/components/ui/button";
 import { highchartsChartColors } from "@/src/components/charts/columnChart";
@@ -65,7 +74,77 @@ const baseLineChartOptions: ChartOptions = {
   },
 };
 
-export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
+const seriesTypes = {
+  line: "line",
+  spline: "spline",
+  area: "area",
+  stackedArea: "area",
+  column: "column",
+  stackedColumn: "column",
+} as const satisfies Record<ThemedLineChartVariant, string>;
+
+// The chosen variant's look: areas filled lightly (solidly when stacked, so
+// the layers read as parts of the total), columns rounded and grouped.
+const getChartOptions = (variant: ThemedLineChartVariant): ChartOptions => {
+  const stacked = variant === "stackedArea" || variant === "stackedColumn";
+
+  return {
+    ...baseLineChartOptions,
+    plotOptions: {
+      ...baseLineChartOptions.plotOptions,
+      spline: baseLineChartOptions.plotOptions?.line,
+      area: {
+        ...baseLineChartOptions.plotOptions?.line,
+        fillOpacity: stacked ? 0.55 : 0.14,
+        lineWidth: stacked ? 1.5 : 3,
+        stacking: stacked ? "normal" : undefined,
+        threshold: null,
+      },
+      column: {
+        borderColor: "transparent",
+        borderRadius: 4,
+        groupPadding: 0.12,
+        maxPointWidth: 48,
+        pointPadding: 0.04,
+        stacking: stacked ? "normal" : undefined,
+      },
+    },
+  };
+};
+
+type Extreme = "max" | "min";
+
+// Which points get a value label: every series' own highest and lowest
+// point, reference lines (drawn dashed) included. Labels that would overlap
+// are hidden by Highcharts, and a hidden series hides its labels.
+const findExtremes = (
+  series: ThemedLineChartRendererProps["series"],
+): Map<string, Extreme> => {
+  const labelled = new Map<string, Extreme>();
+
+  series.forEach((item, seriesIndex) => {
+    const points = item.data.flatMap((value, pointIndex) =>
+      value === null ? [] : [{ pointIndex, value }],
+    );
+
+    if (points.length === 0) return;
+    const max = points.reduce((top, point) =>
+      point.value > top.value ? point : top,
+    );
+    const min = points.reduce((low, point) =>
+      point.value < low.value ? point : low,
+    );
+
+    labelled.set(`${seriesIndex}:${max.pointIndex}`, "max");
+    if (min.value < max.value) {
+      labelled.set(`${seriesIndex}:${min.pointIndex}`, "min");
+    }
+  });
+
+  return labelled;
+};
+
+export class ThemedLineChartRenderer extends Component<ThemedLineChartRendererProps> {
   private chartRef = createRef<HighchartsReactRefObject>();
   private updatingAllSeries = false;
   state = { allSeriesVisible: true };
@@ -111,16 +190,50 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
       series,
       valueDecimals: valueDecimalsProp,
       valueSuffix = "",
+      variant,
       xAxisTitle,
       yAxisTitle,
       yMax,
-      yMin,
+      yMin: yMinProp,
     } = this.props;
+    const type = seriesTypes[variant];
+    const stacked = variant === "stackedArea" || variant === "stackedColumn";
+    // Stacks and columns start from zero, so their heights compare.
+    const yMin = stacked || type === "column" ? 0 : yMinProp;
     const valueDecimals = valueDecimalsProp ?? decimalsForSuffix(valueSuffix);
     const shouldShowLegend = legendEnabled ?? series.length > 1;
+    // With every value labelled there is nothing to pick out; stacked parts
+    // are read as a total, so their own extremes say little.
+    const extremes =
+      dataLabelsEnabled || stacked
+        ? new Map<string, Extreme>()
+        : findExtremes(series);
+    const extremeLabel = (extreme: Extreme, color: string) => ({
+      enabled: true,
+      backgroundColor: "var(--surface)",
+      borderColor: color,
+      borderRadius: 4,
+      borderWidth: 1,
+      crop: false,
+      overflow: "allow" as const,
+      padding: 3,
+      verticalAlign: extreme === "max" ? ("bottom" as const) : ("top" as const),
+      y: extreme === "max" ? -6 : 6,
+      format: `{point.y:,.${valueDecimals}f}${valueSuffix}`,
+      style: {
+        color: "var(--foreground)",
+        fontSize: "11px",
+        fontWeight: "700",
+        textOutline: "none",
+      },
+    });
 
     const chart = (
-      <Chart ref={this.chartRef} height={height} options={baseLineChartOptions}>
+      <Chart
+        ref={this.chartRef}
+        height={height}
+        options={getChartOptions(variant)}
+      >
         <Accessibility />
         <Legend
           align="center"
@@ -204,7 +317,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
           borderRadius={8}
           borderWidth={1}
           shadow={false}
-          shared={false}
+          shared={stacked}
           style={{
             color: "var(--overlay-foreground)",
             fontSize: "13px",
@@ -219,10 +332,17 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
           const isOutlined = Math.floor(index / markerSymbols.length) % 2 === 1;
 
           return (
-            <LineSeries
+            <Series
               key={item.name}
               color={color}
-              data={item.data}
+              type={type}
+              data={item.data.map((value, pointIndex) => {
+                const extreme = extremes.get(`${index}:${pointIndex}`);
+
+                return extreme && value !== null
+                  ? { y: value, dataLabels: extremeLabel(extreme, color) }
+                  : value;
+              })}
               name={formatMaterialLabelMarkup(item.name)}
               options={{
                 dashStyle: item.dashed ? "ShortDash" : "Solid",
@@ -236,7 +356,9 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartProps> {
                     textOutline: "none",
                   },
                 },
-                lineWidth: item.dashed ? 2.5 : 3,
+                ...(type === "column"
+                  ? {}
+                  : { lineWidth: stacked ? 1.5 : item.dashed ? 2.5 : 3 }),
                 events: {
                   show: this.syncAllSeriesVisible,
                   hide: this.syncAllSeriesVisible,
