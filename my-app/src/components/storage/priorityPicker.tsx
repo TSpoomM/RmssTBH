@@ -1,6 +1,6 @@
 "use client";
 
-import type { StorageQualityKey } from "@/src/core/models/storage/storageLocation.model";
+import type { StorageQualityKey } from "@/src/core/models/storage";
 
 import { Component, Fragment } from "react";
 import clsx from "clsx";
@@ -17,7 +17,7 @@ import { Button } from "@/src/components/ui/button";
 import {
   storageGradeKeys,
   storageQualityLabels,
-} from "@/src/lib/storageQuality";
+} from "@/src/core/domain/storage/quality";
 
 /** The usual orders of importance, offered as one-click choices. */
 const presets: StorageQualityKey[][] = [

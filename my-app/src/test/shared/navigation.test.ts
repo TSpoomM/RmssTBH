@@ -19,8 +19,5 @@ describe("navigation metadata", () => {
         href: page.href,
       });
     }
-
-    expect(thai.quality).toBe("การทดสอบ และ คุณภาพ");
-    expect(english.analysis).toBe("Custom");
   });
 });

@@ -8,7 +8,7 @@ import { siteConfig } from "@/src/config/site";
 import { fontSans } from "@/src/config/fonts";
 import { Sidebar } from "@/src/components/layout/sidebar";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { getServerLanguage } from "@/src/lib/language";
+import { getServerLanguage } from "@/src/lib/language/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const language = await getServerLanguage();

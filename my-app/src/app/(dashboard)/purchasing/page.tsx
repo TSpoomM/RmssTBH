@@ -1,10 +1,10 @@
-import { PurchasingPageView } from "@/src/components/purchase/purchasingPageView";
-import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
+import { PurchasingPageView } from "@/src/components/purchase/pageView";
+import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
-} from "@/src/lib/dashboardFilter";
-import { getServerLanguage } from "@/src/lib/language";
+} from "@/src/lib/dashboard/filter";
+import { getServerLanguage } from "@/src/lib/language/server";
 
 export const dynamic = "force-dynamic";
 

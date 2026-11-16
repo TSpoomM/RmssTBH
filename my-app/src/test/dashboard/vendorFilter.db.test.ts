@@ -3,7 +3,7 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // Needs the live database; skipped where DB_HOST isn't set (see
-// purchasing.service.db.test.ts).
+// purchase/summary.db.test.ts).
 const hasDb = Boolean(process.env.DB_HOST);
 
 describe.skipIf(!hasDb)("vendor dashboard filter", () => {
@@ -17,7 +17,7 @@ describe.skipIf(!hasDb)("vendor dashboard filter", () => {
 
   it("offers every vendor and narrows the data to the chosen ones", async () => {
     const { VendorSummaryService } = await import(
-      "../../core/services/summary/vendor.service"
+      "../../core/services/dashboard/vendors"
     );
     const unfiltered = new VendorSummaryService();
     const [options, top] = await Promise.all([

@@ -1,14 +1,14 @@
-import { TopVendorsPageView } from "@/src/components/topRank/topVendorsPageView";
-import { ShareDrilldownService } from "@/src/core/services/summary/shareDrilldown.service";
-import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
-import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
+import { TopVendorsPageView } from "@/src/components/topRank/pageView";
+import { ShareDrilldownService } from "@/src/core/services/dashboard/shareDrilldown";
+import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";
+import { VendorSummaryService } from "@/src/core/services/dashboard/vendors";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
-} from "@/src/lib/dashboardFilter";
-import { parseRankingMode } from "@/src/lib/dashboardMode";
-import { getServerLanguage } from "@/src/lib/language";
-import { parseTopRank } from "@/src/lib/topRank";
+} from "@/src/lib/dashboard/filter";
+import { parseRankingMode } from "@/src/lib/dashboard/mode";
+import { getServerLanguage } from "@/src/lib/language/server";
+import { parseTopRank } from "@/src/lib/dashboard/rank";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,7 @@ export default async function TopVendorsPage({
   const vendors = new VendorSummaryService(filter);
   const drilldown = new ShareDrilldownService(filter);
   const [
+    areaNames,
     topVendors,
     materialVolumeByVendor,
     volumeByFactory,
@@ -39,6 +40,7 @@ export default async function TopVendorsPage({
     materialDrilldown,
     materialVolumes,
   ] = await Promise.all([
+    purchasing.getAreaNames(),
     vendors.getTopVendors(topLimit),
     mode === "vendor"
       ? vendors.getMaterialVolumeByVendor()
@@ -61,19 +63,18 @@ export default async function TopVendorsPage({
     drilldown.getMaterialDrilldown(),
     drilldown.getMaterialVolumes(),
   ]);
-  const areaNames = await purchasing.getAreaNames();
 
   return (
     <TopVendorsPageView
       areaNames={areaNames}
       factoryDrilldown={factoryDrilldown}
-      materialDrilldown={materialDrilldown}
-      materialVolumes={materialVolumes}
       language={language}
+      materialDrilldown={materialDrilldown}
       materialVolumeByDistrict={materialVolumeByDistrict}
       materialVolumeByProvince={materialVolumeByProvince}
       materialVolumeBySubdistrict={materialVolumeBySubdistrict}
       materialVolumeByVendor={materialVolumeByVendor}
+      materialVolumes={materialVolumes}
       mode={mode}
       params={params}
       provinceDrilldown={provinceDrilldown}

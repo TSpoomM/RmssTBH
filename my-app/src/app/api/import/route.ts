@@ -1,10 +1,10 @@
-import type { ImportProgressEvent } from "@/src/core/models/import/importProgress.model";
+import type { ImportProgressEvent } from "@/src/core/models/import";
 
 import { revalidatePath } from "next/cache";
 
-import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
-import { MergedBatchImportService } from "@/src/core/services/import/mergedBatchImport.service";
-import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
+import { MaterialImportService } from "@/src/core/services/import/materials";
+import { MergedBatchImportService } from "@/src/core/services/import/mergedBatches";
+import { StorageLocationImportService } from "@/src/core/services/import/storageLocations";
 import { warmDashboardCache } from "@/src/lib/cacheWarmup";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
 

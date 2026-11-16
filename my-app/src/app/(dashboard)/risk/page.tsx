@@ -1,10 +1,10 @@
-import { RiskPageView } from "@/src/components/risk/riskPageView";
-import { VendorSummaryService } from "@/src/core/services/summary/vendor.service";
+import { RiskPageView } from "@/src/components/risk/pageView";
+import { VendorSummaryService } from "@/src/core/services/dashboard/vendors";
 import {
   parseDashboardFilter,
   type DashboardSearchParams,
-} from "@/src/lib/dashboardFilter";
-import { getServerLanguage } from "@/src/lib/language";
+} from "@/src/lib/dashboard/filter";
+import { getServerLanguage } from "@/src/lib/language/server";
 
 export const dynamic = "force-dynamic";
 

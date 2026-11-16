@@ -3,8 +3,8 @@
 import type {
   DashboardFilter,
   DashboardFilterOptions,
-} from "@/src/core/models/dashboard/dashboardFilter.model";
-import type { DashboardStatTone } from "@/src/core/models/dashboard/dashboardStat.model";
+} from "@/src/core/models/filter";
+import type { DashboardStatTone } from "@/src/core/models/purchasing";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, createContext, type ReactNode } from "react";

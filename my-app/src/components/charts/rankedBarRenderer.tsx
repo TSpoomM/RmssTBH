@@ -6,9 +6,9 @@ import Highcharts from "highcharts";
 import {
   highchartsChartColors,
   type ThemedRankedBarChartRendererProps,
-} from "@/src/components/charts/rankedBarChart";
+} from "@/src/components/charts/rankedBar";
 import { decimalsForSuffix } from "@/src/lib/formatters";
-import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
+import { formatMaterialLabelMarkup } from "@/src/core/domain/materialLabel";
 
 const spacingLeft = 20;
 const spacingRight = 42;

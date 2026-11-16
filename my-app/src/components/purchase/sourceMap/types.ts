@@ -1,0 +1,27 @@
+import type { GeoCollection } from "@/src/lib/geoShapes";
+
+/** An area on the map with data, by its code on the map. */
+export type SourceMapRegion = {
+  code: string;
+  name: string;
+  /** The pin label's lines, outermost first (province, district, ...). */
+  path?: string[];
+  totalVolumeTon: number;
+};
+
+/**
+ * The shapes on the map: every region, province, district or subdistrict of
+ * the country. A new `key` draws a new map.
+ */
+export type SourceMapLayer = {
+  key: string;
+  shapes: GeoCollection;
+};
+
+export type SourceMapView = "3d" | "2d";
+
+/**
+ * A request to move the camera to some areas (one area, or a province's
+ * districts); null is the whole country. A new `id` repeats it.
+ */
+export type SourceMapFocus = { codes: string[] | null; id: number };

@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import js from "@eslint/js";
 import { FlatCompat } from "@eslint/eslintrc";
+import nextPlugin from "@next/eslint-plugin-next";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,12 +44,16 @@ export default defineConfig([globalIgnores([
     "!**/react-shim.js",
     "!**/tsup.config.ts",
 ]), {
+    // Next's plugin ships flat configs since v16; its eslintrc form fails
+    // under FlatCompat, which stopped every rule here from running.
+    ...nextPlugin.configs.recommended,
+    files: ["**/*.ts", "**/*.tsx"],
+}, {
     extends: fixupConfigRules(compat.extends(
         "plugin:react/recommended",
         "plugin:prettier/recommended",
         "plugin:react-hooks/recommended",
         "plugin:jsx-a11y/recommended",
-        "plugin:@next/next/recommended",
     )),
 
     plugins: {
@@ -86,7 +91,8 @@ export default defineConfig([globalIgnores([
     files: ["**/*.ts", "**/*.tsx"],
 
     rules: {
-        "no-console": "warn",
+        // Errors and warnings go to the server's log on purpose.
+        "no-console": ["warn", { allow: ["warn", "error"] }],
         "react/prop-types": "off",
         "react/jsx-uses-react": "off",
         "react/react-in-jsx-scope": "off",
@@ -100,7 +106,8 @@ export default defineConfig([globalIgnores([
 
         "@typescript-eslint/no-unused-vars": ["warn", {
             args: "after-used",
-            ignoreRestSiblings: false,
+            // Props taken out of a spread on purpose are not "unused".
+            ignoreRestSiblings: true,
             argsIgnorePattern: "^_.*?$",
         }],
 

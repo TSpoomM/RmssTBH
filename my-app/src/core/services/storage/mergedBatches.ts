@@ -1,9 +1,9 @@
 import type { RowDataPacket } from "mysql2";
-import type { StorageQualityKey } from "@/src/core/models/storage/storageLocation.model";
+import type { StorageQualityKey } from "@/src/core/models/storage";
 import type {
   BatchMergeSource,
   MergedBatchTest,
-} from "@/src/lib/mergedBatchQuality";
+} from "@/src/core/domain/storage/mergedBatches";
 
 import {
   batchMergeTableName,
@@ -12,15 +12,16 @@ import {
   originalBatchColumn,
   originalBatchQuantityColumn,
   sampleNumberColumn,
-} from "./storageSql";
+} from "./sql";
 
 import { dbPool } from "@/src/lib/db";
 import { toNumber } from "@/src/lib/formatters";
-import { storageQualityKeys } from "@/src/lib/storageQuality";
+import { storageQualityKeys } from "@/src/core/domain/storage/quality";
 import {
   batchKeyColumnName,
   factoryCodeExpression,
-} from "@/src/core/services/summary/sql";
+  quantityColumnName,
+} from "@/src/core/services/dashboard/sql";
 
 type TableRow = RowDataPacket & { name: string };
 type SourceRow = RowDataPacket & {
@@ -129,7 +130,7 @@ const readTests = async (batches: string[]) => {
     `
       SELECT ${column(batchKeyColumnName)} AS batch,
         ${column(sampleNumberColumn)} AS sampleNumber,
-        \`Qty in Un. of Entry\` AS quantity,
+        \`${quantityColumnName}\` AS quantity,
         NULLIF(TRIM(\`Material Description\`), '') AS materialDescription,
         ${factoryCodeExpression} AS factoryCode,
         ${storageQualityKeys.map((key) => `NULLIF(${column(testColumns[key])}, 0) AS ${key}`).join(",\n        ")}

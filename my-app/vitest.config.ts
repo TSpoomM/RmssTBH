@@ -36,9 +36,11 @@ export default defineConfig({
         test: {
           name: "db",
           include: ["src/**/*.db.test.ts"],
-          // Multi-second cross-check queries against a remote table; the 5s
-          // default is too tight for those under load.
-          testTimeout: 30_000,
+          // Multi-second cross-check queries against a remote table. Every
+          // file runs at once, so a query can wait behind the others' for a
+          // while: a test fails on a wrong number, not on waiting its turn.
+          testTimeout: 120_000,
+          hookTimeout: 120_000,
         },
       },
     ],

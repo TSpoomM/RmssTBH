@@ -1,13 +1,13 @@
 "use client";
 
-import type { StorageQualityLimit } from "@/src/core/models/storage/storageLocation.model";
+import type { StorageQualityLimit } from "@/src/core/models/storage";
 
 import { Component } from "react";
 
 import {
   describeStorageLimit,
   storageQualityLabels,
-} from "@/src/lib/storageQuality";
+} from "@/src/core/domain/storage/quality";
 
 /** Quality limits as a pill per quality ("≥ 70" or "50 – 60"), or a note when there are none. */
 export class LimitPills extends Component<{

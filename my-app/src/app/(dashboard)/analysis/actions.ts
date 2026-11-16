@@ -7,9 +7,9 @@ import { revalidatePath } from "next/cache";
 import {
   AnalysisViewService,
   maxAnalysisViewNameLength,
-} from "@/src/core/services/analysis/analysisView.service";
+} from "@/src/core/services/analysis/views";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { sanitizeAnalysisQuery } from "@/src/lib/analysisWidgets";
+import { sanitizeAnalysisQuery } from "@/src/lib/analysisQuery";
 
 export type AnalysisViewActionResult =
   | { ok: true }

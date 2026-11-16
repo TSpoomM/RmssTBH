@@ -1,6 +1,6 @@
-import { DashboardFrame } from "@/src/components/dashboard/dashboardFrame";
-import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
-import { getServerLanguage } from "@/src/lib/language";
+import { DashboardFrame } from "@/src/components/dashboard/frame";
+import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";
+import { getServerLanguage } from "@/src/lib/language/server";
 
 export default async function DashboardLayout({
   children,

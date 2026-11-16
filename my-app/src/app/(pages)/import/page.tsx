@@ -1,22 +1,21 @@
 import {
-  importModes,
-  type ImportMode,
-  type ImportPageActions,
-} from "@/src/core/models/import/importActions.model";
-
-import {
   cleanCancelledLines,
   deleteImportBatches,
   getDataCleaningGroups,
   getDataCleaningPreview,
 } from "./actions";
 
-import { ImportWorkspace } from "@/src/components/import/importWorkspace";
+import {
+  importModes,
+  type ImportMode,
+  type ImportPageActions,
+} from "@/src/core/models/import";
+import { ImportWorkspace } from "@/src/components/import/workspace";
 import { PageHeader } from "@/src/components/layout/pageHeader";
-import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
-import { MergedBatchImportService } from "@/src/core/services/import/mergedBatchImport.service";
-import { StorageLocationImportService } from "@/src/core/services/import/storageLocationImport.service";
-import { getServerLanguage } from "@/src/lib/language";
+import { MaterialImportService } from "@/src/core/services/import/materials";
+import { MergedBatchImportService } from "@/src/core/services/import/mergedBatches";
+import { StorageLocationImportService } from "@/src/core/services/import/storageLocations";
+import { getServerLanguage } from "@/src/lib/language/server";
 
 type PageProps = { searchParams: Promise<{ page?: string; mode?: string }> };
 

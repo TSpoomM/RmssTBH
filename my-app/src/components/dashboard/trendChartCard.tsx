@@ -4,8 +4,8 @@ import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, type ReactNode } from "react";
 
-import { highchartsChartColors } from "@/src/components/charts/columnChart";
-import { ThemedLineChart } from "@/src/components/charts/lineChart";
+import { highchartsChartColors } from "@/src/components/charts/column";
+import { ThemedLineChart } from "@/src/components/charts/line";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Select } from "@/src/components/ui/select";
 import { getDictionary } from "@/src/i18n/dictionary";

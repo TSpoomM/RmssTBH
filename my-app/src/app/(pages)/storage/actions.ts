@@ -3,7 +3,7 @@
 import type {
   CustomerGradeActionResult,
   CustomerGradeInput,
-} from "@/src/core/models/storage/customerGrade.model";
+} from "@/src/core/models/storage";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { revalidatePath } from "next/cache";
@@ -13,13 +13,13 @@ import {
   DuplicateGradeError,
   maxCustomerLength,
   maxGradeLength,
-} from "@/src/core/services/storage/customerGrade.service";
-import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
+} from "@/src/core/services/storage/customerGrades";
+import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
   parseStorageLimits,
   parseStoragePriorities,
-} from "@/src/lib/storageQuality";
+} from "@/src/core/domain/storage/quality";
 
 const readText = (value: unknown, maxLength: number) =>
   typeof value === "string" ? value.trim().slice(0, maxLength) : "";

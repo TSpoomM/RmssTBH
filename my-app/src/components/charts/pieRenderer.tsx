@@ -1,17 +1,17 @@
 "use client";
 
 import type { ChartOptions } from "@highcharts/react";
-import type { ThemedPieChartProps } from "@/src/components/charts/pieChart";
+import type { ThemedPieChartProps } from "@/src/components/charts/pie";
 
 import { Component } from "react";
 import { Chart, Legend, Title, Tooltip } from "@highcharts/react";
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
 import { PieSeries } from "@highcharts/react/series/Pie";
 
-import { highchartsChartColors } from "@/src/components/charts/columnChart";
+import { highchartsChartColors } from "@/src/components/charts/column";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { decimalsForSuffix } from "@/src/lib/formatters";
-import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
+import { formatMaterialLabelMarkup } from "@/src/core/domain/materialLabel";
 
 const basePieChartOptions: ChartOptions = {
   chart: {

@@ -1,16 +1,16 @@
 "use server";
 
-import type { DataCleaningGroupKind } from "@/src/core/models/import/dataCleaning.model";
+import type { DataCleaningGroupKind } from "@/src/core/models/import";
 import type {
   DataCleaningGroupsResult,
   DataCleaningPreviewResult,
   ImportActionResult,
-} from "@/src/core/models/import/importActions.model";
+} from "@/src/core/models/import";
 
 import { revalidatePath } from "next/cache";
 
-import { DataCleaningService } from "@/src/core/services/import/dataCleaning.service";
-import { MaterialImportService } from "@/src/core/services/import/materialImport.service";
+import { DataCleaningService } from "@/src/core/services/import/cleaning";
+import { MaterialImportService } from "@/src/core/services/import/materials";
 import { warmDashboardCache } from "@/src/lib/cacheWarmup";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
 

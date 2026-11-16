@@ -1,13 +1,14 @@
-import type { CustomerGradeActions } from "@/src/core/models/storage/customerGrade.model";
+import type { CustomerGradeActions } from "@/src/core/models/storage";
 
 import { deleteCustomerGrade, saveCustomerGrade } from "./actions";
 
-import { StoragePageView } from "@/src/components/storage/storagePageView";
-import { CustomerGradeService } from "@/src/core/services/storage/customerGrade.service";
-import { StorageLocationService } from "@/src/core/services/storage/storageLocation.service";
-import { PurchasingSummaryService } from "@/src/core/services/summary/purchasing.service";
-import { getServerLanguage } from "@/src/lib/language";
-import { parseStorageSearch } from "@/src/lib/storageQuality";
+import { StoragePageView } from "@/src/components/storage/pageView";
+import { CustomerGradeService } from "@/src/core/services/storage/customerGrades";
+import { StorageLocationService } from "@/src/core/services/storage/locations";
+import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";
+import { getServerLanguage } from "@/src/lib/language/server";
+import { approvedFactoryCodes } from "@/src/core/domain/storage/quality";
+import { parseStorageSearch } from "@/src/lib/storageQuery";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -30,12 +31,11 @@ export default async function StoragePage({ searchParams }: PageProps) {
     new PurchasingSummaryService().getFilterOptions(),
   ]);
   const search = parseStorageSearch(params);
-  // A chosen grade can only be made by the factories approving it, so only
-  // their locations are shown; without a grade every location is.
-  const factoryCodes =
-    grades.find((grade) => grade.id === search.gradeId)?.factoryCodes ?? [];
   const { locations, recommendations } =
-    await new StorageLocationService().search({ ...search, factoryCodes });
+    await new StorageLocationService().search({
+      ...search,
+      factoryCodes: approvedFactoryCodes(grades, search.gradeId),
+    });
 
   return (
     <StoragePageView

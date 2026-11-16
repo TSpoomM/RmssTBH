@@ -1,4 +1,4 @@
-import type { PageKey } from "@/src/core/models/page.model";
+import type { PageKey } from "@/src/core/models/pages";
 
 import {
   ChartLine,

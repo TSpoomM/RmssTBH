@@ -4,7 +4,7 @@ import type {
   MaterialQualityOverviewModel,
   MaterialTestingFactoryOverviewModel,
   MaterialTestingVendorOverviewModel,
-} from "@/src/core/models/dashboard/qualityRisk.model";
+} from "@/src/core/models/quality";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";

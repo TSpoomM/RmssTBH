@@ -4,7 +4,7 @@ import type { ChartOptions, HighchartsReactRefObject } from "@highcharts/react";
 import type {
   ThemedLineChartRendererProps,
   ThemedLineChartVariant,
-} from "@/src/components/charts/lineChart";
+} from "@/src/components/charts/line";
 
 import { Component, createRef } from "react";
 import {
@@ -18,10 +18,10 @@ import {
 import { Accessibility } from "@highcharts/react/modules/Accessibility";
 
 import { Button } from "@/src/components/ui/button";
-import { highchartsChartColors } from "@/src/components/charts/columnChart";
+import { highchartsChartColors } from "@/src/components/charts/column";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { decimalsForSuffix } from "@/src/lib/formatters";
-import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
+import { formatMaterialLabelMarkup } from "@/src/core/domain/materialLabel";
 
 const markerSymbols = [
   "circle",
@@ -335,7 +335,6 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartRendererPr
             <Series
               key={item.name}
               color={color}
-              type={type}
               data={item.data.map((value, pointIndex) => {
                 const extreme = extremes.get(`${index}:${pointIndex}`);
 
@@ -371,6 +370,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartRendererPr
                   lineWidth: isOutlined ? 2 : 0,
                 },
               }}
+              type={type}
             />
           );
         })}

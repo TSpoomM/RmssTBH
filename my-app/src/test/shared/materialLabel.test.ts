@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatMaterialLabel,
   formatMaterialLabelMarkup,
-} from "../../lib/materialLabel";
+} from "../../core/domain/materialLabel";
 
 describe("formatMaterialLabel", () => {
   it("adds a superscript TNR marker for traceble and traceable rubber types", () => {

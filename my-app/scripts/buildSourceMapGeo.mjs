@@ -3,13 +3,18 @@
 // smaller files the browser loads, each covering the whole country:
 //
 //   public/geo/regions.json       every region (ภาค), grouped as the region
-//                                 filter groups provinces (thaiRegions.ts)
+//                                 filter groups provinces (domain/areas/regions)
 //   public/geo/provinces.json     every province, with its region
 //   public/geo/districts.json     every district, with its province
 //   public/geo/subdistricts.json  every subdistrict, with its district and
 //                                 province
 //
 // Run it again whenever the source file changes: `yarn geo:build`.
+//
+// The source is stored with Git LFS (see /.gitattributes), so the repository
+// keeps a small pointer instead of 23 MB. Install Git LFS (`git lfs install`)
+// before cloning, or run `git lfs pull` after, to get the file itself. The
+// built files in public/geo are ordinary files the app serves as they are.
 import fs from "node:fs";
 import path from "node:path";
 import mapshaper from "mapshaper";
@@ -17,7 +22,7 @@ import mapshaper from "mapshaper";
 import {
   getThaiRegionForProvince,
   thaiRegions,
-} from "../src/lib/thaiRegions.ts";
+} from "../src/core/domain/areas/regions.ts";
 
 const root = path.resolve(
   path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")),
@@ -36,7 +41,16 @@ const detail = {
 };
 const precision = "0.0001";
 
-const geo = JSON.parse(fs.readFileSync(source, "utf8"));
+const sourceText = fs.readFileSync(source, "utf8");
+
+// Without Git LFS a clone holds only the pointer to the file.
+if (sourceText.startsWith("version https://git-lfs")) {
+  console.error(
+    `${source} is a Git LFS pointer; run \`git lfs pull\` to fetch the file.`,
+  );
+  process.exit(1);
+}
+const geo = JSON.parse(sourceText);
 
 // Some English district names in the source belong to another district (six
 // districts of Phayao are all "Mueang Phayao"), while the Thai names are

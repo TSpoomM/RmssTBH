@@ -1,6 +1,6 @@
-import { PageModel } from "./models/page.model";
-import { SiteConfigModel } from "./models/siteConfig.model";
-import { PageRegistryService } from "./services/registry.service";
+import { PageModel } from "./models/pages";
+import { SiteConfigModel } from "./models/pages";
+import { PageRegistryService } from "./services/registry";
 
 const isProduction = process.env.NODE_ENV === "production";
 

@@ -3,7 +3,7 @@ import { Component } from "react";
 import {
   getMaterialLabelParts,
   materialMarkerSymbols,
-} from "@/src/lib/materialLabel";
+} from "@/src/core/domain/materialLabel";
 
 export class MaterialLabel extends Component<{ name: string }> {
   render() {

@@ -1,4 +1,4 @@
-import type { PageKey } from "@/src/core/models/page.model";
+import type { PageKey } from "@/src/core/models/pages";
 
 // Site-wide text: navigation, loading and shared controls. English is typed by the Thai text, so a missing key fails to compile.
 const th = {

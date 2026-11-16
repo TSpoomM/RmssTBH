@@ -4,7 +4,7 @@ import { Component } from "react";
 
 import { MaterialLabel } from "@/src/components/ui/materialLabel";
 import { SubmenuDropdown } from "@/src/components/ui/submenuDropdown";
-import { getMaterialLabelParts } from "@/src/lib/materialLabel";
+import { getMaterialLabelParts } from "@/src/core/domain/materialLabel";
 
 type MaterialGroup = "Non TNR" | "TNR" | "FSC";
 const groups: MaterialGroup[] = ["Non TNR", "TNR", "FSC"];

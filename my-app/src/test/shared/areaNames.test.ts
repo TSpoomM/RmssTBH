@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AreaNamer, areaNameKey } from "@/src/lib/areaNames";
+import { AreaNamer, areaNameKey } from "@/src/core/domain/areas/names";
 
 const table = {
   provinces: { [areaNameKey("Surat Thani")]: "สุราษฎร์ธานี" },

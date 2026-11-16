@@ -1,11 +1,11 @@
 import type {
   AnalysisMetricModel,
   AnalysisMetricUnit,
-} from "@/src/core/models/analysis/analysisMetric.model";
+} from "@/src/core/models/analysis";
 import type {
   AnalysisDataset,
   AnalysisWidgetModel,
-} from "@/src/core/models/analysis/analysisWidget.model";
+} from "@/src/core/models/analysis";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { getDictionary } from "@/src/i18n/dictionary";

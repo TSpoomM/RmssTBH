@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { analysisMetrics } from "@/src/core/domain/analysisMetrics";
+import { analysisMetrics } from "@/src/core/domain/analysis/metrics";
 import {
   chartDimensionOptions,
   chartMeasureOptions,

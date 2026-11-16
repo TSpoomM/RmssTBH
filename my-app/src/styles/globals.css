@@ -161,7 +161,7 @@ th .fsc-label {
      a light row background. */
   --table-header: #24533c;
   --table-header-foreground: #ffffff;
-  /* Chart categorical palette — see columnChart.tsx for how these are used. */
+  /* Chart categorical palette — see components/charts/column.tsx for how these are used. */
   --chart-1: #247653;
   --chart-2: #e2b45f;
   --chart-3: #456a91;

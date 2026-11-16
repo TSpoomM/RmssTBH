@@ -1,4 +1,4 @@
-import type { AnalysisPresetModel } from "@/src/core/models/analysis/analysisWidget.model";
+import type { AnalysisPresetModel } from "@/src/core/models/analysis";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { getDictionary } from "@/src/i18n/dictionary";

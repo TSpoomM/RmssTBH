@@ -1,7 +1,11 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
-import type { SourceAreaVolumeModel } from "@/src/core/models/dashboard/provinceMaterialVolume.model";
-import type { GeoArea, GeoPart, SourceProvince } from "@/src/lib/sourceMap";
+import type { SourceAreaVolumeModel } from "@/src/core/models/purchasing";
+import type {
+  GeoArea,
+  GeoPart,
+  SourceProvince,
+} from "@/src/core/domain/areas/sources";
 
 import fs from "node:fs";
 
@@ -14,7 +18,7 @@ import {
   provinceKey,
   sourceChartRows,
   summarizeSourceAreas,
-} from "@/src/lib/sourceMap";
+} from "@/src/core/domain/areas/sources";
 
 // Checks the source map's volumes (purchasing page) against the database
 // and against themselves: every province, district and subdistrict should
@@ -54,7 +58,7 @@ describe.skipIf(!hasDb)("source map volumes", () => {
 
   beforeAll(async () => {
     const [{ PurchasingSummaryService }, dbModule] = await Promise.all([
-      import("../../core/services/summary/purchasing.service"),
+      import("../../core/services/dashboard/purchasing"),
       import("@/src/lib/db"),
     ]);
 

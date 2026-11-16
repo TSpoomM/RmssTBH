@@ -4,8 +4,8 @@ import { Component } from "react";
 
 import { timeline } from "./fixtures";
 
-import { ThemedColumnChart } from "@/src/components/charts/columnChart";
-import { ThemedRankedBarChart } from "@/src/components/charts/rankedBarChart";
+import { ThemedColumnChart } from "@/src/components/charts/column";
+import { ThemedRankedBarChart } from "@/src/components/charts/rankedBar";
 import { Card } from "@/src/components/ui/card";
 
 export class ChartSections extends Component<{ raceIndex: number }> {

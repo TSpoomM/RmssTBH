@@ -18,9 +18,9 @@ import {
   highchartsChartColors,
   type ThemedColumnChartRendererProps,
   type ThemedColumnChartVariant,
-} from "@/src/components/charts/columnChart";
+} from "@/src/components/charts/column";
 import { decimalsForSuffix } from "@/src/lib/formatters";
-import { formatMaterialLabelMarkup } from "@/src/lib/materialLabel";
+import { formatMaterialLabelMarkup } from "@/src/core/domain/materialLabel";
 
 const baseColumnChartOptions: ChartOptions = {
   chart: {

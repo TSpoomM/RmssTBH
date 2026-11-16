@@ -1,7 +1,7 @@
 "use client";
 
 import type { LanguageMode } from "@/src/lib/navigation";
-import type { MenuItem } from "@/src/core/models/siteConfig.model";
+import type { MenuItem } from "@/src/core/models/pages";
 
 import { Component } from "react";
 import Image from "next/image";
@@ -19,7 +19,7 @@ import {
   buildFilterQuery,
   parseFilterRecord,
   searchParamsToRecord,
-} from "@/src/lib/dashboardFilter";
+} from "@/src/lib/dashboard/filter";
 import { getDictionary } from "@/src/i18n/dictionary";
 
 type SidebarProps = {
