@@ -39,3 +39,6 @@ bun.lockb
 
 # yarn is the package manager; see "packageManager" in package.json
 package-lock.json
+
+# Agent
+AGENTS.md
