@@ -6,6 +6,7 @@ export type PageKey =
   | "risk"
   | "storage"
   | "analysis"
+  | "reports"
   | "import"
   | "sandbox";
 

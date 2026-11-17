@@ -20,6 +20,12 @@ import {
   sampleNumberColumn,
   storageBatchColumn,
 } from "@/src/core/services/storage/sql";
+import {
+  areaSourceColumns,
+  batchKeyColumnName,
+  derivedMaterialColumns,
+  materialAreaTableName,
+} from "@/src/core/services/dashboard/sql";
 
 type SummaryRow = RowDataPacket & {
   rowCount: number | string;
@@ -32,6 +38,8 @@ type SnapshotTable = {
   required: string[];
   /** The batch column counted in the summary. */
   batchColumn: string;
+  /** Table columns a file never fills. */
+  skipped?: string[];
 };
 
 const tables = {
@@ -49,6 +57,19 @@ const tables = {
     required: [storageBatchColumn, sampleNumberColumn],
     batchColumn: storageBatchColumn,
   },
+  // TEMPORARY: the second purchase export, read only for each batch's area
+  // (see `areaColumns` in dashboard/sql.ts).
+  materialAreas: {
+    table: materialAreaTableName,
+    required: [
+      "Batch",
+      areaSourceColumns.province,
+      areaSourceColumns.district,
+      areaSourceColumns.subdistrict,
+    ],
+    batchColumn: batchKeyColumnName,
+    skipped: ["rmss_import_batch_id", ...derivedMaterialColumns],
+  },
 } satisfies Record<string, SnapshotTable>;
 
 export type MergedBatchImportMode = keyof typeof tables;
@@ -56,6 +77,7 @@ export type MergedBatchImportMode = keyof typeof tables;
 // The pond closing files (ปิดบ่อ): which batches went into each merged batch,
 // and the merged batches' lab results. Each export holds every closing so
 // far, so an import replaces the whole table, like the storage locations.
+// The batch areas file is replaced the same way.
 export class MergedBatchImportService {
   private readonly config: SnapshotTable;
 
@@ -64,7 +86,7 @@ export class MergedBatchImportService {
   }
 
   columns() {
-    return readTableColumns(this.config.table);
+    return readTableColumns(this.config.table, this.config.skipped);
   }
 
   async summary(): Promise<TableSnapshotSummary | null> {

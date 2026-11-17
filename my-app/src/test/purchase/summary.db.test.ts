@@ -104,19 +104,19 @@ describe.skipIf(!hasDb)(
 
     it("area autocomplete options and combined filters target the selected location", async () => {
       const [[sample]] = await dbPool.query<AreaSampleRow[]>(`
-      SELECT TRIM(\`Province Name\`) AS province,
-             TRIM(\`Province Name Local\`) AS provinceLocal,
-             TRIM(\`District Name\`) AS district,
-             TRIM(\`District Name Local\`) AS districtLocal,
-             TRIM(\`Origin Name\`) AS subdistrict,
-             TRIM(\`Origin Name Local\`) AS subdistrictLocal
+      SELECT TRIM(\`batch_province_name\`) AS province,
+             TRIM(\`batch_province_name_local\`) AS provinceLocal,
+             TRIM(\`batch_district_name\`) AS district,
+             TRIM(\`batch_district_name_local\`) AS districtLocal,
+             TRIM(\`batch_origin_name\`) AS subdistrict,
+             TRIM(\`batch_origin_name_local\`) AS subdistrictLocal
       FROM \`${materialTableName}\`
-      WHERE NULLIF(TRIM(\`Province Name\`), '') IS NOT NULL
-        AND NULLIF(TRIM(\`District Name\`), '') IS NOT NULL
-        AND NULLIF(TRIM(\`Origin Name\`), '') IS NOT NULL
-        AND NULLIF(TRIM(\`Province Name Local\`), '') IS NOT NULL
-        AND NULLIF(TRIM(\`District Name Local\`), '') IS NOT NULL
-        AND NULLIF(TRIM(\`Origin Name Local\`), '') IS NOT NULL
+      WHERE NULLIF(TRIM(\`batch_province_name\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`batch_district_name\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`batch_origin_name\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`batch_province_name_local\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`batch_district_name_local\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`batch_origin_name_local\`), '') IS NOT NULL
       LIMIT 1
     `);
 
@@ -170,10 +170,10 @@ describe.skipIf(!hasDb)(
         `
       SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
       FROM \`${materialTableName}\`
-      WHERE NULLIF(TRIM(\`Province Name\`), '') = ?
+      WHERE NULLIF(TRIM(\`batch_province_name\`), '') = ?
         AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
-        AND NULLIF(TRIM(\`District Name\`), '') = ?
-        AND NULLIF(TRIM(\`Origin Name\`), '') = ?
+        AND NULLIF(TRIM(\`batch_district_name\`), '') = ?
+        AND NULLIF(TRIM(\`batch_origin_name\`), '') = ?
     `,
         [sample.province, sample.district, sample.subdistrict],
       );
@@ -207,7 +207,7 @@ describe.skipIf(!hasDb)(
         `
       SELECT COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000 AS total
       FROM \`${materialTableName}\`
-      WHERE LOWER(REPLACE(\`Province Name\`, ' ', '')) IN (${provinces.map(() => "?").join(", ")})
+      WHERE LOWER(REPLACE(\`batch_province_name\`, ' ', '')) IN (${provinces.map(() => "?").join(", ")})
         AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
     `,
         provinces,
@@ -236,7 +236,7 @@ describe.skipIf(!hasDb)(
       const provinceCount = findStat(stats, "province-count");
 
       const [[raw]] = await dbPool.query<CountRow[]>(
-        `SELECT COUNT(DISTINCT NULLIF(TRIM(\`Province Name\`), '')) AS count ${purchaseLines}`,
+        `SELECT COUNT(DISTINCT NULLIF(TRIM(\`batch_province_name\`), '')) AS count ${purchaseLines}`,
       );
 
       expect(provinceCount).toBe(Number(raw?.count ?? 0));
@@ -319,9 +319,9 @@ describe.skipIf(!hasDb)(
         FROM \`${materialTableName}\`
         WHERE NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') IS NOT NULL
           AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
-          AND NULLIF(TRIM(\`Province Name\`), '') IS NOT NULL
-          AND NULLIF(TRIM(\`District Name\`), '') IS NOT NULL
-          ${areaType === "subdistrict" ? "AND NULLIF(TRIM(`Origin Name`), '') IS NOT NULL" : ""}
+          AND NULLIF(TRIM(\`batch_province_name\`), '') IS NOT NULL
+          AND NULLIF(TRIM(\`batch_district_name\`), '') IS NOT NULL
+          ${areaType === "subdistrict" ? "AND NULLIF(TRIM(`batch_origin_name`), '') IS NOT NULL" : ""}
       `);
 
         expect(rows.length).toBeGreaterThan(0);

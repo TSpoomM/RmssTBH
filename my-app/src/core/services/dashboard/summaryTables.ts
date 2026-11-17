@@ -3,6 +3,9 @@ import type { Pool, PoolConnection } from "mysql2/promise";
 
 import { qualityTests, testSummaryColumn } from "./labTests";
 import {
+  areaColumns,
+  areaSourceColumns,
+  batchKeyColumnName,
   cancelledDrcLineQuery,
   drcCancelledColumnName,
   drcLineCountColumnName,
@@ -11,6 +14,8 @@ import {
   documentSummaryTableName,
   lineCountColumnName,
   lineDrcExpression,
+  materialAreaRevisionQuery,
+  materialAreaTableName,
   materialRevisionQuery,
   materialTableName,
   quantityColumnName,
@@ -28,6 +33,11 @@ type RevisionRow = RowDataPacket & {
   rowCountSum: number | string;
 };
 
+type AreaRevisionRow = RowDataPacket & {
+  areaRowCount: number | string;
+  latestAreaRowId: number | string;
+};
+
 type StateRow = RowDataPacket & { revision: string };
 
 type IdRow = RowDataPacket & { rmss_record_id: number };
@@ -41,9 +51,9 @@ const sharedKeyColumns = [
   "Document Date",
   "Name 1",
   "Material Description",
-  "Province Name",
-  "District Name",
-  "Origin Name",
+  areaColumns.province,
+  areaColumns.district,
+  areaColumns.subdistrict,
   "Vendor",
   "Vendor Name",
 ];
@@ -82,9 +92,9 @@ const buildSummarySql = buildInsertSql(
   summaryTableName,
   [
     ...sharedKeyColumns,
-    "Province Name Local",
-    "District Name Local",
-    "Origin Name Local",
+    areaColumns.provinceLocal,
+    areaColumns.districtLocal,
+    areaColumns.subdistrictLocal,
   ],
   [
     ...lineTotals,
@@ -139,15 +149,51 @@ const buildDocumentSummarySql = buildInsertSql(
  * rebuilt and every cached result is dropped, without restarting the server.
  * 2: quantity-weighted lab tests (`test_*_qty`), cancelled lines left out.
  * 3: cancellations paired by entry time.
+ * 4: areas from `tb_materials_batch` (the `batch_*` columns).
  */
-const summaryFormat = 3;
+const summaryFormat = 4;
 
 export const readMaterialRevision = async (
   db: Pick<Pool | PoolConnection, "query">,
 ) => {
-  const [[row]] = await db.query<RevisionRow[]>(materialRevisionQuery);
+  const [[[row]], [[area]]] = await Promise.all([
+    db.query<RevisionRow[]>(materialRevisionQuery),
+    db.query<AreaRevisionRow[]>(materialAreaRevisionQuery),
+  ]);
 
-  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}:${row.rowCountSum}:f${summaryFormat}`;
+  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}:${row.rowCountSum}:a${area.areaRowCount}-${area.latestAreaRowId}:f${summaryFormat}`;
+};
+
+// Copies each line's area from its batch in `tb_materials_batch` into the
+// `batch_*` columns (see `areaColumns` in sql.ts). A batch with several rows
+// there takes its latest one; lines whose batch is missing get no area.
+// Only lines whose area changes are written.
+const copyBatchAreas = async (connection: PoolConnection) => {
+  const keys = Object.keys(areaColumns) as (keyof typeof areaColumns)[];
+  const batchKey = quote(batchKeyColumnName);
+
+  await connection.query(`
+    UPDATE ${quote(materialTableName)} AS line
+    LEFT JOIN (
+      SELECT ${batchKey} AS batchKey, MAX(rmss_record_id) AS id
+      FROM ${quote(materialAreaTableName)}
+      WHERE ${batchKey} IS NOT NULL
+      GROUP BY ${batchKey}
+    ) AS latest ON latest.batchKey = line.${batchKey}
+    LEFT JOIN ${quote(materialAreaTableName)} AS area ON area.rmss_record_id = latest.id
+    SET ${keys
+      .map(
+        (key) =>
+          `line.${quote(areaColumns[key])} = area.${quote(areaSourceColumns[key])}`,
+      )
+      .join(", ")}
+    WHERE NOT (${keys
+      .map(
+        (key) =>
+          `line.${quote(areaColumns[key])} <=> area.${quote(areaSourceColumns[key])}`,
+      )
+      .join(" AND ")})
+  `);
 };
 
 const markCancelledLines = async (connection: PoolConnection) => {
@@ -175,6 +221,7 @@ export const rebuildMaterialSummary = async () => {
     await connection.beginTransaction();
     const revision = await readMaterialRevision(connection);
 
+    await copyBatchAreas(connection);
     await markCancelledLines(connection);
     await connection.query(`DELETE FROM ${quote(summaryTableName)}`);
     await connection.query(buildSummarySql);

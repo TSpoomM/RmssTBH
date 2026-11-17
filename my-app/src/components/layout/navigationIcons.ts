@@ -4,6 +4,7 @@ import {
   ChartLine,
   Droplets,
   FlaskConical,
+  FileSpreadsheet,
   FileUp,
   ShieldCheck,
   ShoppingCart,
@@ -21,6 +22,7 @@ export const navigationIcons: Record<PageKey, LucideIcon> = {
   risk: TriangleAlert,
   storage: Warehouse,
   analysis: ChartLine,
+  reports: FileSpreadsheet,
   import: FileUp,
   sandbox: FlaskConical,
 };

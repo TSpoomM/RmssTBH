@@ -30,9 +30,36 @@ export const factoryNameExpression =
   "SUBSTRING_INDEX(SUBSTRING_INDEX(`Name 1`, ' ', 2), ' ', -1)";
 export const materialExpression =
   "COALESCE(NULLIF(TRIM(`Material Description`), ''), 'N/A')";
-export const provinceExpression = "NULLIF(TRIM(`Province Name`), '')";
-export const districtExpression = "NULLIF(TRIM(`District Name`), '')";
-export const subdistrictExpression = "NULLIF(TRIM(`Origin Name`), '')";
+// TEMPORARY, until the purchase export's areas are fixed upstream: a line's
+// area (province, district, subdistrict) comes from its Batch in
+// `tb_materials_batch`, a second export of the same columns, rather than from
+// its own `Province Name`, `District Name` and `Origin Name`, which are kept
+// as imported. Every summary rebuild copies each batch's area into these
+// columns of `tb_materials` (see summaryTables.ts); a batch missing from
+// `tb_materials_batch` has no area (N/A). To go back to one file, point
+// `areaColumns` at the file's own columns again, drop the `batch_*` columns,
+// the `materialAreas` import mode and `copyBatchAreas`.
+export const materialAreaTableName = "tb_materials_batch";
+export const areaColumns = {
+  province: "batch_province_name",
+  provinceLocal: "batch_province_name_local",
+  district: "batch_district_name",
+  districtLocal: "batch_district_name_local",
+  subdistrict: "batch_origin_name",
+  subdistrictLocal: "batch_origin_name_local",
+};
+// Where each area column is read from in `tb_materials_batch`.
+export const areaSourceColumns: Record<keyof typeof areaColumns, string> = {
+  province: "Province Name",
+  provinceLocal: "Province Name Local",
+  district: "District Name",
+  districtLocal: "District Name Local",
+  subdistrict: "Origin Name",
+  subdistrictLocal: "Origin Name Local",
+};
+export const provinceExpression = `NULLIF(TRIM(\`${areaColumns.province}\`), '')`;
+export const districtExpression = `NULLIF(TRIM(\`${areaColumns.district}\`), '')`;
+export const subdistrictExpression = `NULLIF(TRIM(\`${areaColumns.subdistrict}\`), '')`;
 // Volume in tons: the lines' quantity (kg) summed.
 export const totalTonsExpression = `COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000`;
 // Like the factory list: "name (code)", or the code alone.
@@ -41,12 +68,9 @@ export const factoryLabelExpression = `COALESCE(CONCAT(NULLIF(TRIM(MIN(${factory
 export const provinceOrUnknownExpression = `COALESCE(${provinceExpression}, 'N/A')`;
 // The same areas' Thai names, which place them on the map and name them on
 // Thai pages.
-export const provinceLocalExpression =
-  "NULLIF(TRIM(`Province Name Local`), '')";
-export const districtLocalExpression =
-  "NULLIF(TRIM(`District Name Local`), '')";
-export const subdistrictLocalExpression =
-  "NULLIF(TRIM(`Origin Name Local`), '')";
+export const provinceLocalExpression = `NULLIF(TRIM(\`${areaColumns.provinceLocal}\`), '')`;
+export const districtLocalExpression = `NULLIF(TRIM(\`${areaColumns.districtLocal}\`), '')`;
+export const subdistrictLocalExpression = `NULLIF(TRIM(\`${areaColumns.subdistrictLocal}\`), '')`;
 export const materialDocumentExpression =
   "NULLIF(TRIM(`Material Document`), '')";
 // The region (ภาค) of a line's province, as a `ThaiRegionId`, with the same
@@ -154,6 +178,7 @@ export const batchKeyColumnName = "batch_key";
 export const derivedMaterialColumns = [
   drcCancelledColumnName,
   batchKeyColumnName,
+  ...Object.values(areaColumns),
 ];
 
 // Purchase lines for %DRC (`lineDrc`), without merged (193) batches and
@@ -172,6 +197,13 @@ export const materialRevisionQuery = `
     COALESCE(SUM(id), 0) AS batchIdSum,
     COALESCE(SUM(row_count), 0) AS rowCountSum
   FROM tb_material_imports
+`;
+// Changes whenever the batch areas are imported again (each import replaces
+// the rows, so they get new ids).
+export const materialAreaRevisionQuery = `
+  SELECT COUNT(*) AS areaRowCount,
+    COALESCE(MAX(rmss_record_id), 0) AS latestAreaRowId
+  FROM \`${materialAreaTableName}\`
 `;
 export const vendorKeyExpression = "NULLIF(TRIM(`Vendor`), '')";
 export const vendorNameExpression = "MIN(NULLIF(TRIM(`Vendor Name`), ''))";

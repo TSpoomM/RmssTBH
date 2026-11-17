@@ -5,6 +5,7 @@ const th = {
   modesLabel: "ประเภทข้อมูลที่นำเข้า",
   modes: {
     materials: "ข้อมูลการรับยาง",
+    materialAreas: "พื้นที่ของ Batch",
     storage: "สต็อกคงเหลือ",
     batchMerges: "ที่มา Batch ปิดบ่อ",
     mergedTests: "ผลแล็บหลังปิดบ่อ",
@@ -33,6 +34,12 @@ const th = {
     replaceConfirm: (rows: string) =>
       `แทนที่ข้อมูลเดิม ${rows} แถวด้วยไฟล์นี้ใช่หรือไม่? ข้อมูลเดิมจะถูกลบ`,
     closing: {
+      materialAreas: {
+        add: "นำเข้าพื้นที่ของ Batch",
+        help: "ไฟล์รับยางอีกชุดที่มีหัวคอลัมน์เหมือนกัน ใช้เฉพาะจังหวัด อำเภอ ตำบลของแต่ละ Batch แทนพื้นที่ในข้อมูลการรับยาง (ชั่วคราว จนกว่าต้นทางจะแก้ข้อมูล) Batch ที่ไม่มีในไฟล์นี้จะแสดงเป็น N/A ไฟล์ใหม่จะแทนที่ข้อมูลเดิมทั้งหมด",
+        hint: "รองรับไฟล์ CSV หรือ Excel ต้องมีคอลัมน์ Batch, Province Name, District Name และ Origin Name คอลัมน์ที่ไม่ตรงกับฐานข้อมูลจะถูกข้าม",
+        submit: "แทนที่พื้นที่ของ Batch",
+      },
       batchMerges: {
         add: "นำเข้าที่มา Batch ปิดบ่อ",
         help: "Batch เดิมแต่ละตัว (และบ่อที่มา) ถูกรวมเป็น Batch 193 ตัวไหน ไฟล์ใหม่จะแทนที่ข้อมูลเดิมทั้งหมด",
@@ -148,6 +155,7 @@ const en: typeof th = {
   modesLabel: "Data to import",
   modes: {
     materials: "Purchase lines",
+    materialAreas: "Batch areas",
     storage: "Stock balance",
     batchMerges: "Pond closing batches",
     mergedTests: "Pond closing lab results",
@@ -176,6 +184,12 @@ const en: typeof th = {
     replaceConfirm: (rows) =>
       `Replace the current ${rows} rows with this file? The current data will be deleted.`,
     closing: {
+      materialAreas: {
+        add: "Import batch areas",
+        help: "A second purchase export with the same columns, used only for each batch's province, district and subdistrict in place of the purchase lines' own (for now, until the source data is fixed). Batches missing from it show as N/A. A new file replaces all current data.",
+        hint: "Supports CSV or Excel with Batch, Province Name, District Name and Origin Name columns. Unmatched columns are ignored.",
+        submit: "Replace batch areas",
+      },
       batchMerges: {
         add: "Import pond closing batches",
         help: "Which original batches (and storage locations) went into each 193 batch. A new file replaces all current data.",

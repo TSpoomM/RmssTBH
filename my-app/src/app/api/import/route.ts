@@ -70,7 +70,11 @@ export async function POST(request: Request) {
 
           if (mode === "storage") {
             await new StorageLocationImportService().importFile(file, emit);
-          } else if (mode === "batchMerges" || mode === "mergedTests") {
+          } else if (
+            mode === "batchMerges" ||
+            mode === "mergedTests" ||
+            mode === "materialAreas"
+          ) {
             await new MergedBatchImportService(mode).importFile(file, emit);
           } else if (mode === "materials") {
             if (typeof commitName !== "string")

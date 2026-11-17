@@ -31,7 +31,11 @@ const actions: ImportPageActions = {
 // Loads what the chosen mode needs: the replaced table's size, or a page of
 // the purchase import history.
 const loadMode = async (mode: ImportMode, page: number) => {
-  if (mode === "batchMerges" || mode === "mergedTests") {
+  if (
+    mode === "batchMerges" ||
+    mode === "mergedTests" ||
+    mode === "materialAreas"
+  ) {
     const service = new MergedBatchImportService(mode);
     const [columns, tableSummary] = await Promise.all([
       service.columns(),

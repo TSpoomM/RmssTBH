@@ -6,6 +6,7 @@ import { riskPage } from "./risk";
 import { storagePage } from "./storage";
 import { analysisPage } from "./analysis";
 import { importPage } from "./import";
+import { reportsPage } from "./reports";
 import { sandboxPage } from "./sandbox";
 
 // Each page's title and text, keyed like the page registry.
@@ -18,6 +19,7 @@ export const pages = {
     risk: riskPage.th,
     storage: storagePage.th,
     analysis: analysisPage.th,
+    reports: reportsPage.th,
     import: importPage.th,
     sandbox: sandboxPage.th,
   },
@@ -29,6 +31,7 @@ export const pages = {
     risk: riskPage.en,
     storage: storagePage.en,
     analysis: analysisPage.en,
+    reports: reportsPage.en,
     import: importPage.en,
     sandbox: sandboxPage.en,
   },

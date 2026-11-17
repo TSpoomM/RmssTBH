@@ -348,19 +348,19 @@ describe.skipIf(!hasDb)("Quality services — quality page numbers", () => {
     const samples = [
       {
         row: risk.province[0],
-        where: "NULLIF(TRIM(`Province Name`), '') = ?",
+        where: "NULLIF(TRIM(`batch_province_name`), '') = ?",
         params: [risk.province[0].provinceName],
       },
       {
         row: risk.district[0],
         where:
-          "NULLIF(TRIM(`Province Name`), '') = ? AND NULLIF(TRIM(`District Name`), '') = ?",
+          "NULLIF(TRIM(`batch_province_name`), '') = ? AND NULLIF(TRIM(`batch_district_name`), '') = ?",
         params: [risk.district[0].provinceName, risk.district[0].districtName],
       },
       {
         row: risk.subdistrict[0],
         where:
-          "NULLIF(TRIM(`Province Name`), '') = ? AND NULLIF(TRIM(`District Name`), '') = ? AND NULLIF(TRIM(`Origin Name`), '') = ?",
+          "NULLIF(TRIM(`batch_province_name`), '') = ? AND NULLIF(TRIM(`batch_district_name`), '') = ? AND NULLIF(TRIM(`batch_origin_name`), '') = ?",
         params: [
           risk.subdistrict[0].provinceName,
           risk.subdistrict[0].districtName,
