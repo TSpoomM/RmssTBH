@@ -6,6 +6,7 @@ import { filterShell } from "./sections/filterShell";
 import { charts } from "./sections/charts";
 import { quality } from "./sections/quality";
 import { analysis } from "./sections/analysis";
+import { login } from "./sections/login";
 
 // The text lives in ./sections and ./pages, Thai and English side by side;
 // this file only puts the pieces together.
@@ -15,6 +16,7 @@ const th = {
   ...charts.th,
   ...quality.th,
   ...analysis.th,
+  ...login.th,
   pages: pages.th,
 };
 
@@ -26,6 +28,7 @@ const en: Dictionary = {
   ...charts.en,
   ...quality.en,
   ...analysis.en,
+  ...login.en,
   pages: pages.en,
 };
 

@@ -6,7 +6,7 @@ import { Providers } from "./providers";
 
 import { siteConfig } from "@/src/config/site";
 import { fontSans } from "@/src/config/fonts";
-import { Sidebar } from "@/src/components/layout/sidebar";
+import { AppShell } from "@/src/components/layout/appShell";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { getServerLanguage } from "@/src/lib/language/server";
 
@@ -49,14 +49,7 @@ export default async function RootLayout({
         )}
       >
         <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>
-          <div className="relative flex min-h-screen flex-col lg:flex-row">
-            <Sidebar initialLanguage={language} />
-            <main className="flex min-w-0 flex-1">
-              <div className="mx-auto flex w-full max-w-[1600px] px-4 sm:px-6 lg:px-8">
-                {children}
-              </div>
-            </main>
-          </div>
+          <AppShell initialLanguage={language}>{children}</AppShell>
         </Providers>
       </body>
     </html>
