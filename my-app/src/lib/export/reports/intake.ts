@@ -11,13 +11,20 @@ import {
   columnRange,
   createWorkbook,
   formats,
+  primaryColor,
   rowRange,
+  seriesColor,
   writeHeading,
   writeTable,
   writeTitle,
 } from "@/src/lib/export/workbook";
 
-const typeColors = { nonTnr: "A5A5A5", tnr: "70AD47", fsc: "2F5597" };
+// Non-TNR in the theme green; TNR and FSC as their labels in the app.
+const typeColors = {
+  nonTnr: colors.series[0],
+  tnr: colors.series[2],
+  fsc: colors.series[1],
+};
 
 const monthCells = (row: YearMonths | null) =>
   row ? [...row.months, row.total] : Array(13).fill(null);
@@ -86,9 +93,7 @@ export const buildIntakeWorkbook = (
     categories: months,
     values: rowRange(sheet, history.firstRow + index, 2, 13),
     color:
-      year.year === report.currentYear
-        ? "70AD47"
-        : colors.series[index % colors.series.length],
+      year.year === report.currentYear ? primaryColor : seriesColor(index + 1),
   }));
 
   charts.push({
@@ -107,7 +112,7 @@ export const buildIntakeWorkbook = (
                 2,
                 13,
               ),
-              color: colors.average,
+              color: seriesColor(2),
               kind: "line" as const,
               dashed: true,
             },
@@ -195,7 +200,7 @@ export const buildIntakeWorkbook = (
           name: t.perDay,
           categories: columnRange(weekly, 1, weeks.firstRow, weeks.lastRow),
           values: columnRange(weekly, 3, weeks.firstRow, weeks.lastRow),
-          color: "70AD47",
+          color: primaryColor,
         },
       ],
       anchor: { col: 6, row: weeklyRow - 1, width: 12, height: 22 },

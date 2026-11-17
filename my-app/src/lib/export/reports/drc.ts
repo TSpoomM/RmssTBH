@@ -6,25 +6,16 @@ import { monthLabel } from "./context";
 
 import {
   addSheet,
+  colors,
   columnRange,
   createWorkbook,
   formats,
+  seriesColor,
   writeHeading,
   writeTable,
   writeTitle,
 } from "@/src/lib/export/workbook";
 import { thaiRegionLabel } from "@/src/core/domain/areas/regions";
-
-const lineColors = [
-  "2F5597",
-  "70AD47",
-  "C55A11",
-  "7030A0",
-  "BF9000",
-  "00A3A3",
-  "A5A5A5",
-  "E15759",
-];
 
 /**
  * %DRC by month: one table and line chart by branch and one by region, each
@@ -95,10 +86,7 @@ export const buildDrcWorkbook = (
           name: label,
           categories: months,
           values: columnRange(sheet, 2 + index, table.firstRow, table.lastRow),
-          color:
-            index === groups.length
-              ? "000000"
-              : lineColors[index % lineColors.length],
+          color: index === groups.length ? colors.ink : seriesColor(index),
           kind: "line",
           dashed: index === groups.length,
         }),

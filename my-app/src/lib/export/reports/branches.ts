@@ -6,10 +6,11 @@ import { ratio } from "./context";
 
 import {
   addSheet,
-  colors,
   columnRange,
   createWorkbook,
   formats,
+  primaryColor,
+  seriesColor,
   writeHeading,
   writeTable,
   writeTitle,
@@ -82,10 +83,7 @@ export const buildBranchWorkbook = (
       name: String(year),
       categories: columnRange(sheet, 1, totals.firstRow, totals.lastRow),
       values: columnRange(sheet, 2 + index, totals.firstRow, totals.lastRow),
-      color:
-        year === years.at(-1)
-          ? "70AD47"
-          : colors.series[index % colors.series.length],
+      color: year === years.at(-1) ? primaryColor : seriesColor(index + 1),
     })),
     anchor: {
       col: years.length + (hasYoy ? 3 : 2),

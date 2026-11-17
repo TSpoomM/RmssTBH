@@ -161,17 +161,21 @@ th .fsc-label {
      a light row background. */
   --table-header: #24533c;
   --table-header-foreground: #ffffff;
-  /* Chart categorical palette — see components/charts/column.tsx for how these are used. */
-  --chart-1: #247653;
-  --chart-2: #e2b45f;
-  --chart-3: #456a91;
-  --chart-4: #b66a49;
-  --chart-5: #4e8c9a;
-  --chart-6: #8e6483;
-  --chart-7: #7d946d;
-  --chart-8: #b87580;
-  --chart-9: #8c765c;
-  --chart-10: #7775a3;
+  /* Chart categorical palette — see components/charts/column.tsx for how these are used.
+     Vivid hues (OKLCH chroma >= 0.10, so none reads as grey), ordered so
+     every pair of neighbours stays apart for colour-blind readers too
+     (protan/deutan ΔE >= 16). Slot 5 (amber) is under 3:1 on white, so
+     charts keep their tooltips and data labels for it. */
+  --chart-1: #14935a;
+  --chart-2: #2f6fe0;
+  --chart-3: #ea6a2c;
+  --chart-4: #c2459e;
+  --chart-5: #e8a10c;
+  --chart-6: #0e9aa7;
+  --chart-7: #6aa312;
+  --chart-8: #7b4fe0;
+  --chart-9: #dc3d4b;
+  --chart-10: #1d8bd2;
 }
 
 .dark,
@@ -231,18 +235,18 @@ th .fsc-label {
      near-black surfaces, so dark mode uses the bright accent instead. */
   --table-header: var(--accent);
   --table-header-foreground: var(--accent-foreground);
-  /* Chart categorical palette, brightened from the light-theme hues so each
-     stays legible against a near-black background. */
-  --chart-1: #6fc496;
-  --chart-2: #e2b45f;
-  --chart-3: #88aed6;
-  --chart-4: #d69a7b;
-  --chart-5: #81bdc8;
-  --chart-6: #c69ab8;
-  --chart-7: #afc59b;
-  --chart-8: #d89aa5;
-  --chart-9: #c3ab8e;
-  --chart-10: #aaa6d1;
+  /* The same hues stepped for the dark surface (OKLCH L 0.48–0.67, all
+     >= 3:1 on it), in the same order. */
+  --chart-1: #22a465;
+  --chart-2: #4c8cf0;
+  --chart-3: #de652b;
+  --chart-4: #d260b2;
+  --chart-5: #c08200;
+  --chart-6: #1aa8b5;
+  --chart-7: #6fa21c;
+  --chart-8: #9b7cf0;
+  --chart-9: #e8606b;
+  --chart-10: #2b97d8;
 }
 
 @keyframes filter-progress {

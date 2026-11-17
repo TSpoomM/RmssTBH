@@ -4,6 +4,7 @@ import type { ReportContext } from "./context";
 
 import {
   addSheet,
+  colors,
   columnRange,
   createWorkbook,
   formats,
@@ -15,8 +16,8 @@ import {
 import { thaiRegionLabel } from "@/src/core/domain/areas/regions";
 
 const chartTests = [
-  { key: "pri", color: "2F5597" },
-  { key: "p0", color: "70AD47" },
+  { key: "pri", color: colors.series[1] },
+  { key: "p0", color: colors.series[0] },
 ];
 
 /**

@@ -5,10 +5,11 @@ import type { ReportContext } from "./context";
 import {
   addDataBars,
   addSheet,
-  colors,
   columnRange,
   createWorkbook,
   formats,
+  primaryColor,
+  seriesColor,
   writeHeading,
   writeTable,
   writeTitle,
@@ -16,15 +17,6 @@ import {
 import { thaiRegionLabel } from "@/src/core/domain/areas/regions";
 
 const topCount = 10;
-const regionColors = [
-  "3E6B2F",
-  "63A35C",
-  "8DBF7A",
-  "B7D7A8",
-  "D7E8CF",
-  "A5A5A5",
-  "D9D9D9",
-];
 
 // Tons and quantity-weighted %DRC of several rows together.
 const combine = (rows: VolumeDrc[]): VolumeDrc => {
@@ -123,7 +115,7 @@ export const buildSourcingWorkbook = (
               regions.firstRow,
               regions.lastRow - 1,
             ),
-            color: "63A35C",
+            color: primaryColor,
           },
           {
             name: text.drc,
@@ -134,7 +126,7 @@ export const buildSourcingWorkbook = (
               regions.firstRow,
               regions.lastRow - 1,
             ),
-            color: colors.drc,
+            color: seriesColor(1),
             kind: "line",
             secondary: true,
           },
@@ -155,12 +147,10 @@ export const buildSourcingWorkbook = (
               regions.firstRow,
               regions.lastRow - 1,
             ),
-            color: "63A35C",
+            color: primaryColor,
           },
         ],
-        sliceColors: report.regions.map(
-          (_, index) => regionColors[index % regionColors.length],
-        ),
+        sliceColors: report.regions.map((_, index) => seriesColor(index)),
         anchor: { col: 15, row: regionStart - 3, width: 8, height: 18 },
       },
     );
@@ -233,7 +223,7 @@ export const buildSourcingWorkbook = (
               table.firstRow,
               table.firstRow + top.length - 1,
             ),
-            color: "63A35C",
+            color: primaryColor,
           },
         ],
         anchor: { col: 5, row: start - 1, width: 8, height: 16 },

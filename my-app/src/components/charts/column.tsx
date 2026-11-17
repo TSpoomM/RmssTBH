@@ -11,12 +11,12 @@ import {
   type ChartVariant,
 } from "@/src/components/charts/typeSwitch";
 
-// A 10-colour categorical palette for chart series/slices, in earthy tones that
-// sit with the site's green theme. Most charts here sort largest-first and
-// color by index (see rankedBarRenderer, buildStackedBarData), so index 0 is a
-// deep theme green — the biggest bar/slice/stack reads as green. Every other
-// entry is a different hue family (no second green, one blue, one purple...),
-// and light/dark shades alternate so neighbouring stacks never look alike.
+// A 10-colour categorical palette for chart series/slices, in vivid hues led
+// by the site's green. Most charts here sort largest-first and color by index
+// (see rankedBarRenderer, buildStackedBarData), so index 0 is the theme green
+// — the biggest bar/slice/stack reads as green — then blue and orange. Red,
+// which reads as a warning, comes late. The order keeps every pair of
+// neighbours distinct, colour-blind vision included (see globals.css).
 //
 // Each entry is a CSS custom property (defined per theme in globals.css)
 // rather than a literal hex value, so charts stay legible after a dark-mode
@@ -27,16 +27,16 @@ import {
 // avoid that with this palette — see drc/breakdown.ts's use of point `opacity`
 // instead of pre-blending a color for its faded pie slices.
 export const highchartsChartColors = [
-  "var(--chart-1)", // deep green (largest value)
-  "var(--chart-2)", // mustard
-  "var(--chart-3)", // blue
-  "var(--chart-4)", // terracotta
-  "var(--chart-5)", // sky blue
-  "var(--chart-6)", // plum
-  "var(--chart-7)", // sage
-  "var(--chart-8)", // rose
-  "var(--chart-9)", // brown
-  "var(--chart-10)", // lavender
+  "var(--chart-1)", // green (largest value)
+  "var(--chart-2)", // blue
+  "var(--chart-3)", // orange
+  "var(--chart-4)", // magenta
+  "var(--chart-5)", // amber
+  "var(--chart-6)", // teal
+  "var(--chart-7)", // lime
+  "var(--chart-8)", // violet
+  "var(--chart-9)", // red
+  "var(--chart-10)", // sky blue
 ];
 
 export type ThemedColumnChartSeries = {

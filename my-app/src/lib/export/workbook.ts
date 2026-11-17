@@ -13,32 +13,40 @@ export const formats = {
   date: "dd-mmm-yy",
 } as const;
 
-/** Brand greens, darkest first, and the series colours the charts cycle. */
+/**
+ * The app's colours: theme greens for the table chrome, and the chart series
+ * in the order of the web charts' palette (--chart-1… in globals.css), so a
+ * report looks like the dashboards.
+ */
 export const colors = {
-  header: "3E6B2F",
+  header: "126B45",
   headerText: "FFFFFF",
-  title: "1F3A2B",
-  band: "EEF4EA",
-  total: "DCE8D5",
+  title: "153C2C",
+  band: "F1F8F3",
+  total: "DCEEE3",
   muted: "6B6B6B",
-  border: "C9D6C2",
-  dataBar: "63A35C",
+  border: "C5D7CA",
+  ink: "404040",
   series: [
-    "A5C8E4",
-    "C9C9C9",
-    "F2C57C",
-    "B7D7A8",
-    "8EB8E5",
-    "E8A0A0",
-    "9FD3C7",
-    "D7B9E3",
-    "FFD966",
-    "70AD47",
-    "4472C4",
+    "14935A", // green
+    "2F6FE0", // blue
+    "EA6A2C", // orange
+    "C2459E", // magenta
+    "E8A10C", // amber
+    "0E9AA7", // teal
+    "6AA312", // lime
+    "7B4FE0", // violet
+    "DC3D4B", // red
+    "1D8BD2", // sky blue
   ],
-  average: "C55A11",
-  drc: "2F5597",
 };
+
+/** The series colour of slot `index` (0-based), as the web charts assign it. */
+export const seriesColor = (index: number) =>
+  colors.series[index % colors.series.length];
+
+/** The theme green: single-series bars, data bars, the current year. */
+export const primaryColor = colors.series[0];
 
 export const createWorkbook = () => {
   const workbook = new ExcelJS.Workbook();
@@ -242,7 +250,7 @@ export const addDataBars = (
         gradient: false,
         border: false,
         cfvo: [{ type: "min" }, { type: "max" }],
-        color: { argb: `FF${colors.dataBar}` },
+        color: { argb: `FF${primaryColor}` },
       } as unknown as ExcelJS.ConditionalFormattingRule,
     ],
   });
