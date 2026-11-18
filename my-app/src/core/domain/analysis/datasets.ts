@@ -14,7 +14,13 @@ import { formatMonthLabel } from "@/src/lib/chartData";
 // Sums for additive measures, volume-weighted averages for the rest.
 
 /** One entity's value, with the volume weighting it when it is an average. */
-export type RankRow = { name: string; value: number | null; weight?: number };
+export type RankRow = {
+  name: string;
+  value: number | null;
+  weight?: number;
+  /** The row's area on the source map, for area rankings. */
+  code?: string;
+};
 
 /** One entity's value for one month. */
 export type SeriesRow = RankRow & { month: string; key: string };
@@ -78,10 +84,15 @@ export const buildRanking = (
   { limit, sort }: Pick<AnalysisWidgetSettings, "limit" | "sort">,
 ): AnalysisRankingDataset => {
   const byName = groupBy(rows, (row) => row.name || "-");
-  const items = Array.from(byName, ([name, nameRows]) => ({
-    name,
-    value: foldOf(metric, nameRows) ?? 0,
-  })).sort((first, second) =>
+  const items = Array.from(byName, ([name, nameRows]) => {
+    const code = nameRows.find((row) => row.code)?.code;
+
+    return {
+      name,
+      value: foldOf(metric, nameRows) ?? 0,
+      ...(code ? { code } : {}),
+    };
+  }).sort((first, second) =>
     sort === "name"
       ? compareNames(first.name, second.name)
       : sort === "asc"
@@ -114,7 +125,10 @@ const periodWithinYear = (month: string, period: AnalysisPeriod) =>
     ? `Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`
     : month.slice(5, 7);
 
-const formatWithinYearLabel = (bucket: string, language: LanguageMode) =>
+export const formatWithinYearLabel = (
+  bucket: string,
+  language: LanguageMode,
+) =>
   bucket.startsWith("Q")
     ? bucket
     : new Date(2000, Number(bucket) - 1, 1).toLocaleDateString(
@@ -122,10 +136,10 @@ const formatWithinYearLabel = (bucket: string, language: LanguageMode) =>
         { month: "short" },
       );
 
-const formatYearLabel = (year: string, language: LanguageMode) =>
+export const formatYearLabel = (year: string, language: LanguageMode) =>
   String(Number(year) + (language === "th" ? 543 : 0));
 
-const formatPeriodLabel = (
+export const formatPeriodLabel = (
   bucket: string,
   period: AnalysisPeriod,
   language: LanguageMode,

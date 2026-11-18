@@ -79,6 +79,12 @@ const th = {
     share: "สัดส่วน",
     rank: "อันดับ",
     empty: "ไม่มีข้อมูลตามตัวกรองนี้",
+    analysis: {
+      sheet: "มุมมองของคุณ",
+      title: "สร้างมุมมองของคุณ – กราฟทั้งหมดบนหน้า",
+      widgetFilter: (text: string) => `ตัวกรองเฉพาะกราฟนี้: ${text}`,
+      noWidgets: "ยังไม่มีกราฟบนหน้า",
+    },
     intake: {
       sheet: "RM Intake",
       weeklySheet: "รายสัปดาห์",
@@ -255,6 +261,12 @@ const en: typeof th = {
     share: "Share",
     rank: "Rank",
     empty: "No data for this filter",
+    analysis: {
+      sheet: "Your view",
+      title: "Build your view – every chart on the page",
+      widgetFilter: (text) => `This chart's own filter: ${text}`,
+      noWidgets: "No charts on the page yet",
+    },
     intake: {
       sheet: "RM Intake",
       weeklySheet: "Weekly",

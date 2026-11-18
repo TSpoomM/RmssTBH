@@ -50,6 +50,7 @@ const expectClose = (
 
 describe.skipIf(!hasDb)("AnalysisMetricService — analysis page numbers", () => {
   let service: AnalysisMetricServiceType;
+  let Builder: typeof import("../../core/services/analysis/builder").AnalysisBuilderService;
   let dbPool: Pool;
 
   const value = async (sql: string, params: unknown[] = []) => {
@@ -71,16 +72,52 @@ describe.skipIf(!hasDb)("AnalysisMetricService — analysis page numbers", () =>
   };
 
   beforeAll(async () => {
-    const [{ AnalysisMetricService }, dbModule] = await Promise.all([
-      import("../../core/services/analysis/metrics"),
-      import("@/src/lib/db"),
-    ]);
+    const [{ AnalysisMetricService }, dbModule, builderModule] =
+      await Promise.all([
+        import("../../core/services/analysis/metrics"),
+        import("@/src/lib/db"),
+        import("../../core/services/analysis/builder"),
+      ]);
 
     service = new AnalysisMetricService();
+    Builder = builderModule.AnalysisBuilderService;
     dbPool = dbModule.dbPool;
   });
 
   afterAll(() => dbPool.end());
+
+  // Every comparison the chart builder offers, each value with and without a
+  // split, answers with finite numbers.
+  it.each(
+    (["tons", "drc", "vendors", "lines"] as const).flatMap((measure) =>
+      (
+        [
+          ["month", undefined],
+          ["monthOfYear", "year"],
+          ["province", undefined],
+          ["district", undefined],
+          ["vendor", "material"],
+          ["region", "quarter"],
+        ] as const
+      ).map(([by, split]) => ({ measure, by, split })),
+    ),
+  )("builds $measure by $by split by $split", async (query) => {
+    const dataset = await new Builder({}, "th").load(
+      { measure: query.measure, by: query.by, split: query.split },
+      defaultWidgetSettings(metric("volume-monthly")),
+    );
+    const values =
+      dataset.kind === "ranking"
+        ? dataset.items.map((item) => item.value)
+        : dataset.kind === "series"
+          ? dataset.series.flatMap((line) => line.data)
+          : [];
+
+    expect(values.length).toBeGreaterThan(0);
+    values.forEach((value) =>
+      expect(value === null || Number.isFinite(value)).toBe(true),
+    );
+  });
 
   it.each(analysisMetrics.map((item) => item.id))(
     "%s loads, with a number for every point",

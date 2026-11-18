@@ -86,4 +86,142 @@ export const analysisPresets: AnalysisPresetModel[] = [
       },
     ],
   },
+  // The reports page's Excel reports, as charts on the page; each downloads
+  // in the same style from "Download Excel". Charts are built in the chart
+  // builder wherever they can be, so each can be changed like any other;
+  // only the reports' own tables (weeks, history, rubber types, totals by
+  // region) are fixed report parts.
+  {
+    // RM Intake: every year's months side by side, the weeks of this year,
+    // the history with its average and median, and this year by type.
+    id: "report-intake",
+    widgets: [
+      {
+        metricId: "custom",
+        query: { measure: "tons", by: "monthOfYear", split: "year" },
+        chartType: "column",
+        span: 4,
+        settings: { height: "lg" },
+      },
+      {
+        metricId: "report-intake-weeks",
+        chartType: "report",
+        span: 2,
+        settings: { height: "lg" },
+      },
+      { metricId: "report-intake-history", chartType: "report", span: 6 },
+      { metricId: "report-intake-types", chartType: "report", span: 6 },
+    ],
+  },
+  {
+    // Sourcing & DRC: the totals and regions, the regions' volume with their
+    // %DRC, the top 10 suppliers and provinces, shares and the map.
+    id: "report-sourcing",
+    widgets: [
+      {
+        metricId: "report-sourcing-summary",
+        chartType: "report",
+        span: 2,
+        settings: { height: "lg" },
+      },
+      {
+        metricId: "custom",
+        query: { measure: "tons", measure2: "drc", by: "region" },
+        chartType: "combo",
+        span: 4,
+        settings: { height: "lg", dataLabels: true },
+      },
+      {
+        metricId: "custom",
+        query: { measure: "tons", measure2: "drc", by: "vendor" },
+        chartType: "table",
+        span: 3,
+        settings: { title: "Top 10 Suppliers" },
+      },
+      {
+        metricId: "custom",
+        query: { measure: "tons", measure2: "drc", by: "province" },
+        chartType: "table",
+        span: 3,
+        settings: { title: "Top 10 Sourcing" },
+      },
+      {
+        metricId: "custom",
+        query: { measure: "tons", by: "region" },
+        chartType: "pie",
+        span: 3,
+      },
+      {
+        metricId: "custom",
+        query: { measure: "tons", by: "province" },
+        chartType: "map",
+        span: 3,
+        settings: { limit: 50 },
+      },
+    ],
+  },
+  {
+    // Branch volume by month, as a chart and as the table of the report.
+    id: "report-branches",
+    widgets: [
+      {
+        metricId: "custom",
+        query: { measure: "tons", by: "month", split: "factory" },
+        chartType: "column",
+        span: 6,
+      },
+      {
+        metricId: "custom",
+        query: { measure: "tons", by: "month", split: "factory" },
+        chartType: "table",
+        span: 4,
+      },
+      {
+        metricId: "custom",
+        query: { measure: "tons", by: "factory" },
+        chartType: "pie",
+        span: 2,
+      },
+    ],
+  },
+  {
+    // %DRC by month, by branch and by region.
+    id: "report-drc",
+    widgets: [
+      {
+        metricId: "custom",
+        query: { measure: "drc", by: "month", split: "factory" },
+        chartType: "line",
+        span: 6,
+      },
+      {
+        metricId: "custom",
+        query: { measure: "drc", by: "month", split: "region" },
+        chartType: "table",
+        span: 6,
+      },
+      {
+        metricId: "custom",
+        query: { measure: "drc", measure2: "tons", by: "factory" },
+        chartType: "combo",
+        span: 3,
+      },
+      {
+        metricId: "custom",
+        query: { measure: "drc", by: "region" },
+        chartType: "map",
+        span: 3,
+      },
+    ],
+  },
+  {
+    // Lab quality: test averages and coverage, by branch and by supplier.
+    id: "report-quality",
+    widgets: [
+      { metricId: "test-average", chartType: "table", span: 3 },
+      { metricId: "test-coverage", chartType: "bar", span: 3 },
+      { metricId: "test-coverage-by-factory", chartType: "bar", span: 3 },
+      { metricId: "drc-by-vendor", chartType: "bar", span: 3 },
+    ],
+  },
 ];

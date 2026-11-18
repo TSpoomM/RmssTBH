@@ -16,12 +16,17 @@ import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasi
 import { QualityTrendService } from "@/src/core/services/dashboard/qualityTrend";
 import { TestingOverviewService } from "@/src/core/services/dashboard/testingOverview";
 import { VendorSummaryService } from "@/src/core/services/dashboard/vendors";
+import { AreaCoder } from "@/src/core/services/analysis/areaCodes";
 import { AreaNamer } from "@/src/core/domain/areas/names";
-import { getAnalysisMetric } from "@/src/core/domain/analysis/metrics";
+import { reportOfMetric } from "@/src/core/domain/analysis/metrics";
+import { IntakeReportService } from "@/src/core/services/report/intake";
+import { SourcingReportService } from "@/src/core/services/report/sourcing";
 import {
   getWidgetDataKey,
   mergeWidgetFilter,
+  resolveWidgetMetric,
 } from "@/src/core/domain/analysis/widgets";
+import { AnalysisBuilderService } from "@/src/core/services/analysis/builder";
 import {
   buildRanking,
   buildSeries,
@@ -30,6 +35,7 @@ import {
   type SeriesRow,
 } from "@/src/core/domain/analysis/datasets";
 import {
+  getThaiRegionForProvince,
   thaiRegionLabel,
   thaiRegionNameForProvince,
 } from "@/src/core/domain/areas/regions";
@@ -51,12 +57,27 @@ export class AnalysisMetricService {
     private readonly language: LanguageMode = "th",
   ) {}
 
+  private areaNames?: ReturnType<PurchasingSummaryService["getAreaNames"]>;
+
+  private getAreaNames() {
+    return (this.areaNames ??= this.getPurchasing().getAreaNames());
+  }
+
   // Names areas in the page language.
   private async getAreaNamer() {
-    return new AreaNamer(
-      await this.getPurchasing().getAreaNames(),
-      this.language,
-    );
+    return new AreaNamer(await this.getAreaNames(), this.language);
+  }
+
+  // Places areas on the source map, for map widgets. Without the map's
+  // shapes the rankings still load, only without places.
+  private async getAreaCoder() {
+    try {
+      return await AreaCoder.create(await this.getAreaNames());
+    } catch (error) {
+      console.error("analysis area codes failed", error);
+
+      return null;
+    }
   }
 
   getFilterOptions() {
@@ -86,15 +107,34 @@ export class AnalysisMetricService {
     language: LanguageMode,
   ): Promise<AnalysisWidgetView[]> {
     const datasets = new Map<string, Promise<AnalysisDataset | null>>();
+    // The parts of one report under one filter share a single load of it.
+    const reports = new Map<string, Promise<AnalysisDataset>>();
     const load = async (widget: AnalysisWidgetModel) => {
-      const metric = getAnalysisMetric(widget.metricId);
+      const metric = resolveWidgetMetric(widget);
 
       if (!metric) return null;
+      const filter = mergeWidgetFilter(pageFilter, widget.settings.filter);
+
       try {
-        return await new AnalysisMetricService(
-          mergeWidgetFilter(pageFilter, widget.settings.filter),
-          language,
-        ).load(metric, widget.settings);
+        if (widget.query) {
+          return await new AnalysisBuilderService(filter, language).load(
+            widget.query,
+            widget.settings,
+          );
+        }
+        if (metric.kind === "report") {
+          const type = reportOfMetric(metric);
+          const key = JSON.stringify([type, filter]);
+
+          if (!reports.has(key)) reports.set(key, loadReport(type, filter));
+
+          return await reports.get(key)!;
+        }
+
+        return await new AnalysisMetricService(filter, language).load(
+          metric,
+          widget.settings,
+        );
       } catch (error) {
         console.error(`analysis metric "${metric.id}" failed`, error);
 
@@ -117,6 +157,10 @@ export class AnalysisMetricService {
     metric: AnalysisMetricModel,
     settings: AnalysisWidgetSettings,
   ): Promise<AnalysisDataset | null> {
+    if (metric.kind === "report") {
+      return loadReport(reportOfMetric(metric), this.filter);
+    }
+
     if (metric.kind === "series") {
       const rows = await this.loadSeriesRows(metric, settings);
 
@@ -239,6 +283,7 @@ export class AnalysisMetricService {
       // Each region is the sum of its provinces.
       case "volume-by-region": {
         const totals = new Map<string, number>();
+        const codes = new Map<string, string | undefined>();
 
         (await this.getPurchasing().getProvinceSourceVolumes()).forEach(
           (row) => {
@@ -248,25 +293,37 @@ export class AnalysisMetricService {
             );
 
             totals.set(name, (totals.get(name) ?? 0) + row.totalVolumeTon);
+            codes.set(name, getThaiRegionForProvince(row.provinceName));
           },
         );
 
-        return [...totals].map(([name, value]) => ({ name, value }));
+        return [...totals].map(([name, value]) => ({
+          name,
+          value,
+          code: codes.get(name),
+        }));
       }
 
       case "volume-by-province": {
-        const names = await this.getAreaNamer();
+        const [names, coder] = await Promise.all([
+          this.getAreaNamer(),
+          this.getAreaCoder(),
+        ]);
 
         return (await this.getPurchasing().getProvinceSourceVolumes()).map(
           (row) => ({
             name: names.province(row.provinceName),
             value: row.totalVolumeTon,
+            code: coder?.province(row.provinceName),
           }),
         );
       }
 
       case "volume-by-district": {
-        const names = await this.getAreaNamer();
+        const [names, coder] = await Promise.all([
+          this.getAreaNamer(),
+          this.getAreaCoder(),
+        ]);
 
         return (
           await this.getPurchasing().getMaterialVolumeByAreaAndFactory(
@@ -275,6 +332,7 @@ export class AnalysisMetricService {
         ).map((row) => ({
           name: names.path(`${row.districtName} / ${row.provinceName}`),
           value: row.totalVolumeTon,
+          code: coder?.district(row.provinceName, row.districtName),
         }));
       }
 
@@ -306,19 +364,24 @@ export class AnalysisMetricService {
             name: thaiRegionLabel(row.name, this.language),
             value: row.averageDrc,
             weight: row.totalVolumeTon,
+            code: row.name,
           }),
         );
 
       case "drc-by-province":
       case "drc-by-district": {
         const area = metric.id === "drc-by-province" ? "province" : "district";
-        const names = await this.getAreaNamer();
+        const [names, coder] = await Promise.all([
+          this.getAreaNamer(),
+          this.getAreaCoder(),
+        ]);
 
         return (await this.getDrc().getMaterialDrcByArea(area, limit)).map(
           (row) => ({
             name: names.path(row.name),
             value: row.averageDrc,
             weight: row.totalVolumeTon,
+            code: coder?.path(row.name),
           }),
         );
       }
@@ -405,3 +468,28 @@ export class AnalysisMetricService {
     return (this.testing ??= new TestingOverviewService(this.filter));
   }
 }
+
+/** A whole Excel report's data, for the parts of it on the page. */
+const loadReport = async (
+  type: "intake" | "sourcing",
+  filter: DashboardFilter,
+): Promise<AnalysisDataset> => {
+  if (type === "intake") {
+    const data = await new IntakeReportService(filter).getIntake();
+
+    return {
+      kind: "report",
+      report: { type, data },
+      summary: data.history.at(-1)?.total ?? null,
+      entityCount: data.history.length,
+    };
+  }
+  const data = await new SourcingReportService(filter).getSourcing();
+
+  return {
+    kind: "report",
+    report: { type, data },
+    summary: data.total.tons,
+    entityCount: data.vendors.length,
+  };
+};

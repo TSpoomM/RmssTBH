@@ -10,7 +10,7 @@ import type {
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import { Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 
 import { Button } from "../ui/button";
 
@@ -33,14 +33,15 @@ import {
   DashboardNavigationContext,
   type DashboardNavigation,
 } from "@/src/components/ui/dashboardNavigationContext";
-import { getAnalysisMetric } from "@/src/core/domain/analysis/metrics";
 import { analysisPresets } from "@/src/core/domain/analysis/presets";
+import { customMetricId } from "@/src/core/domain/analysis/builder";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
   createAnalysisWidget,
   getWidgetDataKey,
   maxAnalysisWidgets,
   presetToWidgets,
+  resolveWidgetMetric,
 } from "@/src/core/domain/analysis/widgets";
 import { buildAnalysisQuery } from "@/src/lib/analysisQuery";
 
@@ -71,7 +72,11 @@ type WorkspaceState = {
   presetPickerKey: number;
 };
 
-const newChart = () => createAnalysisWidget("volume-monthly")!;
+// A new chart starts as volume by month, put together in the builder.
+const newChart = () =>
+  createAnalysisWidget(customMetricId, {
+    query: { measure: "tons", by: "month" },
+  })!;
 
 class WorkspaceComponent extends Component<
   WorkspaceComponentProps,
@@ -188,7 +193,7 @@ class WorkspaceComponent extends Component<
         className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-6"
       >
         {items.map((item, index) => {
-          const metric = getAnalysisMetric(item.widget.metricId);
+          const metric = resolveWidgetMetric(item.widget);
 
           if (!metric) {
             return null;
@@ -255,6 +260,18 @@ class WorkspaceComponent extends Component<
               {t.workspaceBar.addChart}
             </Button>
             {items.length > 0 ? (
+              // The same query as the page: its filter and its widgets.
+              <a
+                download
+                aria-disabled={isPending}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-accent px-4 text-sm font-bold text-accent transition-colors hover:bg-accent-soft aria-disabled:pointer-events-none aria-disabled:opacity-40"
+                href={`/api/analysis/export${currentSearch ? `?${currentSearch}` : ""}`}
+              >
+                <Download size={17} />
+                {t.workspaceBar.exportExcel}
+              </a>
+            ) : null}
+            {items.length > 0 ? (
               <Select
                 key={presetPickerKey}
                 bordered
@@ -290,6 +307,7 @@ class WorkspaceComponent extends Component<
         {editor ? (
           <AnalysisWidgetEditor
             choices={choices}
+            filterQuery={currentSearch}
             language={language}
             mode={editor.index === undefined ? "create" : "edit"}
             widget={editor.widget}

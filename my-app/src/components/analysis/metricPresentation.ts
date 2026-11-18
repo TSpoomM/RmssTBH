@@ -13,12 +13,30 @@ import { getDictionary } from "@/src/i18n/dictionary";
 export const getMetricLabel = (
   metric: AnalysisMetricModel,
   language: LanguageMode,
-) => getDictionary(language).analysis.metrics[metric.id].label;
+) => {
+  const t = getDictionary(language).analysis;
+  const { query } = metric;
+
+  if (!query) return t.metrics[metric.id].label;
+  const b = t.builder;
+
+  // "ปริมาณ (ตัน) จังหวัด แยกตามประเภทยาง", "… และ %DRC".
+  return [
+    b.title(b.measures[query.measure], b.dimensions[query.by]),
+    query.split ? b.splitTitle(b.dimensions[query.split]) : "",
+    query.measure2 ? b.withTitle(b.measures[query.measure2]) : "",
+  ].join("");
+};
 
 export const getMetricDescription = (
   metric: AnalysisMetricModel,
   language: LanguageMode,
-) => getDictionary(language).analysis.metrics[metric.id].description;
+) => {
+  const t = getDictionary(language).analysis;
+
+  // A custom chart's title already says what it shows.
+  return metric.query ? "" : t.metrics[metric.id].description;
+};
 
 export const getWidgetTitle = (
   widget: AnalysisWidgetModel,

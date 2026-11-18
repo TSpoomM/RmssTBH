@@ -2,10 +2,10 @@
 
 import type { LanguageMode } from "@/src/lib/navigation";
 import type {
+  SourceMapBasemap,
   SourceMapFocus,
   SourceMapLayer,
   SourceMapRegion,
-  SourceMapView,
 } from "@/src/components/purchase/sourceMap/renderer";
 
 import { Component } from "react";
@@ -42,7 +42,7 @@ export type SourceMapBadge = {
 type SourceMapFrameProps = {
   language: LanguageMode;
   content: SourceMapContent;
-  view: SourceMapView;
+  basemap: SourceMapBasemap;
   failed: boolean;
   badge: SourceMapBadge | null;
   onSelect: (code: string) => void;
@@ -72,6 +72,7 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
         )}
       >
         <SourceMapRenderer
+          basemap={this.props.basemap}
           failed={this.props.failed}
           focus={content.focus}
           height={mapHeight}
@@ -79,7 +80,6 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
           layer={content.layer}
           regions={content.regions}
           selectedCode={content.selectedCode}
-          view={this.props.view}
           onSelect={this.props.onSelect}
         />
         {badge ? (

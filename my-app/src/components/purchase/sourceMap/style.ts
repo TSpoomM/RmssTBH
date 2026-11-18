@@ -1,4 +1,4 @@
-// How the source map looks: its colours, heights and camera.
+// How the source map looks: its colours and borders.
 
 // Low to high volume, blue to orange.
 export const volumeColors = [
@@ -9,34 +9,24 @@ export const volumeColors = [
   "#f97316",
 ];
 export const emptyColor = "#94a3b8";
-// The same grey as it looked at 55% opacity, but solid: one see-through area
-// makes echarts-gl re-sort every triangle of the 3D map on every frame,
-// which with thousands of subdistricts takes most of a second.
-export const solidEmptyColor = "#a3aebd";
 export const hoverColor = "#fde68a";
 // The map pin over the selected area, red so it stands out from the
 // blue-to-orange volume colours.
 export const pinColor = "#dc2626";
 
-// Every area is raised a little; the largest volume reaches the peak.
-export const baseHeight = 0.6;
-export const peakHeight = 22;
-export const boxWidth = 60;
+// How opaque the areas are over the base map: areas with data clearly,
+// those without only faintly, so the base map shows through.
+export const dataOpacity = 0.75;
+export const emptyOpacity = 0.18;
 
 // Finer areas get fainter borders, so thousands of subdistricts do not wash
 // the map out in white.
 export const borderWidths: Record<string, number> = {
-  regions: 0.9,
-  provinces: 0.6,
-  district: 0.35,
-  subdistrict: 0.15,
+  regions: 1.2,
+  provinces: 0.9,
+  district: 0.5,
+  subdistrict: 0.25,
 };
-
-// The 3D camera over the whole country. Thailand runs far south, so it aims
-// below the middle to keep the peninsula, where most rubber comes from, in view.
-export const countryCamera = { center: [0, 0, 24], distance: 114 };
-// The starting tilt and heading, restored whenever the camera moves.
-export const cameraAngle = { alpha: 55, beta: 0 };
 
 // Layers with more areas than this show a note while they redraw.
 export const busyAreas = 1000;

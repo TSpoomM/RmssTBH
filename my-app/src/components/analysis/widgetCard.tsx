@@ -23,6 +23,9 @@ import {
   GripVertical,
   Settings2,
   Sigma,
+  Map as MapIcon,
+  FileSpreadsheet,
+  ChartNoAxesCombined,
   Table as TableIcon,
   Trash2,
 } from "lucide-react";
@@ -66,6 +69,9 @@ const chartTypeIcons: Record<AnalysisChartType, typeof ChartLine> = {
   pie: ChartPie,
   table: TableIcon,
   kpi: Sigma,
+  map: MapIcon,
+  report: FileSpreadsheet,
+  combo: ChartNoAxesCombined,
 };
 
 // Full class names, so Tailwind keeps them.
@@ -205,7 +211,7 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
       if (settings.period !== "month") badges.push(t.periods[settings.period]);
       if (getMetricSplits(metric).length > 1)
         badges.push(t.splits[settings.split]);
-    } else if (widget.chartType !== "kpi") {
+    } else if (metric.kind === "ranking" && widget.chartType !== "kpi") {
       badges.push(t.widgetCard.top(settings.limit));
       if (settings.sort !== "desc") badges.push(t.sorts[settings.sort]);
     }

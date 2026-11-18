@@ -30,6 +30,9 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
     const t = getDictionary(language).analysis.dataTable;
     const unit = getMetricUnitText(metric.unit, language);
 
+    // A report part draws its own tables.
+    if (dataset.kind === "report") return null;
+
     if (dataset.kind === "ranking") {
       const rows = dataset.items.map((item, index) => ({
         ...item,
@@ -89,7 +92,10 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
     const columns: DataTableColumn<(typeof rows)[number]>[] = [
       {
         key: "month",
-        label: t.month,
+        // Over time, or what a custom chart compares by.
+        label: metric.query
+          ? getDictionary(language).analysis.builder.dimensions[metric.query.by]
+          : t.month,
         headerClassName,
         cellClassName: "font-semibold",
         sortValue: (row) => row.category,
@@ -103,7 +109,11 @@ export class AnalysisDataTable extends Component<AnalysisDataTableProps> {
         cellClassName: "text-right tabular-nums",
         sortValue: (row: (typeof rows)[number]) => entry.data[row.index],
         render: (row: (typeof rows)[number]) =>
-          formatMetricValue(metric, entry.data[row.index] ?? null, language),
+          formatMetricValue(
+            entry.unit ? { ...metric, unit: entry.unit } : metric,
+            entry.data[row.index] ?? null,
+            language,
+          ),
       })),
     ];
 

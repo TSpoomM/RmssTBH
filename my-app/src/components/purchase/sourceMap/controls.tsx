@@ -2,21 +2,21 @@
 
 import type { LucideIcon } from "lucide-react";
 import type { LanguageMode } from "@/src/lib/navigation";
-import type { SourceMapView } from "@/src/components/purchase/sourceMap/renderer";
+import type { SourceMapBasemap } from "@/src/components/purchase/sourceMap/renderer";
 import type { Level } from "./data";
 
 import { Component } from "react";
 import clsx from "clsx";
 import {
-  Box,
   ChartBarStacked,
   Globe,
   LocateFixed,
   Map as MapIcon,
   MapPin,
   Package,
+  Satellite,
   Signpost,
-  Square,
+  Sun,
   ZoomOut,
 } from "lucide-react";
 
@@ -79,18 +79,18 @@ class SwitchGroup<Id extends string> extends Component<SwitchGroupProps<Id>> {
 type SourceMapToolbarProps = {
   language: LanguageMode;
   display: SourceMapDisplay;
-  view: SourceMapView;
+  basemap: SourceMapBasemap;
   onDisplayChange: (display: SourceMapDisplay) => void;
-  onViewChange: (view: SourceMapView) => void;
+  onBasemapChange: (basemap: SourceMapBasemap) => void;
   // Back to the area last zoomed to, undoing any rotating and panning since.
   onRecenter: () => void;
   onShowCountry: () => void;
 };
 
-/** Map or chart, 3D or 2D, and the camera buttons over the map. */
+/** Map or chart, the base map, and the camera buttons over the map. */
 export class SourceMapToolbar extends Component<SourceMapToolbarProps> {
   render() {
-    const { display, language, view } = this.props;
+    const { basemap, display, language } = this.props;
     const t = getDictionary(language).pages.purchasing;
     const isMap = display === "map";
 
@@ -107,15 +107,21 @@ export class SourceMapToolbar extends Component<SourceMapToolbarProps> {
             onChange={this.props.onDisplayChange}
           />
           {isMap ? (
-            <SwitchGroup
-              label={t.mapViewLabel}
-              options={[
-                { id: "3d", label: t.mapView3d, icon: Box },
-                { id: "2d", label: t.mapView2d, icon: Square },
-              ]}
-              value={view}
-              onChange={this.props.onViewChange}
-            />
+            <>
+              <SwitchGroup
+                label={t.mapBasemapLabel}
+                options={[
+                  { id: "light", label: t.mapBasemapLight, icon: Sun },
+                  {
+                    id: "satellite",
+                    label: t.mapBasemapSatellite,
+                    icon: Satellite,
+                  },
+                ]}
+                value={basemap}
+                onChange={this.props.onBasemapChange}
+              />
+            </>
           ) : null}
         </div>
         {isMap ? (

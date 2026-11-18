@@ -18,7 +18,8 @@ export type SourceMapLayer = {
   shapes: GeoCollection;
 };
 
-export type SourceMapView = "3d" | "2d";
+/** The map under the areas: a pale street map, or satellite imagery. */
+export type SourceMapBasemap = "light" | "satellite";
 
 /**
  * A request to move the camera to some areas (one area, or a province's

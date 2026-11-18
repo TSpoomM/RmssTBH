@@ -11,10 +11,14 @@ import type {
 } from "@/src/core/models/analysis";
 
 import {
-  getAnalysisMetric,
   getDefaultChartType,
   getMetricChartTypes,
 } from "@/src/core/domain/analysis/metrics";
+import {
+  customMetricId,
+  parseQuery,
+  serializeQuery,
+} from "@/src/core/domain/analysis/builder";
 import {
   analysisLimitOptions,
   analysisSpanOptions,
@@ -22,6 +26,7 @@ import {
   fitWidgetSettings,
   maxAnalysisTitleLength,
   maxAnalysisWidgets,
+  resolveWidgetMetric,
 } from "@/src/core/domain/analysis/widgets";
 import {
   buildFilterQuery,
@@ -188,8 +193,14 @@ const parseSettings = (
 };
 
 export const serializeAnalysisWidget = (widget: AnalysisWidgetModel) => {
-  const metric = getAnalysisMetric(widget.metricId);
-  const settings = metric ? serializeSettings(metric, widget.settings) : "";
+  const metric = resolveWidgetMetric(widget);
+  // A custom chart's query leads its settings: `q=tons~drc~province~`.
+  const settings = [
+    widget.query ? `q=${serializeQuery(widget.query)}` : "",
+    metric ? serializeSettings(metric, widget.settings) : "",
+  ]
+    .filter(Boolean)
+    .join(";");
 
   return [
     widget.metricId,
@@ -203,7 +214,15 @@ export const serializeAnalysisWidget = (widget: AnalysisWidgetModel) => {
 
 const parseAnalysisWidget = (value: string): AnalysisWidgetModel | null => {
   const [metricId, chartType, span, ...rest] = value.split(widgetPartSeparator);
-  const metric = getAnalysisMetric(metricId ?? "");
+  const settingsText = rest.join(widgetPartSeparator);
+  const query =
+    metricId === customMetricId
+      ? parseQuery(/(?:^|;)q=([^;]*)/.exec(settingsText)?.[1])
+      : undefined;
+  const metric = resolveWidgetMetric({
+    metricId: (metricId ?? "") as AnalysisWidgetModel["metricId"],
+    query,
+  });
 
   if (!metric) {
     return null;
@@ -213,11 +232,12 @@ const parseAnalysisWidget = (value: string): AnalysisWidgetModel | null => {
 
   return {
     metricId: metric.id,
+    ...(query ? { query } : {}),
     chartType: allowedCharts.includes(chartType as AnalysisChartType)
       ? (chartType as AnalysisChartType)
       : getDefaultChartType(metric),
     span: parseSpan(span),
-    settings: parseSettings(metric, rest.join(widgetPartSeparator)),
+    settings: parseSettings(metric, settingsText),
   };
 };
 

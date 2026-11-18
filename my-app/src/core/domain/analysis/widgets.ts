@@ -1,5 +1,6 @@
 import type {
   AnalysisMetricModel,
+  AnalysisSeriesDataset,
   AnalysisSplit,
 } from "@/src/core/models/analysis";
 import type {
@@ -16,6 +17,12 @@ import {
   getDefaultChartType,
   getMetricChartTypes,
 } from "@/src/core/domain/analysis/metrics";
+import {
+  customMetricId,
+  fitQuery,
+  queryToMetric,
+  type AnalysisQuery,
+} from "@/src/core/domain/analysis/builder";
 
 // What an analysis widget can be set to, and how a widget is made from a
 // metric: its defaults, the settings a metric supports, and which widgets
@@ -80,11 +87,29 @@ export const defaultWidgetSpan = (
   metric: AnalysisMetricModel,
 ): AnalysisWidgetSpan => (metric.kind === "series" ? 6 : 3);
 
+/**
+ * The metric a widget draws: the catalog's, or the one a custom widget's
+ * query stands for.
+ */
+export const resolveWidgetMetric = (
+  widget: Pick<AnalysisWidgetModel, "metricId" | "query">,
+): AnalysisMetricModel | undefined =>
+  widget.metricId === customMetricId
+    ? widget.query && queryToMetric(widget.query)
+    : getAnalysisMetric(widget.metricId);
+
 export const createAnalysisWidget = (
   metricId: string,
   overrides: Partial<Omit<AnalysisWidgetModel, "metricId">> = {},
 ): AnalysisWidgetModel | null => {
-  const metric = getAnalysisMetric(metricId);
+  const query: AnalysisQuery | undefined =
+    metricId === customMetricId && overrides.query
+      ? fitQuery(overrides.query)
+      : undefined;
+  const metric =
+    metricId === customMetricId
+      ? query && queryToMetric(query)
+      : getAnalysisMetric(metricId);
 
   if (!metric) {
     return null;
@@ -98,6 +123,7 @@ export const createAnalysisWidget = (
 
   return {
     metricId: metric.id,
+    ...(query ? { query } : {}),
     chartType,
     span: overrides.span ?? defaultWidgetSpan(metric),
     settings: fitWidgetSettings(metric, overrides.settings ?? {}),
@@ -108,6 +134,7 @@ export const presetToWidgets = (widgets: AnalysisPresetWidget[]) =>
   widgets
     .map((widget) =>
       createAnalysisWidget(widget.metricId, {
+        query: widget.query,
         chartType: widget.chartType,
         span: widget.span,
         settings: widget.settings as AnalysisWidgetSettings | undefined,
@@ -119,9 +146,14 @@ export const presetToWidgets = (widgets: AnalysisPresetWidget[]) =>
  * Identifies the data a widget needs: two widgets with the same key share one
  * dataset, and changing only how a widget looks never reloads it.
  */
-export const getWidgetDataKey = ({ metricId, settings }: AnalysisWidgetModel) =>
+export const getWidgetDataKey = ({
+  metricId,
+  query,
+  settings,
+}: AnalysisWidgetModel) =>
   JSON.stringify([
     metricId,
+    query ?? null,
     settings.limit,
     settings.sort,
     settings.period,
@@ -149,3 +181,18 @@ export const mergeWidgetFilter = (
 
   return merged;
 };
+
+/**
+ * Whether a series' columns stack: several lines of a value that adds up,
+ * unless they are years side by side.
+ */
+export const isStacked = (
+  widget: AnalysisWidgetModel,
+  metric: AnalysisMetricModel,
+  dataset: AnalysisSeriesDataset,
+) =>
+  dataset.series.length > 1 &&
+  metric.additive &&
+  (widget.query
+    ? widget.query.split !== "year"
+    : widget.settings.split !== "year");

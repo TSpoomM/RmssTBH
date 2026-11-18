@@ -3,12 +3,15 @@
 import type { AnalysisMetricModel } from "@/src/core/models/analysis";
 import type {
   AnalysisDataset,
+  AnalysisSeriesDataset,
   AnalysisWidgetModel,
 } from "@/src/core/models/analysis";
 import type { TrendPlotLine } from "@/src/lib/chartData";
 import type { LanguageMode } from "@/src/lib/navigation";
+import type { ReportChartProps } from "@/src/components/analysis/reportChartRenderer";
 
 import { Component } from "react";
+import dynamic from "next/dynamic";
 
 import { ThemedColumnChart } from "@/src/components/charts/column";
 import { ThemedLineChart } from "@/src/components/charts/line";
@@ -22,7 +25,18 @@ import {
   getSummaryLabel,
 } from "@/src/components/analysis/metricPresentation";
 import { AnalysisDataTable } from "@/src/components/analysis/dataTable";
+import { AnalysisMapView } from "@/src/components/analysis/mapView";
+import { AnalysisReportPart } from "@/src/components/analysis/reportParts";
+import { isStacked } from "@/src/core/domain/analysis/widgets";
 import { getDictionary } from "@/src/i18n/dictionary";
+
+const ReportChart = dynamic<ReportChartProps>(
+  () =>
+    import("@/src/components/analysis/reportChartRenderer").then(
+      (module) => module.ReportChartRenderer,
+    ),
+  { ssr: false },
+);
 
 type AnalysisChartViewProps = {
   dataset: AnalysisDataset;
@@ -33,19 +47,23 @@ type AnalysisChartViewProps = {
 };
 
 const hasAnalysisData = (dataset: AnalysisDataset) =>
-  dataset.kind === "ranking"
-    ? dataset.items.length > 0
-    : dataset.categories.length > 0 &&
-      dataset.series.some((entry) =>
-        entry.data.some((value) => value !== null),
-      );
+  dataset.kind === "report"
+    ? dataset.entityCount > 0
+    : dataset.kind === "ranking"
+      ? dataset.items.length > 0
+      : dataset.categories.length > 0 &&
+        dataset.series.some((entry) =>
+          entry.data.some((value) => value !== null),
+        );
 
 const plottedValues = (dataset: AnalysisDataset) =>
-  dataset.kind === "ranking"
-    ? dataset.items.map((item) => item.value)
-    : dataset.series.flatMap((entry) =>
-        entry.data.filter((value): value is number => value !== null),
-      );
+  dataset.kind === "report"
+    ? []
+    : dataset.kind === "ranking"
+      ? dataset.items.map((item) => item.value)
+      : dataset.series.flatMap((entry) =>
+          entry.data.filter((value): value is number => value !== null),
+        );
 
 export class AnalysisChartView extends Component<AnalysisChartViewProps> {
   private renderEmpty() {
@@ -114,12 +132,49 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     return lines;
   }
 
+  // Bars of the first value, the second as a line on its own axis.
+  private renderCombo(dataset: AnalysisSeriesDataset) {
+    const { height, language, metric, widget } = this.props;
+    const format = (unit: AnalysisMetricModel["unit"]) => (value: number) =>
+      `${formatMetricValue({ ...metric, unit }, value, language)}${unit === "percent" ? "%" : ""}`;
+    const rightUnit =
+      dataset.series.find((entry) => entry.right)?.unit ?? metric.unit;
+
+    return (
+      <ReportChart
+        categories={dataset.categories}
+        height={height}
+        leftFormat={format(metric.unit)}
+        rightFormat={format(rightUnit)}
+        series={dataset.series.map((entry, index) => ({
+          name: entry.name,
+          data: entry.data,
+          type: entry.right ? "line" : "column",
+          color: entry.right ? "var(--chart-3)" : `var(--chart-${index + 1})`,
+          right: entry.right,
+          dataLabels: widget.settings.dataLabels,
+        }))}
+      />
+    );
+  }
+
   render() {
     const { dataset, height, language, metric, widget } = this.props;
     const { chartType, settings } = widget;
 
     if (!hasAnalysisData(dataset)) {
       return this.renderEmpty();
+    }
+
+    if (dataset.kind === "report") {
+      return (
+        <AnalysisReportPart
+          dataset={dataset}
+          height={height}
+          language={language}
+          metric={metric}
+        />
+      );
     }
 
     if (chartType === "kpi") {
@@ -141,6 +196,10 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     const plotLines = this.getPlotLines();
 
     if (dataset.kind === "series") {
+      if (chartType === "combo") {
+        return this.renderCombo(dataset);
+      }
+
       if (chartType === "column") {
         return (
           <ThemedColumnChart
@@ -154,7 +213,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
               name: entry.name,
             }))}
             // Years side by side: stacking them would add up different years.
-            stacked={dataset.series.length > 1 && settings.split !== "year"}
+            stacked={isStacked(widget, metric, dataset)}
             valueSuffix={valueSuffix}
             yAxisTitle={unit}
           />
@@ -172,6 +231,18 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
           series={dataset.series}
           valueSuffix={valueSuffix}
           yAxisTitle={unit}
+        />
+      );
+    }
+
+    if (chartType === "map") {
+      return (
+        <AnalysisMapView
+          dataset={dataset}
+          // A country runs tall, so a map needs more room than a chart.
+          height={Math.max(height, 460)}
+          language={language}
+          metric={metric}
         />
       );
     }

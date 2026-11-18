@@ -13,6 +13,7 @@ import type { DashboardFilterOptions } from "@/src/core/models/filter";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, type ReactNode } from "react";
+import clsx from "clsx";
 
 import { getMetricLabel } from "@/src/components/analysis/metricPresentation";
 import { MaterialFilter } from "@/src/components/dashboard/materialFilter";
@@ -114,7 +115,13 @@ export class DisplaySection extends Component<DisplaySectionProps> {
           value={settings.title ?? ""}
           onChange={(title: string) => onSettings({ title })}
         />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* A report part is laid out as its report: only its title. */}
+        <div
+          className={clsx(
+            "grid gap-3 sm:grid-cols-2 lg:grid-cols-3",
+            metric.kind === "report" && "hidden",
+          )}
+        >
           <EditorSelect
             label={isSeries ? t.editor.limitSeries : t.editor.limitRanking}
             options={analysisLimitOptions.map((limit) => ({

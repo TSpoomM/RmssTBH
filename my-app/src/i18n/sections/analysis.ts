@@ -7,6 +7,9 @@ const th = {
       dependency: "สัดส่วนผู้ขายอันดับ 1",
       coverage: "ความครอบคลุมการตรวจ",
       testAverage: "ค่าเฉลี่ยผลตรวจ",
+      vendorCount: "จำนวนผู้ขาย",
+      lineCount: "จำนวนรายการรับ",
+      report: "ส่วนของรายงาน",
     },
     dimensions: {
       month: "ช่วงเวลา",
@@ -17,6 +20,14 @@ const th = {
       district: "อำเภอ",
       vendor: "ผู้ขาย",
       test: "รายการตรวจ",
+      intakeChart: "RM Intake: กราฟรายเดือนทุกปี",
+      intakeHistory: "RM Intake: ตารางประวัติรายเดือน",
+      intakeTypes: "RM Intake: แยกประเภทยาง",
+      intakeWeeks: "RM Intake: รายสัปดาห์",
+      sourcingSummary: "Sourcing: ยอดรวมและรายภาค",
+      sourcingRegions: "Sourcing: ปริมาณและ %DRC ตามภาค",
+      sourcingSuppliers: "Sourcing: Top 10 Supplier",
+      sourcingProvinces: "Sourcing: Top 10 แหล่งที่มา",
     },
     chartTypes: {
       line: "กราฟเส้น",
@@ -25,6 +36,9 @@ const th = {
       pie: "วงกลม",
       table: "ตาราง",
       kpi: "ตัวเลขสรุป",
+      map: "แผนที่",
+      report: "แบบรายงาน",
+      combo: "แท่ง + เส้น",
     },
     summaries: {
       latest: (period: string) => `${period}ล่าสุด`,
@@ -43,7 +57,51 @@ const th = {
     sorts: { desc: "มากไปน้อย", asc: "น้อยไปมาก", name: "ตามชื่อ" },
     heights: { sm: "เตี้ย", md: "ปกติ", lg: "สูง" },
     spans: { 2: "1/3", 3: "ครึ่งหนึ่ง", 4: "2/3", 6: "เต็มแถว" },
+    builder: {
+      measures: {
+        tons: "ปริมาณ (ตัน)",
+        drc: "%DRC",
+        vendors: "จำนวนผู้ขาย",
+        lines: "จำนวนรายการรับ",
+      },
+      dimensions: {
+        month: "รายเดือน",
+        quarter: "รายไตรมาส",
+        year: "รายปี",
+        monthOfYear: "เดือน ม.ค.–ธ.ค.",
+        factory: "โรงงาน",
+        material: "ประเภทยาง",
+        vendor: "ผู้ขาย",
+        region: "ภาค",
+        province: "จังหวัด",
+        district: "อำเภอ",
+      },
+      groups: { time: "เวลา", thing: "โรงงาน / ยาง / ผู้ขาย", area: "พื้นที่" },
+      others: "อื่นๆ",
+      title: (measure: string, by: string) => `${measure} ${by}`,
+      splitTitle: (split: string) => ` แยกตาม${split}`,
+      withTitle: (second: string) => ` และ ${second}`,
+      stepMeasure: "1. อยากดูค่าอะไร",
+      stepBy: "2. ดูตาม",
+      stepSplit: "3. แยกสี / ซ้อนตาม",
+      stepSecond: "หรือเพิ่มค่าที่ 2 เป็นเส้น (แกนขวา)",
+      stepChart: "4. รูปแบบกราฟ",
+      none: "ไม่แยก",
+      noSecond: "ไม่เพิ่ม",
+      secondHint: "ค่าที่ 2 ใช้คู่กับการแยกสีไม่ได้ เลือกอย่างใดอย่างหนึ่ง",
+      readyMade: "ตัวชี้วัดสำเร็จรูปอื่นๆ",
+      readyMadeHint:
+        "ตัวชี้วัดที่คำนวณพิเศษ (ความครอบคลุมการตรวจ การพึ่งพาผู้ขาย ผลแล็บ และส่วนของรายงาน)",
+      backToBuilder: "กลับไปสร้างเอง",
+      preview: "ตัวอย่างกราฟ",
+      previewHint: "ใช้ตัวกรองของหน้าและของกราฟนี้",
+      previewLoading: "กำลังโหลดตัวอย่าง…",
+      previewError: "โหลดตัวอย่างไม่สำเร็จ",
+      advanced: "ตั้งค่าเพิ่มเติม (ชื่อ จำนวน เรียงลำดับ เส้นเป้าหมาย)",
+      yearCompareHint: "เดือน ม.ค.–ธ.ค. แยกสีตามปี = เทียบเดือนเดียวกันข้ามปี",
+    },
     metrics: {
+      custom: { label: "กราฟที่สร้างเอง", description: "" },
       "volume-monthly": {
         label: "ปริมาณการรับยางตามช่วงเวลา",
         description: "ปริมาณการรับยางแต่ละช่วงเวลา",
@@ -134,6 +192,41 @@ const th = {
         label: "ค่าเฉลี่ยผลตรวจ",
         description: "ค่าเฉลี่ยของแต่ละรายการตรวจ (แต่ละรายการใช้หน่วยต่างกัน)",
       },
+      "report-intake-chart": {
+        label: "RM Intake Volume (MT)",
+        description:
+          "ปริมาณรับยางรายเดือนของทุกปี และเส้นค่าเฉลี่ยของปีก่อนหน้า (ไม่ใช้ช่วงวันที่)",
+      },
+      "report-intake-history": {
+        label: "Intake / Received Volume History",
+        description:
+          "ตันรายเดือนของแต่ละปี พร้อมค่าเฉลี่ยและ Median ของปีก่อนหน้า (ไม่ใช้ช่วงวันที่)",
+      },
+      "report-intake-types": {
+        label: "ปีปัจจุบันแยกประเภทยาง",
+        description:
+          "Non-TNR / TNR / FSC รายเดือนของปีปัจจุบัน และ % เทียบค่าเฉลี่ยกับปีก่อน",
+      },
+      "report-intake-weeks": {
+        label: "รายสัปดาห์ (ปีปัจจุบัน)",
+        description: "ตันเฉลี่ยต่อวัน ยอดรวม และวันที่รับยาง ของแต่ละสัปดาห์",
+      },
+      "report-sourcing-summary": {
+        label: "Quantity และ DRC",
+        description: "ปริมาณรวม (ตัน) และ %DRC รวม และของแต่ละภาค",
+      },
+      "report-sourcing-regions": {
+        label: "ปริมาณและ %DRC ตามภาค",
+        description: "แท่งคือปริมาณ (ตัน) เส้นคือ %DRC ของแต่ละภาค",
+      },
+      "report-sourcing-suppliers": {
+        label: "Top 10 Suppliers",
+        description: "ผู้ขาย 10 อันดับแรกตามปริมาณ (กก.) พร้อม %DRC",
+      },
+      "report-sourcing-provinces": {
+        label: "Top 10 Sourcing",
+        description: "จังหวัด 10 อันดับแรกตามปริมาณ (กก.) พร้อม %DRC",
+      },
     },
     presets: {
       "purchasing-overview": {
@@ -158,6 +251,31 @@ const th = {
         label: "แหล่งที่มาวัตถุดิบ",
         description: "ปริมาณและ %DRC ตามจังหวัดและอำเภอ",
       },
+      "report-intake": {
+        label: "รายงาน: RM Intake",
+        description:
+          "แบบรายงาน RM Intake: ปริมาณรายเดือนเทียบทุกปี (กราฟและตาราง) แยกประเภทยาง และยอดรวม",
+      },
+      "report-sourcing": {
+        label: "รายงาน: Sourcing & DRC",
+        description:
+          "แบบรายงาน Sourcing & DRC: ปริมาณ สัดส่วน และ %DRC ตามภาค Top Supplier Top จังหวัด และแผนที่",
+      },
+      "report-branches": {
+        label: "รายงาน: ปริมาณรายสาขา × รายเดือน",
+        description:
+          "แบบรายงานรายสาขา: ปริมาณแต่ละสาขารายเดือน (กราฟและตาราง) และสัดส่วนสาขา",
+      },
+      "report-drc": {
+        label: "รายงาน: %DRC รายเดือน",
+        description:
+          "แบบรายงาน %DRC: รายเดือนแยกสาขา (กราฟและตาราง) รายสาขา และแผนที่ตามภาค",
+      },
+      "report-quality": {
+        label: "รายงาน: คุณภาพจากแล็บ",
+        description:
+          "แบบรายงานคุณภาพ: ค่าเฉลี่ยผลตรวจ ความครอบคลุมการตรวจ และ %DRC ราย Supplier",
+      },
     },
     workspaceBar: {
       title: "มุมมองวิเคราะห์ของคุณ",
@@ -167,6 +285,7 @@ const th = {
       subtitleFull: " · ครบจำนวนแล้ว",
       clearAll: "ล้างทั้งหมด",
       addChart: "เพิ่มกราฟ",
+      exportExcel: "ดาวน์โหลด Excel",
       addPreset: "เพิ่มชุดกราฟ",
       presetAdded: (count: number) => `เพิ่ม ${count} กราฟ`,
     },
@@ -235,6 +354,10 @@ const th = {
     },
     chartView: {
       noData: "ไม่มีข้อมูลตามตัวกรองนี้",
+      mapUnplaced: (count: number) =>
+        `${count} รายการหาตำแหน่งบนแผนที่ไม่พบ (ดูได้ในแบบตาราง)`,
+      mapLimit: (count: number) =>
+        `แสดง ${count} อันดับแรกตามที่ตั้งไว้ ปรับจำนวนได้ในการตั้งค่ากราฟ`,
       fromEntities: (count: number) => `จาก ${count}`,
       entitiesRanking: "รายการ",
       entitiesSeries: "ชุดข้อมูล",
@@ -281,6 +404,9 @@ const en: typeof th = {
       dependency: "Top vendor share",
       coverage: "Test coverage",
       testAverage: "Average test result",
+      vendorCount: "Number of vendors",
+      lineCount: "Number of intake lines",
+      report: "Report part",
     },
     dimensions: {
       month: "Time",
@@ -291,6 +417,14 @@ const en: typeof th = {
       district: "District",
       vendor: "Vendor",
       test: "Test",
+      intakeChart: "RM Intake: monthly chart, every year",
+      intakeHistory: "RM Intake: monthly history table",
+      intakeTypes: "RM Intake: by rubber type",
+      intakeWeeks: "RM Intake: weekly",
+      sourcingSummary: "Sourcing: totals and regions",
+      sourcingRegions: "Sourcing: volume and %DRC by region",
+      sourcingSuppliers: "Sourcing: top 10 suppliers",
+      sourcingProvinces: "Sourcing: top 10 sources",
     },
     chartTypes: {
       line: "Line",
@@ -299,6 +433,9 @@ const en: typeof th = {
       pie: "Pie",
       table: "Table",
       kpi: "Summary number",
+      map: "Map",
+      report: "Report layout",
+      combo: "Bars + line",
     },
     summaries: {
       latest: (period) => `Latest ${period}`,
@@ -317,7 +454,56 @@ const en: typeof th = {
     sorts: { desc: "Highest first", asc: "Lowest first", name: "By name" },
     heights: { sm: "Short", md: "Normal", lg: "Tall" },
     spans: { 2: "1/3", 3: "Half", 4: "2/3", 6: "Full row" },
+    builder: {
+      measures: {
+        tons: "Volume (tons)",
+        drc: "%DRC",
+        vendors: "Vendors",
+        lines: "Intake lines",
+      },
+      dimensions: {
+        month: "By month",
+        quarter: "By quarter",
+        year: "By year",
+        monthOfYear: "Jan–Dec",
+        factory: "Factory",
+        material: "Rubber type",
+        vendor: "Vendor",
+        region: "Region",
+        province: "Province",
+        district: "District",
+      },
+      groups: {
+        time: "Time",
+        thing: "Factory / rubber / vendor",
+        area: "Area",
+      },
+      others: "Others",
+      title: (measure, by) => `${measure} ${by}`,
+      splitTitle: (split) => ` split by ${split}`,
+      withTitle: (second) => ` and ${second}`,
+      stepMeasure: "1. What to show",
+      stepBy: "2. Compared by",
+      stepSplit: "3. Split / stack by",
+      stepSecond: "Or add a second value as a line (right axis)",
+      stepChart: "4. Chart type",
+      none: "No split",
+      noSecond: "None",
+      secondHint: "A second value cannot be split; pick one or the other",
+      readyMade: "Other ready-made metrics",
+      readyMadeHint:
+        "Specially calculated metrics (test coverage, vendor dependency, lab results and report parts)",
+      backToBuilder: "Back to building",
+      preview: "Preview",
+      previewHint: "With the page's filter and this chart's own",
+      previewLoading: "Loading the preview…",
+      previewError: "The preview could not load",
+      advanced: "More settings (title, count, order, target line)",
+      yearCompareHint:
+        "Jan–Dec split by year compares the same month across years",
+    },
     metrics: {
+      custom: { label: "Custom chart", description: "" },
       "volume-monthly": {
         label: "Purchase volume over time",
         description: "Purchase volume in each period",
@@ -408,6 +594,41 @@ const en: typeof th = {
         label: "Average test results",
         description: "Average of each test (each test uses its own unit)",
       },
+      "report-intake-chart": {
+        label: "RM Intake Volume (MT)",
+        description:
+          "Monthly intake of every year, with the earlier years' average (dates not applied)",
+      },
+      "report-intake-history": {
+        label: "Intake / Received Volume History",
+        description:
+          "Each year's tons by month, with the earlier years' average and median (dates not applied)",
+      },
+      "report-intake-types": {
+        label: "This year by rubber type",
+        description:
+          "Non-TNR / TNR / FSC by month this year, and % from the average and last year",
+      },
+      "report-intake-weeks": {
+        label: "Weekly (this year)",
+        description: "Each week's average tons a day, total and purchase days",
+      },
+      "report-sourcing-summary": {
+        label: "Quantity and DRC",
+        description: "Total quantity (tons) and %DRC, overall and by region",
+      },
+      "report-sourcing-regions": {
+        label: "Volume and %DRC by region",
+        description: "Bars are tons, the line is each region's %DRC",
+      },
+      "report-sourcing-suppliers": {
+        label: "Top 10 Suppliers",
+        description: "The 10 largest suppliers by quantity (kg), with %DRC",
+      },
+      "report-sourcing-provinces": {
+        label: "Top 10 Sourcing",
+        description: "The 10 largest provinces by quantity (kg), with %DRC",
+      },
     },
     presets: {
       "purchasing-overview": {
@@ -432,6 +653,31 @@ const en: typeof th = {
         label: "Raw material sources",
         description: "Volume and %DRC by province and district",
       },
+      "report-intake": {
+        label: "Report: RM Intake",
+        description:
+          "As the RM Intake report: monthly volume across years (chart and table), by rubber type, and the total",
+      },
+      "report-sourcing": {
+        label: "Report: Sourcing & DRC",
+        description:
+          "As the Sourcing & DRC report: volume, share and %DRC by region, top suppliers, top provinces, and a map",
+      },
+      "report-branches": {
+        label: "Report: Branch volume × month",
+        description:
+          "As the branch report: each branch's volume by month (chart and table) and branch share",
+      },
+      "report-drc": {
+        label: "Report: Monthly %DRC",
+        description:
+          "As the %DRC report: monthly by branch (chart and table), by branch, and a map by region",
+      },
+      "report-quality": {
+        label: "Report: Lab quality",
+        description:
+          "As the quality report: test averages, test coverage, and %DRC by supplier",
+      },
     },
     workspaceBar: {
       title: "Your analysis view",
@@ -441,6 +687,7 @@ const en: typeof th = {
       subtitleFull: " · Limit reached",
       clearAll: "Clear all",
       addChart: "Add chart",
+      exportExcel: "Download Excel",
       addPreset: "Add a chart set",
       presetAdded: (count) => `Add ${count} charts`,
     },
@@ -509,6 +756,10 @@ const en: typeof th = {
     },
     chartView: {
       noData: "No data for this filter",
+      mapUnplaced: (count) =>
+        `${count} items could not be placed on the map (see them as a table)`,
+      mapLimit: (count) =>
+        `Showing the top ${count}, as set; change it in the chart settings`,
       fromEntities: (count) => `From ${count}`,
       entitiesRanking: "items",
       entitiesSeries: "series",

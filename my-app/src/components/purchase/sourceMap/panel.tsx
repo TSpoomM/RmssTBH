@@ -6,8 +6,8 @@ import type { SourceProvince } from "@/src/core/domain/areas/sources";
 import type { LanguageMode } from "@/src/lib/navigation";
 import type { GeoLevel, GeoShapes } from "@/src/lib/geoShapes";
 import type {
+  SourceMapBasemap,
   SourceMapFocus,
-  SourceMapView,
 } from "@/src/components/purchase/sourceMap/renderer";
 import type { SourceMapBadge, SourceMapContent } from "./frame";
 import type { SourceMapDisplay } from "./controls";
@@ -53,7 +53,7 @@ type SourceMapPanelState = {
   // Moves the camera again whenever it changes.
   cameraId: number;
   level: Level;
-  view: SourceMapView;
+  basemap: SourceMapBasemap;
   display: SourceMapDisplay;
   shapes: Partial<GeoShapes>;
   shapesFailed: boolean;
@@ -64,7 +64,7 @@ type SourceMapPanelState = {
 // Rows a whole-country list shows at first, and adds per "show more".
 const partPage = 100;
 
-// A map (3D or 2D) of Thailand showing where the rubber comes from, by
+// A map (over a light or satellite base map) of Thailand showing where the rubber comes from, by
 // region, province, district or subdistrict, beside the whole country's or
 // the selected province's areas and rubber types. The panel keeps what is
 // selected and shown; `SourceMapData` works out the areas, and the
@@ -80,7 +80,7 @@ export class SourceMapPanel extends Component<
     selectedPart: null,
     cameraId: 0,
     level: "district",
-    view: "3d",
+    basemap: "light",
     display: "map",
     shapes: {},
     shapesFailed: false,
@@ -434,15 +434,15 @@ export class SourceMapPanel extends Component<
           <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
             <div className="relative min-w-0">
               <SourceMapToolbar
+                basemap={this.state.basemap}
                 display={this.state.display}
                 language={language}
-                view={this.state.view}
+                onBasemapChange={(basemap) => this.setState({ basemap })}
                 onDisplayChange={(display) => this.setState({ display })}
                 onRecenter={() =>
                   this.setState((state) => ({ cameraId: state.cameraId + 1 }))
                 }
                 onShowCountry={this.showCountry}
-                onViewChange={(view) => this.setState({ view })}
               />
               {isChart ? (
                 <SourceMapChart
@@ -463,10 +463,10 @@ export class SourceMapPanel extends Component<
               >
                 <SourceMapFrame
                   badge={badge}
+                  basemap={this.state.basemap}
                   content={content}
                   failed={this.state.shapesFailed}
                   language={language}
-                  view={this.state.view}
                   onSelect={this.selectOnMap}
                   onShowCountry={this.showCountry}
                 />

@@ -1,42 +1,55 @@
 "use client";
 
-import type { ECharts } from "echarts";
-import type { LanguageMode } from "@/src/lib/navigation";
-import type { Bounds } from "./bounds";
-import type { Echarts } from "./echarts";
 import type {
+  ExpressionSpecification,
+  GeoJSONSource,
+  MapLayerMouseEvent,
+  StyleSpecification,
+} from "maplibre-gl";
+import type { LanguageMode } from "@/src/lib/navigation";
+import type { GeoFeature } from "@/src/lib/geoShapes";
+import type { Bounds } from "./bounds";
+import type {
+  SourceMapBasemap,
   SourceMapFocus,
   SourceMapLayer,
   SourceMapRegion,
-  SourceMapView,
 } from "./types";
 
-import { Component, createRef } from "react";
+import "maplibre-gl/dist/maplibre-gl.css";
 
-import { boundsOf } from "./bounds";
-import { moveCamera } from "./camera";
-import { loadEcharts } from "./echarts";
-import { mapSeries, mapTooltip } from "./series";
+import { Component, createRef } from "react";
 import {
-  baseHeight,
+  Map as MapLibreMap,
+  Marker,
+  NavigationControl,
+  Popup,
+  setWorkerUrl,
+} from "maplibre-gl";
+
+import { basemapStyle, labelsLayerId, localizeLabels } from "./basemaps";
+import { boundsOf, pinPointOf } from "./bounds";
+import { moveCamera } from "./camera";
+import { pinMarkerElement } from "./pinMarker";
+import {
   borderWidths,
   busyAreas,
+  dataOpacity,
   emptyColor,
-  peakHeight,
-  solidEmptyColor,
+  emptyOpacity,
+  hoverColor,
   volumeColor,
   volumeColors,
 } from "./style";
-import { pinLabel } from "./pinLabel";
 
 import { getDictionary } from "@/src/i18n/dictionary";
 import { integerFormatter } from "@/src/lib/formatters";
 
 export type {
+  SourceMapBasemap,
   SourceMapFocus,
   SourceMapLayer,
   SourceMapRegion,
-  SourceMapView,
 } from "./types";
 
 export type SourceMapRendererProps = {
@@ -49,30 +62,87 @@ export type SourceMapRendererProps = {
   regions: SourceMapRegion[];
   /** The area with the pin. */
   selectedCode: string | null;
-  view: SourceMapView;
+  basemap: SourceMapBasemap;
   /** The areas to zoom to. */
   focus: SourceMapFocus;
   onSelect: (code: string) => void;
+  /** How a value reads in the tooltip and legend; tons by default. */
+  formatValue?: (value: number) => string;
+  /**
+   * How values map to colours: "sqrt" from zero (volumes, so the many small
+   * areas stay apart from the few large ones), or "range" from the lowest
+   * value to the highest (averages and shares).
+   */
+  colorScale?: "sqrt" | "range";
+  /** Zoom with Ctrl + scroll only, for a map within a scrolling page. */
+  cooperativeGestures?: boolean;
 };
 
 type SourceMapRendererState = { status: "loading" | "ready" | "error" };
 
-/** Map work waiting for the next frame, the largest first. */
+/** Map work waiting for the next frame. */
 type PendingWork = {
-  redraw: "layer" | "map" | "data" | null;
+  layer: boolean;
+  data: boolean;
+  selection: boolean;
+  basemap: boolean;
   camera: boolean;
 };
 
+const noWork: PendingWork = {
+  layer: false,
+  data: false,
+  selection: false,
+  basemap: false,
+  camera: false,
+};
+
 type LayerShapes = {
-  mapName: string;
+  key: string;
+  features: GeoFeature[];
   codes: string[];
   bounds: Map<string, Bounds>;
+  pins: Map<string, [number, number]>;
   names: Map<string, { th: string; en: string }>;
 };
 
-// Areas of Thailand coloured by purchase volume, raised in 3D or flat in
-// 2D: every province, or one province's districts or subdistricts. Drag to
-// rotate (3D) or pan (2D), scroll to zoom, click an area to select it.
+// maplibre looks for its worker beside its own module, which bundling
+// moves; scripts/copyMaplibreWorker.mjs puts it in public/ on install.
+setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
+
+// The map's own source and layers, drawn over the base map.
+const sourceId = "sm-areas";
+const ids = {
+  fill: "sm-fill",
+  line: "sm-line",
+  selected: "sm-selected",
+};
+
+// Shown when the base map cannot be loaded at all (no internet), so the
+// areas are still drawn.
+const blankStyle: StyleSpecification = {
+  version: 8,
+  sources: {},
+  layers: [
+    {
+      id: "background",
+      type: "background",
+      paint: { "background-color": "#e2e8f0" },
+    },
+  ],
+};
+
+// An area's colour, or the hover colour under the pointer.
+const areaColor: ExpressionSpecification = [
+  "case",
+  ["boolean", ["feature-state", "hover"], false],
+  hoverColor,
+  ["get", "color"],
+];
+
+// Areas of Thailand coloured by purchase volume over a real map: every
+// region, province, district or subdistrict. Drag to pan, scroll to zoom,
+// click an area to select it.
 export class SourceMapRenderer extends Component<
   SourceMapRendererProps,
   SourceMapRendererState
@@ -81,122 +151,176 @@ export class SourceMapRenderer extends Component<
 
   private containerRef = createRef<HTMLDivElement>();
   private busyRef = createRef<HTMLDivElement>();
-  private pending: PendingWork = { redraw: null, camera: false };
+  private pending: PendingWork = { ...noWork };
   private pendingFrame?: number;
-  private echarts?: Echarts;
-  private chart?: ECharts;
+  private pendingTimeout?: number;
+  private map?: MapLibreMap;
   private shapes?: LayerShapes;
   private resizeObserver?: ResizeObserver;
-  // Counts mounts, so a load that finishes after an unmount (React mounts
-  // twice in development) does not draw into a stale container.
-  private mountId = 0;
+  private popup?: Popup;
+  private pin?: Marker;
+  private hoveredCode: string | null = null;
+  // Whether the base map has loaded and the areas can be added to it.
+  private isStyleReady = false;
+  // Whether the camera has been placed once; later moves are animated.
+  private hasCamera = false;
+  // Whether the person has panned or zoomed since the camera last moved.
+  private hasUserMoved = false;
 
-  async componentDidMount() {
-    const mountId = ++this.mountId;
-    const isCurrent = () => mountId === this.mountId;
+  componentDidMount() {
+    const container = this.containerRef.current;
 
-    try {
-      const echarts = await loadEcharts();
-      const container = this.containerRef.current;
+    if (!container) return;
+    const map = new MapLibreMap({
+      container,
+      style: basemapStyle(this.props.basemap),
+      center: [100.5, 13],
+      zoom: 4.6,
+      maxPitch: 0,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      attributionControl: { compact: true },
+      cooperativeGestures: this.props.cooperativeGestures ?? false,
+    });
 
-      if (!isCurrent() || !container) return;
-      this.echarts = echarts;
-      this.chart = echarts.init(container);
-      this.chart.on("click", (params) => {
-        if (this.regionsByCode().has(params.name)) {
-          this.props.onSelect(params.name);
-        }
-      });
-      this.resizeObserver = new ResizeObserver(() => this.chart?.resize());
-      this.resizeObserver.observe(container);
-      this.showLayer();
-    } catch {
-      if (isCurrent()) this.setState({ status: "error" });
-    }
+    this.map = map;
+    map.touchZoomRotate.disableRotation();
+    map.addControl(new NavigationControl({ showCompass: false }));
+    map.on("style.load", () => this.onStyleLoad());
+    map.on("error", (event) => {
+      // The base map itself failed (not just a tile): draw on a blank one.
+      if (!this.isStyleReady && !map.isStyleLoaded()) {
+        console.warn("Source map: base map failed to load", event.error);
+        map.setStyle(blankStyle, { diff: false });
+      }
+    });
+    map.on("mousemove", ids.fill, (event) => this.onHover(event));
+    map.on("mouseleave", ids.fill, () => this.onHover(null));
+    map.on("click", ids.fill, (event) => {
+      const code = event.features?.[0]?.properties?.code;
+
+      if (typeof code === "string" && this.regionsByCode().has(code)) {
+        // The pin's card names the area, so the tooltip would only hide it.
+        this.popup?.remove();
+        this.props.onSelect(code);
+      }
+    });
+    this.popup = new Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 14,
+      maxWidth: "320px",
+    });
+    // A move from a drag, wheel or button carries the event behind it.
+    map.on("movestart", (event) => {
+      if ("originalEvent" in event && event.originalEvent) {
+        this.hasUserMoved = true;
+      }
+    });
+    // The camera is placed for the map's size: until the person moves it,
+    // a new size (the page still laying out) places it again.
+    this.resizeObserver = new ResizeObserver(() => {
+      map.resize();
+      if (this.hasCamera && !this.hasUserMoved) this.moveCamera(false);
+    });
+    this.resizeObserver.observe(container);
+    this.showLayer();
   }
 
   componentDidUpdate(previous: SourceMapRendererProps) {
-    if (
-      previous.layer?.key !== this.props.layer?.key ||
-      previous.failed !== this.props.failed
-    ) {
-      this.schedule({ redraw: "layer", camera: false });
-    } else if (previous.view !== this.props.view) {
-      this.schedule({ redraw: "map", camera: false });
-    } else {
-      // Picking an area both selects and focuses it in one update, so its
-      // outline and pin are redrawn as well as the camera moved.
-      this.schedule({
-        redraw:
-          previous.regions !== this.props.regions ||
-          previous.selectedCode !== this.props.selectedCode ||
-          previous.language !== this.props.language
-            ? "data"
-            : null,
-        camera: previous.focus.id !== this.props.focus.id,
-      });
-    }
+    const props = this.props;
+
+    this.schedule({
+      layer:
+        previous.layer?.key !== props.layer?.key ||
+        previous.failed !== props.failed,
+      data:
+        previous.regions !== props.regions ||
+        previous.language !== props.language,
+      selection: previous.selectedCode !== props.selectedCode,
+      basemap: previous.basemap !== props.basemap,
+      camera: previous.focus.id !== props.focus.id,
+    });
   }
 
-  // Redrawing thousands of subdistricts takes echarts a second or more, so
-  // it waits until the page has painted: the button or list item just
-  // picked updates at once, with a note on the map until it catches up.
-  // Work asked for meanwhile is merged, the largest redraw winning.
+  // Redrawing thousands of subdistricts takes a moment, so it waits until
+  // the page has painted: the button or list item just picked updates at
+  // once, with a note on the map until it catches up. Work asked for
+  // meanwhile is merged.
   private schedule(work: PendingWork) {
-    const rank = { layer: 3, map: 2, data: 1 };
-    const current = this.pending.redraw;
+    const pending = this.pending;
 
-    if (work.redraw && (!current || rank[work.redraw] > rank[current])) {
-      this.pending.redraw = work.redraw;
-    }
-    this.pending.camera ||= work.camera;
-    if (!this.pending.redraw && !this.pending.camera) return;
+    (Object.keys(work) as (keyof PendingWork)[]).forEach((key) => {
+      pending[key] ||= work[key];
+    });
+    if (!Object.values(pending).some(Boolean)) return;
     if (this.pendingFrame !== undefined) return;
-    const isBusy =
-      this.pending.redraw === "layer"
-        ? (this.props.layer?.shapes.features.length ?? 0) > busyAreas
-        : (this.shapes?.codes.length ?? 0) > busyAreas &&
-          this.pending.redraw !== null;
+    const areas = pending.layer
+      ? (this.props.layer?.shapes.features.length ?? 0)
+      : (this.shapes?.codes.length ?? 0);
 
-    if (isBusy && this.busyRef.current) {
+    if (
+      areas > busyAreas &&
+      (pending.layer || pending.data) &&
+      this.busyRef.current
+    ) {
       this.busyRef.current.style.display = "";
     }
     // One frame to paint the page, then the map work just after it.
     this.pendingFrame = requestAnimationFrame(() => {
-      this.pendingFrame = window.setTimeout(() => this.runPending(), 0);
+      this.pendingTimeout = window.setTimeout(() => this.runPending(), 0);
     });
   }
 
   private runPending() {
-    const { redraw, camera } = this.pending;
+    const work = this.pending;
 
-    this.pending = { redraw: null, camera: false };
+    this.pending = { ...noWork };
     this.pendingFrame = undefined;
-    if (!this.chart) return;
-    if (redraw === "layer") this.showLayer();
-    else if (redraw === "map") this.drawMap();
-    else {
-      if (redraw === "data") {
-        this.chart?.setOption({ series: [{ data: this.buildData() }] });
-      }
-      if (camera) this.moveCamera();
+    this.pendingTimeout = undefined;
+    const map = this.map;
+
+    if (!map) return;
+    if (work.basemap) {
+      this.isStyleReady = false;
+      this.hoveredCode = null;
+      // The areas are added back once the new base map loads.
+      map.setStyle(basemapStyle(this.props.basemap), { diff: false });
     }
-    if (this.busyRef.current) this.busyRef.current.style.display = "none";
+    if (work.layer) {
+      this.showLayer();
+    } else {
+      if (work.data) this.updateData();
+      if (work.data || work.selection) this.updateSelection();
+      if (work.camera) this.moveCamera();
+    }
+    this.hideBusyWhenIdle();
+  }
+
+  private hideBusyWhenIdle() {
+    const hide = () => {
+      if (this.busyRef.current) this.busyRef.current.style.display = "none";
+    };
+
+    if (this.map && this.isStyleReady) this.map.once("idle", hide);
+    else hide();
   }
 
   componentWillUnmount() {
-    if (this.pendingFrame !== undefined) {
+    if (this.pendingFrame !== undefined)
       cancelAnimationFrame(this.pendingFrame);
-      clearTimeout(this.pendingFrame);
-    }
-    this.mountId += 1;
+    if (this.pendingTimeout !== undefined) clearTimeout(this.pendingTimeout);
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
-    this.chart?.dispose();
-    this.chart = undefined;
+    this.pin?.remove();
+    this.pin = undefined;
+    this.popup?.remove();
+    this.map?.remove();
+    this.map = undefined;
   }
 
-  // Registers the layer's shapes with echarts, once per layer, and draws them.
+  // Reads the layer's shapes, once per layer, and draws them.
   private showLayer() {
     const { failed, layer } = this.props;
 
@@ -205,40 +329,114 @@ export class SourceMapRenderer extends Component<
 
       return;
     }
-    if (!this.echarts || !layer) {
+    if (!layer) {
       this.setState({ status: "loading" });
 
       return;
     }
-    const mapName = `source-map-${layer.key}`;
-    const features = layer.shapes.features;
+    if (this.shapes?.key !== layer.key) {
+      const features = layer.shapes.features;
 
-    if (!this.echarts.getMap(mapName)) {
-      this.echarts.registerMap(mapName, layer.shapes as never);
+      this.shapes = {
+        key: layer.key,
+        features,
+        codes: features.map((feature) => feature.properties.name),
+        bounds: new Map(
+          features.map((feature) => [
+            feature.properties.name,
+            boundsOf(feature.geometry),
+          ]),
+        ),
+        pins: new Map(
+          features.map((feature) => [
+            feature.properties.name,
+            pinPointOf(feature.geometry),
+          ]),
+        ),
+        names: new Map(
+          features.map((feature) => [
+            feature.properties.name,
+            { th: feature.properties.th, en: feature.properties.en },
+          ]),
+        ),
+      };
     }
-    this.shapes = {
-      mapName,
-      codes: features.map((feature) => feature.properties.name),
-      bounds: new Map(
-        features.map((feature) => [
-          feature.properties.name,
-          boundsOf(feature.geometry),
-        ]),
-      ),
-      names: new Map(
-        features.map((feature) => [
-          feature.properties.name,
-          { th: feature.properties.th, en: feature.properties.en },
-        ]),
-      ),
-    };
-    this.drawMap();
+    this.installAreas();
+    this.moveCamera();
     this.setState({ status: "ready" });
+  }
+
+  // A new base map has loaded: its names follow the page language, and the
+  // areas are added onto it.
+  private onStyleLoad() {
+    const map = this.map;
+
+    if (!map) return;
+    this.isStyleReady = true;
+    if (this.props.basemap === "light") {
+      localizeLabels(map, this.props.language);
+    }
+    this.installAreas();
+  }
+
+  // Adds the areas' source and layers under the base map's names, or swaps
+  // in the current layer's areas where they are already there.
+  private installAreas() {
+    const map = this.map;
+
+    if (!map || !this.shapes || !this.isStyleReady) return;
+    const source = map.getSource<GeoJSONSource>(sourceId);
+
+    if (source) {
+      this.updateData();
+      this.applyColors();
+      this.updateSelection();
+
+      return;
+    }
+    const before = labelsLayerId(map);
+
+    map.addSource(sourceId, {
+      type: "geojson",
+      data: this.buildFeatures(),
+      promoteId: "code",
+    });
+    map.addLayer(
+      {
+        id: ids.fill,
+        type: "fill",
+        source: sourceId,
+        paint: { "fill-color": areaColor },
+      },
+      before,
+    );
+    map.addLayer(
+      {
+        id: ids.line,
+        type: "line",
+        source: sourceId,
+        paint: { "line-color": "rgba(255,255,255,0.85)" },
+      },
+      before,
+    );
+    map.addLayer(
+      {
+        id: ids.selected,
+        type: "line",
+        source: sourceId,
+        filter: ["==", ["get", "code"], ""],
+        paint: { "line-width": 3 },
+      },
+      before,
+    );
+    this.applyColors();
+    this.updateSelection();
   }
 
   private regionIndex?: {
     regions: SourceMapRegion[];
     byCode: Map<string, SourceMapRegion>;
+    min: number;
     max: number;
   };
 
@@ -251,10 +449,14 @@ export class SourceMapRenderer extends Component<
       this.regionIndex = {
         regions,
         byCode: new Map(regions.map((region) => [region.code, region])),
-        max: regions.reduce(
-          (max, region) => Math.max(max, region.totalVolumeTon),
-          1,
-        ),
+        min: Math.min(...regions.map((region) => region.totalVolumeTon)),
+        max:
+          this.props.colorScale === "range"
+            ? Math.max(...regions.map((region) => region.totalVolumeTon))
+            : regions.reduce(
+                (max, region) => Math.max(max, region.totalVolumeTon),
+                1,
+              ),
       };
     }
 
@@ -265,13 +467,25 @@ export class SourceMapRenderer extends Component<
     return this.getRegionIndex().byCode;
   }
 
-  // How tall an area stands in 3D: the square root keeps the many small
-  // areas visible beside the few large ones; the tooltip has the exact
-  // volume.
-  private heightOf(volume: number) {
-    const { max } = this.getRegionIndex();
+  // How far up the colour scale an area is (0 to 1): the square root keeps
+  // the many small areas apart from the few large ones; the tooltip has the
+  // exact volume.
+  private ratioOf(volume: number) {
+    const { min, max } = this.getRegionIndex();
 
-    return baseHeight + peakHeight * Math.sqrt(Math.max(volume, 0) / max);
+    if (this.props.colorScale === "range") {
+      return max > min ? (volume - min) / (max - min) : 1;
+    }
+
+    return Math.sqrt(Math.max(volume, 0) / max);
+  }
+
+  private formatValue(value: number) {
+    const { formatValue, language } = this.props;
+
+    return formatValue
+      ? formatValue(value)
+      : `${integerFormatter.format(value)}${getDictionary(language).charts.tonSuffix}`;
   }
 
   // An area's name: the data's where it has data, else the map's own.
@@ -286,93 +500,175 @@ export class SourceMapRenderer extends Component<
     );
   }
 
-  private buildData() {
-    const { selectedCode, view } = this.props;
-    const colorKey = view === "3d" ? "color" : "areaColor";
+  // The areas with what the layers draw from: colour and whether they
+  // have data.
+  private buildFeatures(): GeoJSON.FeatureCollection {
     const regions = this.regionsByCode();
 
-    return (this.shapes?.codes ?? []).map((code) => {
-      const region = regions.get(code);
-      const volume = region?.totalVolumeTon ?? 0;
-      const isSelected = Boolean(region) && code === selectedCode;
-      const height = this.heightOf(volume);
-      const ratio = (height - baseHeight) / peakHeight;
-      const pin = isSelected
-        ? pinLabel(region?.path ?? [this.nameOf(code)], height, view)
-        : null;
+    return {
+      type: "FeatureCollection",
+      features: (this.shapes?.features ?? []).map((feature) => {
+        const code = feature.properties.name;
+        const region = regions.get(code);
 
-      return {
-        name: code,
-        height,
-        dataName: this.nameOf(code),
-        ...(region ? { value: volume } : {}),
-        itemStyle: region
-          ? {
-              [colorKey]: volumeColor(ratio),
-              ...(isSelected
-                ? view === "3d"
-                  ? { borderColor: "#ffffff", borderWidth: 4 }
-                  : {
-                      borderColor: "#0f172a",
-                      borderWidth: 3,
-                      shadowBlur: 18,
-                      shadowColor: "rgba(15,23,42,0.55)",
-                    }
-                : {}),
-            }
-          : view === "3d"
-            ? { [colorKey]: solidEmptyColor }
-            : { [colorKey]: emptyColor, opacity: 0.45 },
-        // The selected area carries its name over a pin whose tip marks it.
-        label: pin ?? { show: false },
-        // Hovering the selected area draws its label in the hover style,
-        // which has none of the card's styles and shows its raw markup, so
-        // the hover style is given the same card.
-        ...(pin ? { emphasis: { label: pin } } : {}),
-      };
-    });
+        return {
+          type: "Feature",
+          geometry: feature.geometry,
+          properties: {
+            code,
+            hasData: Boolean(region),
+            color: region
+              ? volumeColor(this.ratioOf(region.totalVolumeTon))
+              : emptyColor,
+          },
+        };
+      }),
+    };
   }
 
-  // Redraws the map from scratch, as switching layers or between 3D and 2D
-  // swaps the series, then moves the camera to the current focus.
-  private drawMap() {
-    if (!this.chart || !this.shapes) return;
-    const { language, view } = this.props;
-    const tonSuffix = getDictionary(language).charts.tonSuffix;
-    const borderWidth = borderWidths[this.props.layer?.key ?? ""] ?? 0.6;
-    const tooltip = mapTooltip(tonSuffix);
-    const series = mapSeries({
-      view,
-      mapName: this.shapes.mapName,
-      borderWidth,
-      data: this.buildData(),
-    });
+  private updateData() {
+    const map = this.map;
+    const source = map?.getSource<GeoJSONSource>(sourceId);
 
-    this.chart.setOption({ tooltip, series: [series] }, { notMerge: true });
-    this.moveCamera();
+    if (!map || !source) return;
+    source.setData(this.buildFeatures());
+    if (this.props.basemap === "light" && this.isStyleReady) {
+      localizeLabels(map, this.props.language);
+    }
+  }
+
+  // Areas with data clearly, empty ones only faintly; borders and the
+  // selected outline to suit the base map.
+  private applyColors() {
+    const map = this.map;
+
+    if (!map?.getLayer(ids.fill)) return;
+    const isSatellite = this.props.basemap === "satellite";
+
+    map.setPaintProperty(ids.fill, "fill-opacity", [
+      "case",
+      ["boolean", ["get", "hasData"], false],
+      dataOpacity,
+      isSatellite ? emptyOpacity / 2 : emptyOpacity,
+    ]);
+    map.setPaintProperty(
+      ids.line,
+      "line-width",
+      borderWidths[this.shapes?.key ?? ""] ?? 0.6,
+    );
+    map.setPaintProperty(
+      ids.selected,
+      "line-color",
+      isSatellite ? "#ffffff" : "#0f172a",
+    );
+  }
+
+  // Outlines the selected area and puts the pin over it.
+  private updateSelection() {
+    const map = this.map;
+    const code = this.props.selectedCode;
+    const region = code ? this.regionsByCode().get(code) : undefined;
+    const point = code ? this.shapes?.pins.get(code) : undefined;
+
+    if (map?.getLayer(ids.selected)) {
+      map.setFilter(ids.selected, [
+        "==",
+        ["get", "code"],
+        region ? (code ?? "") : "",
+      ]);
+    }
+    this.pin?.remove();
+    this.pin = undefined;
+    if (!map || !code || !region || !point) return;
+    const element = pinMarkerElement(region.path ?? [this.nameOf(code)]);
+
+    this.pin = new Marker({ element, anchor: "bottom" })
+      .setLngLat(point)
+      .addTo(map);
+  }
+
+  // The tooltip: an area's name, and its volume where it has one.
+  private onHover(event: MapLayerMouseEvent | null) {
+    const map = this.map;
+
+    if (!map) return;
+    const feature = event?.features?.[0];
+    const code = (feature?.properties?.code as string | undefined) ?? null;
+
+    if (code !== this.hoveredCode) {
+      if (this.hoveredCode) {
+        map.setFeatureState(
+          { source: sourceId, id: this.hoveredCode },
+          { hover: false },
+        );
+      }
+      if (code) {
+        map.setFeatureState({ source: sourceId, id: code }, { hover: true });
+      }
+      this.hoveredCode = code;
+    }
+    if (!event || !feature || !code) {
+      map.getCanvas().style.cursor = "";
+      this.popup?.remove();
+
+      return;
+    }
+    const region = this.regionsByCode().get(code);
+
+    map.getCanvas().style.cursor = region ? "pointer" : "";
+    const content = document.createElement("div");
+    const title = document.createElement("b");
+
+    title.textContent = this.nameOf(code);
+    content.appendChild(title);
+    if (region) {
+      content.appendChild(document.createElement("br"));
+      content.appendChild(
+        document.createTextNode(this.formatValue(region.totalVolumeTon)),
+      );
+    }
+    this.popup?.setLngLat(event.lngLat).setDOMContent(content).addTo(map);
   }
 
   // Zooms to the focused areas, or back out to the whole country.
-  private moveCamera() {
-    if (!this.chart || !this.shapes) return;
-    moveCamera(this.chart, {
-      view: this.props.view,
+  private moveCamera(animate = this.hasCamera) {
+    if (!this.map || !this.shapes) return;
+    this.hasUserMoved = false;
+    moveCamera(this.map, {
       codes: this.props.focus.codes ?? [],
       bounds: this.shapes.bounds,
-      liftOf: (code) =>
-        this.heightOf(this.regionsByCode().get(code)?.totalVolumeTon ?? 0) -
-        baseHeight,
+      pins: this.shapes.pins,
+      // Until anything is picked (the first focus), the map shows the area
+      // with the most volume, also once a finer layer's shapes arrive.
+      opening: this.props.focus.id === 0 ? this.largestPin() : null,
+      animate,
     });
+    this.hasCamera = true;
+  }
+
+  // The pin point of the area with the most volume on the map.
+  private largestPin() {
+    const largest = this.props.regions
+      .filter((region) => this.shapes?.pins.has(region.code))
+      .reduce<SourceMapRegion | null>(
+        (best, region) =>
+          !best || region.totalVolumeTon > best.totalVolumeTon ? region : best,
+        null,
+      );
+
+    return largest ? (this.shapes?.pins.get(largest.code) ?? null) : null;
   }
 
   // Matches the map's colours: blue for the least volume, orange for the most.
   private renderLegend() {
-    const { language, regions } = this.props;
-    const tonSuffix = getDictionary(language).charts.tonSuffix;
-    const max = Math.max(...regions.map((region) => region.totalVolumeTon), 0);
+    const { colorScale, regions } = this.props;
+    const values = regions.map((region) => region.totalVolumeTon);
+    const max = Math.max(...values, 0);
+    const min =
+      colorScale === "range" && values.length ? Math.min(...values) : 0;
 
     return (
-      <div className="pointer-events-none absolute bottom-2 left-2 flex items-stretch gap-2 rounded-lg bg-surface/80 p-2 text-xs font-semibold text-muted backdrop-blur-sm">
+      <div className="pointer-events-none absolute bottom-2 left-2 flex items-stretch gap-2 rounded-lg bg-surface/85 p-2 text-xs font-semibold text-muted shadow-sm backdrop-blur-sm">
         <span
           className="w-2.5 rounded-full"
           style={{
@@ -380,11 +676,8 @@ export class SourceMapRenderer extends Component<
           }}
         />
         <span className="flex h-28 flex-col justify-between tabular-nums">
-          <span>
-            {integerFormatter.format(max)}
-            {tonSuffix}
-          </span>
-          <span>0</span>
+          <span>{this.formatValue(max)}</span>
+          <span>{this.formatValue(min)}</span>
         </span>
       </div>
     );
@@ -396,17 +689,21 @@ export class SourceMapRenderer extends Component<
 
     return (
       <div className="relative min-w-0" style={{ height: this.props.height }}>
-        {/* Right drag pans the 3D map, so the browser menu stays closed. */}
-        <div
-          ref={this.containerRef}
-          className="absolute inset-0"
-          onContextMenu={(event) => event.preventDefault()}
-        />
+        {/* maplibre's stylesheet makes its container `position: relative`,
+            unlayered, so it beats Tailwind's `absolute`: the container fills
+            a positioned wrapper by size instead. */}
+        <div className="absolute inset-0">
+          <div
+            ref={this.containerRef}
+            className="text-slate-900"
+            style={{ width: "100%", height: "100%" }}
+          />
+        </div>
         {status === "ready" ? this.renderLegend() : null}
         <div
           ref={this.busyRef}
           aria-live="polite"
-          className="pointer-events-none absolute top-2 right-2 rounded-lg bg-surface/90 px-3 py-1.5 text-xs font-semibold text-muted shadow-sm backdrop-blur-sm"
+          className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-lg bg-surface/90 px-3 py-1.5 text-xs font-semibold text-muted shadow-sm backdrop-blur-sm"
           style={{ display: "none" }}
         >
           {t.mapUpdating}

@@ -1,10 +1,16 @@
-/** What a chart measures. */
+import type { IntakeReport, SourcingReport } from "@/src/core/models/report";
+import type { AnalysisQuery } from "@/src/core/domain/analysis/builder";
+
+/** What a chart measures; "report" is a part of one of the Excel reports. */
 export type AnalysisMeasure =
   | "volume"
   | "drc"
   | "dependency"
   | "coverage"
-  | "testAverage";
+  | "testAverage"
+  | "vendorCount"
+  | "lineCount"
+  | "report";
 
 /** What a chart compares the measure by. */
 export type AnalysisDimension =
@@ -15,10 +21,22 @@ export type AnalysisDimension =
   | "province"
   | "district"
   | "vendor"
-  | "test";
+  | "test"
+  // The parts of the reports, drawn as the reports' dashboards draw them.
+  | "intakeChart"
+  | "intakeHistory"
+  | "intakeTypes"
+  | "intakeWeeks"
+  | "sourcingSummary"
+  | "sourcingRegions"
+  | "sourcingSuppliers"
+  | "sourcingProvinces";
 
-/** "series" is one value per period per entity; "ranking" is one value per entity. */
-export type AnalysisMetricKind = "series" | "ranking";
+/**
+ * "series" is one value per period per entity; "ranking" is one value per
+ * entity; "report" is a part of an Excel report, with that report's data.
+ */
+export type AnalysisMetricKind = "series" | "ranking" | "report";
 
 export type AnalysisChartType =
   | "line"
@@ -26,7 +44,11 @@ export type AnalysisChartType =
   | "bar"
   | "pie"
   | "table"
-  | "kpi";
+  | "kpi"
+  | "map"
+  | "report"
+  // Bars of one value with a second value as a line on its own axis.
+  | "combo";
 
 export type AnalysisAggregate = "sum" | "avg" | "latest";
 
@@ -39,6 +61,8 @@ export type AnalysisMetricUnit = "ton" | "percent" | "none";
 export type AnalysisSplit = "factory" | "material" | "test" | "total" | "year";
 
 export type AnalysisMetricId =
+  // A chart put together in the editor; its query is on the widget.
+  | "custom"
   | "volume-monthly"
   | "volume-by-factory"
   | "volume-by-material"
@@ -59,7 +83,15 @@ export type AnalysisMetricId =
   | "test-coverage"
   | "test-coverage-by-factory"
   | "test-coverage-by-vendor"
-  | "test-average";
+  | "test-average"
+  | "report-intake-chart"
+  | "report-intake-history"
+  | "report-intake-types"
+  | "report-intake-weeks"
+  | "report-sourcing-summary"
+  | "report-sourcing-regions"
+  | "report-sourcing-suppliers"
+  | "report-sourcing-provinces";
 
 export type AnalysisMetricModel = {
   id: AnalysisMetricId;
@@ -79,6 +111,8 @@ export type AnalysisMetricModel = {
   splits?: AnalysisSplit[];
   /** Overrides the chart types derived from `kind`/`additive`; first is default. */
   charts?: AnalysisChartType[];
+  /** What a custom chart was put together from. */
+  query?: AnalysisQuery;
 };
 
 type AnalysisDatasetBase = {
@@ -96,15 +130,34 @@ type AnalysisDatasetBase = {
 export type AnalysisSeriesDataset = AnalysisDatasetBase & {
   kind: "series";
   categories: string[];
-  series: { name: string; data: (number | null)[] }[];
+  series: {
+    name: string;
+    data: (number | null)[];
+    /** A second value's unit, where it differs from the metric's. */
+    unit?: AnalysisMetricUnit;
+    /** Drawn as a line on the right axis. */
+    right?: boolean;
+  }[];
 };
 
 export type AnalysisRankingDataset = AnalysisDatasetBase & {
   kind: "ranking";
-  items: { name: string; value: number }[];
+  /** `code` is the item's area on the source map, where it is one. */
+  items: { name: string; value: number; code?: string }[];
 };
 
-export type AnalysisDataset = AnalysisSeriesDataset | AnalysisRankingDataset;
+/** A report's data, for a part of that report. */
+export type AnalysisReportDataset = AnalysisDatasetBase & {
+  kind: "report";
+  report:
+    | { type: "intake"; data: IntakeReport }
+    | { type: "sourcing"; data: SourcingReport };
+};
+
+export type AnalysisDataset =
+  | AnalysisSeriesDataset
+  | AnalysisRankingDataset
+  | AnalysisReportDataset;
 
 /** Sixths of the row a widget takes on wide screens. */
 export type AnalysisWidgetSpan = 2 | 3 | 4 | 6;
@@ -147,6 +200,8 @@ export type AnalysisWidgetSettings = {
 
 export type AnalysisWidgetModel = {
   metricId: AnalysisMetricId;
+  /** What a custom chart (metric "custom") is put together from. */
+  query?: AnalysisQuery;
   chartType: AnalysisChartType;
   span: AnalysisWidgetSpan;
   settings: AnalysisWidgetSettings;
@@ -169,11 +224,17 @@ export type AnalysisPresetId =
   | "year-compare"
   | "quality-overview"
   | "vendor-overview"
-  | "area-overview";
+  | "area-overview"
+  | "report-intake"
+  | "report-sourcing"
+  | "report-branches"
+  | "report-drc"
+  | "report-quality";
 
 /** A preset widget; settings not given use the metric's defaults. */
 export type AnalysisPresetWidget = {
   metricId: AnalysisMetricId;
+  query?: AnalysisQuery;
   chartType: AnalysisChartType;
   span: AnalysisWidgetSpan;
   settings?: Partial<AnalysisWidgetSettings>;

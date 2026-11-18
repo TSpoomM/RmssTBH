@@ -11,6 +11,7 @@ export const analysisMeasureOrder: AnalysisMeasure[] = [
   "dependency",
   "coverage",
   "testAverage",
+  "report",
 ];
 
 export const analysisDimensionOrder: AnalysisDimension[] = [
@@ -22,6 +23,14 @@ export const analysisDimensionOrder: AnalysisDimension[] = [
   "district",
   "vendor",
   "test",
+  "intakeChart",
+  "intakeHistory",
+  "intakeTypes",
+  "intakeWeeks",
+  "sourcingSummary",
+  "sourcingRegions",
+  "sourcingSuppliers",
+  "sourcingProvinces",
 ];
 
 const volume = {
@@ -153,6 +162,48 @@ export const analysisMetrics: AnalysisMetricModel[] = [
   },
 ];
 
+// A part of an Excel report, drawn one way only.
+const reportPart: Omit<AnalysisMetricModel, "id" | "dimension"> = {
+  measure: "report",
+  kind: "report",
+  additive: true,
+  aggregate: "sum",
+  decimals: 0,
+  unit: "ton",
+  charts: ["report"],
+};
+
+analysisMetrics.push(
+  { ...reportPart, id: "report-intake-chart", dimension: "intakeChart" },
+  { ...reportPart, id: "report-intake-history", dimension: "intakeHistory" },
+  { ...reportPart, id: "report-intake-types", dimension: "intakeTypes" },
+  { ...reportPart, id: "report-intake-weeks", dimension: "intakeWeeks" },
+  {
+    ...reportPart,
+    id: "report-sourcing-summary",
+    dimension: "sourcingSummary",
+  },
+  {
+    ...reportPart,
+    id: "report-sourcing-regions",
+    dimension: "sourcingRegions",
+  },
+  {
+    ...reportPart,
+    id: "report-sourcing-suppliers",
+    dimension: "sourcingSuppliers",
+  },
+  {
+    ...reportPart,
+    id: "report-sourcing-provinces",
+    dimension: "sourcingProvinces",
+  },
+);
+
+/** The report a report part takes its data from. */
+export const reportOfMetric = (metric: AnalysisMetricModel) =>
+  metric.dimension.startsWith("intake") ? "intake" : "sourcing";
+
 export const getAnalysisMetric = (metricId: string) =>
   analysisMetrics.find((metric) => metric.id === metricId);
 
@@ -169,6 +220,13 @@ export const getMeasureDimensions = (measure: AnalysisMeasure) =>
     findAnalysisMetric(measure, dimension),
   );
 
+/** Dimensions whose items are areas on the source map. */
+export const mapDimensions: AnalysisDimension[] = [
+  "region",
+  "province",
+  "district",
+];
+
 export const getMetricChartTypes = (
   metric: AnalysisMetricModel,
 ): AnalysisChartType[] => {
@@ -182,9 +240,13 @@ export const getMetricChartTypes = (
       : ["line", "table", "kpi"];
   }
 
+  const map: AnalysisChartType[] = mapDimensions.includes(metric.dimension)
+    ? ["map"]
+    : [];
+
   return metric.additive
-    ? ["bar", "column", "pie", "table", "kpi"]
-    : ["bar", "column", "table", "kpi"];
+    ? ["bar", "column", "pie", ...map, "table", "kpi"]
+    : ["bar", "column", ...map, "table", "kpi"];
 };
 
 export const getDefaultChartType = (metric: AnalysisMetricModel) =>
