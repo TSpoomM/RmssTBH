@@ -17,6 +17,7 @@ import {
   Satellite,
   Signpost,
   Sun,
+  X,
   ZoomOut,
 } from "lucide-react";
 
@@ -187,6 +188,63 @@ export class SourceMapLevelSwitch extends Component<SourceMapLevelSwitchProps> {
         value={this.props.level}
         onChange={this.props.onChange}
       />
+    );
+  }
+}
+
+type SourceMapLevelStatusProps = {
+  language: LanguageMode;
+  level: Level;
+  /** The region or district drilled into, if any. */
+  scope: string | null;
+  onClearScope: () => void;
+};
+
+/**
+ * What the map is showing now: its level (which zooming changes), what it
+ * is narrowed to by a double click, and how to move between levels.
+ */
+export class SourceMapLevelStatus extends Component<SourceMapLevelStatusProps> {
+  render() {
+    const { language, level, scope } = this.props;
+    const t = getDictionary(language).pages.purchasing;
+    const labels: Record<Level, string> = {
+      region: t.mapLevelRegion,
+      province: t.mapLevelProvince,
+      district: t.mapLevelDistrict,
+      subdistrict: t.mapLevelSubdistrict,
+      material: t.mapLevelMaterial,
+    };
+    const Icon = levelIcons[level];
+
+    return (
+      <div
+        aria-live="polite"
+        className="flex flex-col gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/50 px-3 py-2.5"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
+            <Icon size={15} strokeWidth={2.4} />
+          </span>
+          <span className="text-sm text-muted">{t.mapStatus}</span>
+          <span className="text-sm font-bold text-accent">{labels[level]}</span>
+          {scope ? (
+            <span className="inline-flex items-center gap-1 rounded-md border border-accent/50 bg-surface py-0.5 pr-0.5 pl-2 text-xs font-semibold text-foreground">
+              {t.mapScope(scope)}
+              <button
+                aria-label={t.mapScopeClear}
+                className="grid size-5 place-items-center rounded text-muted hover:bg-accent-soft hover:text-accent"
+                title={t.mapScopeClear}
+                type="button"
+                onClick={this.props.onClearScope}
+              >
+                <X size={12} strokeWidth={2.6} />
+              </button>
+            </span>
+          ) : null}
+        </div>
+        <p className="text-xs text-muted">{t.mapStatusHint}</p>
+      </div>
     );
   }
 }

@@ -25,14 +25,18 @@ type ProvinceListProps = {
   language: LanguageMode;
   selected: SourceProvince | null;
   listRef: Ref<HTMLOListElement>;
+  /** Only these provinces (a drilled-in region's), by name. */
+  only?: Set<string>;
   onSelect: (province: string) => void;
 };
 
 /** Every province, largest first; picking one zooms the map to it. */
 export class ProvinceList extends Component<ProvinceListProps> {
   render() {
-    const { data, language, onSelect, selected } = this.props;
-    const provinces = data.provinces();
+    const { data, language, only, onSelect, selected } = this.props;
+    const provinces = data
+      .provinces()
+      .filter((province) => !only || only.has(province.name));
     const names = data.names();
 
     return (
@@ -49,7 +53,14 @@ export class ProvinceList extends Component<ProvinceListProps> {
         largest={provinces[0]?.totalVolumeTon ?? 0}
         listRef={this.props.listRef}
         tonUnit={getDictionary(language).charts.tonUnit}
-        total={data.total()}
+        total={
+          only
+            ? provinces.reduce(
+                (sum, province) => sum + province.totalVolumeTon,
+                0,
+              )
+            : data.total()
+        }
       />
     );
   }

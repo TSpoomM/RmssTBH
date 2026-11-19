@@ -3,6 +3,7 @@
 import type { LanguageMode } from "@/src/lib/navigation";
 import type {
   SourceMapBasemap,
+  SourceMapOutline,
   SourceMapFocus,
   SourceMapLayer,
   SourceMapRegion,
@@ -27,6 +28,8 @@ const SourceMapRenderer = dynamic(
 /** What the map shows: its areas, the pinned one and where to aim. */
 export type SourceMapContent = {
   layer: SourceMapLayer | null;
+  /** Borders of the larger areas the shown ones lie in. */
+  outlines: SourceMapOutline[];
   regions: SourceMapRegion[];
   selectedCode: string | null;
   focus: SourceMapFocus;
@@ -46,6 +49,8 @@ type SourceMapFrameProps = {
   failed: boolean;
   badge: SourceMapBadge | null;
   onSelect: (code: string) => void;
+  onDrill: (code: string) => void;
+  onUserZoom: (widthMetres: number) => void;
   onShowCountry: () => void;
 };
 
@@ -78,9 +83,12 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
           height={mapHeight}
           language={language}
           layer={content.layer}
+          outlines={content.outlines}
           regions={content.regions}
           selectedCode={content.selectedCode}
+          onDrill={this.props.onDrill}
           onSelect={this.props.onSelect}
+          onUserZoom={this.props.onUserZoom}
         />
         {badge ? (
           <div className="absolute top-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-2 rounded-lg border border-accent bg-surface/95 py-1.5 pr-1.5 pl-3 shadow-sm backdrop-blur-sm">

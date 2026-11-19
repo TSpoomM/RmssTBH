@@ -18,6 +18,18 @@ export type SourceMapLayer = {
   shapes: GeoCollection;
 };
 
+/**
+ * The borders of the larger areas the shown ones lie in (regions, provinces,
+ * districts), drawn over them so a district can be told by its province.
+ * `labelSize` names each area at its middle.
+ */
+export type SourceMapOutline = {
+  key: string;
+  shapes: GeoCollection;
+  width: number;
+  labelSize?: number;
+};
+
 /** The map under the areas: a pale street map, or satellite imagery. */
 export type SourceMapBasemap = "light" | "satellite";
 

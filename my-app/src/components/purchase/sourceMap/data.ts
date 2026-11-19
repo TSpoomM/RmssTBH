@@ -40,12 +40,13 @@ export const isPartLevel = (level: Level): level is PartLevel =>
   level === "district" || level === "subdistrict";
 
 // The shapes each level needs: districts place subdistricts too.
+// Every level finer than a region also loads the regions, to outline them.
 export const neededShapes: Record<Level, GeoLevel[]> = {
   region: ["provinces", "regions"],
-  province: ["provinces"],
-  material: ["provinces"],
-  district: ["provinces", "districts"],
-  subdistrict: ["provinces", "districts", "subdistricts"],
+  province: ["provinces", "regions"],
+  material: ["provinces", "regions"],
+  district: ["provinces", "districts", "regions"],
+  subdistrict: ["provinces", "districts", "subdistricts", "regions"],
 };
 
 /** A district or subdistrict of a province, by its `partKey`. */

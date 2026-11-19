@@ -51,7 +51,12 @@ const th = {
   mapDescription:
     "สีตามปริมาณการรับยาง (ตัน) แบ่งพื้นที่ตามโหมดที่เลือก: จังหวัด อำเภอ หรือตำบล คลิกพื้นที่บนแผนที่หรือในรายการด้านขวา เพื่อซูมและปักหมุด หรือสลับเป็นกราฟเพื่อดูพื้นที่ที่รับยางมากที่สุดแยกตามประเภทยาง",
   mapHint:
-    "ลากเพื่อเลื่อน · เลื่อนลูกกลิ้งเพื่อซูม · สีใช้สเกลรากที่สองเพื่อให้พื้นที่ที่ส่งน้อยยังมองเห็น ชี้ที่พื้นที่เพื่อดูตัวเลขจริง · พื้นที่สีเทาจางคือไม่มีการรับยาง",
+    "ลากเพื่อเลื่อน · ซูมเข้า–ออกเพื่อเปลี่ยนระดับ จังหวัด / อำเภอ / ตำบล · คลิกเพื่อดูค่า · ดับเบิลคลิกเพื่อดูพื้นที่ย่อย · สีใช้สเกลรากที่สองเพื่อให้พื้นที่ที่ส่งน้อยยังมองเห็น · พื้นที่สีเทาจางคือไม่มีการรับยาง",
+  mapStatus: "แผนที่กำลังแสดงระดับ",
+  mapStatusHint:
+    "ซูมเข้า–ออกเพื่อเปลี่ยนระดับ · คลิกเพื่อดูค่า · ดับเบิลคลิกเพื่อดูพื้นที่ย่อยในนั้น",
+  mapScope: (name: string) => `เฉพาะ${name}`,
+  mapScopeClear: "ดูทั้งหมด",
   mapDisplayLabel: "รูปแบบการแสดง",
   mapDisplayMap: "แผนที่",
   mapDisplayChart: "กราฟ",
@@ -146,7 +151,12 @@ const en: typeof th = {
   mapDescription:
     "Coloured by purchase volume (tons), split into provinces, districts or subdistricts by the view chosen. Click an area on the map or in the list to zoom to and pin it, or switch to the chart for the largest areas by rubber type",
   mapHint:
-    "Drag to pan · scroll to zoom · colours use a square-root scale so small areas stay visible; hover an area for the exact volume · faint grey areas have no purchases",
+    "Drag to pan · zoom in and out to switch province / district / subdistrict · click for the numbers · double-click to see the areas within · colours use a square-root scale so small areas stay visible · faint grey areas have no purchases",
+  mapStatus: "The map shows",
+  mapStatusHint:
+    "Zoom in and out to switch level · click for the numbers · double-click to see the areas within",
+  mapScope: (name) => `Only ${name}`,
+  mapScopeClear: "Show all",
   mapDisplayLabel: "Display",
   mapDisplayMap: "Map",
   mapDisplayChart: "Chart",

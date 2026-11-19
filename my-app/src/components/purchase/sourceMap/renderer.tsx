@@ -13,6 +13,7 @@ import type {
   SourceMapBasemap,
   SourceMapFocus,
   SourceMapLayer,
+  SourceMapOutline,
   SourceMapRegion,
 } from "./types";
 
@@ -49,6 +50,7 @@ export type {
   SourceMapBasemap,
   SourceMapFocus,
   SourceMapLayer,
+  SourceMapOutline,
   SourceMapRegion,
 } from "./types";
 
@@ -66,6 +68,10 @@ export type SourceMapRendererProps = {
   /** The areas to zoom to. */
   focus: SourceMapFocus;
   onSelect: (code: string) => void;
+  /** A double click on an area: show what lies within it. */
+  onDrill?: (code: string) => void;
+  /** The map's width on the ground (metres) after the person zooms it. */
+  onUserZoom?: (widthMetres: number) => void;
   /** How a value reads in the tooltip and legend; tons by default. */
   formatValue?: (value: number) => string;
   /**
@@ -76,12 +82,15 @@ export type SourceMapRendererProps = {
   colorScale?: "sqrt" | "range";
   /** Zoom with Ctrl + scroll only, for a map within a scrolling page. */
   cooperativeGestures?: boolean;
+  /** Borders of the larger areas, coarsest first. */
+  outlines?: SourceMapOutline[];
 };
 
 type SourceMapRendererState = { status: "loading" | "ready" | "error" };
 
 /** Map work waiting for the next frame. */
 type PendingWork = {
+  outlines: boolean;
   layer: boolean;
   data: boolean;
   selection: boolean;
@@ -90,6 +99,7 @@ type PendingWork = {
 };
 
 const noWork: PendingWork = {
+  outlines: false,
   layer: false,
   data: false,
   selection: false,
@@ -109,6 +119,17 @@ type LayerShapes = {
 // maplibre looks for its worker beside its own module, which bundling
 // moves; scripts/copyMaplibreWorker.mjs puts it in public/ on install.
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
+
+// What outlines are drawn, to tell when they change.
+const outlineKey = (outlines: SourceMapOutline[] | undefined) =>
+  (outlines ?? [])
+    .map(
+      (outline) => `${outline.key}:${outline.width}:${outline.labelSize ?? 0}`,
+    )
+    .join("|");
+
+// How long a click waits for a second click (ms).
+const doubleClickWait = 260;
 
 // The map's own source and layers, drawn over the base map.
 const sourceId = "sm-areas";
@@ -166,6 +187,12 @@ export class SourceMapRenderer extends Component<
   private hasCamera = false;
   // Whether the person has panned or zoomed since the camera last moved.
   private hasUserMoved = false;
+  // A click waits this long for a second one, so a double click drills in
+  // without first selecting.
+  private clickTimer?: number;
+  // Whether the camera is moving because the map moved it (to a focus),
+  // rather than the person zooming.
+  private isCameraMove = false;
 
   componentDidMount() {
     const container = this.containerRef.current;
@@ -182,6 +209,8 @@ export class SourceMapRenderer extends Component<
       touchPitch: false,
       attributionControl: { compact: true },
       cooperativeGestures: this.props.cooperativeGestures ?? false,
+      // A double click drills into an area instead of zooming.
+      doubleClickZoom: !this.props.onDrill,
     });
 
     this.map = map;
@@ -200,11 +229,42 @@ export class SourceMapRenderer extends Component<
     map.on("click", ids.fill, (event) => {
       const code = event.features?.[0]?.properties?.code;
 
-      if (typeof code === "string" && this.regionsByCode().has(code)) {
-        // The pin's card names the area, so the tooltip would only hide it.
-        this.popup?.remove();
+      if (typeof code !== "string" || !this.regionsByCode().has(code)) return;
+      // The pin's card names the area, so the tooltip would only hide it.
+      this.popup?.remove();
+      window.clearTimeout(this.clickTimer);
+      if (!this.props.onDrill) {
         this.props.onSelect(code);
+
+        return;
       }
+      this.clickTimer = window.setTimeout(
+        () => this.props.onSelect(code),
+        doubleClickWait,
+      );
+    });
+    map.on("dblclick", ids.fill, (event) => {
+      const code = event.features?.[0]?.properties?.code;
+
+      window.clearTimeout(this.clickTimer);
+      if (typeof code === "string" && this.regionsByCode().has(code)) {
+        this.popup?.remove();
+        this.props.onDrill?.(code);
+      }
+    });
+    map.on("moveend", () => {
+      this.isCameraMove = false;
+    });
+    // Every zoom the map did not make itself is the person's: the wheel,
+    // a pinch, the + and - buttons.
+    map.on("zoomend", () => {
+      if (this.isCameraMove) return;
+      const bounds = map.getBounds();
+      const latitude = (map.getCenter().lat * Math.PI) / 180;
+
+      this.props.onUserZoom?.(
+        (bounds.getEast() - bounds.getWest()) * 111_320 * Math.cos(latitude),
+      );
     });
     this.popup = new Popup({
       closeButton: false,
@@ -232,6 +292,7 @@ export class SourceMapRenderer extends Component<
     const props = this.props;
 
     this.schedule({
+      outlines: outlineKey(previous.outlines) !== outlineKey(props.outlines),
       layer:
         previous.layer?.key !== props.layer?.key ||
         previous.failed !== props.failed,
@@ -288,8 +349,11 @@ export class SourceMapRenderer extends Component<
       // The areas are added back once the new base map loads.
       map.setStyle(basemapStyle(this.props.basemap), { diff: false });
     }
+    if (work.outlines) this.installOutlines();
     if (work.layer) {
-      this.showLayer();
+      // A new layer keeps the view (zooming in or out changes the layer)
+      // unless the camera was asked to move as well.
+      this.showLayer(work.camera || !this.hasCamera);
     } else {
       if (work.data) this.updateData();
       if (work.data || work.selection) this.updateSelection();
@@ -308,6 +372,7 @@ export class SourceMapRenderer extends Component<
   }
 
   componentWillUnmount() {
+    window.clearTimeout(this.clickTimer);
     if (this.pendingFrame !== undefined)
       cancelAnimationFrame(this.pendingFrame);
     if (this.pendingTimeout !== undefined) clearTimeout(this.pendingTimeout);
@@ -321,7 +386,7 @@ export class SourceMapRenderer extends Component<
   }
 
   // Reads the layer's shapes, once per layer, and draws them.
-  private showLayer() {
+  private showLayer(moveCamera = true) {
     const { failed, layer } = this.props;
 
     if (failed) {
@@ -336,6 +401,10 @@ export class SourceMapRenderer extends Component<
     }
     if (this.shapes?.key !== layer.key) {
       const features = layer.shapes.features;
+
+      // The tooltip and hover belong to the areas being replaced.
+      this.popup?.remove();
+      this.hoveredCode = null;
 
       this.shapes = {
         key: layer.key,
@@ -362,7 +431,7 @@ export class SourceMapRenderer extends Component<
       };
     }
     this.installAreas();
-    this.moveCamera();
+    if (moveCamera) this.moveCamera();
     this.setState({ status: "ready" });
   }
 
@@ -391,6 +460,7 @@ export class SourceMapRenderer extends Component<
       this.updateData();
       this.applyColors();
       this.updateSelection();
+      this.installOutlines();
 
       return;
     }
@@ -431,6 +501,104 @@ export class SourceMapRenderer extends Component<
     );
     this.applyColors();
     this.updateSelection();
+    this.installOutlines();
+  }
+
+  // The outlines drawn now, by key, so a change swaps only what differs.
+  private outlineIds: string[] = [];
+  private outlinePoints = new Map<string, GeoJSON.FeatureCollection>();
+
+  // Draws the larger areas' borders over the areas (under the selected
+  // area's outline), the finer ones thinner, and names the areas of those
+  // that ask for labels.
+  private installOutlines() {
+    const map = this.map;
+
+    if (!map || !this.isStyleReady || !map.getLayer(ids.selected)) return;
+    const outlines = this.props.outlines ?? [];
+    const isSatellite = this.props.basemap === "satellite";
+
+    this.outlineIds.forEach((id) => {
+      if (map.getLayer(`${id}-label`)) map.removeLayer(`${id}-label`);
+      if (map.getLayer(id)) map.removeLayer(id);
+      if (map.getSource(`${id}-points`)) map.removeSource(`${id}-points`);
+      if (map.getSource(id)) map.removeSource(id);
+    });
+    this.outlineIds = outlines.map((outline) => `sm-outline-${outline.key}`);
+    outlines.forEach((outline, index) => {
+      const id = this.outlineIds[index];
+      // The coarsest border is the darkest.
+      const strength = 1 - index * 0.18;
+
+      map.addSource(id, {
+        type: "geojson",
+        data: outline.shapes as unknown as GeoJSON.FeatureCollection,
+      });
+      map.addLayer(
+        {
+          id,
+          type: "line",
+          source: id,
+          layout: { "line-join": "round" },
+          paint: {
+            "line-color": isSatellite ? "#ffffff" : "#0f172a",
+            "line-opacity": 0.85 * strength,
+            "line-width": outline.width,
+          },
+        },
+        ids.selected,
+      );
+      if (!outline.labelSize) return;
+      map.addSource(`${id}-points`, {
+        type: "geojson",
+        data: this.labelPoints(outline),
+      });
+      map.addLayer({
+        id: `${id}-label`,
+        type: "symbol",
+        source: `${id}-points`,
+        layout: {
+          "text-field": ["get", "label"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": outline.labelSize,
+          "text-max-width": 8,
+        },
+        paint: {
+          "text-color": isSatellite ? "#ffffff" : "#0f172a",
+          "text-halo-color": isSatellite ? "#0f172a" : "#ffffff",
+          "text-halo-width": 1.6,
+        },
+      });
+    });
+  }
+
+  // A point in the middle of each area of an outline, with its name in the
+  // page language, worked out once per outline.
+  private labelPoints(outline: SourceMapOutline) {
+    const key = `${outline.key}:${this.props.language}`;
+    let points = this.outlinePoints.get(key);
+
+    if (!points) {
+      points = {
+        type: "FeatureCollection",
+        features: outline.shapes.features.map((feature) => ({
+          type: "Feature",
+          geometry: {
+            type: "Point",
+            coordinates: pinPointOf(feature.geometry),
+          },
+          properties: {
+            label:
+              this.props.language === "th"
+                ? feature.properties.th
+                : feature.properties.en,
+          },
+        })),
+      };
+      this.outlinePoints.set(key, points);
+    }
+
+    return points;
   }
 
   private regionIndex?: {
@@ -634,6 +802,7 @@ export class SourceMapRenderer extends Component<
   private moveCamera(animate = this.hasCamera) {
     if (!this.map || !this.shapes) return;
     this.hasUserMoved = false;
+    this.isCameraMove = true;
     moveCamera(this.map, {
       codes: this.props.focus.codes ?? [],
       bounds: this.shapes.bounds,
