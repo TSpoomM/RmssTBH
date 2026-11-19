@@ -10,7 +10,7 @@ import type {
   SourceMapFocus,
   SourceMapOutline,
 } from "@/src/components/purchase/sourceMap/renderer";
-import type { SourceMapBadge, SourceMapContent } from "./frame";
+import type { SourceMapBadge, SourceMapContent, SourceMapCrumb } from "./frame";
 import type { SourceMapDisplay } from "./controls";
 
 import { Component, createRef } from "react";
@@ -34,6 +34,12 @@ import { SourceMapFrame } from "./frame";
 import { AreaSummary, RegionSummary } from "./summary";
 
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
+import { getThaiRegionForProvince } from "@/src/core/domain/areas/regions";
+import {
+  partKey,
+  provinceKey,
+  summarizeSourceAreas,
+} from "@/src/core/domain/areas/sources";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { loadGeo } from "@/src/lib/geoShapes";
 
@@ -74,18 +80,21 @@ type SourceMapPanelState = {
 // Rows a whole-country list shows at first, and adds per "show more".
 const partPage = 100;
 
-// The levels zooming moves between, coarsest first, and how wide the map is
-// (metres on the ground) when zooming in goes past each level, or zooming
-// out comes back to it.
-type ZoomLevel = "province" | "district" | "subdistrict";
-const zoomLevels: ZoomLevel[] = ["province", "district", "subdistrict"];
-const zoomIn: Record<Exclude<ZoomLevel, "subdistrict">, number> = {
-  province: 350_000,
-  district: 60_000,
-};
-const zoomOut: Record<Exclude<ZoomLevel, "province">, number> = {
-  district: 600_000,
-  subdistrict: 200_000,
+// Districts written in capitals or with extra spaces are the same district.
+const nameKey = (name: string | null) =>
+  name === null ? null : name.trim().toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * How far the map is drilled in by its bubbles: 0 is the whole country,
+ * 1 a region's provinces, 2 a province's districts, 3 a district's
+ * subdistricts.
+ */
+type DrillDepth = 0 | 1 | 2 | 3;
+
+// What is reset whenever the map drills in or out.
+const freshDrill = {
+  selectedPart: null,
+  partLimit: partPage,
 };
 
 // A map (over a light or satellite base map) of Thailand showing where the rubber comes from, by
@@ -105,7 +114,7 @@ export class SourceMapPanel extends Component<
     regionScope: null,
     focusDistrict: null,
     cameraId: 0,
-    level: "district",
+    level: "region",
     basemap: "light",
     display: "map",
     shapes: {},
@@ -227,7 +236,94 @@ export class SourceMapPanel extends Component<
     }));
   };
 
-  private showCountry = () => this.focusOn(null);
+  // Back to the whole country: from a drilled-in area, all the way up to
+  // the regions; otherwise the level shown stays and only the selection
+  // goes.
+  private showCountry = () => {
+    if (this.getDepth() > 0) this.drillToCountry();
+    else this.focusOn(null);
+  };
+
+  /** How far the map is drilled in; see `DrillDepth`. */
+  private getDepth(): DrillDepth {
+    const { focusDistrict, level, regionScope, selectedName } = this.state;
+
+    if (level === "subdistrict" && focusDistrict && selectedName) return 3;
+    if (level === "district" && selectedName) return 2;
+    if (level === "province" && regionScope) return 1;
+
+    return 0;
+  }
+
+  // The region (by code) a province of the data lies in.
+  private regionOf(name: string | null) {
+    if (name === null) return null;
+    const key = provinceKey(name);
+
+    return (
+      this.data
+        .regions()
+        .find((region) =>
+          region.provinces.some(
+            (province) =>
+              province.name !== null && provinceKey(province.name) === key,
+          ),
+        )?.code ?? null
+    );
+  }
+
+  // The whole country by region, as the page opens.
+  private drillToCountry = () =>
+    this.setState((state) => ({
+      ...freshDrill,
+      level: "region",
+      regionScope: null,
+      focusRegion: null,
+      selectedName: null,
+      focusName: null,
+      focusDistrict: null,
+      cameraId: state.cameraId + 1,
+    }));
+
+  // A region's provinces, within the region's border.
+  private drillToRegion = (code: string) =>
+    this.setState((state) => ({
+      ...freshDrill,
+      level: "province",
+      regionScope: code,
+      focusRegion: code,
+      selectedName: null,
+      focusName: null,
+      focusDistrict: null,
+      cameraId: state.cameraId + 1,
+    }));
+
+  // A province's districts, within the province's border.
+  private drillToProvince = (name: string) =>
+    this.setState((state) => ({
+      ...freshDrill,
+      level: "district",
+      regionScope: this.regionOf(name),
+      focusRegion: this.regionOf(name),
+      selectedName: name,
+      focusName: name,
+      focusDistrict: null,
+      cameraId: state.cameraId + 1,
+    }));
+
+  // A district's subdistricts (the district by its code on the map),
+  // within the district's border.
+  private drillToDistrict = (code: string, province: string) =>
+    this.setState((state) => ({
+      ...freshDrill,
+      level: "subdistrict",
+      regionScope: this.regionOf(province),
+      focusRegion: this.regionOf(province),
+      selectedName: province,
+      focusName: province,
+      focusDistrict: code,
+      cameraId: state.cameraId + 1,
+    }));
 
   // Selects a region and zooms to it; picking it again zooms back out.
   private selectRegion(code: string) {
@@ -239,7 +335,8 @@ export class SourceMapPanel extends Component<
 
   // Pins a district or subdistrict and zooms to it; picking it again unpins
   // it and shows its whole province. The side panel stays on the whole
-  // country if it shows that, else it moves to the part's province.
+  // country if it shows that, else it moves to the part's province. A
+  // drilled-in district stays drilled in.
   private selectPart(part: PartRef) {
     this.setState((state) => {
       const isPinned =
@@ -250,7 +347,6 @@ export class SourceMapPanel extends Component<
         selectedName: state.selectedName === null ? null : part.province,
         focusName: part.province,
         selectedPart: isPinned ? null : part,
-        focusDistrict: null,
         cameraId: state.cameraId + 1,
       };
     });
@@ -283,37 +379,31 @@ export class SourceMapPanel extends Component<
     if (province) this.focusOn(province[0]);
   };
 
+  // Another level, over the whole country: what was drilled into or
+  // selected goes.
   private setLevel = (level: Level) =>
     this.setState((state) => ({
+      ...freshDrill,
       level,
-      selectedPart: null,
+      regionScope: null,
+      focusRegion: null,
+      selectedName: null,
+      focusName: null,
       focusDistrict: null,
-      regionScope: level === "region" ? null : state.regionScope,
-      partLimit: partPage,
+      cameraId: state.cameraId + 1,
     }));
 
-  // A double click on an area of the map shows what lies within it, one
-  // level down: a region's provinces, a province's districts, a district's
-  // subdistricts. A subdistrict has nothing within, so it is selected.
+  // A click on an area's bubble (or a double click on the area) shows what
+  // lies within it, one level down: a region's provinces, a province's
+  // districts, a district's subdistricts. A subdistrict has nothing within,
+  // so it is selected.
   private drillOnMap = (code: string) => {
     const { level } = this.state;
-    const fresh = {
-      selectedPart: null,
-      focusDistrict: null,
-      partLimit: partPage,
-    };
 
     if (level === "region") {
-      if (!this.data.regions().some((region) => region.code === code)) return;
-      this.setState((state) => ({
-        ...fresh,
-        level: "province",
-        regionScope: code,
-        focusRegion: code,
-        selectedName: null,
-        focusName: null,
-        cameraId: state.cameraId + 1,
-      }));
+      if (this.data.regions().some((region) => region.code === code)) {
+        this.drillToRegion(code);
+      }
 
       return;
     }
@@ -322,89 +412,149 @@ export class SourceMapPanel extends Component<
         ([, area]) => area.code === code,
       );
 
-      if (!province) return;
-      this.setState((state) => ({
-        ...fresh,
-        level: "district",
-        selectedName: province[0],
-        focusName: province[0],
-        cameraId: state.cameraId + 1,
-      }));
+      if (province) this.drillToProvince(province[0]);
 
       return;
     }
     if (level === "district") {
       const part = this.data.placement("district")?.byCode.get(code);
 
-      if (!part) return;
-      this.setState((state) => ({
-        ...fresh,
-        level: "subdistrict",
-        selectedName: part.province,
-        focusName: part.province,
-        focusDistrict: code,
-        cameraId: state.cameraId + 1,
-      }));
+      if (part) this.drillToDistrict(code, part.province);
 
       return;
     }
     this.selectOnMap(code);
   };
 
-  // Zooming in shows finer areas and zooming out coarser ones, by how wide
-  // the map is on the ground; each change waits a little past its
-  // threshold, so a small zoom back does not flip the level straight back.
-  private handleUserZoom = (width: number) => {
-    const { level } = this.state;
+  // A double right-click backs out one step of the way drilled in: a
+  // district to its province, a province to its region, a region to the
+  // whole country.
+  private drillUp = () => {
+    const depth = this.getDepth();
+    const { regionScope, selectedName } = this.state;
 
-    if (level === "material") return;
-    let next: ZoomLevel = level === "region" ? "province" : level;
-
-    while (next !== "subdistrict" && width < zoomIn[next]) {
-      next = zoomLevels[zoomLevels.indexOf(next) + 1];
-    }
-    while (next !== "province" && width > zoomOut[next]) {
-      next = zoomLevels[zoomLevels.indexOf(next) - 1];
-    }
-    if (next === level || (level === "region" && next === "province")) return;
-    this.setState({
-      level: next,
-      selectedPart: null,
-      focusDistrict: null,
-      partLimit: partPage,
-    });
+    if (depth === 3 && selectedName) this.drillToProvince(selectedName);
+    else if (depth === 2 && regionScope) this.drillToRegion(regionScope);
+    else this.drillToCountry();
   };
 
-  // Leaves a drilled-in region or district, back to every area.
+  // Leaves a drilled-in area for every area of the country at the same
+  // level.
   private clearScope = () =>
     this.setState((state) => ({
+      ...freshDrill,
       regionScope: null,
+      focusRegion: null,
+      selectedName: null,
+      focusName: null,
       focusDistrict: null,
       cameraId: state.cameraId + 1,
     }));
 
+  // The district drilled into: its name on the map, and the names the data
+  // gives it (two spellings may be placed on the same district).
+  private getDrilledDistrict() {
+    const { focusDistrict, selectedName, shapes } = this.state;
+
+    if (this.getDepth() !== 3 || !focusDistrict || !selectedName) return null;
+    const area = shapes.districts?.features.find(
+      (feature) => feature.properties.name === focusDistrict,
+    )?.properties;
+    const placed = this.data
+      .placement("district")
+      ?.byProvince.get(selectedName);
+    const province = this.data
+      .provinces()
+      .find((item) => item.name === selectedName);
+    const dataNames = new Set(
+      (province?.districts ?? []).flatMap((part) =>
+        placed?.get(partKey(part))?.code === focusDistrict
+          ? [nameKey(part.name)]
+          : [],
+      ),
+    );
+
+    return {
+      code: focusDistrict,
+      name: area
+        ? this.props.language === "th"
+          ? area.th
+          : area.en
+        : focusDistrict,
+      dataNames,
+    };
+  }
+
+  private scopeCache?: {
+    rows: SourceAreaVolumeModel[];
+    key: string;
+    result: SourceAreaVolumeModel[];
+  };
+
+  /**
+   * The rows of the area drilled into (a region, a province or a district),
+   * or every row when nothing is: the chart and the district's summary
+   * show only these.
+   */
+  private getScopedRows() {
+    const { rows } = this.props;
+    const depth = this.getDepth();
+    const { regionScope, selectedName } = this.state;
+    const district = depth === 3 ? this.getDrilledDistrict() : null;
+    const key = JSON.stringify([
+      depth,
+      regionScope,
+      selectedName,
+      district ? [...district.dataNames] : null,
+    ]);
+
+    if (this.scopeCache?.rows === rows && this.scopeCache.key === key) {
+      return this.scopeCache.result;
+    }
+    let result = rows;
+
+    if (depth === 1 && regionScope) {
+      result = rows.filter(
+        (row) =>
+          (getThaiRegionForProvince(row.provinceName) ?? "unknown") ===
+          regionScope,
+      );
+    } else if (depth >= 2 && selectedName) {
+      const province = provinceKey(selectedName);
+
+      result = rows.filter(
+        (row) =>
+          provinceKey(row.provinceName) === province &&
+          (!district || district.dataNames.has(nameKey(row.districtName))),
+      );
+    }
+    this.scopeCache = { rows, key, result };
+
+    return result;
+  }
+
+  // The district drilled into, summed as if it were a province: its
+  // volume, subdistricts and rubber types. Named after its province, so
+  // its subdistricts are found on the map.
+  private getDistrictSummary(): SourceProvince | null {
+    const { selectedName } = this.state;
+
+    if (this.getDepth() !== 3 || !selectedName) return null;
+    const [summary] = summarizeSourceAreas(this.getScopedRows());
+
+    return summary ? { ...summary, name: selectedName } : null;
+  }
+
   // What the map shows: the country by region or province, or by district
   // or subdistrict at those levels (by province while their shapes load),
-  // with the pin and the areas to zoom to; and the badge naming the area
-  // zoomed to.
-  private getMapContent(selected: SourceProvince | null): {
-    content: SourceMapContent;
-    badge: SourceMapBadge | null;
-  } {
-    const {
-      cameraId,
-      focusDistrict,
-      focusName,
-      focusRegion,
-      level,
-      selectedPart,
-    } = this.state;
-    const names = this.data.names();
+  // with the pin and the areas to zoom to. Drilled in, only the areas
+  // within the region, province or district drilled into are coloured.
+  private getMapContent(selected: SourceProvince | null): SourceMapContent {
+    const { cameraId, focusName, focusRegion, level, selectedPart } =
+      this.state;
+    const depth = this.getDepth();
     const places = this.data.places();
     const focusCode = focusName ? places?.places.get(focusName)?.code : null;
-    const focused = this.data
-      .provinces()
-      .find((province) => province.name === focusName);
     const focus = (codes: string[] | null): SourceMapFocus => ({
       codes,
       id: cameraId,
@@ -412,36 +562,18 @@ export class SourceMapPanel extends Component<
 
     if (level === "region") {
       const regionLayer = this.data.regionLayer();
-      const region = this.data
-        .regions()
-        .find((item) => item.code === focusRegion);
 
       if (regionLayer) {
         return {
-          content: {
-            outlines: [],
-            layer: regionLayer.layer,
-            regions: regionLayer.regions,
-            selectedCode: this.getSelectedRegion()?.code ?? null,
-            focus: focus(focusRegion ? [focusRegion] : null),
-          },
-          badge: region
-            ? { name: region.name, totalVolumeTon: region.totalVolumeTon }
-            : null,
+          outlines: [],
+          layer: regionLayer.layer,
+          regions: regionLayer.regions,
+          // Pinned only once picked, so the bubbles stay clear.
+          selectedCode: focusRegion,
+          focus: focus(focusRegion ? [focusRegion] : null),
         };
       }
     }
-    const provinceBadge = (pinned?: {
-      name: string;
-      totalVolumeTon: number;
-    }): SourceMapBadge | null =>
-      focused
-        ? {
-            name: names.province(focused.name),
-            pinnedName: pinned?.name,
-            totalVolumeTon: (pinned ?? focused).totalVolumeTon,
-          }
-        : null;
     const placement = isPartLevel(level) ? this.data.placement(level) : null;
 
     if (placement) {
@@ -450,58 +582,36 @@ export class SourceMapPanel extends Component<
             .get(selectedPart.province)
             ?.get(selectedPart.key) ?? null)
         : null;
-      const pinnedRegion = pinned
-        ? placement.regions.find((region) => region.code === pinned.code)
-        : undefined;
-
-      // A drilled-in district: its subdistricts.
-      const districtParts =
-        focusDistrict && level === "subdistrict"
-          ? (placement.layer?.shapes.features ?? [])
-              .filter(
-                (feature) =>
-                  (feature.properties as { district?: string }).district ===
-                  focusDistrict,
-              )
-              .map((feature) => feature.properties.name)
-          : [];
-      const district = focusDistrict
-        ? this.state.shapes.districts?.features.find(
-            (feature) => feature.properties.name === focusDistrict,
-          )?.properties
-        : undefined;
+      // Drilled in: a province's districts, or a district's subdistricts.
+      const district = depth === 3 ? this.getDrilledDistrict() : null;
+      const scopeCodes = district
+        ? (placement.layer?.shapes.features ?? [])
+            .filter(
+              (feature) =>
+                (feature.properties as { district?: string }).district ===
+                district.code,
+            )
+            .map((feature) => feature.properties.name)
+        : depth === 2 && focusCode
+          ? (placement.codesByProvince.get(focusCode) ?? [])
+          : null;
+      const inScope = scopeCodes ? new Set(scopeCodes) : null;
 
       return {
-        content: {
-          outlines: this.getOutlines(),
-          layer: placement.layer,
-          regions: placement.regions,
-          selectedCode: pinned?.code ?? null,
-          focus: focus(
-            pinned
-              ? [pinned.code]
-              : districtParts.length
-                ? districtParts
-                : focusCode
-                  ? (placement.codesByProvince.get(focusCode) ?? null)
-                  : null,
-          ),
-        },
-        badge: provinceBadge(
-          pinnedRegion ??
-            (district
-              ? {
-                  name:
-                    this.props.language === "th" ? district.th : district.en,
-                  totalVolumeTon: districtParts.reduce(
-                    (total, code) =>
-                      total +
-                      (placement.regions.find((item) => item.code === code)
-                        ?.totalVolumeTon ?? 0),
-                    0,
-                  ),
-                }
-              : undefined),
+        outlines: this.getOutlines(),
+        layer: placement.layer,
+        regions: inScope
+          ? placement.regions.filter((region) => inScope.has(region.code))
+          : placement.regions,
+        selectedCode: pinned?.code ?? null,
+        focus: focus(
+          pinned
+            ? [pinned.code]
+            : scopeCodes?.length
+              ? scopeCodes
+              : focusCode
+                ? (placement.codesByProvince.get(focusCode) ?? null)
+                : null,
         ),
       };
     }
@@ -517,56 +627,164 @@ export class SourceMapPanel extends Component<
       : null;
 
     return {
-      content: {
-        outlines: this.getOutlines(),
-        layer: places?.layer ?? null,
-        regions: (places?.regions ?? []).filter(
-          (region) => !scopeCodes || scopeCodes.has(region.code),
-        ),
-        selectedCode: selected
-          ? (places?.places.get(selected.name)?.code ?? null)
-          : null,
-        focus: focus(
-          focusCode ? [focusCode] : scopeCodes ? [...scopeCodes] : null,
-        ),
-      },
-      badge:
-        level === "region"
-          ? null
-          : (provinceBadge() ??
-            (scope
-              ? {
-                  name: scope.region.name,
-                  totalVolumeTon: scope.region.totalVolumeTon,
-                }
-              : null)),
+      outlines: this.getOutlines(),
+      layer: places?.layer ?? null,
+      regions: (places?.regions ?? []).filter(
+        (region) => !scopeCodes || scopeCodes.has(region.code),
+      ),
+      selectedCode: selected
+        ? (places?.places.get(selected.name)?.code ?? null)
+        : null,
+      focus: focus(
+        focusCode ? [focusCode] : scopeCodes ? [...scopeCodes] : null,
+      ),
     };
   }
 
-  // The borders of the larger areas the level's areas lie in: regions over
-  // provinces; regions and provinces (named) over districts; and the
-  // districts too (named) over subdistricts.
+  // The way down to what the map shows, each step a link back to it: the
+  // whole country, the region, the province and the district drilled into
+  // (or the province or region selected), with the volume of the last.
+  private getBadge(): SourceMapBadge | null {
+    const { focusName, focusRegion, level, selectedPart } = this.state;
+    const t = getDictionary(this.props.language).pages.purchasing;
+    const names = this.data.names();
+    const depth = this.getDepth();
+    const regions = this.data.regions();
+    const focused = this.data
+      .provinces()
+      .find((province) => province.name === focusName);
+    const crumbs: SourceMapCrumb[] = [
+      { label: t.mapCountry, onClick: this.drillToCountry },
+    ];
+    let volume: number | null = null;
+
+    if (depth === 0) {
+      // Selected, not drilled into: a region, or a province.
+      const region =
+        level === "region"
+          ? regions.find((item) => item.code === focusRegion)
+          : undefined;
+
+      if (region) {
+        crumbs.push({ label: region.name });
+        volume = region.totalVolumeTon;
+      } else if (focused) {
+        crumbs.push({ label: names.province(focused.name) ?? focused.name });
+        volume = focused.totalVolumeTon;
+      }
+    } else {
+      const regionCode = this.state.regionScope ?? this.regionOf(focusName);
+      const region = regions.find((item) => item.code === regionCode);
+      const district = depth === 3 ? this.getDrilledDistrict() : null;
+
+      if (region) {
+        crumbs.push({
+          label: region.name,
+          onClick:
+            depth > 1 || focused
+              ? () => this.drillToRegion(region.code)
+              : undefined,
+        });
+        volume = region.totalVolumeTon;
+      }
+      if (focused) {
+        crumbs.push({
+          label: names.province(focused.name) ?? focused.name,
+          onClick:
+            depth > 2 ? () => this.drillToProvince(focused.name) : undefined,
+        });
+        volume = focused.totalVolumeTon;
+      }
+      if (district) {
+        crumbs.push({ label: `${t.mapPinDistrict} ${district.name}` });
+        volume = this.getDistrictSummary()?.totalVolumeTon ?? 0;
+      }
+    }
+    if (crumbs.length === 1) return null;
+    const placement = isPartLevel(level) ? this.data.placement(level) : null;
+    const pinnedArea = selectedPart
+      ? placement?.byProvince.get(selectedPart.province)?.get(selectedPart.key)
+      : undefined;
+    const pinned = pinnedArea
+      ? placement?.regions.find((region) => region.code === pinnedArea.code)
+      : undefined;
+
+    return {
+      crumbs,
+      pinnedName: pinned?.name,
+      totalVolumeTon: pinned?.totalVolumeTon ?? volume ?? 0,
+    };
+  }
+
+  // The borders over the areas. Drilled in, only the border of the area
+  // drilled into (the region, province or district), bold. Otherwise those
+  // of the larger areas the level's areas lie in: regions over provinces;
+  // regions and provinces (named) over districts; and the districts too
+  // (named) over subdistricts.
   private getOutlines(): SourceMapOutline[] {
-    const { level, shapes } = this.state;
+    const { level, regionScope, shapes } = this.state;
+    const depth = this.getDepth();
     const outlines: SourceMapOutline[] = [];
     const add = (
       key: "regions" | "provinces" | "districts",
       width: number,
       labelSize?: number,
+      dashed?: boolean,
     ) => {
       const collection = shapes[key];
 
       if (collection) {
-        outlines.push({ key, shapes: collection, width, labelSize });
+        outlines.push({ key, shapes: collection, width, labelSize, dashed });
+      }
+    };
+    // One area's border, by its code among `key`'s shapes.
+    const addScope = (
+      key: "regions" | "provinces" | "districts",
+      code: string | null | undefined,
+    ) => {
+      const collection = shapes[key];
+      const features = collection?.features.filter(
+        (feature) => feature.properties.name === code,
+      );
+
+      if (collection && features?.length) {
+        outlines.push({
+          key: `scope-${key}-${code}`,
+          shapes: { ...collection, features },
+          width: 4,
+        });
       }
     };
 
+    if (depth === 1) {
+      addScope("regions", regionScope);
+
+      return outlines;
+    }
+    if (depth === 2) {
+      const places = this.data.places();
+
+      addScope(
+        "provinces",
+        places?.places.get(this.state.focusName ?? "")?.code,
+      );
+
+      return outlines;
+    }
+    if (depth === 3) {
+      addScope("districts", this.state.focusDistrict);
+
+      return outlines;
+    }
+
+    // Each coarser border is thicker; the finest one under subdistricts is
+    // dashed, so the three read apart.
     if (level === "region") return outlines;
-    add("regions", level === "subdistrict" ? 3.2 : 2.6);
-    if (level === "district") add("provinces", 1.8, 13);
+    add("regions", 4.2);
+    if (level === "district") add("provinces", 2.8, 13);
     if (level === "subdistrict") {
-      add("provinces", 2.2, 14);
-      add("districts", 1.2, 11);
+      add("provinces", 3, 14);
+      add("districts", 1.8, 11, true);
     }
 
     return outlines;
@@ -578,41 +796,53 @@ export class SourceMapPanel extends Component<
       .regions()
       .find((item) => item.code === this.state.regionScope);
 
-    return region
-      ? {
-          region,
-          names: new Set(
-            region.provinces.flatMap((province) =>
-              province.name === null ? [] : [province.name],
-            ),
-          ),
-        }
-      : undefined;
+    if (!region) return undefined;
+    const keys = new Set(
+      region.provinces.flatMap((province) =>
+        province.name === null ? [] : [provinceKey(province.name)],
+      ),
+    );
+
+    return {
+      region,
+      names: new Set(
+        this.data
+          .provinces()
+          .filter((province) => keys.has(provinceKey(province.name)))
+          .map((province) => province.name),
+      ),
+    };
   }
 
   // What the map is narrowed to by drilling in, named for the status.
   private getScopeName() {
-    const { focusDistrict, level, shapes } = this.state;
-    const { language } = this.props;
+    const depth = this.getDepth();
 
-    if (level === "subdistrict" && focusDistrict) {
-      const district = shapes.districts?.features.find(
-        (feature) => feature.properties.name === focusDistrict,
-      )?.properties;
-
-      return district ? (language === "th" ? district.th : district.en) : null;
+    if (depth === 3) return this.getDrilledDistrict()?.name ?? null;
+    if (depth === 2) {
+      return this.data.names().province(this.state.selectedName) ?? null;
     }
-    if (level === "province") return this.getRegionScope()?.region.name ?? null;
+    if (depth === 1) return this.getRegionScope()?.region.name ?? null;
 
     return null;
   }
 
-  // Beside the map: the summary of what is selected (the whole country, a
-  // province or a region), the level switch and the list at that level.
+  // Beside the map: the summary of what is drilled into or selected (the
+  // whole country, a region, a province or a district), the level switch
+  // and the list at that level, of only the area drilled into.
   private renderDetail(selected: SourceProvince | null) {
     const { language } = this.props;
     const { level } = this.state;
-    const region = level === "region" ? this.getSelectedRegion() : undefined;
+    const depth = this.getDepth();
+    const t = getDictionary(language).pages.purchasing;
+    const region =
+      level === "region"
+        ? this.getSelectedRegion()
+        : depth === 1
+          ? this.getRegionScope()?.region
+          : undefined;
+    const district = depth === 3 ? this.getDistrictSummary() : null;
+    const districtName = depth === 3 ? this.getDrilledDistrict()?.name : null;
 
     return (
       <div className="flex min-w-0 flex-col gap-4 xl:h-full">
@@ -626,10 +856,24 @@ export class SourceMapPanel extends Component<
         ) : (
           <AreaSummary
             countryTopMaterial={this.data.allPartsAt("material")[0]?.part}
+            eyebrow={
+              district && selected
+                ? `${this.data.names().province(selected.name)} · ${t.mapShare(
+                    (selected.totalVolumeTon > 0
+                      ? (district.totalVolumeTon / selected.totalVolumeTon) *
+                        100
+                      : 0
+                    ).toFixed(1),
+                  )}`
+                : undefined
+            }
             language={language}
             names={this.data.names()}
-            province={selected}
+            province={district ?? selected}
             provinces={this.data.provinces()}
+            title={
+              districtName ? `${t.mapPinDistrict} ${districtName}` : undefined
+            }
             onShowCountry={this.showCountry}
           />
         )}
@@ -667,7 +911,7 @@ export class SourceMapPanel extends Component<
             level={level}
             limit={this.state.partLimit}
             listRef={this.partListRef}
-            province={selected}
+            province={district ?? selected}
             selectedPart={this.state.selectedPart}
             onSelectPart={(part) => this.selectPart(part)}
             onShowMore={() =>
@@ -682,13 +926,15 @@ export class SourceMapPanel extends Component<
   }
 
   render() {
-    const { language, rows } = this.props;
+    const { language } = this.props;
     const t = getDictionary(language).pages.purchasing;
 
     this.syncData();
     const selected = this.getSelected();
-    const { badge, content } = this.getMapContent(selected);
+    const content = this.getMapContent(selected);
+    const badge = this.getBadge();
     const isChart = this.state.display === "chart";
+    const { level } = this.state;
 
     return (
       <Panel>
@@ -705,14 +951,14 @@ export class SourceMapPanel extends Component<
                 onRecenter={() =>
                   this.setState((state) => ({ cameraId: state.cameraId + 1 }))
                 }
-                onShowCountry={this.showCountry}
+                onShowCountry={this.drillToCountry}
               />
               {isChart ? (
                 <SourceMapChart
                   language={language}
-                  level={this.state.level}
+                  level={level}
                   names={this.data.names()}
-                  rows={rows}
+                  rows={this.getScopedRows()}
                 />
               ) : null}
               {/* The map stays mounted, hidden at its full size, while the
@@ -728,12 +974,17 @@ export class SourceMapPanel extends Component<
                   badge={badge}
                   basemap={this.state.basemap}
                   content={content}
+                  drillable={
+                    level === "region" ||
+                    level === "province" ||
+                    level === "district"
+                  }
                   failed={this.state.shapesFailed}
                   language={language}
                   onDrill={this.drillOnMap}
+                  onDrillUp={this.drillUp}
                   onSelect={this.selectOnMap}
-                  onShowCountry={this.showCountry}
-                  onUserZoom={this.handleUserZoom}
+                  onShowCountry={this.drillToCountry}
                 />
                 <p className="mt-2 text-xs text-muted">{t.mapHint}</p>
               </div>

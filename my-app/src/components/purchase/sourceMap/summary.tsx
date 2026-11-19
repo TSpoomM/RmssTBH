@@ -63,6 +63,9 @@ type AreaSummaryProps = {
   province: SourceProvince | null;
   // The country's main rubber type, summed over the provinces.
   countryTopMaterial: SourceAreaShare | undefined;
+  /** Names a part of a province (a district) summed as `province`. */
+  title?: string;
+  eyebrow?: string;
   onShowCountry: () => void;
 };
 
@@ -104,12 +107,15 @@ export class AreaSummary extends Component<AreaSummaryProps> {
             ) : undefined
           }
           eyebrow={
-            province
+            this.props.eyebrow ??
+            (province
               ? `#${provinces.indexOf(province) + 1} · ${t.mapShare(share(province.totalVolumeTon, total))}`
-              : t.mapCountryHint(integerFormatter.format(provinces.length))
+              : t.mapCountryHint(integerFormatter.format(provinces.length)))
           }
           icon={province ? <MapPin size={19} /> : <Globe size={19} />}
-          title={names.province(province?.name) ?? t.mapCountry}
+          title={
+            this.props.title ?? names.province(province?.name) ?? t.mapCountry
+          }
         />
         <div className="grid min-w-0 grid-cols-2 gap-3">
           <div className={clsx("min-w-0", wide && "col-span-2")}>

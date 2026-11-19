@@ -6,11 +6,12 @@ import type {
   AnalysisMetricUnit,
 } from "@/src/core/models/analysis";
 
-// Charts the person puts together: a value (and maybe a second one, drawn as
-// a line on its own axis), what it is compared by, and what each line or
-// bar is split by. Any value works with any comparison, so the page is not
-// limited to a list of ready-made metrics; one query (see
-// services/analysis/builder.ts) answers them all.
+// Charts the person puts together: what runs along the X axis, one or more
+// values up the Y axes (each as bars or a line, on the left or the right
+// axis), and optionally what one value's bars or lines are split by. Any
+// value works with any X axis, so the page is not limited to a list of
+// ready-made metrics; one query (see services/analysis/builder.ts) answers
+// them all.
 
 /** What a built chart measures. */
 export type BuildMeasure = "tons" | "drc" | "vendors" | "lines";
@@ -29,11 +30,19 @@ export type BuildDimension =
   | "district"
   | "vendor";
 
-export type AnalysisQuery = {
+/** One value up a Y axis: how it is drawn and on which axis. */
+export type BuildValue = {
   measure: BuildMeasure;
-  /** A second value, as a line on the right axis; never with a split. */
-  measure2?: BuildMeasure;
+  kind: "column" | "line";
+  axis: "left" | "right";
+};
+
+export type AnalysisQuery = {
+  /** The values, at least one; several are drawn together (bars and lines). */
+  values: BuildValue[];
+  /** The X axis. */
   by: BuildDimension;
+  /** Splits a single value into a bar or line per group. */
   split?: BuildDimension;
 };
 
@@ -43,6 +52,9 @@ export const buildMeasures: BuildMeasure[] = [
   "vendors",
   "lines",
 ];
+
+/** The most values one chart draws. */
+export const maxValues = 4;
 
 export const timeDimensions: BuildDimension[] = [
   "month",
@@ -84,6 +96,27 @@ export const measureUnit: Record<BuildMeasure, AnalysisMetricUnit> = {
 export const isAdditiveMeasure = (measure: BuildMeasure) =>
   measure === "tons" || measure === "lines";
 
+/** The first value, which names the chart, ranks its groups and is summed. */
+export const primaryMeasure = (query: AnalysisQuery) => query.values[0].measure;
+
+/** A value as it is added: bars on the left, or a line on the right. */
+export const newValue = (
+  measure: BuildMeasure,
+  index: number,
+  first?: BuildValue,
+): BuildValue =>
+  index === 0
+    ? { measure, kind: "column", axis: "left" }
+    : {
+        measure,
+        kind: "line",
+        // A value in another unit gets the other axis.
+        axis:
+          first && measureUnit[first.measure] === measureUnit[measure]
+            ? first.axis
+            : "right",
+      };
+
 // The catalog's names for the measure and dimension, for labels and axes.
 const catalogMeasure: Record<BuildMeasure, AnalysisMeasure> = {
   tons: "volume",
@@ -95,34 +128,62 @@ const catalogMeasure: Record<BuildMeasure, AnalysisMeasure> = {
 const catalogDimension = (dimension: BuildDimension): AnalysisDimension =>
   isTimeDimension(dimension) ? "month" : (dimension as AnalysisDimension);
 
+// Every chart type a built chart can be drawn as, whatever its data, the
+// way a spreadsheet draws any range as any chart. Only a map needs areas.
+const anyDataChartTypes: AnalysisChartType[] = [
+  "column",
+  "stacked",
+  "percent",
+  "bar",
+  "line",
+  "area",
+  "scatter",
+  "pie",
+  "donut",
+  "table",
+  "kpi",
+];
+
 /** The chart types a query can be drawn as; the first is the default. */
 export const queryChartTypes = (query: AnalysisQuery): AnalysisChartType[] => {
-  if (query.measure2) return ["combo", "table"];
-  const additive = isAdditiveMeasure(query.measure);
-
-  if (isTimeDimension(query.by)) return ["line", "column", "table", "kpi"];
-  if (query.split) return ["column", "line", "table"];
+  const first: AnalysisChartType =
+    query.values.length > 1
+      ? "combo"
+      : isTimeDimension(query.by)
+        ? "line"
+        : query.split
+          ? "column"
+          : "bar";
+  const map =
+    query.values.length === 1 &&
+    !query.split &&
+    areaDimensions.includes(query.by)
+      ? (["map"] as const)
+      : [];
 
   return [
-    "bar",
-    "column",
-    ...(additive ? (["pie"] as const) : []),
-    ...(areaDimensions.includes(query.by) ? (["map"] as const) : []),
-    "table",
-    "kpi",
+    first,
+    ...(query.values.length > 1 && first !== "combo" ? ["combo" as const] : []),
+    ...anyDataChartTypes.filter((type) => type !== first),
+    ...map,
   ];
 };
 
 /**
- * Keeps a query to what can be drawn: no split by what it is compared by,
- * no second value with a split, and years split month by month.
+ * Keeps a query to what can be drawn: one to `maxValues` different values,
+ * no split by the X axis itself, and a split only of a single value.
  */
 export const fitQuery = (query: AnalysisQuery): AnalysisQuery => {
-  const fitted: AnalysisQuery = { measure: query.measure, by: query.by };
+  const seen = new Set<BuildMeasure>();
+  const values = query.values
+    .filter((value) => !seen.has(value.measure) && seen.add(value.measure))
+    .slice(0, maxValues);
+  const fitted: AnalysisQuery = {
+    values: values.length ? values : [newValue("tons", 0)],
+    by: query.by,
+  };
 
-  if (query.measure2 && query.measure2 !== query.measure && !query.split) {
-    fitted.measure2 = query.measure2;
-  } else if (query.split && query.split !== query.by) {
+  if (fitted.values.length === 1 && query.split && query.split !== query.by) {
     fitted.split = query.split;
   }
 
@@ -131,43 +192,89 @@ export const fitQuery = (query: AnalysisQuery): AnalysisQuery => {
 
 /** The metric a query stands for, so it draws like any catalog metric. */
 export const queryToMetric = (query: AnalysisQuery): AnalysisMetricModel => {
-  const additive = isAdditiveMeasure(query.measure);
+  const measure = primaryMeasure(query);
+  const additive = isAdditiveMeasure(measure);
   const series =
     isTimeDimension(query.by) ||
     Boolean(query.split) ||
-    Boolean(query.measure2);
+    query.values.length > 1;
 
   return {
     id: customMetricId,
-    measure: catalogMeasure[query.measure],
+    measure: catalogMeasure[measure],
     dimension: catalogDimension(query.by),
     kind: series ? "series" : "ranking",
     additive,
     aggregate: additive ? "sum" : "avg",
-    decimals: query.measure === "drc" ? 2 : 0,
-    unit: measureUnit[query.measure],
+    decimals: measure === "drc" ? 2 : 0,
+    unit: measureUnit[measure],
     charts: queryChartTypes(query),
     query,
   };
 };
 
-// How a query is written into the URL: measure~measure2~by~split.
+const kindCodes = { column: "c", line: "l" } as const;
+const axisCodes = { left: "l", right: "r" } as const;
+
+// How a query is written into the URL: the values (measure-kind-axis, joined
+// by "_"), the X axis and the split: `tons-c-l_drc-l-r~region~`.
 export const serializeQuery = (query: AnalysisQuery) =>
-  [query.measure, query.measure2 ?? "", query.by, query.split ?? ""].join("~");
+  [
+    query.values
+      .map(
+        (value) =>
+          `${value.measure}-${kindCodes[value.kind]}-${axisCodes[value.axis]}`,
+      )
+      .join("_"),
+    query.by,
+    query.split ?? "",
+  ].join("~");
 
-export const parseQuery = (value: string | undefined) => {
-  const [measure, measure2, by, split] = (value ?? "").split("~");
-  const isMeasure = (text: string | undefined): text is BuildMeasure =>
-    buildMeasures.includes(text as BuildMeasure);
-  const isDimension = (text: string | undefined): text is BuildDimension =>
-    buildDimensions.includes(text as BuildDimension);
+const isMeasure = (text: string | undefined): text is BuildMeasure =>
+  buildMeasures.includes(text as BuildMeasure);
+const isDimension = (text: string | undefined): text is BuildDimension =>
+  buildDimensions.includes(text as BuildDimension);
 
-  if (!isMeasure(measure) || !isDimension(by)) return undefined;
+export const parseQuery = (text: string | undefined) => {
+  const parts = (text ?? "").split("~");
+
+  // The first format: measure~second measure~by~split.
+  if (parts.length === 4) {
+    const [measure, measure2, by, split] = parts;
+
+    if (!isMeasure(measure) || !isDimension(by)) return undefined;
+
+    return fitQuery({
+      values: [
+        newValue(measure, 0),
+        ...(isMeasure(measure2) ? [newValue(measure2, 1)] : []),
+      ],
+      by,
+      ...(isDimension(split) ? { split } : {}),
+    });
+  }
+  const [valuesText, by, split] = parts;
+  const values = (valuesText ?? "")
+    .split("_")
+    .flatMap((entry): BuildValue[] => {
+      const [measure, kind, axis] = entry.split("-");
+
+      return isMeasure(measure)
+        ? [
+            {
+              measure,
+              kind: kind === "l" ? "line" : "column",
+              axis: axis === "r" ? "right" : "left",
+            },
+          ]
+        : [];
+    });
+
+  if (!values.length || !isDimension(by)) return undefined;
 
   return fitQuery({
-    measure,
+    values,
     by,
-    ...(isMeasure(measure2) ? { measure2 } : {}),
     ...(isDimension(split) ? { split } : {}),
   });
 };

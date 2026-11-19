@@ -28,6 +28,8 @@ export type SourceMapOutline = {
   shapes: GeoCollection;
   width: number;
   labelSize?: number;
+  /** Drawn dashed, to tell the finest border from the coarser ones. */
+  dashed?: boolean;
 };
 
 /** The map under the areas: a pale street map, or satellite imagery. */

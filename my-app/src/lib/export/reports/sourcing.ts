@@ -18,6 +18,12 @@ import { thaiRegionLabel } from "@/src/core/domain/areas/regions";
 
 const topCount = 10;
 
+// The one sheet's columns, which every table shares: a rank, the names, then
+// the values (or, in the full lists, the other names before them).
+const sheetColumns = [8, 36, 16, 20, 14, 11, 11];
+// Charts sit right of the overview and top-10 tables (columns B to E).
+const chartColumn = 5;
+
 // Tons and quantity-weighted %DRC of several rows together.
 const combine = (rows: VolumeDrc[]): VolumeDrc => {
   const tons = rows.reduce((total, row) => total + row.tons, 0);
@@ -34,9 +40,9 @@ const combine = (rows: VolumeDrc[]): VolumeDrc => {
 };
 
 /**
- * Sourcing & DRC: totals and regions with their charts, the top suppliers
- * and provinces (in kg, as the source report), and full lists on their own
- * sheets.
+ * Sourcing & DRC on one sheet: totals and regions with their charts, the
+ * top suppliers and provinces (in kg, as the source report), then the full
+ * lists of both.
  */
 export const buildSourcingWorkbook = (
   report: SourcingReport,
@@ -45,7 +51,7 @@ export const buildSourcingWorkbook = (
   const t = text.sourcing;
   const workbook = createWorkbook();
   const charts: ChartSpec[] = [];
-  const sheet = addSheet(workbook, t.sheet, [36, 15, 11, 11, 3]);
+  const sheet = addSheet(workbook, t.sheet, sheetColumns);
   const share = (tons: number) =>
     report.total.tons ? tons / report.total.tons : null;
   let row = writeTitle(sheet, t.title, notes);
@@ -55,7 +61,7 @@ export const buildSourcingWorkbook = (
   row = writeTable(
     sheet,
     row,
-    1,
+    2,
     [
       { header: "" },
       { header: text.tons, format: formats.tonsDecimal },
@@ -72,7 +78,7 @@ export const buildSourcingWorkbook = (
   const regions = writeTable(
     sheet,
     row,
-    1,
+    2,
     [
       { header: t.region },
       { header: text.tons, format: formats.tonsDecimal },
@@ -99,7 +105,8 @@ export const buildSourcingWorkbook = (
   );
 
   if (report.regions.length) {
-    const names = columnRange(sheet, 1, regions.firstRow, regions.lastRow - 1);
+    const names = columnRange(sheet, 2, regions.firstRow, regions.lastRow - 1);
+    const tons = columnRange(sheet, 3, regions.firstRow, regions.lastRow - 1);
 
     charts.push(
       {
@@ -109,12 +116,7 @@ export const buildSourcingWorkbook = (
           {
             name: text.tons,
             categories: names,
-            values: columnRange(
-              sheet,
-              2,
-              regions.firstRow,
-              regions.lastRow - 1,
-            ),
+            values: tons,
             color: primaryColor,
           },
           {
@@ -122,7 +124,7 @@ export const buildSourcingWorkbook = (
             categories: names,
             values: columnRange(
               sheet,
-              3,
+              4,
               regions.firstRow,
               regions.lastRow - 1,
             ),
@@ -132,7 +134,12 @@ export const buildSourcingWorkbook = (
           },
         ],
         secondaryAxisFormat: "0%",
-        anchor: { col: 5, row: regionStart - 3, width: 10, height: 18 },
+        anchor: {
+          col: chartColumn,
+          row: regionStart - 3,
+          width: 10,
+          height: 18,
+        },
       },
       {
         title: t.shareChart,
@@ -141,17 +148,17 @@ export const buildSourcingWorkbook = (
           {
             name: text.tons,
             categories: names,
-            values: columnRange(
-              sheet,
-              2,
-              regions.firstRow,
-              regions.lastRow - 1,
-            ),
+            values: tons,
             color: primaryColor,
           },
         ],
         sliceColors: report.regions.map((_, index) => seriesColor(index)),
-        anchor: { col: 15, row: regionStart - 3, width: 8, height: 18 },
+        anchor: {
+          col: chartColumn + 10,
+          row: regionStart - 3,
+          width: 8,
+          height: 18,
+        },
       },
     );
   }
@@ -175,22 +182,25 @@ export const buildSourcingWorkbook = (
       row,
       1,
       [
+        { header: text.rank, align: "center" },
         { header: nameHeader },
         { header: text.kg, format: formats.kg },
         { header: text.drc, format: formats.percent },
         { header: text.share, format: formats.percent },
       ],
       [
-        ...top.map((item) => [
+        ...top.map((item, index) => [
+          index + 1,
           name(item),
           item.tons * 1000,
           item.drc,
           share(item.tons),
         ]),
         ...(rows.length > topCount
-          ? [[text.others, rest.tons * 1000, rest.drc, share(rest.tons)]]
+          ? [["", text.others, rest.tons * 1000, rest.drc, share(rest.tons)]]
           : []),
         [
+          "",
           text.grandTotal,
           report.total.tons * 1000,
           report.total.drc,
@@ -202,8 +212,9 @@ export const buildSourcingWorkbook = (
         banded: true,
       },
     );
+    const lastTop = table.firstRow + top.length - 1;
 
-    addDataBars(sheet, 2, table.firstRow, table.firstRow + top.length - 1);
+    addDataBars(sheet, 3, table.firstRow, lastTop);
     if (top.length)
       charts.push({
         title: chartTitle,
@@ -211,22 +222,12 @@ export const buildSourcingWorkbook = (
         series: [
           {
             name: text.kg,
-            categories: columnRange(
-              sheet,
-              1,
-              table.firstRow,
-              table.firstRow + top.length - 1,
-            ),
-            values: columnRange(
-              sheet,
-              2,
-              table.firstRow,
-              table.firstRow + top.length - 1,
-            ),
+            categories: columnRange(sheet, 2, table.firstRow, lastTop),
+            values: columnRange(sheet, 3, table.firstRow, lastTop),
             color: primaryColor,
           },
         ],
-        anchor: { col: 5, row: start - 1, width: 8, height: 16 },
+        anchor: { col: chartColumn, row: start - 1, width: 8, height: 16 },
       });
     row = Math.max(table.nextRow, start + 17);
   };
@@ -250,28 +251,24 @@ export const buildSourcingWorkbook = (
     provinceName,
   );
 
-  // Full lists.
-  const suppliers = addSheet(
-    workbook,
-    t.suppliersSheet,
-    [8, 14, 40, 14, 10, 10],
-  );
+  // Full lists, below the rest.
+  row = writeHeading(sheet, row + 1, t.suppliersSheet);
   const supplierTable = writeTable(
-    suppliers,
-    writeTitle(suppliers, `${t.title} – ${t.suppliersSheet}`, notes),
+    sheet,
+    row,
     1,
     [
       { header: text.rank, align: "center" },
-      { header: t.vendorCode },
       { header: t.supplier },
+      { header: t.vendorCode },
       { header: text.tons, format: formats.tonsDecimal },
       { header: text.drc, format: formats.percent },
       { header: text.share, format: formats.percent },
     ],
     report.vendors.map((item, index) => [
       index + 1,
-      item.vendorKey ?? text.notAvailable,
       item.vendor ?? text.notAvailable,
+      item.vendorKey ?? text.notAvailable,
       item.tons,
       item.drc,
       share(item.tons),
@@ -279,15 +276,11 @@ export const buildSourcingWorkbook = (
     { banded: true },
   );
 
-  addDataBars(suppliers, 4, supplierTable.firstRow, supplierTable.lastRow);
-  const provinces = addSheet(
-    workbook,
-    t.provincesSheet,
-    [8, 22, 22, 18, 14, 10, 10],
-  );
+  addDataBars(sheet, 4, supplierTable.firstRow, supplierTable.lastRow);
+  row = writeHeading(sheet, supplierTable.nextRow + 1, t.provincesSheet);
   const provinceTable = writeTable(
-    provinces,
-    writeTitle(provinces, `${t.title} – ${t.provincesSheet}`, notes),
+    sheet,
+    row,
     1,
     [
       { header: text.rank, align: "center" },
@@ -310,7 +303,7 @@ export const buildSourcingWorkbook = (
     { banded: true },
   );
 
-  addDataBars(provinces, 5, provinceTable.firstRow, provinceTable.lastRow);
+  addDataBars(sheet, 5, provinceTable.firstRow, provinceTable.lastRow);
 
   return { workbook, charts };
 };

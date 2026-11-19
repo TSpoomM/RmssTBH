@@ -227,6 +227,18 @@ export const mapDimensions: AnalysisDimension[] = [
   "district",
 ];
 
+/**
+ * The chart types any metric (or built chart) can also be drawn as, after
+ * its own: the free chart draws any data as these.
+ */
+export const freeChartTypes: AnalysisChartType[] = [
+  "area",
+  "stacked",
+  "percent",
+  "donut",
+  "scatter",
+];
+
 export const getMetricChartTypes = (
   metric: AnalysisMetricModel,
 ): AnalysisChartType[] => {
@@ -236,8 +248,8 @@ export const getMetricChartTypes = (
 
   if (metric.kind === "series") {
     return metric.additive
-      ? ["line", "column", "table", "kpi"]
-      : ["line", "table", "kpi"];
+      ? ["line", "column", "table", "kpi", ...freeChartTypes]
+      : ["line", "table", "kpi", ...freeChartTypes];
   }
 
   const map: AnalysisChartType[] = mapDimensions.includes(metric.dimension)
@@ -245,8 +257,17 @@ export const getMetricChartTypes = (
     : [];
 
   return metric.additive
-    ? ["bar", "column", "pie", ...map, "table", "kpi"]
-    : ["bar", "column", ...map, "table", "kpi"];
+    ? [
+        "bar",
+        "column",
+        "pie",
+        ...map,
+        "table",
+        "kpi",
+        "line",
+        ...freeChartTypes,
+      ]
+    : ["bar", "column", ...map, "table", "kpi", "line", ...freeChartTypes];
 };
 
 export const getDefaultChartType = (metric: AnalysisMetricModel) =>

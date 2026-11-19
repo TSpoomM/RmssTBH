@@ -36,6 +36,7 @@ export async function saveAnalysisView(
   try {
     await new AnalysisViewService().save(trimmedName, query);
     revalidatePath("/analysis");
+    revalidatePath("/reports");
 
     return { ok: true };
   } catch (error) {
@@ -58,6 +59,7 @@ export async function deleteAnalysisView(
   try {
     await new AnalysisViewService().delete(id);
     revalidatePath("/analysis");
+    revalidatePath("/reports");
 
     return { ok: true };
   } catch (error) {

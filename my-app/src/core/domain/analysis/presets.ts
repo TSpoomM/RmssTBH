@@ -86,6 +86,15 @@ export const analysisPresets: AnalysisPresetModel[] = [
       },
     ],
   },
+];
+
+/**
+ * The Excel reports of the reports page as views of this page: offered
+ * among the saved views as standard templates (opening one replaces the
+ * charts on the page), and downloaded in the same style from "Download
+ * Excel".
+ */
+export const analysisReportTemplates: AnalysisPresetModel[] = [
   // The reports page's Excel reports, as charts on the page; each downloads
   // in the same style from "Download Excel". Charts are built in the chart
   // builder wherever they can be, so each can be changed like any other;
@@ -98,7 +107,11 @@ export const analysisPresets: AnalysisPresetModel[] = [
     widgets: [
       {
         metricId: "custom",
-        query: { measure: "tons", by: "monthOfYear", split: "year" },
+        query: {
+          values: [{ measure: "tons", kind: "column", axis: "left" }],
+          by: "monthOfYear",
+          split: "year",
+        },
         chartType: "column",
         span: 4,
         settings: { height: "lg" },
@@ -126,34 +139,58 @@ export const analysisPresets: AnalysisPresetModel[] = [
       },
       {
         metricId: "custom",
-        query: { measure: "tons", measure2: "drc", by: "region" },
+        query: {
+          values: [
+            { measure: "tons", kind: "column", axis: "left" },
+            { measure: "drc", kind: "line", axis: "right" },
+          ],
+          by: "region",
+        },
         chartType: "combo",
         span: 4,
         settings: { height: "lg", dataLabels: true },
       },
       {
         metricId: "custom",
-        query: { measure: "tons", measure2: "drc", by: "vendor" },
+        query: {
+          values: [
+            { measure: "tons", kind: "column", axis: "left" },
+            { measure: "drc", kind: "line", axis: "right" },
+          ],
+          by: "vendor",
+        },
         chartType: "table",
         span: 3,
         settings: { title: "Top 10 Suppliers" },
       },
       {
         metricId: "custom",
-        query: { measure: "tons", measure2: "drc", by: "province" },
+        query: {
+          values: [
+            { measure: "tons", kind: "column", axis: "left" },
+            { measure: "drc", kind: "line", axis: "right" },
+          ],
+          by: "province",
+        },
         chartType: "table",
         span: 3,
         settings: { title: "Top 10 Sourcing" },
       },
       {
         metricId: "custom",
-        query: { measure: "tons", by: "region" },
+        query: {
+          values: [{ measure: "tons", kind: "column", axis: "left" }],
+          by: "region",
+        },
         chartType: "pie",
         span: 3,
       },
       {
         metricId: "custom",
-        query: { measure: "tons", by: "province" },
+        query: {
+          values: [{ measure: "tons", kind: "column", axis: "left" }],
+          by: "province",
+        },
         chartType: "map",
         span: 3,
         settings: { limit: 50 },
@@ -166,19 +203,30 @@ export const analysisPresets: AnalysisPresetModel[] = [
     widgets: [
       {
         metricId: "custom",
-        query: { measure: "tons", by: "month", split: "factory" },
+        query: {
+          values: [{ measure: "tons", kind: "column", axis: "left" }],
+          by: "month",
+          split: "factory",
+        },
         chartType: "column",
         span: 6,
       },
       {
         metricId: "custom",
-        query: { measure: "tons", by: "month", split: "factory" },
+        query: {
+          values: [{ measure: "tons", kind: "column", axis: "left" }],
+          by: "month",
+          split: "factory",
+        },
         chartType: "table",
         span: 4,
       },
       {
         metricId: "custom",
-        query: { measure: "tons", by: "factory" },
+        query: {
+          values: [{ measure: "tons", kind: "column", axis: "left" }],
+          by: "factory",
+        },
         chartType: "pie",
         span: 2,
       },
@@ -190,25 +238,42 @@ export const analysisPresets: AnalysisPresetModel[] = [
     widgets: [
       {
         metricId: "custom",
-        query: { measure: "drc", by: "month", split: "factory" },
+        query: {
+          values: [{ measure: "drc", kind: "column", axis: "left" }],
+          by: "month",
+          split: "factory",
+        },
         chartType: "line",
         span: 6,
       },
       {
         metricId: "custom",
-        query: { measure: "drc", by: "month", split: "region" },
+        query: {
+          values: [{ measure: "drc", kind: "column", axis: "left" }],
+          by: "month",
+          split: "region",
+        },
         chartType: "table",
         span: 6,
       },
       {
         metricId: "custom",
-        query: { measure: "drc", measure2: "tons", by: "factory" },
+        query: {
+          values: [
+            { measure: "drc", kind: "column", axis: "left" },
+            { measure: "tons", kind: "line", axis: "right" },
+          ],
+          by: "factory",
+        },
         chartType: "combo",
         span: 3,
       },
       {
         metricId: "custom",
-        query: { measure: "drc", by: "region" },
+        query: {
+          values: [{ measure: "drc", kind: "column", axis: "left" }],
+          by: "region",
+        },
         chartType: "map",
         span: 3,
       },

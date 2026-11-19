@@ -9,6 +9,10 @@ import type {
 import type { TrendPlotLine } from "@/src/lib/chartData";
 import type { LanguageMode } from "@/src/lib/navigation";
 import type { ReportChartProps } from "@/src/components/analysis/reportChartRenderer";
+import type {
+  FreeChartProps,
+  FreeChartType,
+} from "@/src/components/analysis/freeChartRenderer";
 
 import { Component } from "react";
 import dynamic from "next/dynamic";
@@ -37,6 +41,23 @@ const ReportChart = dynamic<ReportChartProps>(
     ),
   { ssr: false },
 );
+
+const FreeChart = dynamic<FreeChartProps>(
+  () =>
+    import("@/src/components/analysis/freeChartRenderer").then(
+      (module) => module.FreeChartRenderer,
+    ),
+  { ssr: false },
+);
+
+// Chart types only the free chart draws.
+const freeOnly = new Set<string>([
+  "area",
+  "stacked",
+  "percent",
+  "donut",
+  "scatter",
+]);
 
 type AnalysisChartViewProps = {
   dataset: AnalysisDataset;
@@ -132,28 +153,107 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     return lines;
   }
 
-  // Bars of the first value, the second as a line on its own axis.
+  // Several values together, as bars or lines. Each side (left, right) gets
+  // a Y axis per unit on it, titled with its values, so a count never reads
+  // off a percentage axis.
   private renderCombo(dataset: AnalysisSeriesDataset) {
     const { height, language, metric, widget } = this.props;
     const format = (unit: AnalysisMetricModel["unit"]) => (value: number) =>
       `${formatMetricValue({ ...metric, unit }, value, language)}${unit === "percent" ? "%" : ""}`;
-    const rightUnit =
-      dataset.series.find((entry) => entry.right)?.unit ?? metric.unit;
+    const axisKeys: string[] = [];
+    const axisNames = new Map<string, string[]>();
+    const axisOf = dataset.series.map((entry) => {
+      const key = `${entry.right ? "right" : "left"}:${entry.unit ?? metric.unit}`;
+
+      if (!axisKeys.includes(key)) axisKeys.push(key);
+      axisNames.set(key, [...(axisNames.get(key) ?? []), entry.name]);
+
+      return axisKeys.indexOf(key);
+    });
+    const axes = axisKeys.map((key) => {
+      const [side, unit] = key.split(":") as [
+        string,
+        AnalysisMetricModel["unit"],
+      ];
+
+      return {
+        opposite: side === "right",
+        format: format(unit),
+        title: axisKeys.length > 1 ? axisNames.get(key)!.join(", ") : undefined,
+      };
+    });
 
     return (
       <ReportChart
+        axes={axes}
         categories={dataset.categories}
         height={height}
         leftFormat={format(metric.unit)}
-        rightFormat={format(rightUnit)}
         series={dataset.series.map((entry, index) => ({
           name: entry.name,
           data: entry.data,
-          type: entry.right ? "line" : "column",
-          color: entry.right ? "var(--chart-3)" : `var(--chart-${index + 1})`,
-          right: entry.right,
+          type: entry.kind ?? (entry.right ? "line" : "column"),
+          color: `var(--chart-${index === 0 ? 1 : index + 2})`,
+          axis: axisOf[index],
           dataLabels: widget.settings.dataLabels,
         }))}
+      />
+    );
+  }
+
+  // Whether the chart type needs the free chart for this data: the types
+  // only it draws, and a line of a ranking, horizontal bars of a series or
+  // a pie of a series, which the themed charts do not.
+  private isFree(dataset: AnalysisDataset) {
+    const { chartType } = this.props.widget;
+
+    return (
+      freeOnly.has(chartType) ||
+      (dataset.kind === "ranking" && chartType === "line") ||
+      (dataset.kind === "series" &&
+        (chartType === "bar" || chartType === "pie"))
+    );
+  }
+
+  // Any ranking or series as categories and series, for the free chart.
+  private renderFree(dataset: AnalysisDataset) {
+    const { height, language, metric, widget } = this.props;
+
+    if (dataset.kind === "report") return null;
+    const series =
+      dataset.kind === "ranking"
+        ? [
+            {
+              name: getMetricLabel(metric, language),
+              data: dataset.items.map((item) => item.value),
+            },
+          ]
+        : dataset.series;
+    const units = series.map(
+      (entry) => ("unit" in entry ? entry.unit : undefined) ?? metric.unit,
+    );
+
+    return (
+      <FreeChart
+        categories={
+          dataset.kind === "ranking"
+            ? dataset.items.map((item) => item.name)
+            : dataset.categories
+        }
+        dataLabels={widget.settings.dataLabels}
+        format={(value, index) => {
+          const unit = units[index] ?? metric.unit;
+
+          return `${formatMetricValue({ ...metric, unit }, value, language)}${unit === "percent" ? "%" : ""}`;
+        }}
+        height={height}
+        plotLines={this.getPlotLines()}
+        series={series.map((entry) => ({
+          name: entry.name,
+          data: entry.data,
+          right: "right" in entry ? entry.right : undefined,
+        }))}
+        type={widget.chartType as FreeChartType}
       />
     );
   }
@@ -179,6 +279,10 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
 
     if (chartType === "kpi") {
       return this.renderKpi();
+    }
+
+    if (this.isFree(dataset)) {
+      return this.renderFree(dataset);
     }
 
     if (chartType === "table") {

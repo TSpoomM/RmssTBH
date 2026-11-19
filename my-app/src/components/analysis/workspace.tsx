@@ -10,7 +10,7 @@ import type {
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import { Download, Plus } from "lucide-react";
+import { Download, Plus, Presentation } from "lucide-react";
 
 import { Button } from "../ui/button";
 
@@ -28,7 +28,7 @@ import {
   AnalysisWorkspaceBar,
 } from "@/src/components/analysis/workspaceParts";
 import { getPresetLabel } from "@/src/components/analysis/presetPresentation";
-import { Select } from "@/src/components/ui/select";
+import { SearchSelect } from "@/src/components/analysis/searchSelect";
 import {
   DashboardNavigationContext,
   type DashboardNavigation,
@@ -75,7 +75,10 @@ type WorkspaceState = {
 // A new chart starts as volume by month, put together in the builder.
 const newChart = () =>
   createAnalysisWidget(customMetricId, {
-    query: { measure: "tons", by: "month" },
+    query: {
+      values: [{ measure: "tons", kind: "column", axis: "left" }],
+      by: "month",
+    },
   })!;
 
 class WorkspaceComponent extends Component<
@@ -240,6 +243,7 @@ class WorkspaceComponent extends Component<
       this.props;
     const { editor, presetPickerKey } = this.state;
     const t = getDictionary(language).analysis;
+    const reportsText = getDictionary(language).pages.reports;
     const isFull = items.length >= maxAnalysisWidgets;
 
     return (
@@ -272,7 +276,21 @@ class WorkspaceComponent extends Component<
               </a>
             ) : null}
             {items.length > 0 ? (
-              <Select
+              // The same charts as 16:9 slides, to save as a PDF.
+              <a
+                aria-disabled={isPending}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-accent px-4 text-sm font-bold text-accent transition-colors hover:bg-accent-soft aria-disabled:pointer-events-none aria-disabled:opacity-40"
+                href={`/slides?${currentSearch ? `${currentSearch}&` : ""}print=1`}
+                rel="noopener noreferrer"
+                target="_blank"
+                title={reportsText.pdfHint}
+              >
+                <Presentation size={17} />
+                {reportsText.pdf}
+              </a>
+            ) : null}
+            {items.length > 0 ? (
+              <SearchSelect
                 key={presetPickerKey}
                 bordered
                 aria-label={t.workspaceBar.addPreset}
@@ -280,6 +298,7 @@ class WorkspaceComponent extends Component<
                 borderRadius="lg"
                 className="w-56"
                 isDisabled={isFull}
+                language={language}
                 options={analysisPresets.map((preset) => ({
                   id: preset.id,
                   label: getPresetLabel(preset, language),

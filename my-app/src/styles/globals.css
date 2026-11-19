@@ -166,7 +166,7 @@ th .fsc-label {
      every pair of neighbours stays apart for colour-blind readers too
      (protan/deutan ΔE >= 16). Slot 5 (amber) is under 3:1 on white, so
      charts keep their tooltips and data labels for it. */
-  --chart-1: #14935a;
+  --chart-1: #16a34a;
   --chart-2: #2f6fe0;
   --chart-3: #ea6a2c;
   --chart-4: #c2459e;

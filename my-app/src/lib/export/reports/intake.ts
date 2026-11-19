@@ -31,7 +31,8 @@ const monthCells = (row: YearMonths | null) =>
 
 /**
  * RM Intake: monthly tons for every year under a chart of them with the
- * average line, the current year by rubber type, and a weekly sheet.
+ * average line, the current year by rubber type, then the weekly volume,
+ * all on one sheet.
  */
 export const buildIntakeWorkbook = (
   report: IntakeReport,
@@ -148,6 +149,7 @@ export const buildIntakeWorkbook = (
     },
   });
   const typeChartRow = types.nextRow;
+  const typeChartHeight = 18;
 
   charts.push({
     title: t.typeChart(current.year),
@@ -159,17 +161,15 @@ export const buildIntakeWorkbook = (
       values: rowRange(sheet, types.firstRow + index, 2, 13),
       color: typeColors[type.type],
     })),
-    anchor: { col: 0, row: typeChartRow, width: 14, height: 18 },
+    anchor: { col: 0, row: typeChartRow, width: 14, height: typeChartHeight },
   });
 
-  // Weekly volume of the current year.
-  const weekly = addSheet(workbook, t.weeklySheet, [13, 13, 13, 13, 8]);
-  const weeklyRow = writeTitle(weekly, t.weekly(current.year), [
-    ...notes,
-    ...lastDateNote,
-  ]);
+  // Weekly volume of the current year, below the rubber type chart on the
+  // same sheet, with its chart beside the table.
+  const weeklyStart = typeChartRow + typeChartHeight + 3;
+  const weeklyRow = writeHeading(sheet, weeklyStart, t.weekly(current.year));
   const weeks = writeTable(
-    weekly,
+    sheet,
     weeklyRow,
     1,
     [
@@ -189,7 +189,7 @@ export const buildIntakeWorkbook = (
     { banded: true },
   );
 
-  addDataBars(weekly, 3, weeks.firstRow, weeks.lastRow);
+  addDataBars(sheet, 3, weeks.firstRow, weeks.lastRow);
   if (report.weeks.length)
     charts.push({
       title: t.weeklyChart(current.year),
@@ -198,12 +198,12 @@ export const buildIntakeWorkbook = (
       series: [
         {
           name: t.perDay,
-          categories: columnRange(weekly, 1, weeks.firstRow, weeks.lastRow),
-          values: columnRange(weekly, 3, weeks.firstRow, weeks.lastRow),
+          categories: columnRange(sheet, 1, weeks.firstRow, weeks.lastRow),
+          values: columnRange(sheet, 3, weeks.firstRow, weeks.lastRow),
           color: primaryColor,
         },
       ],
-      anchor: { col: 6, row: weeklyRow - 1, width: 12, height: 22 },
+      anchor: { col: 6, row: weeklyStart - 1, width: 9, height: 22 },
     });
 
   return { workbook, charts };

@@ -7,7 +7,10 @@ import { Chart } from "@highcharts/react";
 
 import { highchartsChartColors } from "@/src/components/charts/column";
 
-/** One series of a report chart: bars, or a line (on the right axis if `right`). */
+/**
+ * One series of a report chart: bars or a line, on the right axis if
+ * `right`, or on its own axis by index into `axes`.
+ */
 export type ReportChartSeries = {
   name: string;
   data: (number | null)[];
@@ -17,7 +20,15 @@ export type ReportChartSeries = {
   faded?: boolean;
   dashed?: boolean;
   right?: boolean;
+  axis?: number;
   dataLabels?: boolean;
+};
+
+/** A Y axis: on the right if `opposite`, its values read by `format`. */
+export type ReportChartAxis = {
+  opposite: boolean;
+  format: (value: number) => string;
+  title?: string;
 };
 
 export type ReportChartProps = {
@@ -27,6 +38,8 @@ export type ReportChartProps = {
   /** How the left and right axes and the tooltip read a value. */
   leftFormat: (value: number) => string;
   rightFormat?: (value: number) => string;
+  /** Y axes of their own, one per unit, in place of left and right. */
+  axes?: ReportChartAxis[];
 };
 
 const axisLabelStyle = {
@@ -35,13 +48,32 @@ const axisLabelStyle = {
   fontWeight: "600",
 };
 
-// The reports' dashboards as charts: a year's months as columns side by
-// side with an average line over them, or regions as columns with their
-// %DRC as a line on a second axis.
+// The reports' dashboards as charts, and charts of several values: bars
+// and lines together, each value on the axis of its unit.
 export class ReportChartRenderer extends Component<ReportChartProps> {
+  // The axes: as given, or a left one and (where a series asks) a right one.
+  private getAxes(): ReportChartAxis[] {
+    const { axes, leftFormat, rightFormat, series } = this.props;
+
+    if (axes?.length) return axes;
+
+    return [
+      { opposite: false, format: leftFormat },
+      ...(series.some((entry) => entry.right)
+        ? [{ opposite: true, format: rightFormat ?? leftFormat }]
+        : []),
+    ];
+  }
+
+  private axisOf(entry: ReportChartSeries) {
+    return entry.axis ?? (entry.right ? 1 : 0);
+  }
+
   render() {
-    const { categories, height, leftFormat, rightFormat, series } = this.props;
-    const hasRight = series.some((entry) => entry.right);
+    const { categories, height, series } = this.props;
+    const axes = this.getAxes();
+    const formatOf = (entry: ReportChartSeries | undefined) =>
+      (axes[entry ? this.axisOf(entry) : 0] ?? axes[0]).format;
     const options: ChartOptions = {
       chart: {
         backgroundColor: "transparent",
@@ -65,33 +97,24 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
         lineColor: "var(--separator)",
         tickColor: "var(--separator)",
       },
-      yAxis: [
-        {
-          title: { text: "" },
-          gridLineColor: "var(--separator)",
-          labels: {
-            style: axisLabelStyle,
-            formatter() {
-              return leftFormat(Number(this.value));
-            },
+      yAxis: axes.map((axis, index) => ({
+        title: axis.title
+          ? {
+              text: axis.title,
+              style: { color: "var(--muted)", fontWeight: "700" },
+            }
+          : { text: "" },
+        opposite: axis.opposite,
+        // Only the first axis draws gridlines, so they do not cross.
+        gridLineWidth: index === 0 ? 1 : 0,
+        gridLineColor: "var(--separator)",
+        labels: {
+          style: axisLabelStyle,
+          formatter(this: { value: number | string }) {
+            return axis.format(Number(this.value));
           },
         },
-        ...(hasRight
-          ? [
-              {
-                title: { text: "" },
-                opposite: true,
-                gridLineWidth: 0,
-                labels: {
-                  style: axisLabelStyle,
-                  formatter(this: { value: number | string }) {
-                    return (rightFormat ?? leftFormat)(Number(this.value));
-                  },
-                },
-              },
-            ]
-          : []),
-      ],
+      })),
       tooltip: {
         shared: true,
         backgroundColor: "var(--surface)",
@@ -102,14 +125,10 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
 
           return [
             `<b>${String(this.x ?? points[0]?.key ?? "")}</b>`,
-            ...points.map((point) => {
-              const entry = series[point.series.index];
-              const format = entry?.right
-                ? (rightFormat ?? leftFormat)
-                : leftFormat;
-
-              return `<span style="color:${String(point.color)}">●</span> ${point.series.name}: <b>${format(Number(point.y))}</b>`;
-            }),
+            ...points.map(
+              (point) =>
+                `<span style="color:${String(point.color)}">●</span> ${point.series.name}: <b>${formatOf(series[point.series.index])(Number(point.y))}</b>`,
+            ),
           ].join("<br/>");
         },
       },
@@ -128,7 +147,7 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
         data: entry.data,
         color: entry.color ?? highchartsChartColors[index % 10],
         opacity: entry.faded ? 0.45 : 1,
-        yAxis: entry.right ? 1 : 0,
+        yAxis: Math.min(this.axisOf(entry), axes.length - 1),
         zIndex: entry.type === "line" ? 2 : 1,
         dashStyle: entry.dashed ? "ShortDot" : "Solid",
         lineWidth: entry.type === "line" ? 3 : undefined,
@@ -148,9 +167,7 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
               formatter(this: { y?: number | null }) {
                 return this.y === null || this.y === undefined
                   ? ""
-                  : (entry.right ? (rightFormat ?? leftFormat) : leftFormat)(
-                      this.y,
-                    );
+                  : formatOf(entry)(this.y);
               },
             }
           : { enabled: false },

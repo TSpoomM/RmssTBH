@@ -5,9 +5,44 @@ const th = {
   description:
     "ดาวน์โหลดรายงาน Excel พร้อมกราฟ ตามตัวกรองด้านบน (สาขา วัตถุดิบ ผู้ขาย พื้นที่ และช่วงวันที่)",
   download: "ดาวน์โหลด Excel",
+  pdf: "PDF สไลด์ 16:9",
+  pdfHint: "PDF แนวนอนขนาดสไลด์ PowerPoint (16:9): หน้าปก แล้วกราฟละหนึ่งหน้า",
+  slides: {
+    print: "บันทึกเป็น PDF",
+    close: "ปิด",
+    hint: "ในหน้าต่างพิมพ์ เลือกปลายทาง “บันทึกเป็น PDF” (Save as PDF) และปิด “ส่วนหัวและส่วนท้าย” จะได้ PDF 16:9 ขนาดเท่าสไลด์ PowerPoint",
+    analysisTitle: "รายงานวิเคราะห์",
+    charts: (count: number) => `${count} กราฟ`,
+    generatedAt: (date: string) => `สร้างเมื่อ ${date}`,
+    page: (page: number, total: number) => `${page} / ${total}`,
+    empty: "ไม่มีกราฟในรายงานนี้",
+  },
   allFilters: "ใช้ตัวกรองทั้งหมด",
   allYears: "ใช้ตัวกรองยกเว้นช่วงวันที่ เพราะเปรียบเทียบทุกปี",
   largeFile: "ไฟล์อาจใหญ่และใช้เวลาสักครู่ถ้าไม่ได้กรองข้อมูล",
+  templates: {
+    title: "รายงานที่สร้างเอง",
+    description:
+      "แม่แบบรายงานที่สร้างในหน้า “สร้างมุมมองของคุณ” ดาวน์โหลดเป็น Excel ได้ทันทีตามตัวกรองด้านบน",
+    meta: (charts: number, date: string) =>
+      `${charts} กราฟ · แก้ไขล่าสุด ${date}`,
+    more: (count: number) => `และอีก ${count} กราฟ`,
+    edit: "แก้ไข",
+    create: "สร้างแม่แบบรายงานใหม่",
+    createHint:
+      "เพิ่มกราฟที่ต้องการ ตั้งชื่อ แล้วกด “บันทึกเป็นรายงาน” รายงานจะมาอยู่ที่หน้านี้",
+  },
+  preview: {
+    open: "ดูบนเว็บ",
+    title: (name: string) => `ดูรายงาน: ${name}`,
+    templateHint:
+      "กราฟชุดเดียวกับที่จะอยู่ในไฟล์ Excel ตามตัวกรองด้านบน ตรวจดูก่อนแล้วค่อยดาวน์โหลด",
+    standardHint:
+      "ข้อมูลหลักของรายงานนี้ตามตัวกรองด้านบน ไฟล์ Excel จะมีตารางละเอียดเพิ่มเติม",
+    close: "ปิด",
+  },
+  standardTitle: "รายงานมาตรฐาน",
+  standardDescription: "รายงาน Excel สำเร็จรูปของระบบ",
   reports: {
     intake: {
       title: "RM Intake – ปริมาณการรับยาง",
@@ -87,7 +122,6 @@ const th = {
     },
     intake: {
       sheet: "RM Intake",
-      weeklySheet: "รายสัปดาห์",
       title: "ปริมาณการรับยาง – RM Intake (ตัน)",
       history: "ปริมาณรับยางรายเดือน (ตัน)",
       year: "ปี",
@@ -148,8 +182,6 @@ const th = {
     },
     quality: {
       sheet: "คุณภาพ",
-      provincesSheet: "คุณภาพรายจังหวัด",
-      suppliersSheet: "คุณภาพราย Supplier",
       title: "คุณภาพจากแล็บ",
       note: "ค่าเฉลี่ยถ่วงด้วยปริมาณ เฉพาะรายการที่มีผลแล็บ; DRC คือ %DRC ของบรรทัด (ปริมาณ / น้ำหนักรวม)",
       byRegion: "แยกตามภาค",
@@ -187,9 +219,44 @@ const en: typeof th = {
   description:
     "Download Excel reports with charts, using the filter above (branch, material, vendor, area and dates)",
   download: "Download Excel",
+  pdf: "PDF slides 16:9",
+  pdfHint:
+    "A landscape PDF at PowerPoint slide size (16:9): a cover, then one chart a page",
+  slides: {
+    print: "Save as PDF",
+    close: "Close",
+    hint: "In the print window, choose “Save as PDF” as the destination and turn off “Headers and footers” for a 16:9 PDF the size of a PowerPoint slide",
+    analysisTitle: "Analysis report",
+    charts: (count) => `${count} charts`,
+    generatedAt: (date) => `Generated ${date}`,
+    page: (page, total) => `${page} / ${total}`,
+    empty: "This report has no charts",
+  },
   allFilters: "Uses every filter",
   allYears: "Uses every filter except the dates, as it compares all years",
   largeFile: "May be large and take a moment without a filter",
+  templates: {
+    title: "Your report templates",
+    description:
+      "Report templates built on the “Build your view” page, downloaded as Excel under the filter above",
+    meta: (charts, date) => `${charts} charts · updated ${date}`,
+    more: (count) => `and ${count} more`,
+    edit: "Edit",
+    create: "Create a report template",
+    createHint:
+      "Add the charts you need, name it and press “Save as report”; it appears on this page",
+  },
+  preview: {
+    open: "View on the web",
+    title: (name) => `Report: ${name}`,
+    templateHint:
+      "The same charts the Excel file will hold, under the filter above; check them before downloading",
+    standardHint:
+      "The main figures of this report under the filter above; the Excel file adds its detailed tables",
+    close: "Close",
+  },
+  standardTitle: "Standard reports",
+  standardDescription: "The system's ready-made Excel reports",
   reports: {
     intake: {
       title: "RM Intake",
@@ -269,7 +336,6 @@ const en: typeof th = {
     },
     intake: {
       sheet: "RM Intake",
-      weeklySheet: "Weekly",
       title: "RM Intake Volume (MT)",
       history: "Monthly intake volume (MT)",
       year: "Year",
@@ -329,8 +395,6 @@ const en: typeof th = {
     },
     quality: {
       sheet: "Quality",
-      provincesSheet: "Quality by province",
-      suppliersSheet: "Quality by supplier",
       title: "Lab quality",
       note: "Quantity-weighted averages over lines with lab results; DRC is the line %DRC (quantity / gross weight)",
       byRegion: "By region",

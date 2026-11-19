@@ -21,10 +21,12 @@ export const getMetricLabel = (
   const b = t.builder;
 
   // "ปริมาณ (ตัน) จังหวัด แยกตามประเภทยาง", "… และ %DRC".
+  const [first, ...others] = query.values;
+
   return [
-    b.title(b.measures[query.measure], b.dimensions[query.by]),
-    query.split ? b.splitTitle(b.dimensions[query.split]) : "",
-    query.measure2 ? b.withTitle(b.measures[query.measure2]) : "",
+    b.title(b.measures[first.measure], b.dimensions[query.by]),
+    query.split ? b.splitTitle(b.splitNames[query.split]) : "",
+    ...others.map((value) => b.withTitle(b.measures[value.measure])),
   ].join("");
 };
 
@@ -38,11 +40,77 @@ export const getMetricDescription = (
   return metric.query ? "" : t.metrics[metric.id].description;
 };
 
+const dateLocale = { th: "th-TH", en: "en-GB" } as const;
+
+/**
+ * A chart's own filter in short, as its title ends: "H8 · ปี 2568", or
+ * null when it follows the page. A whole calendar year reads as the year.
+ */
+export const describeWidgetFilter = (
+  filter: AnalysisWidgetModel["settings"]["filter"],
+  language: LanguageMode,
+) => {
+  const t = getDictionary(language).analysis.widgetCard;
+  const parts: string[] = [];
+  const { factoryCodes, materialDescriptions, fromDate, toDate } = filter;
+  const day = (value: string) =>
+    new Date(`${value}T00:00:00`).toLocaleDateString(dateLocale[language], {
+      day: "numeric",
+      month: "short",
+      year: "2-digit",
+    });
+
+  if (factoryCodes?.length) parts.push(factoryCodes.join(", "));
+  if (materialDescriptions?.length) parts.push(materialDescriptions.join(", "));
+  if (
+    fromDate &&
+    toDate &&
+    fromDate.slice(0, 4) === toDate.slice(0, 4) &&
+    fromDate.endsWith("-01-01") &&
+    toDate.endsWith("-12-31")
+  ) {
+    parts.push(
+      t.year(Number(fromDate.slice(0, 4)) + (language === "th" ? 543 : 0)),
+    );
+  } else if (fromDate || toDate) {
+    parts.push(
+      `${fromDate ? day(fromDate) : "…"} – ${toDate ? day(toDate) : "…"}`,
+    );
+  }
+
+  return parts.length ? parts.join(" · ") : null;
+};
+
+/**
+ * A widget's title: its own, or its metric's. A ready-made series names
+ * how it is split and over what period when that differs from its usual
+ * one, so two monthly charts of the same metric read apart.
+ */
 export const getWidgetTitle = (
   widget: AnalysisWidgetModel,
   metric: AnalysisMetricModel,
   language: LanguageMode,
-) => widget.settings.title || getMetricLabel(metric, language);
+) => {
+  if (widget.settings.title) return widget.settings.title;
+  // Charts with their own filter say so, so they read apart.
+  const filterNote = describeWidgetFilter(widget.settings.filter, language);
+  const label = [getMetricLabel(metric, language), filterNote]
+    .filter(Boolean)
+    .join(" · ");
+
+  if (metric.query || metric.kind !== "series") return label;
+  const t = getDictionary(language).analysis;
+  const { period, split } = widget.settings;
+  const usualSplit = metric.splits?.[0];
+  const notes = [
+    period !== "month" ? t.periods[period] : null,
+    split !== usualSplit && (metric.splits?.length ?? 0) > 1
+      ? t.splits[split]
+      : null,
+  ].filter(Boolean);
+
+  return notes.length ? `${label} · ${notes.join(" · ")}` : label;
+};
 
 /** What the headline number means, e.g. "เดือนล่าสุด · ต.ค. 69". */
 export const getSummaryLabel = (

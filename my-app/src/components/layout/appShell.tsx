@@ -7,7 +7,8 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "@/src/components/layout/sidebar";
 
 // Pages that fill the whole screen on their own, without the sidebar.
-const fullScreenPaths = ["/login"];
+// Pages without the sidebar: the login, and the slides printed to PDF.
+const fullScreenPaths = ["/login", "/slides"];
 
 export function AppShell({
   children,

@@ -1,13 +1,16 @@
 "use client";
 
-import type { AnalysisViewModel } from "@/src/core/models/analysis";
+import type {
+  AnalysisPresetModel,
+  AnalysisViewModel,
+} from "@/src/core/models/analysis";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
 import clsx from "clsx";
 import { Bookmark, Check, LoaderCircle, Save, Trash2 } from "lucide-react";
 
-import { Select } from "@/src/components/ui/select";
+import { SearchSelect } from "@/src/components/analysis/searchSelect";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Toast } from "@/src/components/ui/toast";
@@ -16,7 +19,32 @@ import {
   type DashboardNavigation,
 } from "@/src/components/ui/dashboardNavigationContext";
 import { getDictionary } from "@/src/i18n/dictionary";
-import { sanitizeAnalysisQuery } from "@/src/lib/analysisQuery";
+import {
+  buildAnalysisQuery,
+  sanitizeAnalysisQuery,
+  widgetParamKey,
+} from "@/src/lib/analysisQuery";
+import { getPresetLabel } from "@/src/components/analysis/presetPresentation";
+import { analysisReportTemplates } from "@/src/core/domain/analysis/presets";
+import { presetToWidgets } from "@/src/core/domain/analysis/widgets";
+
+// A report template's charts under the page's current filter, as the
+// page's query string.
+const templateQuery = (
+  template: AnalysisPresetModel,
+  currentSearch: string,
+) => {
+  const params = new URLSearchParams(currentSearch);
+
+  params.delete(widgetParamKey);
+
+  return sanitizeAnalysisQuery(
+    buildAnalysisQuery(presetToWidgets(template.widgets), params),
+  );
+};
+
+const templateKey = (template: AnalysisPresetModel) =>
+  `template:${template.id}`;
 
 export type AnalysisViewActionResult =
   | { ok: true }
@@ -44,6 +72,7 @@ type SavedViewsComponentProps = AnalysisSavedViewsProps & {
   isPending: boolean;
   onDelete: (view: AnalysisViewModel) => Promise<boolean>;
   onLoad: (view: AnalysisViewModel) => void;
+  onLoadTemplate: (template: AnalysisPresetModel) => void;
   onSave: (name: string) => Promise<boolean>;
 };
 
@@ -52,10 +81,6 @@ type SavedViewsComponentState = {
   isSubmitting: boolean;
   name: string;
 };
-
-// The picker is an action menu: it always shows this entry, so picking the view
-// that is already open re-applies it instead of doing nothing.
-const loadViewKey = "__load__";
 
 const buttonClassName =
   "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-separator px-3.5 text-sm font-semibold text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-separator disabled:hover:text-muted";
@@ -82,6 +107,15 @@ class SavedViewsComponent extends Component<
     return this.props.savedViews.find((view) => view.query === query);
   }
 
+  // The report template the page shows, if its charts are a template's.
+  private getOpenTemplate() {
+    const query = sanitizeAnalysisQuery(this.props.currentSearch);
+
+    return analysisReportTemplates.find(
+      (template) => templateQuery(template, this.props.currentSearch) === query,
+    );
+  }
+
   private isBusy() {
     return (
       this.props.isDisabled || this.props.isPending || this.state.isSubmitting
@@ -89,11 +123,17 @@ class SavedViewsComponent extends Component<
   }
 
   private handleSelect = (key: string) => {
-    if (key === loadViewKey) {
+    this.setState({ isConfirmingDelete: false });
+
+    const template = analysisReportTemplates.find(
+      (item) => templateKey(item) === key,
+    );
+
+    if (template) {
+      this.props.onLoadTemplate(template);
+
       return;
     }
-
-    this.setState({ isConfirmingDelete: false });
 
     const view = this.props.savedViews.find((item) => String(item.id) === key);
 
@@ -190,29 +230,41 @@ class SavedViewsComponent extends Component<
     const { name } = this.state;
     const isBusy = this.isBusy();
     const openView = this.getOpenView();
+    const openTemplate = openView ? undefined : this.getOpenTemplate();
     const t = this.getT();
+    const { language } = this.props;
+    const openName =
+      openView?.name ??
+      (openTemplate ? getPresetLabel(openTemplate, language) : undefined);
 
     return (
       <div className="flex min-w-0 flex-col flex-wrap gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <Select
+        {/* An action menu: it keeps showing what is open, so picking the
+            view that is already open re-applies it. */}
+        <SearchSelect
           bordered
           aria-label={t.ariaLabel}
           borderColor="separator"
           borderRadius="lg"
-          className="min-w-0 sm:w-56"
+          className="min-w-0 sm:w-72"
           emptyContent={t.empty}
           isDisabled={isBusy}
+          language={language}
           options={[
-            {
-              id: loadViewKey,
-              label: openView ? t.viewing(openView.name) : t.loadPlaceholder,
-            },
+            // The standard report templates first; they cannot be deleted.
+            ...analysisReportTemplates.map((template) => ({
+              id: templateKey(template),
+              label: getPresetLabel(template, language),
+              description: t.template,
+            })),
             ...savedViews.map((view) => ({
               id: String(view.id),
               label: view.name,
+              description: t.savedByPeople,
             })),
           ]}
-          selectedKey={loadViewKey}
+          placeholder={openName ? t.viewing(openName) : t.loadPlaceholder}
+          selectedKey=""
           triggerClassName="bg-field-background"
           onSelectionChange={this.handleSelect}
         />
@@ -280,6 +332,20 @@ export class AnalysisSavedViews extends Component<
     this.context?.router.replace(`/analysis${view.query}`, { scroll: false });
   };
 
+  // Opens a report template: its charts replace the page's, under the
+  // page's filter.
+  private handleLoadTemplate = (template: AnalysisPresetModel) => {
+    const query = templateQuery(template, this.props.currentSearch);
+
+    if (sanitizeAnalysisQuery(this.props.currentSearch) === query) {
+      this.context?.router.refresh();
+
+      return;
+    }
+    this.setState({ isPending: true });
+    this.context?.router.replace(`/analysis${query}`, { scroll: false });
+  };
+
   private handleSave = async (name: string) => {
     const t = getDictionary(this.props.language).analysis.savedViews;
 
@@ -337,6 +403,7 @@ export class AnalysisSavedViews extends Component<
         isPending={this.state.isPending}
         onDelete={this.handleDelete}
         onLoad={this.handleLoad}
+        onLoadTemplate={this.handleLoadTemplate}
         onSave={this.handleSave}
       />
     );

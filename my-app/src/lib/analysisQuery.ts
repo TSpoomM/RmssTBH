@@ -228,6 +228,8 @@ const parseAnalysisWidget = (value: string): AnalysisWidgetModel | null => {
     return null;
   }
 
+  // Any chart type the metric (or built chart) can be drawn as, the free
+  // types included; anything else falls back to its default.
   const allowedCharts = getMetricChartTypes(metric);
 
   return {

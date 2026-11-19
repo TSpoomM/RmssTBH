@@ -2,17 +2,30 @@
 
 // Low to high volume, blue to orange.
 export const volumeColors = [
-  "#1e3a8a",
-  "#2563eb",
-  "#38bdf8",
-  "#fbbf24",
-  "#f97316",
+  // "#6EE7B7",
+  // "#10B981",
+  // "#2b9778",
+  // "#047857",
+  // "#022C22",
+  "#BFDBFE",
+  "#60A5FA",
+  "#3B82F6",
+  "#1D4ED8",
+  "#1E40AF",
+  // "#1e3a8a",
+  // "#2563eb",
+  // "#38bdf8",
+  // "#fbbf24",
+  // "#f97316",
 ];
 export const emptyColor = "#94a3b8";
 export const hoverColor = "#fde68a";
 // The map pin over the selected area, red so it stands out from the
 // blue-to-orange volume colours.
 export const pinColor = "#dc2626";
+// The bubbles to click to see what lies within an area: orange, apart from
+// the blue areas under them.
+export const bubbleColor = "#ea580c";
 
 // How opaque the areas are over the base map: areas with data clearly,
 // those without only faintly, so the base map shows through.
@@ -24,8 +37,8 @@ export const emptyOpacity = 0.18;
 export const borderWidths: Record<string, number> = {
   regions: 1.2,
   provinces: 0.9,
-  district: 0.5,
-  subdistrict: 0.25,
+  district: 0.7,
+  subdistrict: 0.5,
 };
 
 // Layers with more areas than this show a note while they redraw.

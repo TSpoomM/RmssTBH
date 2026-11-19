@@ -48,7 +48,14 @@ export type AnalysisChartType =
   | "map"
   | "report"
   // Bars of one value with a second value as a line on its own axis.
-  | "combo";
+  | "combo"
+  // Drawn by the free chart (see components/analysis/freeChartRenderer):
+  // any data, the way a spreadsheet draws a range.
+  | "area"
+  | "stacked"
+  | "percent"
+  | "donut"
+  | "scatter";
 
 export type AnalysisAggregate = "sum" | "avg" | "latest";
 
@@ -135,8 +142,10 @@ export type AnalysisSeriesDataset = AnalysisDatasetBase & {
     data: (number | null)[];
     /** A second value's unit, where it differs from the metric's. */
     unit?: AnalysisMetricUnit;
-    /** Drawn as a line on the right axis. */
+    /** On the right axis. */
     right?: boolean;
+    /** Drawn as bars or a line, in a chart of several values. */
+    kind?: "column" | "line";
   }[];
 };
 

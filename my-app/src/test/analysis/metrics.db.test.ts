@@ -103,7 +103,11 @@ describe.skipIf(!hasDb)("AnalysisMetricService — analysis page numbers", () =>
     ),
   )("builds $measure by $by split by $split", async (query) => {
     const dataset = await new Builder({}, "th").load(
-      { measure: query.measure, by: query.by, split: query.split },
+      {
+        values: [{ measure: query.measure, kind: "column", axis: "left" }],
+        by: query.by,
+        split: query.split,
+      },
       defaultWidgetSettings(metric("volume-monthly")),
     );
     const values =

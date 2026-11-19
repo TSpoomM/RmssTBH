@@ -286,7 +286,14 @@ const writeSeries = (
   if (widget.chartType === "table")
     return { nextRow: table.nextRow, minRows: 0 };
   const categories = columnRange(sheet, 2, table.firstRow, table.lastRow);
-  const isColumn = widget.chartType === "column";
+  // The free chart types export as the nearest Excel chart: bars (stacked
+  // for the stacked types) or lines.
+  const isStackedType =
+    widget.chartType === "stacked" || widget.chartType === "percent";
+  const isColumn =
+    widget.chartType === "column" ||
+    widget.chartType === "bar" ||
+    isStackedType;
   const isCombo = widget.chartType === "combo";
   const secondUnit = dataset.series.find((entry) => entry.right)?.unit;
 
@@ -297,9 +304,9 @@ const writeSeries = (
       name: entry.name,
       categories,
       values: columnRange(sheet, index + 3, table.firstRow, table.lastRow),
-      color: seriesColor(entry.right ? 2 : index),
+      color: seriesColor(index === 0 ? 0 : index + 1),
       kind: isCombo
-        ? entry.right
+        ? (entry.kind ?? (entry.right ? "line" : "column")) === "line"
           ? "line"
           : "bar"
         : isColumn
@@ -307,7 +314,7 @@ const writeSeries = (
           : "line",
       secondary: isCombo && entry.right,
     })),
-    stacked: isColumn && isStacked(widget, metric, dataset),
+    stacked: isStackedType || (isColumn && isStacked(widget, metric, dataset)),
     axisFormat: axisFormat(metric),
     ...(secondUnit
       ? { secondaryAxisFormat: axisFormat({ ...metric, unit: secondUnit }) }
@@ -362,9 +369,14 @@ const writeRanking = (
     return { nextRow: table.nextRow, minRows: 0 };
   const categories = columnRange(sheet, 2, table.firstRow, table.lastRow);
   const values = columnRange(sheet, 3, table.firstRow, table.lastRow);
-  const isPie = widget.chartType === "pie";
-  // Horizontal bars for a bar or map widget; one bar a row needs room.
-  const type = isPie ? "pie" : widget.chartType === "column" ? "column" : "bar";
+  const isPie = widget.chartType === "pie" || widget.chartType === "donut";
+  // Horizontal bars for a bar or map widget (and the free types without an
+  // Excel match); one bar a row needs room.
+  const type = isPie
+    ? "pie"
+    : ["column", "stacked", "percent"].includes(widget.chartType)
+      ? "column"
+      : "bar";
   const height =
     type === "bar"
       ? Math.max(chartHeight, Math.ceil(dataset.items.length * 1.1) + 4)

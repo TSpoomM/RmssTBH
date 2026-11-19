@@ -22,6 +22,7 @@ import { Checkbox } from "@/src/components/ui/checkbox";
 import { DatePicker } from "@/src/components/ui/datePicker";
 import { Input } from "@/src/components/ui/input";
 import { Select } from "@/src/components/ui/select";
+import { SearchSelect } from "@/src/components/analysis/searchSelect";
 import {
   analysisLimitOptions,
   getMetricSplits,
@@ -35,7 +36,15 @@ export type AnalysisFilterChoices = Pick<
 >;
 
 /** Chart types that draw axes, so reference lines and value labels apply. */
-const axisCharts: AnalysisChartType[] = ["line", "column", "bar"];
+const axisCharts: AnalysisChartType[] = [
+  "line",
+  "column",
+  "bar",
+  "area",
+  "stacked",
+  "percent",
+  "scatter",
+];
 
 /** One titled group of the editor's fields. */
 export const EditorSection = ({
@@ -56,20 +65,23 @@ export const EditorSection = ({
 
 /** A single choice from a list, as the editor's fields show it. */
 export const EditorSelect = ({
+  language,
   label,
   selectedKey,
   options,
   onChange,
 }: {
+  language: LanguageMode;
   label: string;
   selectedKey: string;
   options: { id: string; label: string }[];
   onChange: (value: string) => void;
 }) => (
-  <Select
+  <SearchSelect
     bordered
     borderColor="separator"
     label={label}
+    language={language}
     options={options}
     selectedKey={selectedKey}
     onSelectionChange={onChange}
@@ -124,6 +136,7 @@ export class DisplaySection extends Component<DisplaySectionProps> {
         >
           <EditorSelect
             label={isSeries ? t.editor.limitSeries : t.editor.limitRanking}
+            language={language}
             options={analysisLimitOptions.map((limit) => ({
               id: String(limit),
               label: t.editor.limitOption(limit),
@@ -134,6 +147,7 @@ export class DisplaySection extends Component<DisplaySectionProps> {
           {isSeries ? (
             <EditorSelect
               label={t.editor.period}
+              language={language}
               options={(["month", "quarter", "year"] as const).map((id) => ({
                 id,
                 label: t.periods[id],
@@ -148,6 +162,7 @@ export class DisplaySection extends Component<DisplaySectionProps> {
           ) : (
             <EditorSelect
               label={t.editor.sort}
+              language={language}
               options={(["desc", "asc", "name"] as const).map((id) => ({
                 id,
                 label: t.sorts[id],
@@ -161,6 +176,7 @@ export class DisplaySection extends Component<DisplaySectionProps> {
           {isSeries && splits.length > 1 ? (
             <EditorSelect
               label={t.editor.split}
+              language={language}
               options={splits.map((id) => ({ id, label: t.splits[id] }))}
               selectedKey={settings.split}
               onChange={(value) =>
@@ -171,6 +187,7 @@ export class DisplaySection extends Component<DisplaySectionProps> {
           {isSeries && chartType === "kpi" ? (
             <EditorSelect
               label={t.editor.summary}
+              language={language}
               options={summaries.map((id) => ({
                 id,
                 label:

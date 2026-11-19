@@ -35,6 +35,7 @@ import {
   isAdditiveMeasure,
   isTimeDimension,
   measureUnit,
+  primaryMeasure,
 } from "@/src/core/domain/analysis/builder";
 import {
   formatPeriodLabel,
@@ -101,16 +102,19 @@ const measureSql: Record<BuildMeasure, { part: string; whole: string }> = {
   lines: { part: `SUM(\`${lineCountColumnName}\`)`, whole: "1" },
 };
 
+// Each value's part and whole come back as part0/whole0, part1/whole1, ….
 type Row = RowDataPacket & {
   byKey: string | null;
   byLabel: string | null;
   splitKey: string | null;
   splitLabel: string | null;
-  part1: number | string | null;
-  whole1: number | string | null;
-  part2: number | string | null;
-  whole2: number | string | null;
+  [column: `part${number}` | `whole${number}`]: number | string | null;
 };
+
+const sumOf = (row: Row, index: number): Sum => ({
+  part: toNumber(row[`part${index}`]),
+  whole: toNumber(row[`whole${index}`]),
+});
 
 type Sum = { part: number; whole: number };
 
@@ -132,7 +136,7 @@ const maxSplits = 10;
  * Answers any chart put together in the editor with one grouped query over
  * the (filtered) purchase summary, then shapes the rows into the dataset the
  * chart draws: a ranking for one group of things, a series over time, split
- * or with a second value.
+ * by a second group, or several values drawn together.
  */
 export class AnalysisBuilderService extends MaterialQueryService {
   constructor(
@@ -148,14 +152,19 @@ export class AnalysisBuilderService extends MaterialQueryService {
   ): Promise<AnalysisDataset> {
     const by = dimensionSql[query.by];
     const split = query.split ? dimensionSql[query.split] : null;
-    const first = measureSql[query.measure];
-    const second = query.measure2 ? measureSql[query.measure2] : null;
+    const measure = primaryMeasure(query);
+    const first = measureSql[measure];
+    const valueColumns = query.values
+      .map(
+        (value, index) =>
+          `${measureSql[value.measure].part} AS part${index}, ${measureSql[value.measure].whole} AS whole${index}`,
+      )
+      .join(", ");
     const [[rows], [[total]], coder] = await Promise.all([
       this.query<Row[]>(`
         SELECT ${by.key} AS byKey, ${by.label(this.language)} AS byLabel,
           ${split ? `${split.key} AS splitKey, ${split.label(this.language)} AS splitLabel,` : "NULL AS splitKey, NULL AS splitLabel,"}
-          ${first.part} AS part1, ${first.whole} AS whole1,
-          ${second ? `${second.part} AS part2, ${second.whole} AS whole2` : "NULL AS part2, NULL AS whole2"}
+          ${valueColumns}
         FROM ${sourceToken}
         WHERE ${by.key} IS NOT NULL ${split ? `AND ${split.key} IS NOT NULL` : ""}
         GROUP BY byKey${split ? ", splitKey" : ""}
@@ -163,7 +172,7 @@ export class AnalysisBuilderService extends MaterialQueryService {
       // The headline number over everything, as the groups cannot always be
       // added up to it (distinct vendors).
       this.query<Row[]>(`
-        SELECT ${first.part} AS part1, ${first.whole} AS whole1
+        SELECT ${first.part} AS part0, ${first.whole} AS whole0
         FROM ${sourceToken}
         WHERE ${by.key} IS NOT NULL
       `),
@@ -174,10 +183,7 @@ export class AnalysisBuilderService extends MaterialQueryService {
             .catch(() => null)
         : Promise.resolve(null),
     ]);
-    const summary = valueOf(query.measure, {
-      part: toNumber(total?.part1),
-      whole: toNumber(total?.whole1),
-    });
+    const summary = total ? valueOf(measure, sumOf(total, 0)) : null;
     const labels = new Map<string, string>();
     const splitLabels = new Map<string, string>();
 
@@ -197,26 +203,20 @@ export class AnalysisBuilderService extends MaterialQueryService {
       }
     });
 
-    // Each group's sums by measure.
-    const sums = (pick: (row: Row) => string | null, measure: 1 | 2) => {
+    // Each group's sums of one value.
+    const sums = (pick: (row: Row) => string | null, index: number) => {
       const result = new Map<string, Sum>();
 
       rows.forEach((row) => {
         const key = pick(row);
 
         if (key === null) return;
-        result.set(
-          key,
-          add(result.get(key) ?? zero, {
-            part: toNumber(measure === 1 ? row.part1 : row.part2),
-            whole: toNumber(measure === 1 ? row.whole1 : row.whole2),
-          }),
-        );
+        result.set(key, add(result.get(key) ?? zero, sumOf(row, index)));
       });
 
       return result;
     };
-    const byTotals = sums((row) => row.byKey, 1);
+    const byTotals = sums((row) => row.byKey, 0);
     const entityCount = byTotals.size;
     // The groups compared, in time order or ranked as the widget asks.
     let keys = [...byTotals.keys()];
@@ -225,7 +225,7 @@ export class AnalysisBuilderService extends MaterialQueryService {
       keys.sort();
     } else {
       const value = (key: string) =>
-        valueOf(query.measure, byTotals.get(key)!) ?? -Infinity;
+        valueOf(measure, byTotals.get(key)!) ?? -Infinity;
 
       keys.sort((a, b) =>
         settings.sort === "name"
@@ -238,7 +238,11 @@ export class AnalysisBuilderService extends MaterialQueryService {
     }
     const categories = keys.map((key) => labels.get(key) ?? key);
 
-    if (!query.split && !query.measure2 && !isTimeDimension(query.by)) {
+    if (
+      !query.split &&
+      query.values.length === 1 &&
+      !isTimeDimension(query.by)
+    ) {
       return {
         kind: "ranking",
         items: keys.map((key) => {
@@ -253,7 +257,7 @@ export class AnalysisBuilderService extends MaterialQueryService {
 
           return {
             name: labels.get(key) ?? key,
-            value: valueOf(query.measure, byTotals.get(key)!) ?? 0,
+            value: valueOf(measure, byTotals.get(key)!) ?? 0,
             ...(code ? { code } : {}),
           };
         }),
@@ -263,52 +267,37 @@ export class AnalysisBuilderService extends MaterialQueryService {
     }
     const t = getDictionary(this.language).analysis;
 
-    if (query.measure2) {
-      const secondTotals = sums((row) => row.byKey, 2);
-
-      return {
-        kind: "series",
-        categories,
-        series: [
-          {
-            name: t.builder.measures[query.measure],
-            data: keys.map((key) => valueOf(query.measure, byTotals.get(key)!)),
-          },
-          {
-            name: t.builder.measures[query.measure2],
-            data: keys.map((key) =>
-              valueOf(query.measure2!, secondTotals.get(key) ?? zero),
-            ),
-            unit: measureUnit[query.measure2],
-            right: true,
-          },
-        ],
-        summary,
-        entityCount,
-      };
-    }
     if (!query.split) {
+      // A line or bars per value, each on its axis in its own unit.
       return {
         kind: "series",
         categories,
-        series: [
-          {
-            name: t.builder.measures[query.measure],
-            data: keys.map((key) => valueOf(query.measure, byTotals.get(key)!)),
-          },
-        ],
+        series: query.values.map((value, index) => {
+          const totals =
+            index === 0 ? byTotals : sums((row) => row.byKey, index);
+
+          return {
+            name: t.builder.measures[value.measure],
+            data: keys.map((key) =>
+              valueOf(value.measure, totals.get(key) ?? zero),
+            ),
+            unit: measureUnit[value.measure],
+            kind: value.kind,
+            right: value.axis === "right",
+          };
+        }),
         summary,
         entityCount,
       };
     }
     // One line (or stack) per split group, the largest first; over time the
     // widget's limit is how many lines, otherwise at most `maxSplits`.
-    const splitTotals = sums((row) => row.splitKey, 1);
+    const splitTotals = sums((row) => row.splitKey, 0);
     const splitKeys = [...splitTotals.keys()].sort((a, b) =>
       isTimeDimension(query.split)
         ? a.localeCompare(b)
-        : (valueOf(query.measure, splitTotals.get(b)!) ?? 0) -
-          (valueOf(query.measure, splitTotals.get(a)!) ?? 0),
+        : (valueOf(measure, splitTotals.get(b)!) ?? 0) -
+          (valueOf(measure, splitTotals.get(a)!) ?? 0),
     );
     const shown = splitKeys.slice(
       0,
@@ -322,16 +311,10 @@ export class AnalysisBuilderService extends MaterialQueryService {
       const splitKey = rest.has(row.splitKey) ? "\u0000others" : row.splitKey;
       const key = JSON.stringify([row.byKey, splitKey]);
 
-      cells.set(
-        key,
-        add(cells.get(key) ?? zero, {
-          part: toNumber(row.part1),
-          whole: toNumber(row.whole1),
-        }),
-      );
+      cells.set(key, add(cells.get(key) ?? zero, sumOf(row, 0)));
     });
     const withOthers =
-      rest.size && isAdditiveMeasure(query.measure)
+      rest.size && isAdditiveMeasure(measure)
         ? [...shown, "\u0000others"]
         : shown;
 
@@ -346,7 +329,7 @@ export class AnalysisBuilderService extends MaterialQueryService {
         data: keys.map((key) => {
           const cell = cells.get(JSON.stringify([key, splitKey]));
 
-          return cell ? valueOf(query.measure, cell) : null;
+          return cell ? valueOf(measure, cell) : null;
         }),
       })),
       summary,

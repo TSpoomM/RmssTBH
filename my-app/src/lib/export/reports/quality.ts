@@ -15,6 +15,9 @@ import {
 } from "@/src/lib/export/workbook";
 import { thaiRegionLabel } from "@/src/core/domain/areas/regions";
 
+// The most label columns a table has (province: name, local name, region).
+const labelSlots = 3;
+
 const chartTests = [
   { key: "pri", color: colors.series[1] },
   { key: "p0", color: colors.series[0] },
@@ -22,7 +25,7 @@ const chartTests = [
 
 /**
  * Lab test averages by region (with a PRI and P0 chart), by province and by
- * supplier, each with the overall averages as the total row.
+ * supplier on one sheet, each with the overall averages as the total row.
  */
 export const buildQualityWorkbook = (
   report: QualityReport,
@@ -40,19 +43,26 @@ export const buildQualityWorkbook = (
   const testValues = (row: QualityRow) =>
     report.tests.map((test) => row.averages[test.key] ?? null);
 
-  const writeSheet = (
-    name: string,
+  // One sheet holds the three tables. They have up to three label columns;
+  // a table with fewer merges its last label across the rest, so tons and
+  // the tests line up in the same columns all the way down.
+  const sheet = addSheet(workbook, t.sheet, [
+    26,
+    22,
+    22,
+    12,
+    ...report.tests.map(() => 9),
+  ]);
+  let row = writeTitle(sheet, t.title, [...notes, t.note]);
+
+  const writeSection = (
     heading: string,
     labelColumns: TableColumn[],
     rows: QualityRow[],
     labels: (row: QualityRow) => string[],
   ) => {
-    const sheet = addSheet(workbook, name, [
-      ...labelColumns.map(() => 26),
-      12,
-      ...report.tests.map(() => 9),
-    ]);
-    let row = writeTitle(sheet, t.title, [...notes, t.note]);
+    const padding = labelSlots - labelColumns.length;
+    const pad = () => Array.from({ length: padding }, () => "");
 
     row = writeHeading(sheet, row, heading);
     const table = writeTable(
@@ -61,18 +71,21 @@ export const buildQualityWorkbook = (
       1,
       [
         ...labelColumns,
+        ...pad().map(() => ({ header: "" })),
         { header: text.tons, format: formats.tonsDecimal },
         ...testColumns,
       ],
       [
         ...rows.map((item) => [
           ...labels(item),
+          ...pad(),
           item.tons,
           ...testValues(item),
         ]),
         [
           text.total,
           ...labelColumns.slice(1).map(() => ""),
+          ...pad(),
           report.total.tons,
           ...testValues(report.total),
         ],
@@ -80,20 +93,28 @@ export const buildQualityWorkbook = (
       { totalRows: [rows.length], banded: true },
     );
 
-    return { sheet, table };
+    if (padding) {
+      for (let line = table.headerRow; line <= table.lastRow; line += 1) {
+        sheet.mergeCells(line, labelColumns.length, line, labelSlots);
+      }
+    }
+    row = table.nextRow;
+
+    return table;
   };
 
-  const region = writeSheet(
-    t.sheet,
+  const region = writeSection(
     t.byRegion,
     [{ header: text.sourcing.region }],
     report.regions,
     (item) => [regionName(item.key)],
   );
 
+  // The PRI and P0 chart under the region table, before the next one.
   if (report.regions.length) {
-    const { sheet, table } = region;
-    const offset = 3;
+    const table = region;
+    const chartHeight = 16;
+    const offset = labelSlots + 2;
 
     charts.push({
       title: t.chart,
@@ -118,12 +139,12 @@ export const buildQualityWorkbook = (
         col: 0,
         row: table.nextRow,
         width: 8,
-        height: 16,
+        height: chartHeight,
       },
     });
+    row = table.nextRow + chartHeight + 2;
   }
-  writeSheet(
-    t.provincesSheet,
+  writeSection(
     t.byProvince,
     [
       { header: text.sourcing.province },
@@ -137,8 +158,7 @@ export const buildQualityWorkbook = (
       regionName(item.region),
     ],
   );
-  writeSheet(
-    t.suppliersSheet,
+  writeSection(
     t.bySupplier,
     [{ header: text.sourcing.vendorCode }, { header: text.sourcing.supplier }],
     report.vendors,

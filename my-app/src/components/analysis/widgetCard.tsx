@@ -14,10 +14,15 @@ import type { LanguageMode } from "@/src/lib/navigation";
 import { Component, type DragEvent, type KeyboardEvent } from "react";
 import clsx from "clsx";
 import {
+  ChartArea,
   ChartBar,
   ChartColumn,
+  ChartColumnStacked,
   ChartLine,
   ChartPie,
+  ChartScatter,
+  Donut,
+  Percent,
   Copy,
   Filter,
   GripVertical,
@@ -72,6 +77,11 @@ const chartTypeIcons: Record<AnalysisChartType, typeof ChartLine> = {
   map: MapIcon,
   report: FileSpreadsheet,
   combo: ChartNoAxesCombined,
+  area: ChartArea,
+  stacked: ChartColumnStacked,
+  percent: Percent,
+  donut: Donut,
+  scatter: ChartScatter,
 };
 
 // Full class names, so Tailwind keeps them.
@@ -128,7 +138,7 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
     return (
       <div
         aria-label={t.widgetCard.chartTypeAriaLabel}
-        className="inline-flex w-fit rounded-xl border border-separator bg-surface-secondary p-1"
+        className="inline-flex w-fit max-w-full flex-wrap rounded-xl border border-separator bg-surface-secondary p-1"
         role="group"
       >
         {getMetricChartTypes(metric).map((chartType) => {

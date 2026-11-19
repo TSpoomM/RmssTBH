@@ -35,9 +35,16 @@ export type SourceMapContent = {
   focus: SourceMapFocus;
 };
 
-/** The area the map is zoomed to, and the part pinned in it. */
+/** One step of the way down to the area shown: the country, a region, ... */
+export type SourceMapCrumb = {
+  label: string;
+  /** Goes back to this step; the last step has none. */
+  onClick?: () => void;
+};
+
+/** The way down to the area the map shows, and the part pinned in it. */
 export type SourceMapBadge = {
-  name: string;
+  crumbs: SourceMapCrumb[];
   pinnedName?: string;
   totalVolumeTon: number;
 };
@@ -50,7 +57,9 @@ type SourceMapFrameProps = {
   badge: SourceMapBadge | null;
   onSelect: (code: string) => void;
   onDrill: (code: string) => void;
-  onUserZoom: (widthMetres: number) => void;
+  onDrillUp: () => void;
+  /** Bubbles to click into each area. */
+  drillable: boolean;
   onShowCountry: () => void;
 };
 
@@ -78,6 +87,7 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
       >
         <SourceMapRenderer
           basemap={this.props.basemap}
+          drillable={this.props.drillable}
           failed={this.props.failed}
           focus={content.focus}
           height={mapHeight}
@@ -87,8 +97,8 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
           regions={content.regions}
           selectedCode={content.selectedCode}
           onDrill={this.props.onDrill}
+          onDrillUp={this.props.onDrillUp}
           onSelect={this.props.onSelect}
-          onUserZoom={this.props.onUserZoom}
         />
         {badge ? (
           <div className="absolute top-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-2 rounded-lg border border-accent bg-surface/95 py-1.5 pr-1.5 pl-3 shadow-sm backdrop-blur-sm">
@@ -97,9 +107,40 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
               size={16}
               strokeWidth={2.4}
             />
-            <span className="flex min-w-0 items-center gap-1 truncate text-sm">
-              <span className="text-muted">{t.mapFocusing}</span>
-              <span className="font-bold text-foreground">{badge.name}</span>
+            <nav
+              aria-label={t.mapTrail}
+              className="flex min-w-0 flex-wrap items-center gap-1 text-sm"
+            >
+              {badge.crumbs.map((crumb, index) => (
+                <span
+                  key={`${index}-${crumb.label}`}
+                  className="flex min-w-0 items-center gap-1"
+                >
+                  {index > 0 ? (
+                    <ChevronRight
+                      className="shrink-0 text-muted"
+                      size={14}
+                      strokeWidth={2.4}
+                    />
+                  ) : null}
+                  {crumb.onClick ? (
+                    <button
+                      className="truncate rounded px-1 font-semibold text-muted underline-offset-2 hover:bg-accent-soft hover:text-accent hover:underline"
+                      type="button"
+                      onClick={crumb.onClick}
+                    >
+                      {crumb.label}
+                    </button>
+                  ) : (
+                    <span
+                      aria-current="location"
+                      className="truncate px-1 font-bold text-foreground"
+                    >
+                      {crumb.label}
+                    </span>
+                  )}
+                </span>
+              ))}
               {badge.pinnedName ? (
                 <>
                   <ChevronRight
@@ -117,7 +158,7 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
                 {integerFormatter.format(badge.totalVolumeTon)}{" "}
                 {dictionary.charts.tonUnit}
               </span>
-            </span>
+            </nav>
             <button
               aria-label={t.mapShowCountry}
               className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-accent-soft hover:text-accent"
