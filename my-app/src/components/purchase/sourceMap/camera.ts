@@ -5,12 +5,16 @@ import { middle, unionBounds } from "./bounds";
 
 // How wide the map shows, in metres: when the page opens, around the area
 // with the most volume; and around an area (or a province's areas) picked,
-// whatever its level. A picked area shows at least `pickedWidth` across, and
-// a larger one (a province, a region) is zoomed out to fit, but never past
-// `pickedMaxWidth`, so every level zooms in about as far.
+// by its own size. A picked area shows `pickedRoom` times its width across,
+// so its neighbours and the pin's card show around it: a subdistrict zooms
+// in close, a province or region further out; never under `pickedMinWidth`
+// or past `pickedMaxWidth`.
 export const openingWidth = 275_000;
-export const pickedWidth = 250_000;
+export const pickedRoom = 2;
+export const pickedMinWidth = 20_000;
 export const pickedMaxWidth = 700_000;
+// A group (a whole region drilled into) may need to show further out.
+export const groupMaxWidth = 1_600_000;
 // Several areas together (a province's districts, a district's
 // subdistricts) are zoomed to fit, down to this width.
 export const groupMinWidth = 35_000;
@@ -24,14 +28,19 @@ const zoomForWidth = (map: MapLibreMap, metres: number, latitude: number) => {
   return Math.log2((earth * pixels) / (512 * metres));
 };
 
-// How wide the bounds are on the ground, along their wider side, in metres.
-const widthOf = ([west, south, east, north]: Bounds) => {
+// How wide the map must be on the ground (metres) to show the bounds, by
+// their width and by their height on a map of this shape: a tall province
+// on a wide map needs more width than its own.
+const widthToShow = (map: MapLibreMap, [west, south, east, north]: Bounds) => {
   const latitude = ((south + north) / 2) * (Math.PI / 180);
   const metresPerDegree = 111_320;
+  const container = map.getContainer();
+  const shape =
+    (container.clientWidth || 800) / Math.max(container.clientHeight || 600, 1);
 
   return Math.max(
     (east - west) * metresPerDegree * Math.cos(latitude),
-    (north - south) * metresPerDegree,
+    (north - south) * metresPerDegree * shape,
   );
 };
 
@@ -42,7 +51,7 @@ const widthOf = ([west, south, east, north]: Bounds) => {
  * - several areas: their middle;
  * - none: the whole country, or `openingWidth` across around `opening`
  *   (the area with the most volume) when the page first opens.
- * Picked areas show between `pickedWidth` and `pickedMaxWidth` across.
+ * One picked area shows `pickedRoom` times its width; several fit snugly.
  */
 export const moveCamera = (
   map: MapLibreMap,
@@ -75,13 +84,16 @@ export const moveCamera = (
       (shown.length === 1 ? pins.get(shown[0]) : undefined) ?? middle(target);
     // A little margin around the areas, within the picked range; a group
     // of areas (what the map drilled into) fits snugly.
-    const width = Math.min(
-      Math.max(
-        widthOf(target) * 1.15,
-        shown.length > 1 ? groupMinWidth : pickedWidth,
-      ),
-      pickedMaxWidth,
-    );
+    const width =
+      shown.length > 1
+        ? Math.min(
+            Math.max(widthToShow(map, target) * 1.2, groupMinWidth),
+            groupMaxWidth,
+          )
+        : Math.min(
+            Math.max(widthToShow(map, target) * pickedRoom, pickedMinWidth),
+            pickedMaxWidth,
+          );
 
     map.easeTo({
       center,
@@ -102,5 +114,9 @@ export const moveCamera = (
 
     return;
   }
-  map.fitBounds(unionBounds(all), { padding: 24, duration });
+  // Room at the top for the pins' cards over the northern provinces.
+  map.fitBounds(unionBounds(all), {
+    padding: { top: 64, bottom: 20, left: 24, right: 24 },
+    duration,
+  });
 };

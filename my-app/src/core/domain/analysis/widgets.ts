@@ -1,6 +1,5 @@
 import type {
   AnalysisMetricModel,
-  AnalysisSeriesDataset,
   AnalysisSplit,
 } from "@/src/core/models/analysis";
 import type {
@@ -28,7 +27,8 @@ import {
 // metric: its defaults, the settings a metric supports, and which widgets
 // share data. How widgets are written into the URL is in lib/analysisQuery.
 
-export const maxAnalysisWidgets = 12;
+// Up to a few pages of charts on the canvas.
+export const maxAnalysisWidgets = 24;
 export const analysisLimitOptions = [5, 10, 20, 50] as const;
 export const analysisSpanOptions: AnalysisWidgetSpan[] = [2, 3, 4, 6];
 export const maxAnalysisTitleLength = 80;
@@ -162,37 +162,58 @@ export const getWidgetDataKey = ({
     settings.filter,
   ]);
 
-/** The page filter with the widget's own filter fields laid over it. */
+/** The month counted back `months - 1` from `date`'s, as its first day. */
+const monthsBack = (date: string, months: number) => {
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7)) - (months - 1);
+  const start = new Date(Date.UTC(year, month - 1, 1));
+
+  return start.toISOString().slice(0, 10);
+};
+
+/** Choices of "the latest so many months" for a chart's own period. */
+export const lastMonthsOptions = [3, 6, 12] as const;
+
+/** A weekly chart shows this many months unless told otherwise. */
+export const weeklyDefaultMonths = 6;
+
+/** Whether a chart's own filter sets its period (else it follows the page). */
+export const hasOwnPeriod = (filter: AnalysisWidgetFilter) =>
+  Boolean(
+    filter.currentYear || filter.lastMonths || filter.fromDate || filter.toDate,
+  );
+
+/**
+ * The page filter with the widget's own filter fields laid over it. "The
+ * current year" and "the latest months" are counted from `latestDate` (the
+ * latest Document Date), and start later where the page's dates do.
+ */
 export const mergeWidgetFilter = (
   pageFilter: DashboardFilter,
   widgetFilter: AnalysisWidgetFilter,
+  latestDate?: string | null,
 ): DashboardFilter => {
   const merged = { ...pageFilter };
+  const { currentYear, lastMonths, ...ownFields } = widgetFilter;
 
-  (Object.keys(widgetFilter) as (keyof AnalysisWidgetFilter)[]).forEach(
-    (key) => {
-      const value = widgetFilter[key];
+  (Object.keys(ownFields) as (keyof typeof ownFields)[]).forEach((key) => {
+    const value = ownFields[key];
 
-      if (Array.isArray(value) ? value.length : value) {
-        Object.assign(merged, { [key]: value });
-      }
-    },
-  );
+    if (Array.isArray(value) ? value.length : value) {
+      Object.assign(merged, { [key]: value });
+    }
+  });
+  const start =
+    latestDate && lastMonths
+      ? monthsBack(latestDate, lastMonths)
+      : latestDate && currentYear
+        ? `${latestDate.slice(0, 4)}-01-01`
+        : null;
+
+  if (start) {
+    merged.fromDate =
+      merged.fromDate && merged.fromDate > start ? merged.fromDate : start;
+  }
 
   return merged;
 };
-
-/**
- * Whether a series' columns stack: several lines of a value that adds up,
- * unless they are years side by side.
- */
-export const isStacked = (
-  widget: AnalysisWidgetModel,
-  metric: AnalysisMetricModel,
-  dataset: AnalysisSeriesDataset,
-) =>
-  dataset.series.length > 1 &&
-  metric.additive &&
-  (widget.query
-    ? widget.query.split !== "year"
-    : widget.settings.split !== "year");

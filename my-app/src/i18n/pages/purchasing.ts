@@ -71,6 +71,9 @@ const th = {
     `แสดงเพิ่ม (${shown} / ${total})`,
   mapFocusing: "กำลังดู",
   mapTrail: "เส้นทางพื้นที่ที่กำลังดู",
+  mapTopOfRegion: (region: string) => `อันดับ 1 ${region}`,
+  mapTopPins: "หมุดอันดับ 1",
+  mapTopPinsHint: "เปิด/ปิดหมุดจังหวัดที่รับยางมากที่สุดของแต่ละภาค",
   mapRecenter: "กลับกึ่งกลาง",
   mapRecenterHint:
     "กลับไปที่จังหวัดที่ซูมไว้ล่าสุด (หรือทั้งประเทศ) และตั้งมุมกล้องใหม่",
@@ -171,6 +174,9 @@ const en: typeof th = {
   mapShowMore: (shown, total) => `Show more (${shown} / ${total})`,
   mapFocusing: "Viewing",
   mapTrail: "Area being viewed",
+  mapTopOfRegion: (region) => `Top in ${region}`,
+  mapTopPins: "Top pins",
+  mapTopPinsHint: "Show or hide each region's top province",
   mapRecenter: "Recenter",
   mapRecenterHint:
     "Back to the province last zoomed to (or the whole country), with the camera angle reset",

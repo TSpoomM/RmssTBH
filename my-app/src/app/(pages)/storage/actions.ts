@@ -18,6 +18,7 @@ import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasi
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
   parseStorageLimits,
+  parseStorageTolerances,
   parseStoragePriorities,
 } from "@/src/core/domain/storage/quality";
 
@@ -38,16 +39,18 @@ export async function saveCustomerGrade(
 ): Promise<CustomerGradeActionResult> {
   const t = getDictionary(language).pages.storage.actions;
   // Anyone can call a server action, so the arguments are checked, not trusted.
-  const { id, customer, grade, factoryCodes, limits, priorities } = (input ??
-    {}) as Partial<Record<keyof CustomerGradeInput, unknown>>;
+  const { id, customer, grade, factoryCodes, limits, tolerances, priorities } =
+    (input ?? {}) as Partial<Record<keyof CustomerGradeInput, unknown>>;
   const customerName = readText(customer, maxCustomerLength);
   const gradeName = readText(grade, maxGradeLength);
   const parsedLimits = parseStorageLimits(limits);
+  const parsedTolerances = parseStorageTolerances(tolerances);
   const codes = readCodes(factoryCodes);
 
   if (!customerName) return { ok: false, error: t.customerRequired };
   if (!gradeName) return { ok: false, error: t.gradeRequired };
   if (!parsedLimits) return { ok: false, error: t.invalidLimit };
+  if (!parsedTolerances) return { ok: false, error: t.invalidTolerance };
   if (id !== undefined && !isId(id)) return { ok: false, error: t.notFound };
 
   try {
@@ -68,6 +71,7 @@ export async function saveCustomerGrade(
       grade: gradeName,
       factoryCodes: codes,
       limits: parsedLimits,
+      tolerances: parsedTolerances,
       priorities: parseStoragePriorities(priorities),
     });
     revalidatePath("/storage");

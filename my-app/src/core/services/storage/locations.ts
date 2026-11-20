@@ -42,6 +42,7 @@ import {
 } from "@/src/core/domain/storage/mergedBatches";
 import {
   meetsStorageLimits,
+  storageOutsideSpec,
   storageQualityKeys,
   type StorageSearch,
 } from "@/src/core/domain/storage/quality";
@@ -210,6 +211,7 @@ export class StorageLocationService extends MaterialQueryService {
    */
   async search(
     search: Pick<StorageSearch, "limits" | "priorities"> & {
+      tolerances?: StorageSearch["tolerances"];
       factoryCodes?: string[];
     },
   ): Promise<{
@@ -223,9 +225,25 @@ export class StorageLocationService extends MaterialQueryService {
         (location.factoryCode !== null &&
           factoryCodes.includes(location.factoryCode)),
     );
-    const locations = all.filter((location) =>
-      meetsStorageLimits(location.averages, search.limits),
-    );
+    // A value outside a limit but within its tolerance still passes, marked
+    // with the qualities outside; those meeting the limits outright come
+    // first, each group in its usual order.
+    const passing = all
+      .filter((location) =>
+        meetsStorageLimits(location.averages, search.limits, search.tolerances),
+      )
+      .map((location) => {
+        const outsideSpec = storageOutsideSpec(
+          location.averages,
+          search.limits,
+        );
+
+        return outsideSpec.length ? { ...location, outsideSpec } : location;
+      });
+    const locations = [
+      ...passing.filter((location) => !location.outsideSpec),
+      ...passing.filter((location) => location.outsideSpec),
+    ];
 
     const recommend = (candidates: StorageLocationModel[]) =>
       recommendStorage(candidates, search.limits, search.priorities);

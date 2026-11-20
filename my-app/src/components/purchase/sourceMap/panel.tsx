@@ -8,6 +8,7 @@ import type { GeoLevel, GeoShapes } from "@/src/lib/geoShapes";
 import type {
   SourceMapBasemap,
   SourceMapFocus,
+  SourceMapMarker,
   SourceMapOutline,
 } from "@/src/components/purchase/sourceMap/renderer";
 import type { SourceMapBadge, SourceMapContent, SourceMapCrumb } from "./frame";
@@ -29,6 +30,7 @@ import {
   type Level,
   type PartRef,
 } from "./data";
+import { pinPointOf } from "./bounds";
 import { PartList, ProvinceList, RegionList } from "./lists";
 import { SourceMapFrame } from "./frame";
 import { AreaSummary, RegionSummary } from "./summary";
@@ -41,6 +43,7 @@ import {
   summarizeSourceAreas,
 } from "@/src/core/domain/areas/sources";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { integerFormatter } from "@/src/lib/formatters";
 import { loadGeo } from "@/src/lib/geoShapes";
 
 type SourceMapPanelProps = {
@@ -71,11 +74,16 @@ type SourceMapPanelState = {
   level: Level;
   basemap: SourceMapBasemap;
   display: SourceMapDisplay;
+  // Whether each region's top province is pinned.
+  showTopPins: boolean;
   shapes: Partial<GeoShapes>;
   shapesFailed: boolean;
   // How many rows the whole-country lists show; more on request.
   partLimit: number;
 };
+
+// Where the top-province pins' on/off choice is kept in the browser.
+const topPinsStorageKey = "rmss.sourceMap.topPins";
 
 // Rows a whole-country list shows at first, and adds per "show more".
 const partPage = 100;
@@ -116,6 +124,7 @@ export class SourceMapPanel extends Component<
     cameraId: 0,
     level: "region",
     basemap: "light",
+    showTopPins: true,
     display: "map",
     shapes: {},
     shapesFailed: false,
@@ -131,7 +140,30 @@ export class SourceMapPanel extends Component<
   componentDidMount() {
     this.isMounted = true;
     this.loadShapes();
+    // The last choice in this browser; on when there is none (or it cannot
+    // be read).
+    try {
+      if (window.localStorage.getItem(topPinsStorageKey) === "off") {
+        this.setState({ showTopPins: false });
+      }
+    } catch {
+      // Storage blocked: keep the default.
+    }
   }
+
+  private toggleTopPins = () => {
+    const showTopPins = !this.state.showTopPins;
+
+    this.setState({ showTopPins });
+    try {
+      window.localStorage.setItem(
+        topPinsStorageKey,
+        showTopPins ? "on" : "off",
+      );
+    } catch {
+      // Storage blocked: the choice lasts until the page closes.
+    }
+  };
 
   componentWillUnmount() {
     this.isMounted = false;
@@ -571,6 +603,7 @@ export class SourceMapPanel extends Component<
           // Pinned only once picked, so the bubbles stay clear.
           selectedCode: focusRegion,
           focus: focus(focusRegion ? [focusRegion] : null),
+          markers: this.state.showTopPins ? this.getTopMarkers(null) : [],
         };
       }
     }
@@ -638,7 +671,71 @@ export class SourceMapPanel extends Component<
       focus: focus(
         focusCode ? [focusCode] : scopeCodes ? [...scopeCodes] : null,
       ),
+      markers: this.state.showTopPins
+        ? this.getTopMarkers(scope?.region.code ?? null)
+        : [],
     };
+  }
+
+  private topMarkerCache?: {
+    key: string;
+    markers: SourceMapMarker[];
+  };
+
+  /**
+   * A pin on each region's province with the most volume, named with its
+   * region and volume; only `region`'s when one is drilled into. Worked
+   * out once per data, shapes and language.
+   */
+  private getTopMarkers(region: string | null): SourceMapMarker[] {
+    const shapes = this.state.shapes.provinces;
+    const places = this.data.places();
+
+    if (!shapes || !places) return [];
+    const t = getDictionary(this.props.language).pages.purchasing;
+    const tonUnit = getDictionary(this.props.language).charts.tonUnit;
+    const regions = this.data.regions();
+    const key = JSON.stringify([
+      region,
+      this.props.language,
+      regions.map((item) => [item.code, item.provinces[0]?.name]),
+      this.data.total(),
+    ]);
+
+    if (this.topMarkerCache?.key === key) return this.topMarkerCache.markers;
+    const names = this.data.names();
+    const provinceNames = new Map(
+      this.data
+        .provinces()
+        .map((province) => [provinceKey(province.name), province.name]),
+    );
+    const markers = regions.flatMap((item): SourceMapMarker[] => {
+      const top = item.provinces[0];
+
+      if ((region && item.code !== region) || !top?.name) return [];
+      const name = provinceNames.get(provinceKey(top.name));
+      const code = name ? places.places.get(name)?.code : undefined;
+      const feature = code
+        ? shapes.features.find((entry) => entry.properties.name === code)
+        : undefined;
+
+      if (!name || !feature) return [];
+
+      return [
+        {
+          key: item.code,
+          point: pinPointOf(feature.geometry),
+          lines: [
+            t.mapTopOfRegion(item.name),
+            `${t.mapPinProvince} ${names.province(name) ?? name} · ${integerFormatter.format(top.totalVolumeTon)} ${tonUnit}`,
+          ],
+        },
+      ];
+    });
+
+    this.topMarkerCache = { key, markers };
+
+    return markers;
   }
 
   // The way down to what the map shows, each step a link back to it: the
@@ -946,12 +1043,14 @@ export class SourceMapPanel extends Component<
                 basemap={this.state.basemap}
                 display={this.state.display}
                 language={language}
+                showTopPins={this.state.showTopPins}
                 onBasemapChange={(basemap) => this.setState({ basemap })}
                 onDisplayChange={(display) => this.setState({ display })}
                 onRecenter={() =>
                   this.setState((state) => ({ cameraId: state.cameraId + 1 }))
                 }
                 onShowCountry={this.drillToCountry}
+                onToggleTopPins={this.toggleTopPins}
               />
               {isChart ? (
                 <SourceMapChart

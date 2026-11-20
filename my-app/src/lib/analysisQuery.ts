@@ -4,6 +4,10 @@ import type {
   AnalysisSplit,
 } from "@/src/core/models/analysis";
 import type {
+  AnalysisCanvasModel,
+  AnalysisTextAlign,
+  AnalysisTextBox,
+  AnalysisTextStyle,
   AnalysisWidgetFilter,
   AnalysisWidgetModel,
   AnalysisWidgetSettings,
@@ -29,6 +33,18 @@ import {
   resolveWidgetMetric,
 } from "@/src/core/domain/analysis/widgets";
 import {
+  canvasTextAligns,
+  canvasTextStyles,
+  canvasThemes,
+  defaultCanvas,
+  maxCanvasPages,
+  maxCanvasTextLength,
+  maxCanvasTexts,
+  minTextSize,
+  parseFrame,
+  serializeFrame,
+} from "@/src/core/domain/analysis/canvas";
+import {
   buildFilterQuery,
   maxFilterValues,
   parseFilterRecord,
@@ -45,7 +61,7 @@ const summaries = ["latest", "average", "total"] as const;
 const heights = ["sm", "md", "lg"] as const;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
-const pick = <T extends string>(
+const pickOption = <T extends string>(
   options: readonly T[],
   value: string | undefined,
 ) => options.find((option) => option === value);
@@ -123,6 +139,8 @@ const serializeSettings = (
     ],
     ["from", filter.fromDate],
     ["to", filter.toDate],
+    ["y", filter.currentYear ? "1" : undefined],
+    ["lm", filter.lastMonths ? String(filter.lastMonths) : undefined],
   ];
 
   return entries
@@ -166,27 +184,33 @@ const parseSettings = (
   if (materials.length) filter.materialDescriptions = materials;
   if (date(raw.get("from"))) filter.fromDate = raw.get("from");
   if (date(raw.get("to"))) filter.toDate = raw.get("to");
+  if (raw.get("y") === "1") filter.currentYear = true;
+  const lastMonths = Number(raw.get("lm"));
+
+  if (Number.isInteger(lastMonths) && lastMonths >= 1 && lastMonths <= 36) {
+    filter.lastMonths = lastMonths;
+  }
 
   return fitWidgetSettings(metric, {
     title: decode(raw.get("n"))?.slice(0, maxAnalysisTitleLength) || undefined,
     ...(analysisLimitOptions.some((option) => option === limit)
       ? { limit }
       : {}),
-    ...(pick(sortOrders, raw.get("s"))
-      ? { sort: pick(sortOrders, raw.get("s")) }
+    ...(pickOption(sortOrders, raw.get("s"))
+      ? { sort: pickOption(sortOrders, raw.get("s")) }
       : {}),
-    ...(pick(periods, raw.get("p"))
-      ? { period: pick(periods, raw.get("p")) }
+    ...(pickOption(periods, raw.get("p"))
+      ? { period: pickOption(periods, raw.get("p")) }
       : {}),
     ...(raw.has("g") ? { split: raw.get("g") as AnalysisSplit } : {}),
-    ...(pick(summaries, raw.get("k"))
-      ? { summary: pick(summaries, raw.get("k")) }
+    ...(pickOption(summaries, raw.get("k"))
+      ? { summary: pickOption(summaries, raw.get("k")) }
       : {}),
     ...(raw.has("d") ? { dataLabels: raw.get("d") === "1" } : {}),
     averageLine: raw.get("a") === "1",
     target: raw.has("t") && Number.isFinite(target) ? target : undefined,
-    ...(pick(heights, raw.get("h"))
-      ? { height: pick(heights, raw.get("h")) }
+    ...(pickOption(heights, raw.get("h"))
+      ? { height: pickOption(heights, raw.get("h")) }
       : {}),
     filter,
   });
@@ -198,6 +222,7 @@ export const serializeAnalysisWidget = (widget: AnalysisWidgetModel) => {
   const settings = [
     widget.query ? `q=${serializeQuery(widget.query)}` : "",
     metric ? serializeSettings(metric, widget.settings) : "",
+    widget.frame ? `xy=${serializeFrame(widget.frame)}` : "",
   ]
     .filter(Boolean)
     .join(";");
@@ -231,8 +256,10 @@ const parseAnalysisWidget = (value: string): AnalysisWidgetModel | null => {
   // Any chart type the metric (or built chart) can be drawn as, the free
   // types included; anything else falls back to its default.
   const allowedCharts = getMetricChartTypes(metric);
+  const frame = parseFrame(/(?:^|;)xy=([^;]*)/.exec(settingsText)?.[1]);
 
   return {
+    ...(frame ? { frame } : {}),
     metricId: metric.id,
     ...(query ? { query } : {}),
     chartType: allowedCharts.includes(chartType as AnalysisChartType)
@@ -258,6 +285,7 @@ export const parseAnalysisWidgets = (
 export const buildAnalysisQuery = (
   widgets: AnalysisWidgetModel[],
   baseParams?: URLSearchParams,
+  canvas?: AnalysisCanvasModel,
 ) => {
   const params = new URLSearchParams(baseParams);
 
@@ -267,6 +295,7 @@ export const buildAnalysisQuery = (
     .forEach((widget) =>
       params.append(widgetParamKey, serializeAnalysisWidget(widget)),
     );
+  if (canvas) writeCanvas(params, canvas);
 
   const query = params.toString();
 
@@ -279,7 +308,8 @@ export const sanitizeAnalysisQuery = (search: string) => {
   const params = new URLSearchParams(
     search.startsWith("?") ? search.slice(1) : search,
   );
-  const filter = parseFilterRecord(searchParamsToRecord(params));
+  const record = searchParamsToRecord(params);
+  const filter = parseFilterRecord(record);
   const widgets = parseAnalysisWidgets(params.getAll(widgetParamKey));
   const filterQuery = buildFilterQuery(filter);
 
@@ -288,5 +318,95 @@ export const sanitizeAnalysisQuery = (search: string) => {
     new URLSearchParams(
       filterQuery.startsWith("?") ? filterQuery.slice(1) : "",
     ),
+    parseAnalysisCanvas(record),
   );
+};
+
+// The canvas in the URL: each text one `tx` (`frame~style-align~words`),
+// and the page count and theme only where they differ from the default.
+export const canvasParamKeys = {
+  texts: "tx",
+  pages: "pages",
+  theme: "theme",
+} as const;
+
+const textStyleCodes: Record<AnalysisTextStyle, string> = {
+  title: "t",
+  heading: "h",
+  body: "b",
+  note: "n",
+};
+const textAlignCodes: Record<AnalysisTextAlign, string> = {
+  left: "l",
+  center: "c",
+  right: "r",
+};
+
+export const serializeTextBox = ({
+  frame,
+  text,
+  style,
+  align,
+}: AnalysisTextBox) =>
+  `${serializeFrame(frame)}~${textStyleCodes[style]}${textAlignCodes[align]}~${encodeURIComponent(text)}`;
+
+export const parseTextBox = (value: string): AnalysisTextBox | null => {
+  const [frameText, codes = "", ...words] = value.split("~");
+  const frame = parseFrame(frameText, minTextSize);
+  const style = canvasTextStyles.find(
+    (item) => textStyleCodes[item] === codes[0],
+  );
+  const align =
+    canvasTextAligns.find((item) => textAlignCodes[item] === codes[1]) ??
+    "left";
+  let text = "";
+
+  try {
+    text = decodeURIComponent(words.join("~"));
+  } catch {
+    return null;
+  }
+
+  return frame && style
+    ? { frame, style, align, text: text.slice(0, maxCanvasTextLength) }
+    : null;
+};
+
+export const parseAnalysisCanvas = (
+  record: Record<string, string | string[] | undefined>,
+): AnalysisCanvasModel => {
+  const all = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value : value ? [value] : [];
+  const one = (value: string | string[] | undefined) => all(value)[0];
+  const pages = Number(one(record[canvasParamKeys.pages]));
+  const theme = canvasThemes.find(
+    (item) => item === one(record[canvasParamKeys.theme]),
+  );
+
+  return {
+    pages:
+      Number.isInteger(pages) && pages >= 1
+        ? Math.min(pages, maxCanvasPages)
+        : defaultCanvas.pages,
+    theme: theme ?? defaultCanvas.theme,
+    texts: all(record[canvasParamKeys.texts])
+      .map(parseTextBox)
+      .filter((text): text is AnalysisTextBox => text !== null)
+      .slice(0, maxCanvasTexts),
+  };
+};
+
+const writeCanvas = (params: URLSearchParams, canvas: AnalysisCanvasModel) => {
+  Object.values(canvasParamKeys).forEach((key) => params.delete(key));
+  canvas.texts
+    .slice(0, maxCanvasTexts)
+    .forEach((text) =>
+      params.append(canvasParamKeys.texts, serializeTextBox(text)),
+    );
+  if (canvas.pages > 1) {
+    params.set(canvasParamKeys.pages, String(canvas.pages));
+  }
+  if (canvas.theme !== defaultCanvas.theme) {
+    params.set(canvasParamKeys.theme, canvas.theme);
+  }
 };

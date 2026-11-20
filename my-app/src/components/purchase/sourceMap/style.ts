@@ -26,6 +26,8 @@ export const pinColor = "#dc2626";
 // The bubbles to click to see what lies within an area: orange, apart from
 // the blue areas under them.
 export const bubbleColor = "#ea580c";
+// Each region's top province: amber, apart from the red selected pin.
+export const topPinColor = "#d97706";
 
 // How opaque the areas are over the base map: areas with data clearly,
 // those without only faintly, so the base map shows through.

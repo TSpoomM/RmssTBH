@@ -31,11 +31,18 @@ export default async function StoragePage({ searchParams }: PageProps) {
     new PurchasingSummaryService().getFilterOptions(),
   ]);
   const search = parseStorageSearch(params);
-  const { locations, recommendations } =
-    await new StorageLocationService().search({
-      ...search,
-      factoryCodes: approvedFactoryCodes(grades, search.gradeId),
-    });
+  const found = await new StorageLocationService().search({
+    ...search,
+    factoryCodes: approvedFactoryCodes(grades, search.gradeId),
+  });
+  // Ponds none of whose batches appear in the purchase lines have no
+  // factory to file them under, so the page leaves them out.
+  const locations = found.locations.filter(
+    (location) => location.factoryCode !== null,
+  );
+  const recommendations = found.recommendations.filter(
+    ({ location }) => location.factoryCode !== null,
+  );
 
   return (
     <StoragePageView

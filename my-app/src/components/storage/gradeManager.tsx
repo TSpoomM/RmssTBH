@@ -12,6 +12,7 @@ import { CircleAlert, LoaderCircle, Save, X } from "lucide-react";
 
 import {
   draftLimits,
+  draftTolerances,
   GradeForm,
   gradeFormId,
   toDraft,
@@ -88,9 +89,15 @@ export class CustomerGradeManager extends Component<
     const { draft } = this.state;
     const t = this.getText();
     const limits = draftLimits(draft);
+    const tolerances = draftTolerances(draft);
 
     if (!limits) {
       this.setState({ error: t.actions.invalidLimit });
+
+      return;
+    }
+    if (!tolerances) {
+      this.setState({ error: t.actions.invalidTolerance });
 
       return;
     }
@@ -103,6 +110,7 @@ export class CustomerGradeManager extends Component<
             grade: draft.grade,
             factoryCodes: draft.factoryCodes,
             limits,
+            tolerances,
             priorities: draft.priorities,
           },
           this.props.language,

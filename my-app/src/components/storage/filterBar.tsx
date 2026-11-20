@@ -24,6 +24,7 @@ import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
   parseStorageLimits,
+  parseStorageTolerances,
   storageGradeLimits,
   storageGradeKeys,
   storageQualityLabels,
@@ -48,8 +49,9 @@ type StorageFilterBarViewProps = StorageFilterBarProps & {
 };
 
 /** The search being edited: limits stay as typed until it is applied. */
-type FilterDraft = Omit<StorageSearch, "limits"> & {
+type FilterDraft = Omit<StorageSearch, "limits" | "tolerances"> & {
   limits: Record<string, string>;
+  tolerances: Record<string, string>;
 };
 
 type StorageFilterBarState = { draft: FilterDraft; error: string };
@@ -70,9 +72,15 @@ const toLimitTexts = (limits: StorageSearch["limits"]) =>
     ]),
   );
 
+const toToleranceTexts = (tolerances: StorageSearch["tolerances"]) =>
+  Object.fromEntries(
+    storageGradeKeys.map((key) => [key, tolerances[key]?.toString() ?? ""]),
+  );
+
 const toDraft = (search: StorageSearch): FilterDraft => ({
   ...search,
   limits: toLimitTexts(search.limits),
+  tolerances: toToleranceTexts(search.tolerances),
 });
 
 const fieldClassName = "gap-1.5 [&_label]:text-sm [&_label]:font-semibold";
@@ -134,6 +142,7 @@ class StorageFilterBarView extends Component<
       gradeId: grade.id,
       priorities: grade.priorities,
       limits: toLimitTexts(grade.limits),
+      tolerances: toToleranceTexts(grade.tolerances),
     });
   };
 
@@ -145,13 +154,27 @@ class StorageFilterBarView extends Component<
       return text ? [{ ...field, value: Number(text) }] : [];
     });
     const limits = parseStorageLimits(typed);
+    const tolerances = parseStorageTolerances(
+      Object.fromEntries(
+        storageGradeKeys.flatMap((key) => {
+          const text = draft.tolerances[key]?.trim() ?? "";
+
+          return text ? [[key, Number(text)]] : [];
+        }),
+      ),
+    );
 
     if (!limits) {
       this.setState({ error: this.getText().filter.invalidLimit });
 
       return;
     }
-    this.props.onApply(buildStorageQuery({ ...draft, limits }));
+    if (!tolerances) {
+      this.setState({ error: this.getText().actions.invalidTolerance });
+
+      return;
+    }
+    this.props.onApply(buildStorageQuery({ ...draft, limits, tolerances }));
   };
 
   private clear = () => {
@@ -269,7 +292,7 @@ class StorageFilterBarView extends Component<
             {grade ? t.filter.fromGrade(grade.grade) : t.filter.qualityHint}
           </span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {storageGradeKeys.map((quality) => {
             const minKey = storageLimitParamKey({ key: quality, bound: "min" });
             const maxKey = storageLimitParamKey({ key: quality, bound: "max" });
@@ -283,9 +306,17 @@ class StorageFilterBarView extends Component<
                 maxPlaceholder={t.max}
                 min={draft.limits[minKey]}
                 minPlaceholder={t.min}
+                text={t.range}
+                tolerance={draft.tolerances[quality]}
+                toleranceLabel={t.toleranceLabel}
                 onChange={({ min, max }) =>
                   this.setDraft({
                     limits: { ...draft.limits, [minKey]: min, [maxKey]: max },
+                  })
+                }
+                onToleranceChange={(tolerance) =>
+                  this.setDraft({
+                    tolerances: { ...draft.tolerances, [quality]: tolerance },
                   })
                 }
               />

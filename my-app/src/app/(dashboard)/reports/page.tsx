@@ -64,11 +64,14 @@ export default async function ReportsPage({
     return `/reports?${query}`;
   };
   // The report as 16:9 slides, its print window opening once drawn.
-  const slidesHref = (key: string) => {
+  // "print" opens the print window, "images" downloads 16:9 images.
+  const slidesHref = (key: string, action: "print" | "images") => {
     const query = new URLSearchParams(filterParams);
 
     query.set(previewParamKey, key);
-    query.set("print", "1");
+    query.set(action, "1");
+    // The image is the whole report on one 16:9 frame.
+    if (action === "images") query.set("layout", "board");
 
     return `/slides?${query}`;
   };
@@ -129,16 +132,20 @@ export default async function ReportsPage({
       preview = {
         name: view?.name ?? t.reports[standard!].title,
         isStandard: !view,
+        // The reports comparing years use every year, as their Excel does.
         items: await AnalysisMetricService.loadWidgets(
           widgets,
-          filter,
+          standard === "intake" || standard === "branches"
+            ? { ...filter, fromDate: undefined, toDate: undefined }
+            : filter,
           language,
         ),
         downloadHref: view
           ? `/api/analysis/export${buildAnalysisQuery(widgets, filterParams)}`
           : `/api/export/${standard}${filterQuery}`,
         closeHref: `/reports${filterQuery}`,
-        slidesHref: slidesHref(previewKey),
+        slidesHref: slidesHref(previewKey, "print"),
+        imagesHref: slidesHref(previewKey, "images"),
       };
     }
   }

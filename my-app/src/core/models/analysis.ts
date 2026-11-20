@@ -142,6 +142,8 @@ export type AnalysisSeriesDataset = AnalysisDatasetBase & {
     data: (number | null)[];
     /** A second value's unit, where it differs from the metric's. */
     unit?: AnalysisMetricUnit;
+    /** Whether the value adds up (tons do; an average or a count of days does not). */
+    additive?: boolean;
     /** On the right axis. */
     right?: boolean;
     /** Drawn as bars or a line, in a chart of several values. */
@@ -189,6 +191,16 @@ export type AnalysisWidgetFilter = {
   materialDescriptions?: string[];
   fromDate?: string;
   toDate?: string;
+  /**
+   * Only the current year (the latest year with data), within the page's
+   * dates; it moves on with the data, as the reports' "this year" does.
+   */
+  currentYear?: boolean;
+  /**
+   * Only the latest so many months, counted back from the month of the
+   * latest data (6: that month and the five before it).
+   */
+  lastMonths?: number;
 };
 
 export type AnalysisWidgetSettings = {
@@ -214,6 +226,43 @@ export type AnalysisWidgetModel = {
   chartType: AnalysisChartType;
   span: AnalysisWidgetSpan;
   settings: AnalysisWidgetSettings;
+  /** Where it sits on the canvas; laid out automatically while unset. */
+  frame?: AnalysisFrame;
+};
+
+/**
+ * A box on a 16:9 canvas page (1280 × 720 pixels), in steps of 10 pixels:
+ * a page is 128 steps across and 72 down. Pages count from 0.
+ */
+export type AnalysisFrame = {
+  page: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+export type AnalysisTextStyle = "title" | "heading" | "body" | "note";
+
+export type AnalysisTextAlign = "left" | "center" | "right";
+
+/** Words placed on the canvas: a title, a heading, a paragraph or a note. */
+export type AnalysisTextBox = {
+  frame: AnalysisFrame;
+  text: string;
+  style: AnalysisTextStyle;
+  align: AnalysisTextAlign;
+};
+
+/** The look of every page: its background, cards and title colours. */
+export type AnalysisCanvasTheme = "forest" | "clean" | "ocean";
+
+/** The canvas around the charts: its pages, look and words. */
+export type AnalysisCanvasModel = {
+  /** Pages, at least as many as the elements on them need. */
+  pages: number;
+  theme: AnalysisCanvasTheme;
+  texts: AnalysisTextBox[];
 };
 
 export type AnalysisWidgetView = {

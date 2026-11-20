@@ -16,6 +16,7 @@ import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Input } from "@/src/components/ui/input";
 import {
   defaultStoragePriorities,
+  parseStorageTolerances,
   storageGradeKeys,
   storageGradeLimits,
   storageQualityLabels,
@@ -31,6 +32,8 @@ export type GradeDraft = {
   priorities: StorageQualityKey[];
   /** Typed text per limit, keyed by `limitId`. */
   limits: Record<string, string>;
+  /** Typed tolerance per quality. */
+  tolerances: Record<string, string>;
 };
 
 export const limitId = ({ key, bound }: Omit<StorageQualityLimit, "value">) =>
@@ -51,7 +54,25 @@ export const toDraft = (grade?: CustomerGradeModel): GradeDraft => ({
         ?.value.toString() ?? "",
     ]),
   ),
+  tolerances: Object.fromEntries(
+    storageGradeKeys.map((key) => [
+      key,
+      grade?.tolerances[key]?.toString() ?? "",
+    ]),
+  ),
 });
+
+/** The draft's tolerances as numbers; null when one is not zero or more. */
+export const draftTolerances = (draft: GradeDraft) =>
+  parseStorageTolerances(
+    Object.fromEntries(
+      storageGradeKeys.flatMap((key) => {
+        const text = draft.tolerances[key]?.trim() ?? "";
+
+        return text ? [[key, Number(text)]] : [];
+      }),
+    ),
+  );
 
 /** The draft's limits as numbers; null when one is not a number. */
 export const draftLimits = (draft: GradeDraft) => {
@@ -179,6 +200,9 @@ export class GradeForm extends Component<GradeFormProps> {
                 maxPlaceholder={t.max}
                 min={draft.limits[limitId({ key, bound: "min" })]}
                 minPlaceholder={t.min}
+                text={t.range}
+                tolerance={draft.tolerances[key]}
+                toleranceLabel={t.toleranceLabel}
                 onChange={({ min, max }) =>
                   onChange({
                     limits: {
@@ -186,6 +210,11 @@ export class GradeForm extends Component<GradeFormProps> {
                       [limitId({ key, bound: "min" })]: min,
                       [limitId({ key, bound: "max" })]: max,
                     },
+                  })
+                }
+                onToleranceChange={(tolerance) =>
+                  onChange({
+                    tolerances: { ...draft.tolerances, [key]: tolerance },
                   })
                 }
               />

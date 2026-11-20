@@ -14,6 +14,18 @@ const th = {
     `มีข้อมูลคุณภาพ ${count} จาก ${total} Batch`,
   noQuality: (count: string) => `ไม่มีข้อมูลคุณภาพ ${count} Batch`,
   unknownFactory: "บ่อที่ไม่มียาง",
+  toleranceLabel: "ยอมคลาดเคลื่อน",
+  range: {
+    none: "ไม่กำหนด",
+    passes: (range: string) => `ผ่านเมื่อ ${range}`,
+    toleranceNeedsLimit: "ใส่ค่าต่ำสุดหรือสูงสุดก่อน",
+    noTolerance: "ไม่มี",
+  },
+  withinTolerance: {
+    badge: "ผ่านด้วย ±",
+    hint: (qualities: string) =>
+      `${qualities} อยู่นอกสเปค แต่ไม่เกินค่าที่ยอมให้เลื่อนได้ (±) ของเกรด`,
+  },
   closing: {
     badge: "กำลังปิดบ่อ",
     system: (locations: string) => `ในระบบอยู่ที่ ${locations}`,
@@ -79,6 +91,11 @@ const th = {
   group: {
     all: "ทั้งหมด",
     closing: "บ่อที่ปิดอยู่ (PS00)",
+    multiHint: "กดเลือกได้หลายโรงงาน",
+    modeLabel: "แสดงบ่อ",
+    modeAll: "ทุกบ่อ",
+    noClosing: "ไม่มีบ่อที่ปิดอยู่ในโรงงานที่เลือก",
+    selected: (count: number) => `เลือก ${count} โรงงาน`,
     approvedOnly: (factories: string) =>
       `เฉพาะบ่อของโรงงานที่ approve: ${factories}`,
   },
@@ -107,7 +124,7 @@ const th = {
     approvedOnly: "ค้นหาเฉพาะบ่อของโรงงานเหล่านี้",
     quality: "คุณภาพ",
     qualityHint:
-      "เทียบกับค่าเฉลี่ยของบ่อ (ถ่วงตามปริมาณคงเหลือ) ใส่ช่องเดียวเป็น ≥ หรือ ≤ ใส่ทั้งสองช่องเป็นช่วง เว้นว่างช่องที่ไม่ใช้",
+      "เทียบกับค่าเฉลี่ยของบ่อ (ถ่วงตามปริมาณคงเหลือ) · ใส่เฉพาะค่าที่ต้องการ",
     fromGrade: (grade: string) =>
       `เติมจาก grade ${grade} แล้ว ปรับได้ · เทียบกับค่าเฉลี่ยของบ่อ`,
     apply: "ค้นหา",
@@ -129,7 +146,7 @@ const th = {
     searchFactory: "ค้นหาโรงงาน…",
     limits: "เกณฑ์คุณภาพ",
     limitsHint:
-      "ใส่เป็นช่วง ต่ำสุด – สูงสุด ใส่แค่ช่องต่ำสุดเป็น ≥ ใส่แค่ช่องสูงสุดเป็น ≤ เว้นว่างทั้งสองช่องถ้าไม่ใช้",
+      "ใส่เฉพาะค่าที่ต้องการ: ต่ำสุด (≥), สูงสุด (≤) หรือทั้งคู่ · ยอมคลาดเคลื่อน (±) ใช้หน่วยเดียวกับค่านั้น",
     save: "บันทึก",
     cancelEdit: "ยกเลิกการแก้ไข",
     close: "ปิด",
@@ -147,6 +164,7 @@ const th = {
     factoryRequired:
       "กรุณาเลือก Factory approve อย่างน้อย 1 โรงงานจากข้อมูลการรับยาง",
     invalidLimit: "เกณฑ์คุณภาพต้องเป็นตัวเลข และค่าต่ำสุดต้องไม่เกินค่าสูงสุด",
+    invalidTolerance: "ค่า ± ต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป",
     duplicate: "Customer นี้มี grade ชื่อนี้อยู่แล้ว",
     notFound: "ไม่พบ grade นี้ อาจถูกลบไปแล้ว",
     saveFailed: "บันทึก grade ไม่สำเร็จ",
@@ -168,6 +186,18 @@ const en: typeof th = {
   withQuality: (count, total) =>
     `${count} of ${total} batches have quality data`,
   noQuality: (count) => `${count} batches without quality data`,
+  toleranceLabel: "Accepted deviation",
+  range: {
+    none: "Any",
+    passes: (range) => `Passes at ${range}`,
+    toleranceNeedsLimit: "Set a minimum or maximum first",
+    noTolerance: "None",
+  },
+  withinTolerance: {
+    badge: "Passes by ±",
+    hint: (qualities) =>
+      `${qualities} outside the spec, within the grade's accepted deviation (±)`,
+  },
   unknownFactory: "tubeless pond",
   closing: {
     badge: "Closing",
@@ -234,6 +264,11 @@ const en: typeof th = {
   group: {
     all: "All",
     closing: "Closing (PS00)",
+    multiHint: "Pick as many factories as you like",
+    modeLabel: "Ponds shown",
+    modeAll: "Every pond",
+    noClosing: "No closing ponds in the factories picked",
+    selected: (count) => `${count} factories selected`,
     approvedOnly: (factories) =>
       `Only locations of approving factories: ${factories}`,
   },
@@ -285,7 +320,7 @@ const en: typeof th = {
     searchFactory: "Search factories…",
     limits: "Quality limits",
     limitsHint:
-      "Enter a range, min – max. Only a min means ≥, only a max means ≤; leave both empty when unused.",
+      "Fill only what you need: a minimum (≥), a maximum (≤) or both · the accepted deviation (±) is in the same unit",
     save: "Save",
     cancelEdit: "Cancel editing",
     close: "Close",
@@ -302,6 +337,7 @@ const en: typeof th = {
     factoryRequired: "Approve at least one factory found in the purchase data",
     invalidLimit:
       "Quality limits must be numbers, with each minimum at most its maximum",
+    invalidTolerance: "Each ± must be a number of 0 or more",
     duplicate: "This customer already has a grade with this name",
     notFound: "This grade was not found; it may have been deleted",
     saveFailed: "Saving the grade failed",

@@ -16,6 +16,7 @@ import {
   Droplets,
   FilePlus2,
   FlaskConical,
+  ImageDown,
   LayoutTemplate,
   Map as MapIcon,
   Pencil,
@@ -52,6 +53,8 @@ export type ReportPreview = {
   closeHref: string;
   /** The report as 16:9 slides, to save as a PDF for PowerPoint. */
   slidesHref: string;
+  /** The same slides as 16:9 PNG images, in a zip file. */
+  imagesHref: string;
 };
 
 const icons: Record<ReportKey, LucideIcon> = {
@@ -146,6 +149,16 @@ export class ReportsPageView extends Component<ReportsPageViewProps> {
             >
               <Presentation aria-hidden size={16} />
               {t.pdf}
+            </a>
+            <a
+              className={previewClassName}
+              href={preview.imagesHref}
+              rel="noopener noreferrer"
+              target="_blank"
+              title={t.imagesHint}
+            >
+              <ImageDown aria-hidden size={16} />
+              {t.images}
             </a>
             <Link
               className={editClassName}

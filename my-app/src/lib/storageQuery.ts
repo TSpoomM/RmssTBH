@@ -4,6 +4,8 @@ import {
   defaultStoragePriorities,
   parseStorageLimits,
   parseStoragePriorities,
+  parseStorageTolerances,
+  storageGradeKeys,
   storageGradeLimits,
   type StorageSearch,
 } from "@/src/core/domain/storage/quality";
@@ -22,6 +24,9 @@ export const storageLimitParamKey = ({
   key,
   bound,
 }: Omit<StorageQualityLimit, "value">) => `${key}_${bound}`;
+
+/** The URL parameter of a quality's tolerance, such as `pri_tol`. */
+export const storageToleranceParamKey = (key: string) => `${key}_tol`;
 
 export const parseStorageGradeId = (value: string | string[] | undefined) => {
   const id = Number(Array.isArray(value) ? value[0] : value);
@@ -56,6 +61,19 @@ export const parseStorageSearch = (params: SearchParams): StorageSearch => {
     gradeId: parseStorageGradeId(params[storageGradeParamKey]),
     // A minimum above its maximum matches nothing, so it is dropped.
     limits: parseStorageLimits(limits) ?? [],
+    // A tolerance that is not a number of zero or more is dropped.
+    tolerances: Object.assign(
+      {},
+      ...storageGradeKeys.map((key) => {
+        const [text] = readAll(params[storageToleranceParamKey(key)]);
+
+        return (
+          parseStorageTolerances({
+            [key]: text === undefined ? undefined : Number(text),
+          }) ?? {}
+        );
+      }),
+    ),
     priorities: params[priorityParamKey]
       ? parseStoragePriorities(readAll(params[priorityParamKey])[0])
       : defaultStoragePriorities,
@@ -71,6 +89,11 @@ export const buildStorageQuery = (search: StorageSearch) => {
   search.limits.forEach((limit) =>
     params.set(storageLimitParamKey(limit), String(limit.value)),
   );
+  storageGradeKeys.forEach((key) => {
+    const value = search.tolerances[key];
+
+    if (value) params.set(storageToleranceParamKey(key), String(value));
+  });
   if (!samePriorities(search.priorities, defaultStoragePriorities))
     params.set(priorityParamKey, search.priorities.join(",") || "none");
   const query = params.toString();

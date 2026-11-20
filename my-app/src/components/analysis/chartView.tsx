@@ -31,7 +31,7 @@ import {
 import { AnalysisDataTable } from "@/src/components/analysis/dataTable";
 import { AnalysisMapView } from "@/src/components/analysis/mapView";
 import { AnalysisReportPart } from "@/src/components/analysis/reportParts";
-import { isStacked } from "@/src/core/domain/analysis/widgets";
+import { AnalysisReportTable } from "@/src/components/analysis/reportTable";
 import { getDictionary } from "@/src/i18n/dictionary";
 
 const ReportChart = dynamic<ReportChartProps>(
@@ -281,6 +281,18 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
       return this.renderKpi();
     }
 
+    if (chartType === "report") {
+      return (
+        <AnalysisReportTable
+          dataset={dataset}
+          height={height}
+          language={language}
+          metric={metric}
+          widget={widget}
+        />
+      );
+    }
+
     if (this.isFree(dataset)) {
       return this.renderFree(dataset);
     }
@@ -316,8 +328,8 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
               data: entry.data.map((value) => value ?? 0),
               name: entry.name,
             }))}
-            // Years side by side: stacking them would add up different years.
-            stacked={isStacked(widget, metric, dataset)}
+            // Side by side (clustered); "stacked" is its own chart type.
+            stacked={false}
             valueSuffix={valueSuffix}
             yAxisTitle={unit}
           />

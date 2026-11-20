@@ -90,6 +90,10 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
         style: { fontFamily: "var(--font-sans)" },
       },
       credits: { enabled: false },
+      // Set here, not left to the accessibility module: another chart on
+      // the page may load it after this one is drawn, and a redraw then
+      // reads these options.
+      accessibility: { enabled: false },
       title: { text: "" },
       legend: {
         itemStyle: {

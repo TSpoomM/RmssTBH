@@ -6,6 +6,7 @@ import type {
   SourceMapOutline,
   SourceMapFocus,
   SourceMapLayer,
+  SourceMapMarker,
   SourceMapRegion,
 } from "@/src/components/purchase/sourceMap/renderer";
 
@@ -33,6 +34,8 @@ export type SourceMapContent = {
   regions: SourceMapRegion[];
   selectedCode: string | null;
   focus: SourceMapFocus;
+  /** Each region's top province, pinned. */
+  markers?: SourceMapMarker[];
 };
 
 /** One step of the way down to the area shown: the country, a region, ... */
@@ -64,7 +67,7 @@ type SourceMapFrameProps = {
 };
 
 // The map's height; the details beside it fill the same height.
-const mapHeight = 900;
+const mapHeight = 680;
 
 /**
  * The map, framed in the accent colour while zoomed to an area, with a badge
@@ -93,6 +96,7 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
           height={mapHeight}
           language={language}
           layer={content.layer}
+          markers={content.markers}
           outlines={content.outlines}
           regions={content.regions}
           selectedCode={content.selectedCode}

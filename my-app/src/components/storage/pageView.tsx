@@ -12,6 +12,7 @@ import type { StorageRecommendation } from "@/src/core/domain/storage/recommenda
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
+import clsx from "clsx";
 
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
@@ -63,8 +64,10 @@ type StoragePageViewState = {
   managing: boolean;
   /** The location whose batches are open in a modal. */
   viewing: string | null;
-  /** The tab shown: a factory, the closing ponds, or null for every location. */
-  activeGroup: string | null;
+  /** The factories shown (by code, "" for unknown); empty shows them all. */
+  activeGroups: string[];
+  /** Whether the closing ponds' merged batches are shown instead. */
+  showClosing: boolean;
   /** The kinds of rubber shown; empty shows every kind. */
   rubberTypes: RubberType[];
   /** The column the list is sorted by; null keeps the server's order. */
@@ -79,12 +82,6 @@ type LocationGroup = {
   batchCount: number;
 };
 
-/**
- * The tab of the merged batches of closing ponds, where the system holds them
- * (PS00). Factory tabs are keyed by factory code, so it cannot clash.
- */
-const closingTab = "__closing";
-
 // The storage locations matching a search (or every one), grouped by factory
 // with their quality averages; when none meets every limit, the closest
 // ones. The rows and suggestions are drawn by storageLocationList and
@@ -96,7 +93,8 @@ export class StoragePageView extends Component<
   state: StoragePageViewState = {
     managing: false,
     viewing: null,
-    activeGroup: null,
+    activeGroups: [],
+    showClosing: false,
     rubberTypes: [],
     sort: null,
   };
@@ -132,8 +130,21 @@ export class StoragePageView extends Component<
 
   private open = (key: string) => this.setState({ viewing: key });
 
-  private selectGroup = (activeGroup: string | null) =>
-    this.setState({ activeGroup });
+  // A factory tab turns that factory on or off, so several can show
+  // together; null (the "all" tab) shows every factory again.
+  private toggleGroup = (key: string | null) =>
+    this.setState(({ activeGroups }) => ({
+      activeGroups:
+        key === null
+          ? []
+          : activeGroups.includes(key)
+            ? activeGroups.filter((group) => group !== key)
+            : [...activeGroups, key],
+    }));
+
+  // Every pond, or only the closing ponds' merged batches: a mode of its
+  // own, so it works with the factories picked.
+  private setClosing = (showClosing: boolean) => this.setState({ showClosing });
 
   private factoryLabel = (code: string) =>
     this.props.factories.find((factory) => factory.value === code)?.label ??
@@ -259,7 +270,7 @@ export class StoragePageView extends Component<
         onMultiSelectionChange={(keys) =>
           this.setState({
             rubberTypes: rubberTypes.filter((type) => keys.includes(type)),
-            activeGroup: null,
+            activeGroups: [],
           })
         }
       />
@@ -268,54 +279,107 @@ export class StoragePageView extends Component<
 
   // Tabs: every location, one per factory, then the closing ponds' merged
   // batches (shown while any pond is closing).
+  // Two rows above the list: the mode (every pond, or the closing ponds),
+  // then the factories, any number of them together. The closing ponds
+  // follow the factories picked.
   private renderLocations() {
     const { language } = this.props;
     const locations = this.getShownLocations();
-    const { activeGroup } = this.state;
     const t = this.getText().group;
     const groups = this.getGroups();
-    const closingCount = getClosingRows(locations).length;
-    const isClosing = activeGroup === closingTab && closingCount > 0;
-    // A tab left without locations by a new search shows them all.
-    const active = groups.find((group) => group.key === activeGroup);
-    const shown = active ? active.locations : locations;
+    // Factories left without locations by a new search drop out; none left
+    // shows them all. The locations keep their order across factories.
+    const active = groups.filter((group) =>
+      this.state.activeGroups.includes(group.key),
+    );
+    const activeKeys = new Set(active.map((group) => group.key));
+    const shown = active.length
+      ? locations.filter((location) =>
+          activeKeys.has(location.factoryCode ?? ""),
+        )
+      : locations;
+    const closingCount = getClosingRows(shown).length;
+    const isClosing = this.state.showClosing;
+    // In the closing mode each factory counts its closing batches.
+    const countOf = (group: LocationGroup) =>
+      isClosing
+        ? getClosingRows(group.locations).length
+        : group.locations.length;
 
     return (
       <div className="flex flex-col gap-3">
-        <div
-          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-          role="tablist"
-        >
-          <StorageTab
-            count={locations.length}
-            isActive={!active && !isClosing}
-            label={t.all}
-            onSelect={() => this.selectGroup(null)}
-          />
-          {groups.map((group) => (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div
+            aria-label={t.modeLabel}
+            className="inline-flex shrink-0 rounded-xl border border-separator bg-surface-secondary p-1"
+            role="group"
+          >
+            {[
+              { closing: false, label: t.modeAll, count: shown.length },
+              { closing: true, label: t.closing, count: closingCount },
+            ].map((mode) => (
+              <button
+                key={mode.label}
+                aria-pressed={isClosing === mode.closing}
+                className={clsx(
+                  "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors",
+                  isClosing === mode.closing
+                    ? "bg-accent text-accent-foreground shadow-sm"
+                    : "text-muted hover:bg-accent-soft hover:text-accent",
+                )}
+                type="button"
+                onClick={() => this.setClosing(mode.closing)}
+              >
+                {mode.label}
+                <span
+                  className={clsx(
+                    "rounded-md px-1.5 text-xs tabular-nums",
+                    isClosing === mode.closing
+                      ? "bg-white/20"
+                      : "bg-surface text-muted",
+                  )}
+                >
+                  {mode.count.toLocaleString()}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="-mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 py-0.5">
             <StorageTab
-              key={group.key}
-              count={group.locations.length}
-              isActive={group === active}
-              label={group.label}
-              onSelect={() => this.selectGroup(group.key)}
+              count={groups.reduce((sum, group) => sum + countOf(group), 0)}
+              isActive={!active.length}
+              label={t.all}
+              onSelect={() => this.toggleGroup(null)}
             />
-          ))}
-          {closingCount ? (
-            <StorageTab
-              count={closingCount}
-              isActive={isClosing}
-              label={t.closing}
-              onSelect={() => this.selectGroup(closingTab)}
-            />
-          ) : null}
+            {groups.map((group) => (
+              <StorageTab
+                key={group.key}
+                isToggle
+                count={countOf(group)}
+                isActive={activeKeys.has(group.key)}
+                label={group.label}
+                onSelect={() => this.toggleGroup(group.key)}
+              />
+            ))}
+            {groups.length > 1 ? (
+              <span className="shrink-0 pl-1 text-xs whitespace-nowrap text-muted">
+                {active.length > 1 ? t.selected(active.length) : t.multiHint}
+              </span>
+            ) : null}
+          </div>
         </div>
         {isClosing ? (
-          <StorageClosingList
-            language={language}
-            locations={locations}
-            onOpen={this.open}
-          />
+          closingCount ? (
+            <StorageClosingList
+              language={language}
+              locations={shown}
+              onOpen={this.open}
+            />
+          ) : (
+            <p className="rounded-xl border border-dashed border-separator px-4 py-6 text-center text-sm text-muted">
+              {t.noClosing}
+            </p>
+          )
         ) : (
           <>
             <StorageSortHeader
@@ -330,7 +394,7 @@ export class StoragePageView extends Component<
                   factoryLabel={this.factoryLabel}
                   language={language}
                   location={location}
-                  showFactory={!active}
+                  showFactory={active.length !== 1}
                   onOpen={this.open}
                 />
               ))}
@@ -361,7 +425,11 @@ export class StoragePageView extends Component<
       <span className="mt-1 flex flex-col gap-1.5">
         {parts.length ? <span>{parts.join(" · ")}</span> : null}
         {search.limits.length ? (
-          <LimitPills limits={search.limits} none={t.filter.noLimits} />
+          <LimitPills
+            limits={search.limits}
+            none={t.filter.noLimits}
+            tolerances={search.tolerances}
+          />
         ) : null}
       </span>
     );
@@ -412,14 +480,14 @@ export class StoragePageView extends Component<
             this.renderLocations()
           ) : hasRecommendations ? (
             <StorageRecommendations
-              activeGroup={this.state.activeGroup}
+              activeGroups={this.state.activeGroups}
               factoryLabel={this.factoryLabel}
               grades={grades}
               language={language}
               recommendations={recommendations}
               search={search}
               onOpen={this.open}
-              onSelectGroup={this.selectGroup}
+              onToggleGroup={this.toggleGroup}
             />
           ) : (
             <p className="rounded-xl border border-dashed border-separator px-4 py-10 text-center text-sm text-muted">

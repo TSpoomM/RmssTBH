@@ -1,6 +1,11 @@
 import { AnalysisMetricService } from "@/src/core/services/analysis/metrics";
 import { MaterialQueryService } from "@/src/core/services/dashboard/materialQuery";
-import { parseAnalysisWidgets, widgetParamKey } from "@/src/lib/analysisQuery";
+import {
+  parseAnalysisCanvas,
+  parseAnalysisWidgets,
+  widgetParamKey,
+} from "@/src/lib/analysisQuery";
+import { canvasTitle, orderByCanvas } from "@/src/core/domain/analysis/canvas";
 import {
   parseFilterRecord,
   searchParamsToRecord,
@@ -36,10 +41,13 @@ export async function GET(request: Request) {
       filter,
       language,
     );
+    // In the order and at the sizes they have on the page's canvas.
+    const canvas = parseAnalysisCanvas(params);
     const { workbook, charts } = buildAnalysisWorkbook(
-      items,
+      orderByCanvas(items, canvas.texts),
       createReportContext(filter, language, factoryLabels, false),
       factoryLabels,
+      canvasTitle(canvas.texts),
     );
     const file = await addCharts(await workbook.xlsx.writeBuffer(), charts);
 

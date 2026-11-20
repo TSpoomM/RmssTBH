@@ -62,6 +62,9 @@ describe("CustomerGradeService", () => {
           mv_max: "60",
           dirt_max: "0.05",
           ash_max: null,
+          pri_tol: "3",
+          mv_tol: null,
+          dirt_tol: "0",
         },
       ],
     ]);
@@ -79,6 +82,8 @@ describe("CustomerGradeService", () => {
           { key: "mv", bound: "max", value: 60 },
           { key: "dirt", bound: "max", value: 0.05 },
         ],
+        // Only a tolerance above zero is kept.
+        tolerances: { pri: 3 },
       },
     ]);
   });
@@ -94,6 +99,7 @@ describe("CustomerGradeService", () => {
         grade: "STR20",
         factoryCodes: ["H2"],
         limits: [],
+        tolerances: {},
         priorities: [],
       }),
     ).rejects.toBeInstanceOf(DuplicateGradeError);
@@ -107,6 +113,7 @@ describe("saveCustomerGrade", () => {
     grade: "STR20",
     factoryCodes: ["H2", "H1", "H2"],
     limits: [{ key: "pri" as const, bound: "min" as const, value: 70 }],
+    tolerances: { pri: 2 },
     priorities: ["mv" as const, "p0" as const, "zz" as "p0", "mv" as const],
   };
 
@@ -126,6 +133,12 @@ describe("saveCustomerGrade", () => {
       null,
       70,
       ...Array(7).fill(null),
+      // Tolerances: P0, PRI, MV, Dirt, Ash.
+      null,
+      2,
+      null,
+      null,
+      null,
     ]);
     expect(factoryRows).toEqual([
       [7, "H2"],
@@ -154,6 +167,9 @@ describe("saveCustomerGrade", () => {
         "en",
       ),
     ).toMatchObject({ ok: false });
+    expect(
+      await saveCustomerGrade({ ...input, tolerances: { pri: -1 } }, "en"),
+    ).toEqual({ ok: false, error: "Each ± must be a number of 0 or more" });
     expect(db.connection.query).not.toHaveBeenCalled();
   });
 

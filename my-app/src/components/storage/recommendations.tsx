@@ -33,9 +33,11 @@ type StorageRecommendationsProps = {
   search: StorageSearch;
   grades: CustomerGradeModel[];
   // The factory tab shown; null (or a factory without suggestions) is all.
-  activeGroup: string | null;
+  /** The factories shown (by code); empty shows every one. */
+  activeGroups: string[];
   factoryLabel: (code: string) => string;
-  onSelectGroup: (group: string | null) => void;
+  /** Turns a factory on or off; null shows every factory again. */
+  onToggleGroup: (group: string | null) => void;
   onOpen: (key: string) => void;
 };
 
@@ -158,7 +160,7 @@ export class StorageRecommendations extends Component<StorageRecommendationsProp
   }
 
   render() {
-    const { activeGroup, factoryLabel, recommendations, search } = this.props;
+    const { activeGroups, factoryLabel, recommendations, search } = this.props;
     const t = getDictionary(this.props.language).pages.storage;
     // Every suggestion ranked together, whichever factory it is in.
     const ranked = recommendStorage(
@@ -187,8 +189,18 @@ export class StorageRecommendations extends Component<StorageRecommendationsProp
         ({ location }) => (location.factoryCode ?? "") === code,
       ),
     }));
-    const active = groups.find((group) => group.key === activeGroup);
-    const shown = active ? active.items : ranked;
+    // One factory: its own top locations; several: the overall ranking of
+    // theirs.
+    const active = groups.filter((group) => activeGroups.includes(group.key));
+    const activeKeys = new Set(active.map((group) => group.key));
+    const shown =
+      active.length === 1
+        ? active[0].items
+        : active.length
+          ? ranked.filter(({ location }) =>
+              activeKeys.has(location.factoryCode ?? ""),
+            )
+          : ranked;
 
     return (
       <div className="flex flex-col gap-3">
@@ -207,29 +219,34 @@ export class StorageRecommendations extends Component<StorageRecommendationsProp
             </span>
           </span>
         </div>
-        <div
-          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-          role="tablist"
-        >
+        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
           <StorageTab
             count={ranked.length}
-            isActive={!active}
+            isActive={!active.length}
             label={t.group.all}
-            onSelect={() => this.props.onSelectGroup(null)}
+            onSelect={() => this.props.onToggleGroup(null)}
           />
           {groups.map((group) => (
             <StorageTab
               key={group.key}
+              isToggle
               count={group.items.length}
-              isActive={group === active}
+              isActive={activeKeys.has(group.key)}
               label={group.label}
-              onSelect={() => this.props.onSelectGroup(group.key)}
+              onSelect={() => this.props.onToggleGroup(group.key)}
             />
           ))}
+          {groups.length > 1 ? (
+            <span className="shrink-0 pl-1 text-xs whitespace-nowrap text-muted">
+              {active.length > 1
+                ? t.group.selected(active.length)
+                : t.group.multiHint}
+            </span>
+          ) : null}
         </div>
-        {active ? (
+        {active.length ? (
           <p className="text-xs font-semibold text-muted">
-            {t.recommend.top(active.items.length)}
+            {t.recommend.top(shown.length)}
           </p>
         ) : null}
         {shown.length ? (

@@ -39,6 +39,7 @@ import {
 } from "@/src/core/domain/analysis/builder";
 import {
   formatPeriodLabel,
+  formatWeekLabel,
   formatWithinYearLabel,
   formatYearLabel,
 } from "@/src/core/domain/analysis/datasets";
@@ -56,6 +57,8 @@ const dimensionSql: Record<
   { key: string; label: (language: LanguageMode) => string }
 > = {
   month: { key: monthExpression, label: () => "NULL" },
+  // ISO year and week, such as 2025-W07, so weeks sort in time order.
+  week: { key: `DATE_FORMAT(${date}, '%x-W%v')`, label: () => "NULL" },
   quarter: {
     key: `CONCAT(YEAR(${date}), '-Q', QUARTER(${date}))`,
     label: () => "NULL",
@@ -100,6 +103,12 @@ const measureSql: Record<BuildMeasure, { part: string; whole: string }> = {
   },
   vendors: { part: `COUNT(DISTINCT ${vendorKeyExpression})`, whole: "0" },
   lines: { part: `SUM(\`${lineCountColumnName}\`)`, whole: "1" },
+  // Tons over the days with a purchase; days counted afresh, like vendors.
+  tonsPerDay: {
+    part: `COALESCE(SUM(\`${quantityColumnName}\`), 0) / 1000`,
+    whole: `COUNT(DISTINCT DATE(${date}))`,
+  },
+  days: { part: `COUNT(DISTINCT DATE(${date}))`, whole: "0" },
 };
 
 // Each value's part and whole come back as part0/whole0, part1/whole1, ….
@@ -119,14 +128,18 @@ const sumOf = (row: Row, index: number): Sum => ({
 type Sum = { part: number; whole: number };
 
 const valueOf = (measure: BuildMeasure, { part, whole }: Sum) =>
-  measure === "drc" ? (whole ? part / whole : null) : part;
+  measure === "drc" || measure === "tonsPerDay"
+    ? whole
+      ? part / whole
+      : null
+    : part;
 
 const add = (first: Sum, second: Sum): Sum => ({
   part: first.part + second.part,
   whole: first.whole + second.whole,
 });
 
-const zero: Sum = { part: 0, whole: 0 };
+const noSum: Sum = { part: 0, whole: 0 };
 
 // The most lines a split draws; the rest add up to "others" where the
 // measure adds up, and are left out where it does not.
@@ -211,7 +224,7 @@ export class AnalysisBuilderService extends MaterialQueryService {
         const key = pick(row);
 
         if (key === null) return;
-        result.set(key, add(result.get(key) ?? zero, sumOf(row, index)));
+        result.set(key, add(result.get(key) ?? noSum, sumOf(row, index)));
       });
 
       return result;
@@ -279,9 +292,10 @@ export class AnalysisBuilderService extends MaterialQueryService {
           return {
             name: t.builder.measures[value.measure],
             data: keys.map((key) =>
-              valueOf(value.measure, totals.get(key) ?? zero),
+              valueOf(value.measure, totals.get(key) ?? noSum),
             ),
             unit: measureUnit[value.measure],
+            additive: isAdditiveMeasure(value.measure),
             kind: value.kind,
             right: value.axis === "right",
           };
@@ -311,7 +325,7 @@ export class AnalysisBuilderService extends MaterialQueryService {
       const splitKey = rest.has(row.splitKey) ? "\u0000others" : row.splitKey;
       const key = JSON.stringify([row.byKey, splitKey]);
 
-      cells.set(key, add(cells.get(key) ?? zero, sumOf(row, 0)));
+      cells.set(key, add(cells.get(key) ?? noSum, sumOf(row, 0)));
     });
     const withOthers =
       rest.size && isAdditiveMeasure(measure)
@@ -348,6 +362,8 @@ export class AnalysisBuilderService extends MaterialQueryService {
     switch (dimension) {
       case "month":
         return formatPeriodLabel(key, "month", language);
+      case "week":
+        return formatWeekLabel(key, language);
       case "quarter":
         return formatPeriodLabel(key, "quarter", language);
       case "year":

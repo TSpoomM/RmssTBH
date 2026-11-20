@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import {
   AnalysisViewService,
   maxAnalysisViewNameLength,
+  maxAnalysisViewQueryLength,
 } from "@/src/core/services/analysis/views";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { sanitizeAnalysisQuery } from "@/src/lib/analysisQuery";
@@ -32,6 +33,11 @@ export async function saveAnalysisView(
   }
 
   const query = sanitizeAnalysisQuery(typeof search === "string" ? search : "");
+
+  // A long canvas (many charts and texts) can outgrow the saved column.
+  if (query.length > maxAnalysisViewQueryLength) {
+    return { ok: false, error: t.tooLong };
+  }
 
   try {
     await new AnalysisViewService().save(trimmedName, query);

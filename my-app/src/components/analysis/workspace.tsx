@@ -1,7 +1,8 @@
 "use client";
 
-import type { AnalysisChartType } from "@/src/core/models/analysis";
 import type {
+  AnalysisCanvasModel,
+  AnalysisChartType,
   AnalysisPresetModel,
   AnalysisViewModel,
   AnalysisWidgetModel,
@@ -10,7 +11,7 @@ import type {
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import { Download, Plus, Presentation } from "lucide-react";
+import { ChevronDown, Download, Plus } from "lucide-react";
 
 import { Button } from "../ui/button";
 
@@ -19,6 +20,12 @@ import {
   type AnalysisSavedViewActions,
 } from "@/src/components/analysis/savedViews";
 import { AnalysisWidgetCard } from "@/src/components/analysis/widgetCard";
+import {
+  AnalysisExportPreview,
+  analysisExportKinds,
+  exportKindIcons,
+  type AnalysisExportKind,
+} from "@/src/components/analysis/exportPreview";
 import {
   AnalysisWidgetEditor,
   type AnalysisFilterChoices,
@@ -43,7 +50,12 @@ import {
   presetToWidgets,
   resolveWidgetMetric,
 } from "@/src/core/domain/analysis/widgets";
-import { buildAnalysisQuery } from "@/src/lib/analysisQuery";
+import {
+  buildAnalysisQuery,
+  parseAnalysisCanvas,
+} from "@/src/lib/analysisQuery";
+import { searchParamsToRecord } from "@/src/lib/dashboard/filter";
+import { defaultCanvas } from "@/src/core/domain/analysis/canvas";
 
 type AnalysisWorkspaceProps = AnalysisSavedViewActions & {
   choices: AnalysisFilterChoices;
@@ -53,9 +65,19 @@ type AnalysisWorkspaceProps = AnalysisSavedViewActions & {
 };
 
 type WorkspaceComponentProps = AnalysisWorkspaceProps & {
+  canvas: AnalysisCanvasModel;
   currentSearch: string;
   isPending: boolean;
-  onCommit: (widgets: AnalysisWidgetModel[]) => void;
+  /** Charts changed (their data may too): the server loads what is new. */
+  onCommit: (
+    widgets: AnalysisWidgetModel[],
+    canvas?: AnalysisCanvasModel,
+  ) => void;
+  /** Only the layout changed: kept in the URL, nothing to load. */
+  onLayout: (
+    widgets: AnalysisWidgetModel[],
+    canvas: AnalysisCanvasModel,
+  ) => void;
 };
 
 type EditorState = {
@@ -70,6 +92,10 @@ type WorkspaceState = {
   dragOver: number | null;
   /** Remounts the preset picker so it is empty again after each pick. */
   presetPickerKey: number;
+  /** The export format menu is open. */
+  isExportMenuOpen: boolean;
+  /** The export preview, with the format it exports as. */
+  exportKind: AnalysisExportKind | null;
 };
 
 // A new chart starts as volume by month, put together in the builder.
@@ -90,6 +116,8 @@ class WorkspaceComponent extends Component<
     dragFrom: null,
     dragOver: null,
     presetPickerKey: 0,
+    isExportMenuOpen: false,
+    exportKind: null,
   };
 
   private getWidgets() {
@@ -123,7 +151,11 @@ class WorkspaceComponent extends Component<
     if (editor?.index === undefined) {
       this.props.onCommit([...this.getWidgets(), widget]);
     } else {
-      this.replaceAt(editor.index, widget);
+      // Settings changed; its place in the export layout kept.
+      this.replaceAt(editor.index, {
+        ...widget,
+        frame: this.getWidgets()[editor.index]?.frame,
+      });
     }
 
     this.setState({ editor: null });
@@ -140,11 +172,15 @@ class WorkspaceComponent extends Component<
     }
   };
 
+  // A copy has no place in the export layout yet: it is laid out for it.
   private handleDuplicate = (index: number) => {
     const widgets = this.getWidgets();
 
     if (widgets.length < maxAnalysisWidgets) {
-      widgets.splice(index + 1, 0, structuredClone(widgets[index]));
+      widgets.splice(index + 1, 0, {
+        ...structuredClone(widgets[index]),
+        frame: undefined,
+      });
       this.props.onCommit(widgets);
     }
   };
@@ -238,12 +274,84 @@ class WorkspaceComponent extends Component<
     );
   }
 
+  // One export button: a menu of formats, each opening the preview.
+  private renderExportMenu() {
+    const { isPending, language } = this.props;
+    const { isExportMenuOpen } = this.state;
+    const t = getDictionary(language).analysis.exportPreview;
+
+    return (
+      <div
+        className="relative"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+            this.setState({ isExportMenuOpen: false });
+          }
+        }}
+      >
+        <button
+          aria-expanded={isExportMenuOpen}
+          aria-haspopup="menu"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-accent px-4 text-sm font-bold text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
+          disabled={isPending}
+          type="button"
+          onClick={() => this.setState({ isExportMenuOpen: !isExportMenuOpen })}
+        >
+          <Download size={17} />
+          {t.button}
+          <ChevronDown size={15} />
+        </button>
+        {isExportMenuOpen ? (
+          <div
+            className="absolute top-full left-0 z-40 mt-1.5 flex w-72 flex-col gap-0.5 rounded-xl border border-separator bg-surface p-1.5 shadow-[0_12px_32px_rgba(15,36,23,0.16)]"
+            role="menu"
+          >
+            {analysisExportKinds.map((kind) => {
+              const Icon = exportKindIcons[kind];
+
+              return (
+                <button
+                  key={kind}
+                  className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-accent-soft"
+                  role="menuitem"
+                  type="button"
+                  onClick={() =>
+                    this.setState({
+                      isExportMenuOpen: false,
+                      exportKind: kind,
+                    })
+                  }
+                >
+                  <Icon className="mt-0.5 shrink-0 text-accent" size={18} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-foreground">
+                      {t.kinds[kind].label}
+                    </span>
+                    <span className="block text-xs text-muted">
+                      {t.kinds[kind].menuHint}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   render() {
-    const { choices, currentSearch, isPending, items, language, savedViews } =
-      this.props;
-    const { editor, presetPickerKey } = this.state;
+    const {
+      canvas,
+      choices,
+      currentSearch,
+      isPending,
+      items,
+      language,
+      savedViews,
+    } = this.props;
+    const { editor, exportKind, presetPickerKey } = this.state;
     const t = getDictionary(language).analysis;
-    const reportsText = getDictionary(language).pages.reports;
     const isFull = items.length >= maxAnalysisWidgets;
 
     return (
@@ -252,7 +360,7 @@ class WorkspaceComponent extends Component<
           language={language}
           maxWidgets={maxAnalysisWidgets}
           widgetCount={items.length}
-          onClearAll={() => this.props.onCommit([])}
+          onClearAll={() => this.props.onCommit([], defaultCanvas)}
         >
           <div className="flex flex-wrap items-end gap-3">
             <Button
@@ -263,32 +371,7 @@ class WorkspaceComponent extends Component<
               <Plus size={17} />
               {t.workspaceBar.addChart}
             </Button>
-            {items.length > 0 ? (
-              // The same query as the page: its filter and its widgets.
-              <a
-                download
-                aria-disabled={isPending}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-accent px-4 text-sm font-bold text-accent transition-colors hover:bg-accent-soft aria-disabled:pointer-events-none aria-disabled:opacity-40"
-                href={`/api/analysis/export${currentSearch ? `?${currentSearch}` : ""}`}
-              >
-                <Download size={17} />
-                {t.workspaceBar.exportExcel}
-              </a>
-            ) : null}
-            {items.length > 0 ? (
-              // The same charts as 16:9 slides, to save as a PDF.
-              <a
-                aria-disabled={isPending}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-accent px-4 text-sm font-bold text-accent transition-colors hover:bg-accent-soft aria-disabled:pointer-events-none aria-disabled:opacity-40"
-                href={`/slides?${currentSearch ? `${currentSearch}&` : ""}print=1`}
-                rel="noopener noreferrer"
-                target="_blank"
-                title={reportsText.pdfHint}
-              >
-                <Presentation size={17} />
-                {reportsText.pdf}
-              </a>
-            ) : null}
+            {items.length > 0 ? this.renderExportMenu() : null}
             {items.length > 0 ? (
               <SearchSelect
                 key={presetPickerKey}
@@ -335,6 +418,20 @@ class WorkspaceComponent extends Component<
           />
         ) : null}
 
+        {exportKind && items.length > 0 ? (
+          <AnalysisExportPreview
+            canvas={canvas}
+            currentSearch={currentSearch}
+            isPending={isPending}
+            items={items}
+            kind={exportKind}
+            language={language}
+            onClose={() => this.setState({ exportKind: null })}
+            onKindChange={(kind) => this.setState({ exportKind: kind })}
+            onLayout={this.props.onLayout}
+          />
+        ) : null}
+
         {items.length === 0 ? (
           <AnalysisEmptyState
             language={language}
@@ -349,41 +446,76 @@ class WorkspaceComponent extends Component<
 }
 
 // Widgets live in the URL, so the server can load exactly the data on screen
-// and a saved view is just a query string.
+// and a saved view is just a query string. The canvas (where each chart
+// sits, the texts, pages and theme) is in the URL too; changing only it
+// rewrites the URL in place without loading anything.
 export class AnalysisWorkspace extends Component<
   AnalysisWorkspaceProps,
-  { items: AnalysisWidgetView[]; isPending: boolean }
+  {
+    items: AnalysisWidgetView[];
+    isPending: boolean;
+    canvas: AnalysisCanvasModel | null;
+  }
 > {
   static contextType = DashboardNavigationContext;
   declare context: DashboardNavigation | null;
-  state = { items: this.props.items, isPending: false };
+  state = {
+    items: this.props.items,
+    isPending: false,
+    canvas: null as AnalysisCanvasModel | null,
+  };
 
   componentDidUpdate(prevProps: AnalysisWorkspaceProps) {
+    // A new page from the server (a saved view, a filter): its URL is the
+    // canvas again.
     if (prevProps.items !== this.props.items) {
-      this.setState({ items: this.props.items, isPending: false });
+      this.setState({
+        items: this.props.items,
+        isPending: false,
+        canvas: null,
+      });
     }
   }
 
-  private handleCommit = (widgets: AnalysisWidgetModel[]) => {
-    // Reflect edits immediately. Reuse data for a widget whose data is
-    // unchanged while the server loads the rest and confirms the URL change.
-    const nextItems = widgets.map((widget) => ({
+  private getCanvas(): AnalysisCanvasModel {
+    return (
+      this.state.canvas ??
+      parseAnalysisCanvas(
+        searchParamsToRecord(
+          new URLSearchParams(this.context?.searchParams.toString() ?? ""),
+        ),
+      )
+    );
+  }
+
+  // The widgets with the data already on screen where theirs is unchanged.
+  private reuseData(widgets: AnalysisWidgetModel[]) {
+    return widgets.map((widget) => ({
       widget,
       dataset:
         this.state.items.find(
           (item) => getWidgetDataKey(item.widget) === getWidgetDataKey(widget),
         )?.dataset ?? null,
     }));
+  }
 
+  private handleCommit = (
+    widgets: AnalysisWidgetModel[],
+    canvas: AnalysisCanvasModel = this.getCanvas(),
+  ) => {
+    // Reflect edits immediately. Reuse data for a widget whose data is
+    // unchanged while the server loads the rest and confirms the URL change.
     const navigation = this.context;
     const nextQuery = buildAnalysisQuery(
       widgets,
       new URLSearchParams(navigation?.searchParams),
+      canvas,
     );
     const currentSearch = navigation?.searchParams.toString() ?? "";
 
     this.setState({
-      items: nextItems,
+      items: this.reuseData(widgets),
+      canvas,
       isPending: nextQuery !== (currentSearch ? `?${currentSearch}` : ""),
     });
     navigation?.router.replace(`${navigation.pathname}${nextQuery}`, {
@@ -391,14 +523,37 @@ export class AnalysisWorkspace extends Component<
     });
   };
 
+  // Moving, resizing, texts, pages and theme: the same charts and data, so
+  // only the URL is rewritten (saved views and exports read it).
+  private handleLayout = (
+    widgets: AnalysisWidgetModel[],
+    canvas: AnalysisCanvasModel,
+  ) => {
+    const navigation = this.context;
+    const nextQuery = buildAnalysisQuery(
+      widgets,
+      new URLSearchParams(navigation?.searchParams),
+      canvas,
+    );
+
+    this.setState({ items: this.reuseData(widgets), canvas });
+    window.history.replaceState(
+      null,
+      "",
+      `${navigation?.pathname ?? window.location.pathname}${nextQuery}`,
+    );
+  };
+
   render() {
     return (
       <WorkspaceComponent
         {...this.props}
+        canvas={this.getCanvas()}
         currentSearch={this.context?.searchParams.toString() ?? ""}
         isPending={this.state.isPending}
         items={this.state.items}
         onCommit={this.handleCommit}
+        onLayout={this.handleLayout}
       />
     );
   }

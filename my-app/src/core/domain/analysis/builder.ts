@@ -14,11 +14,21 @@ import type {
 // them all.
 
 /** What a built chart measures. */
-export type BuildMeasure = "tons" | "drc" | "vendors" | "lines";
+export type BuildMeasure =
+  | "tons"
+  | "drc"
+  | "vendors"
+  | "lines"
+  // Tons a receiving day: the tons over the days with a purchase.
+  | "tonsPerDay"
+  // Days with a purchase.
+  | "days";
 
 /** What a built chart compares it by, or splits it by. */
 export type BuildDimension =
   | "month"
+  // The ISO week (Monday to Sunday) of its year.
+  | "week"
   | "quarter"
   | "year"
   // The month within its year (Jan to Dec), to compare years month by month.
@@ -49,6 +59,8 @@ export type AnalysisQuery = {
 export const buildMeasures: BuildMeasure[] = [
   "tons",
   "drc",
+  "tonsPerDay",
+  "days",
   "vendors",
   "lines",
 ];
@@ -58,6 +70,7 @@ export const maxValues = 4;
 
 export const timeDimensions: BuildDimension[] = [
   "month",
+  "week",
   "quarter",
   "year",
   "monthOfYear",
@@ -89,6 +102,8 @@ export const measureUnit: Record<BuildMeasure, AnalysisMetricUnit> = {
   drc: "percent",
   vendors: "none",
   lines: "none",
+  tonsPerDay: "ton",
+  days: "none",
 };
 
 // Whether values of the measure add up across groups: tons and lines do; an
@@ -123,6 +138,8 @@ const catalogMeasure: Record<BuildMeasure, AnalysisMeasure> = {
   drc: "drc",
   vendors: "vendorCount",
   lines: "lineCount",
+  tonsPerDay: "volume",
+  days: "lineCount",
 };
 
 const catalogDimension = (dimension: BuildDimension): AnalysisDimension =>
@@ -141,6 +158,8 @@ const anyDataChartTypes: AnalysisChartType[] = [
   "pie",
   "donut",
   "table",
+  // A table in the reports' style: totals, averages and shares.
+  "report",
   "kpi",
 ];
 
@@ -206,7 +225,7 @@ export const queryToMetric = (query: AnalysisQuery): AnalysisMetricModel => {
     kind: series ? "series" : "ranking",
     additive,
     aggregate: additive ? "sum" : "avg",
-    decimals: measure === "drc" ? 2 : 0,
+    decimals: measure === "drc" || measure === "tonsPerDay" ? 2 : 0,
     unit: measureUnit[measure],
     charts: queryChartTypes(query),
     query,
@@ -230,7 +249,7 @@ export const serializeQuery = (query: AnalysisQuery) =>
     query.split ?? "",
   ].join("~");
 
-const isMeasure = (text: string | undefined): text is BuildMeasure =>
+const isBuildMeasure = (text: string | undefined): text is BuildMeasure =>
   buildMeasures.includes(text as BuildMeasure);
 const isDimension = (text: string | undefined): text is BuildDimension =>
   buildDimensions.includes(text as BuildDimension);
@@ -242,12 +261,12 @@ export const parseQuery = (text: string | undefined) => {
   if (parts.length === 4) {
     const [measure, measure2, by, split] = parts;
 
-    if (!isMeasure(measure) || !isDimension(by)) return undefined;
+    if (!isBuildMeasure(measure) || !isDimension(by)) return undefined;
 
     return fitQuery({
       values: [
         newValue(measure, 0),
-        ...(isMeasure(measure2) ? [newValue(measure2, 1)] : []),
+        ...(isBuildMeasure(measure2) ? [newValue(measure2, 1)] : []),
       ],
       by,
       ...(isDimension(split) ? { split } : {}),
@@ -259,7 +278,7 @@ export const parseQuery = (text: string | undefined) => {
     .flatMap((entry): BuildValue[] => {
       const [measure, kind, axis] = entry.split("-");
 
-      return isMeasure(measure)
+      return isBuildMeasure(measure)
         ? [
             {
               measure,

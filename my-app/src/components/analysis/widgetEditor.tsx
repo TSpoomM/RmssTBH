@@ -29,6 +29,7 @@ import {
   ChartPie,
   ChartScatter,
   Donut,
+  FileSpreadsheet,
   Map as MapIcon,
   Percent,
   Plus,
@@ -53,6 +54,8 @@ import {
 } from "@/src/components/analysis/widgetEditorSections";
 import { Button } from "@/src/components/ui/button";
 import { SearchSelect } from "@/src/components/analysis/searchSelect";
+import { SegmentedControl } from "@/src/components/ui/segmented";
+import { Select } from "@/src/components/ui/select";
 import {
   areaDimensions,
   buildMeasures,
@@ -73,8 +76,11 @@ import {
   analysisSpanOptions,
   createAnalysisWidget,
   getMetricSplits,
+  hasOwnPeriod,
+  lastMonthsOptions,
   maxAnalysisTitleLength,
   resolveWidgetMetric,
+  weeklyDefaultMonths,
 } from "@/src/core/domain/analysis/widgets";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
@@ -123,6 +129,7 @@ type ChartPick =
   | "donut"
   | "map"
   | "table"
+  | "report"
   | "kpi";
 
 const chartPicks: ChartPick[] = [
@@ -138,6 +145,7 @@ const chartPicks: ChartPick[] = [
   "donut",
   "map",
   "table",
+  "report",
   "kpi",
 ];
 
@@ -154,13 +162,15 @@ const pickIcons: Record<ChartPick, LucideIcon> = {
   donut: Donut,
   map: MapIcon,
   table: TableIcon,
+  report: FileSpreadsheet,
   kpi: Sigma,
 };
 
 // The ready-made metrics the builder cannot put together: their own
-// calculations, and the parts of the reports.
+// calculations. The reports' parts are not offered: any chart is drawn as
+// a report table instead ("report" chart type).
 const readyMadeMeasures: AnalysisMeasure[] = analysisMeasureOrder.filter(
-  (measure) => !["volume", "drc"].includes(measure),
+  (measure) => !["volume", "drc", "report"].includes(measure),
 );
 
 const defaultQuery: AnalysisQuery = {
@@ -191,6 +201,16 @@ const queryOfCatalog = (
 
 // Ready-made metrics in the value dropdown, apart from the built values.
 const specialPrefix = "special:";
+
+// Which period a chart shows: the page's, or its own.
+type PeriodMode = "page" | "year" | "months" | "since";
+
+// A month's first day as the month and year: "ก.ค. 2569", "Jul 2026".
+const formatMonthStart = (date: string, language: LanguageMode) =>
+  new Date(`${date}T00:00:00`).toLocaleDateString(
+    language === "th" ? "th-TH" : "en-GB",
+    { month: "short", year: "numeric" },
+  );
 
 // How long the editor waits after a change before loading the preview.
 const previewDelay = 350;
@@ -381,7 +401,20 @@ export class AnalysisWidgetEditor extends Component<
           ? "combo"
           : chartType,
       span: draft.span,
-      settings: draft.settings,
+      // A weekly chart starts at the latest months, so it is not hundreds
+      // of weeks long; a period already chosen is kept.
+      settings:
+        next.by === "week" &&
+        draft.query?.by !== "week" &&
+        !hasOwnPeriod(draft.settings.filter)
+          ? {
+              ...draft.settings,
+              filter: {
+                ...draft.settings.filter,
+                lastMonths: weeklyDefaultMonths,
+              },
+            }
+          : draft.settings,
     });
 
     if (widget) this.setState({ draft: widget });
@@ -502,14 +535,130 @@ export class AnalysisWidgetEditor extends Component<
     });
   };
 
-  // A filter of the chart's own, set before filters left the editor.
+  // The chart's own period: the page's, or the current year only (such as
+  // the weeks of this year).
+  // The months with data, newest first, as `YYYY-MM-01`.
+  private getMonthOptions() {
+    const { firstDate, lastDate } = this.props.choices.dateRange;
+
+    if (!firstDate || !lastDate) return [];
+    const months: string[] = [];
+    const cursor = new Date(
+      Date.UTC(
+        Number(lastDate.slice(0, 4)),
+        Number(lastDate.slice(5, 7)) - 1,
+        1,
+      ),
+    );
+    const first = `${firstDate.slice(0, 7)}-01`;
+
+    while (cursor.toISOString().slice(0, 10) >= first && months.length < 240) {
+      months.push(cursor.toISOString().slice(0, 10));
+      cursor.setUTCMonth(cursor.getUTCMonth() - 1);
+    }
+
+    return months;
+  }
+
+  // The chart's own period: the page's, the current year, the latest few
+  // months, or from a month on. Each counts from the latest data.
+  private renderPeriod() {
+    const { language } = this.props;
+    const b = getDictionary(language).analysis.builder;
+    const { filter } = this.state.draft.settings;
+    const mode: PeriodMode = filter.lastMonths
+      ? "months"
+      : filter.currentYear
+        ? "year"
+        : filter.fromDate && !filter.toDate
+          ? "since"
+          : "page";
+    const months = this.getMonthOptions();
+    // Without the period's own fields: each choice sets only its own.
+    const {
+      currentYear: _year,
+      lastMonths: _months,
+      fromDate: _from,
+      toDate: _to,
+      ...rest
+    } = filter;
+    const setPeriod = (period: AnalysisWidgetSettings["filter"]) =>
+      this.setSettings({ filter: { ...rest, ...period } });
+
+    return (
+      <div className="flex flex-col gap-2 rounded-xl border border-separator/70 bg-surface-secondary/40 p-3">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-foreground">{b.period}</p>
+          <p className="text-[11px] text-muted">{b.periodHint}</p>
+        </div>
+        <SegmentedControl
+          aria-label={b.period}
+          options={[
+            { id: "page", label: b.periodPage },
+            { id: "year", label: b.periodCurrentYear },
+            { id: "months", label: b.periodLastMonths },
+            { id: "since", label: b.periodSince },
+          ]}
+          size="sm"
+          value={mode}
+          onChange={(next) =>
+            setPeriod(
+              next === "year"
+                ? { currentYear: true }
+                : next === "months"
+                  ? { lastMonths: weeklyDefaultMonths }
+                  : next === "since"
+                    ? {
+                        fromDate:
+                          months[weeklyDefaultMonths - 1] ?? months.at(-1),
+                      }
+                    : {},
+            )
+          }
+        />
+        {mode === "months" ? (
+          <SegmentedControl
+            aria-label={b.periodLastMonths}
+            options={lastMonthsOptions.map((count) => ({
+              id: String(count),
+              label: b.periodMonths(count),
+            }))}
+            size="sm"
+            value={String(filter.lastMonths)}
+            onChange={(count) => setPeriod({ lastMonths: Number(count) })}
+          />
+        ) : null}
+        {mode === "since" && months.length ? (
+          <Select
+            bordered
+            aria-label={b.periodSinceLabel}
+            borderColor="separator"
+            borderRadius="lg"
+            className="w-56"
+            options={months.map((month) => ({
+              id: month,
+              label: formatMonthStart(month, language),
+            }))}
+            selectedKey={filter.fromDate}
+            triggerClassName="h-9 bg-field-background text-sm font-semibold"
+            onSelectionChange={(month) => setPeriod({ fromDate: month })}
+          />
+        ) : null}
+      </div>
+    );
+  }
+
+  // A filter of the chart's own, set before filters left the editor (its
+  // period is set above, so not shown here).
   private renderOwnFilter() {
     const { language } = this.props;
     const b = getDictionary(language).analysis.builder;
-    const text = describeWidgetFilter(
-      this.state.draft.settings.filter,
-      language,
-    );
+    const { filter } = this.state.draft.settings;
+    // The period is set above; a range with an end is older, and shown here.
+    const { currentYear, lastMonths, ...ownFilter } = filter;
+
+    if (!ownFilter.toDate) delete ownFilter.fromDate;
+    const text = describeWidgetFilter(ownFilter, language);
 
     if (!text) return null;
 
@@ -521,7 +670,17 @@ export class AnalysisWidgetEditor extends Component<
         <button
           className="font-bold text-accent underline-offset-2 hover:underline"
           type="button"
-          onClick={() => this.setSettings({ filter: {} })}
+          onClick={() =>
+            this.setSettings({
+              filter: {
+                ...(currentYear ? { currentYear } : {}),
+                ...(lastMonths ? { lastMonths } : {}),
+                ...(filter.fromDate && !filter.toDate
+                  ? { fromDate: filter.fromDate }
+                  : {}),
+              },
+            })
+          }
         >
           {b.ownFilterClear}
         </button>
@@ -856,6 +1015,7 @@ export class AnalysisWidgetEditor extends Component<
             value: query.by,
             onChange: (by) => by && this.setQuery({ ...query, by }),
           })}
+          {this.renderPeriod()}
         </Step>
         <Step hint={b.stepYHint} number={3} title={b.stepY}>
           <div className="flex flex-col gap-2">

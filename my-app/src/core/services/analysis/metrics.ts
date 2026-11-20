@@ -107,13 +107,26 @@ export class AnalysisMetricService {
     language: LanguageMode,
   ): Promise<AnalysisWidgetView[]> {
     const datasets = new Map<string, Promise<AnalysisDataset | null>>();
+    // The latest data's date, for charts of the current year or the latest
+    // months only.
+    const latestDate = widgets.some(
+      ({ settings: { filter } }) => filter.currentYear || filter.lastMonths,
+    )
+      ? new AnalysisMetricService()
+          .getFilterOptionsOrNone()
+          .then((options) => options?.dateRange.lastDate ?? null)
+      : Promise.resolve(null);
     // The parts of one report under one filter share a single load of it.
     const reports = new Map<string, Promise<AnalysisDataset>>();
     const load = async (widget: AnalysisWidgetModel) => {
       const metric = resolveWidgetMetric(widget);
 
       if (!metric) return null;
-      const filter = mergeWidgetFilter(pageFilter, widget.settings.filter);
+      const filter = mergeWidgetFilter(
+        pageFilter,
+        widget.settings.filter,
+        await latestDate,
+      );
 
       try {
         if (widget.query) {

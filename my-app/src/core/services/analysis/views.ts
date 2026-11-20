@@ -5,6 +5,8 @@ import { dbPool } from "@/src/lib/db";
 
 export const analysisViewTableName = "tb_analysis_views";
 export const maxAnalysisViewNameLength = 80;
+/** The longest query the table's `query` column holds. */
+export const maxAnalysisViewQueryLength = 2048;
 
 type AnalysisViewRow = RowDataPacket & {
   id: number;

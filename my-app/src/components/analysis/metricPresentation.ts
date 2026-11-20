@@ -72,13 +72,41 @@ export const describeWidgetFilter = (
     parts.push(
       t.year(Number(fromDate.slice(0, 4)) + (language === "th" ? 543 : 0)),
     );
+  } else if (fromDate && !toDate && fromDate.endsWith("-01")) {
+    // From a month on: "ตั้งแต่ มิ.ย. 69".
+    parts.push(
+      getDictionary(language).analysis.builder.since(
+        new Date(`${fromDate}T00:00:00`).toLocaleDateString(
+          dateLocale[language],
+          { month: "short", year: "2-digit" },
+        ),
+      ),
+    );
   } else if (fromDate || toDate) {
     parts.push(
       `${fromDate ? day(fromDate) : "…"} – ${toDate ? day(toDate) : "…"}`,
     );
   }
 
+  const period = describeWidgetPeriod(filter, language);
+
+  if (period) parts.push(period);
+
   return parts.length ? parts.join(" · ") : null;
+};
+
+/** A chart's own period relative to the data: "ปีปัจจุบัน", "6 เดือนล่าสุด". */
+export const describeWidgetPeriod = (
+  filter: AnalysisWidgetModel["settings"]["filter"],
+  language: LanguageMode,
+) => {
+  const b = getDictionary(language).analysis.builder;
+
+  return filter.lastMonths
+    ? b.lastMonths(filter.lastMonths)
+    : filter.currentYear
+      ? b.currentYear
+      : null;
 };
 
 /**

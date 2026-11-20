@@ -13,6 +13,7 @@ import type {
   SourceMapBasemap,
   SourceMapFocus,
   SourceMapLayer,
+  SourceMapMarker,
   SourceMapOutline,
   SourceMapRegion,
 } from "./types";
@@ -31,7 +32,7 @@ import {
 import { basemapStyle, labelsLayerId, localizeLabels } from "./basemaps";
 import { boundsOf, pinPointOf } from "./bounds";
 import { moveCamera } from "./camera";
-import { pinMarkerElement } from "./pinMarker";
+import { pinMarkerElement, topMarkerElement } from "./pinMarker";
 import {
   borderWidths,
   bubbleColor,
@@ -51,6 +52,7 @@ export type {
   SourceMapBasemap,
   SourceMapFocus,
   SourceMapLayer,
+  SourceMapMarker,
   SourceMapOutline,
   SourceMapRegion,
 } from "./types";
@@ -92,6 +94,8 @@ export type SourceMapRendererProps = {
   cooperativeGestures?: boolean;
   /** Borders of the larger areas, coarsest first. */
   outlines?: SourceMapOutline[];
+  /** Labelled pins that stay whatever is selected. */
+  markers?: SourceMapMarker[];
 };
 
 type SourceMapRendererState = { status: "loading" | "ready" | "error" };
@@ -218,6 +222,8 @@ export class SourceMapRenderer extends Component<
   private resizeObserver?: ResizeObserver;
   private popup?: Popup;
   private pin?: Marker;
+  private topMarkers: Marker[] = [];
+  private topMarkersKey = "";
   private hoveredCode: string | null = null;
   // Whether the base map has loaded and the areas can be added to it.
   private isStyleReady = false;
@@ -362,11 +368,29 @@ export class SourceMapRenderer extends Component<
     });
     this.resizeObserver.observe(container);
     this.showLayer();
+    this.updateMarkers();
+  }
+
+  // The labelled pins, redrawn only when what they say or mark changes.
+  private updateMarkers() {
+    const map = this.map;
+    const markers = this.props.markers ?? [];
+    const key = JSON.stringify(markers);
+
+    if (!map || key === this.topMarkersKey) return;
+    this.topMarkersKey = key;
+    this.topMarkers.forEach((marker) => marker.remove());
+    this.topMarkers = markers.map((marker) =>
+      new Marker({ element: topMarkerElement(marker.lines), anchor: "bottom" })
+        .setLngLat(marker.point)
+        .addTo(map),
+    );
   }
 
   componentDidUpdate(previous: SourceMapRendererProps) {
     const props = this.props;
 
+    this.updateMarkers();
     this.schedule({
       bubbles: previous.drillable !== props.drillable,
       outlines: outlineKey(previous.outlines) !== outlineKey(props.outlines),
@@ -463,6 +487,10 @@ export class SourceMapRenderer extends Component<
     this.resizeObserver = undefined;
     this.pin?.remove();
     this.pin = undefined;
+    this.topMarkers.forEach((marker) => marker.remove());
+    this.topMarkers = [];
+    // A remount (React's dev double mount) draws them again on its new map.
+    this.topMarkersKey = "";
     this.popup?.remove();
     this.map?.remove();
     this.map = undefined;

@@ -33,11 +33,9 @@ import {
   getMetricValueSuffix,
   getSummaryLabel,
   getWidgetTitle,
+  describeWidgetPeriod,
 } from "@/src/components/analysis/metricPresentation";
-import {
-  isStacked,
-  resolveWidgetMetric,
-} from "@/src/core/domain/analysis/widgets";
+import { resolveWidgetMetric } from "@/src/core/domain/analysis/widgets";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { thaiRegionLabel } from "@/src/core/domain/areas/regions";
 
@@ -51,6 +49,20 @@ const sheetColumns = 30;
 // next widget starts below its chart.
 const chartWidth = 9;
 const chartHeight = 16;
+
+// A table or a report table is written as its table alone.
+const drawsNoChart = (widget: AnalysisWidgetModel) =>
+  widget.chartType === "table" || widget.chartType === "report";
+
+// A chart's size in cells, from its box on the canvas where it has one: a
+// cell is about 100 pixels across (a value column) and 20 down.
+const chartSize = (widget: AnalysisWidgetModel) =>
+  widget.frame
+    ? {
+        width: Math.min(Math.max(Math.round(widget.frame.w / 10), 5), 16),
+        height: Math.min(Math.max(Math.round(widget.frame.h / 2), 10), 36),
+      }
+    : { width: chartWidth, height: chartHeight };
 
 // Percentages are stored as fractions, so Excel shows and sums them as
 // percentages; tons and plain numbers as they are.
@@ -78,6 +90,8 @@ export const buildAnalysisWorkbook = (
   items: AnalysisWidgetView[],
   { language, text, notes }: ReportContext,
   factoryLabels: Map<string, string>,
+  /** The canvas's own title, in place of the default. */
+  title?: string,
 ) => {
   const t = text.analysis;
   const analysis = getDictionary(language).analysis;
@@ -88,7 +102,7 @@ export const buildAnalysisWorkbook = (
     nameWidth,
     ...Array.from({ length: sheetColumns }, () => valueWidth),
   ]);
-  let row = writeTitle(sheet, t.title, notes);
+  let row = writeTitle(sheet, title || t.title, notes);
 
   if (!items.length) {
     sheet.getCell(row, 1).value = t.noWidgets;
@@ -115,16 +129,20 @@ export const buildAnalysisWorkbook = (
     const description = getMetricDescription(metric, language);
 
     if (description) note(description);
-    if (Object.keys(widget.settings.filter).length) {
+    const { currentYear, lastMonths, ...ownFilter } = widget.settings.filter;
+    const period = describeWidgetPeriod({ currentYear, lastMonths }, language);
+
+    if (Object.keys(ownFilter).length || period) {
       note(
         t.widgetFilter(
-          describeFilter(
-            widget.settings.filter,
-            text,
-            language,
-            factoryLabels,
-            false,
-          ),
+          [
+            Object.keys(ownFilter).length
+              ? describeFilter(ownFilter, text, language, factoryLabels, false)
+              : null,
+            period,
+          ]
+            .filter(Boolean)
+            .join(" · "),
         ),
       );
     }
@@ -283,8 +301,7 @@ const writeSeries = (
     { banded: true },
   );
 
-  if (widget.chartType === "table")
-    return { nextRow: table.nextRow, minRows: 0 };
+  if (drawsNoChart(widget)) return { nextRow: table.nextRow, minRows: 0 };
   const categories = columnRange(sheet, 2, table.firstRow, table.lastRow);
   // The free chart types export as the nearest Excel chart: bars (stacked
   // for the stacked types) or lines.
@@ -314,15 +331,16 @@ const writeSeries = (
           : "line",
       secondary: isCombo && entry.right,
     })),
-    stacked: isStackedType || (isColumn && isStacked(widget, metric, dataset)),
+    // Plain columns stand side by side, as on the page.
+    stacked: isStackedType,
     axisFormat: axisFormat(metric),
     ...(secondUnit
       ? { secondaryAxisFormat: axisFormat({ ...metric, unit: secondUnit }) }
       : {}),
-    anchor: chartAnchor(start, table.right),
+    anchor: chartAnchor(start, table.right, widget),
   });
 
-  return { nextRow: table.nextRow, minRows: chartHeight + 2 };
+  return { nextRow: table.nextRow, minRows: chartSize(widget).height + 2 };
 };
 
 // A ranking: rank, name, value (and share of the total where values add
@@ -365,8 +383,7 @@ const writeRanking = (
   );
 
   addDataBars(sheet, 3, table.firstRow, table.lastRow);
-  if (widget.chartType === "table")
-    return { nextRow: table.nextRow, minRows: 0 };
+  if (drawsNoChart(widget)) return { nextRow: table.nextRow, minRows: 0 };
   const categories = columnRange(sheet, 2, table.firstRow, table.lastRow);
   const values = columnRange(sheet, 3, table.firstRow, table.lastRow);
   const isPie = widget.chartType === "pie" || widget.chartType === "donut";
@@ -377,10 +394,11 @@ const writeRanking = (
     : ["column", "stacked", "percent"].includes(widget.chartType)
       ? "column"
       : "bar";
+  const size = chartSize(widget);
   const height =
     type === "bar"
-      ? Math.max(chartHeight, Math.ceil(dataset.items.length * 1.1) + 4)
-      : chartHeight;
+      ? Math.max(size.height, Math.ceil(dataset.items.length * 1.1) + 4)
+      : size.height;
 
   charts.push({
     title,
@@ -397,18 +415,21 @@ const writeRanking = (
       ? { sliceColors: dataset.items.map((_, index) => seriesColor(index)) }
       : {}),
     axisFormat: axisFormat(metric),
-    anchor: { ...chartAnchor(start, table.right), height },
+    anchor: { ...chartAnchor(start, table.right, widget), height },
   });
 
   return { nextRow: table.nextRow, minRows: height + 2 };
 };
 
 // Beside the table, one column apart, level with the widget's heading.
-const chartAnchor = (start: number, tableRight: number) => ({
+const chartAnchor = (
+  start: number,
+  tableRight: number,
+  widget?: AnalysisWidgetModel,
+) => ({
   col: tableRight + 1,
   row: start - 1,
-  width: chartWidth,
-  height: chartHeight,
+  ...(widget ? chartSize(widget) : { width: chartWidth, height: chartHeight }),
 });
 
 // The parts of the Excel reports, as their own sheets lay them out.

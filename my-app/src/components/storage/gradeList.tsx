@@ -101,7 +101,11 @@ export class GradeList extends Component<GradeListProps> {
                       <Trash2 size={15} />
                     </Button.Native>
                   </span>
-                  <LimitPills limits={grade.limits} none={t.filter.noLimits} />
+                  <LimitPills
+                    limits={grade.limits}
+                    none={t.filter.noLimits}
+                    tolerances={grade.tolerances}
+                  />
                   {grade.priorities.length ? (
                     <span className="text-xs text-muted">
                       {t.priority.label}:{" "}

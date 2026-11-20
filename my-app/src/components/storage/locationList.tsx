@@ -14,6 +14,8 @@ import {
   Factory,
   Lock,
   Warehouse,
+  Check,
+  Diff as PlusMinus,
 } from "lucide-react";
 
 import {
@@ -73,6 +75,8 @@ type StorageTabProps = {
   count: number;
   isActive: boolean;
   onSelect: () => void;
+  /** One of several that can be on together (a factory): a check when on. */
+  isToggle?: boolean;
 };
 
 /** One tab of the location (or suggestion) groups, with its count. */
@@ -82,16 +86,20 @@ export class StorageTab extends Component<StorageTabProps> {
 
     return (
       <Button.Native
-        aria-selected={isActive}
+        aria-pressed={this.props.isToggle ? isActive : undefined}
+        aria-selected={this.props.isToggle ? undefined : isActive}
         className={clsx(
           "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors",
           isActive
             ? "border-accent bg-accent-soft text-accent"
             : "border-separator/70 bg-surface text-muted hover:border-accent/60 hover:text-accent",
         )}
-        role="tab"
+        role={this.props.isToggle ? undefined : "tab"}
         onClick={this.props.onSelect}
       >
+        {this.props.isToggle && isActive ? (
+          <Check aria-hidden className="-ml-0.5" size={14} strokeWidth={3} />
+        ) : null}
         <span className={isActive ? undefined : "text-foreground"}>
           {label}
         </span>
@@ -262,6 +270,24 @@ export class StorageLocationRow extends Component<LocationRowProps> {
                   {location.name ?? " "}
                 </span>
               </span>
+              {location.outsideSpec?.length ? (
+                <span
+                  className="inline-flex w-fit max-w-full items-center gap-1 rounded-md border border-[#f59e0b]/60 bg-[#fef3c7] px-1.5 py-0.5 text-xs font-bold text-[#b45309]"
+                  title={t.withinTolerance.hint(
+                    location.outsideSpec
+                      .map((key) => storageQualityLabels[key])
+                      .join(", "),
+                  )}
+                >
+                  <PlusMinus aria-hidden className="shrink-0" size={12} />
+                  <span className="truncate">
+                    {t.withinTolerance.badge} ·{" "}
+                    {location.outsideSpec
+                      .map((key) => storageQualityLabels[key])
+                      .join(", ")}
+                  </span>
+                </span>
+              ) : null}
               {location.closing ? (
                 <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-md bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning">
                   <Lock className="shrink-0" size={12} />
@@ -323,7 +349,19 @@ export class StorageLocationRow extends Component<LocationRowProps> {
                 <span className="block truncate text-xs text-muted lg:hidden">
                   {storageQualityLabels[quality]}
                 </span>
-                <span className="text-base font-bold tabular-nums">
+                <span
+                  className={clsx(
+                    "text-base font-bold tabular-nums",
+                    // Outside the spec, within its tolerance.
+                    location.outsideSpec?.includes(quality) &&
+                      "rounded-md bg-[#fef3c7] px-1 text-[#b45309]",
+                  )}
+                  title={
+                    location.outsideSpec?.includes(quality)
+                      ? t.withinTolerance.badge
+                      : undefined
+                  }
+                >
                   {format(location.averages[quality])}
                 </span>
               </span>

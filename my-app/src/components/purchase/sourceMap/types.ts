@@ -32,6 +32,16 @@ export type SourceMapOutline = {
   dashed?: boolean;
 };
 
+/**
+ * A labelled pin that stays on the map whatever is selected: the province
+ * with the most volume in each region. `lines` are its label, top first.
+ */
+export type SourceMapMarker = {
+  key: string;
+  point: [number, number];
+  lines: string[];
+};
+
 /** The map under the areas: a pale street map, or satellite imagery. */
 export type SourceMapBasemap = "light" | "satellite";
 

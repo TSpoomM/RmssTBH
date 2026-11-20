@@ -17,6 +17,7 @@ import {
   Satellite,
   Signpost,
   Sun,
+  Trophy,
   X,
   ZoomOut,
 } from "lucide-react";
@@ -85,6 +86,9 @@ type SourceMapToolbarProps = {
   onBasemapChange: (basemap: SourceMapBasemap) => void;
   // Back to the area last zoomed to, undoing any rotating and panning since.
   onRecenter: () => void;
+  /** Whether each region's top province is pinned. */
+  showTopPins: boolean;
+  onToggleTopPins: () => void;
   onShowCountry: () => void;
 };
 
@@ -127,6 +131,30 @@ export class SourceMapToolbar extends Component<SourceMapToolbarProps> {
         </div>
         {isMap ? (
           <div className="flex flex-wrap gap-2">
+            <button
+              aria-pressed={this.props.showTopPins}
+              className={
+                this.props.showTopPins
+                  ? "inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#d97706] bg-[#fef3c7] px-3 text-sm font-bold text-[#b45309] transition-colors hover:bg-[#fde68a]"
+                  : toolButtonClass
+              }
+              title={t.mapTopPinsHint}
+              type="button"
+              onClick={this.props.onToggleTopPins}
+            >
+              <Trophy size={15} strokeWidth={2.3} />
+              {t.mapTopPins}
+              {/* On: an amber dot; off: an empty ring. */}
+              <span
+                aria-hidden
+                className={clsx(
+                  "size-2 rounded-full border-2",
+                  this.props.showTopPins
+                    ? "border-[#d97706] bg-[#d97706]"
+                    : "border-current bg-transparent",
+                )}
+              />
+            </button>
             <button
               className={toolButtonClass}
               title={t.mapRecenterHint}

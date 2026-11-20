@@ -136,6 +136,40 @@ export const formatWithinYearLabel = (
         { month: "short" },
       );
 
+/**
+ * An ISO week, `2025-W07`, with its Monday-to-Sunday dates:
+ * "สัปดาห์ 7 · 10–16 ก.พ. 68" or "W7 · 10–16 Feb 2025".
+ */
+export const formatWeekLabel = (bucket: string, language: LanguageMode) => {
+  const [year, week] = bucket.split("-W").map(Number);
+
+  if (!year || !week) return bucket;
+  // ISO week 1 holds 4 January; its Monday starts the year's weeks.
+  const januaryFourth = new Date(Date.UTC(year, 0, 4));
+  const monday = new Date(januaryFourth);
+
+  monday.setUTCDate(4 - ((januaryFourth.getUTCDay() + 6) % 7) + (week - 1) * 7);
+  const sunday = new Date(monday);
+
+  sunday.setUTCDate(monday.getUTCDate() + 6);
+  const locale = language === "th" ? "th-TH" : "en-GB";
+  const month = (date: Date) =>
+    date.toLocaleDateString(locale, { month: "short", timeZone: "UTC" });
+  const yearText =
+    language === "th"
+      ? String(sunday.getUTCFullYear() + 543).slice(-2)
+      : String(sunday.getUTCFullYear());
+  const from =
+    monday.getUTCMonth() === sunday.getUTCMonth()
+      ? `${monday.getUTCDate()}`
+      : `${monday.getUTCDate()} ${month(monday)}`;
+  const range = `${from}–${sunday.getUTCDate()} ${month(sunday)} ${yearText}`;
+
+  return language === "th"
+    ? `สัปดาห์ ${week} · ${range}`
+    : `W${week} · ${range}`;
+};
+
 export const formatYearLabel = (year: string, language: LanguageMode) =>
   String(Number(year) + (language === "th" ? 543 : 0));
 

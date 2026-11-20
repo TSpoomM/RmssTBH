@@ -23,6 +23,12 @@ export type StorageQualityLimit = {
 
 export type StorageQualityValues = Record<StorageQualityKey, number | null>;
 
+/**
+ * How far each quality may fall outside its limits and still be accepted,
+ * in the quality's own unit: PRI ≥ 70 with 3 accepts 67. Unset is none.
+ */
+export type StorageTolerances = Partial<Record<StorageQualityKey, number>>;
+
 /** Part of a batch's purchased volume, such as one province's. */
 export type StorageVolumeShare = {
   name: string;
@@ -56,6 +62,12 @@ export type StorageLocationModel = {
   averages: StorageQualityValues;
   /** Set while the pond is closed (ปิดบ่อ): its rubber is here but the system holds it elsewhere. */
   closing?: StoragePondClosing;
+  /**
+   * The qualities outside the searched limits but within their tolerance
+   * (±): the location passes only thanks to it. Absent or empty when every
+   * value is within its limits.
+   */
+  outsideSpec?: StorageQualityKey[];
 };
 
 /**
@@ -86,6 +98,8 @@ export type CustomerGradeModel = {
   /** Factory codes from `Name 1`, such as H2. */
   factoryCodes: string[];
   limits: StorageQualityLimit[];
+  /** How far each quality may miss its limits and still be accepted. */
+  tolerances: StorageTolerances;
   /** The qualities that matter most, most important first, for recommending locations. */
   priorities: StorageQualityKey[];
 };

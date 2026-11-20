@@ -34,6 +34,9 @@ import {
   describeStorageLimit,
   meetsStorageLimits,
   parseStorageLimits,
+  parseStorageTolerances,
+  storageOutsideSpec,
+  storageQualityKeys,
 } from "@/src/core/domain/storage/quality";
 import {
   buildStorageQuery,
@@ -119,6 +122,7 @@ describe("storage quality limits", () => {
         { key: "mv", bound: "min", value: 50 },
         { key: "mv", bound: "max", value: 60 },
       ],
+      tolerances: {},
       priorities: ["p0", "pri", "mv"],
     });
     expect(parseStorageSearch({ priority: "mv,p0,xx,mv" }).priorities).toEqual([
@@ -131,6 +135,7 @@ describe("storage quality limits", () => {
         customer: null,
         gradeId: null,
         limits: [],
+        tolerances: {},
         priorities: ["mv", "p0", "pri"],
       }),
     ).toBe("?priority=mv%2Cp0%2Cpri");
@@ -149,6 +154,7 @@ describe("storage quality limits", () => {
         customer: null,
         gradeId: null,
         limits: [],
+        tolerances: {},
         priorities: ["p0", "pri", "mv"],
       }),
     ).toBe("");
@@ -202,6 +208,77 @@ describe("storage quality limits", () => {
     expect(meetsStorageLimits(batch(60), [...limits])).toBe(true);
     expect(meetsStorageLimits(batch(49), [...limits])).toBe(false);
     expect(meetsStorageLimits(batch(61), [...limits])).toBe(false);
+  });
+
+  it("accepts a miss within its tolerance, naming the quality", () => {
+    const limits = [
+      { key: "pri", bound: "min", value: 70 },
+      { key: "dirt", bound: "max", value: 0.05 },
+    ] as const;
+    const batch = (pri: number, dirt: number) => ({
+      ...values(60),
+      pri,
+      dirt,
+    });
+    const tolerances = { pri: 3, dirt: 0.01 };
+
+    expect(meetsStorageLimits(batch(72, 0.04), [...limits], tolerances)).toBe(
+      true,
+    );
+    // PRI 67 is 3 under, and Dirt 0.06 is 0.01 over: both accepted.
+    expect(meetsStorageLimits(batch(67, 0.06), [...limits], tolerances)).toBe(
+      true,
+    );
+    // PRI 66.9 misses by more than 3.
+    expect(meetsStorageLimits(batch(66.9, 0.04), [...limits], tolerances)).toBe(
+      false,
+    );
+    // No tolerance: as strict as before.
+    expect(meetsStorageLimits(batch(69, 0.04), [...limits])).toBe(false);
+  });
+
+  it("names the qualities a location passes only by their tolerance", () => {
+    const limits = [
+      { key: "pri", bound: "min", value: 70 },
+      { key: "dirt", bound: "max", value: 0.05 },
+    ] as const;
+    const batch = (pri: number | null, dirt: number) => ({
+      ...values(60),
+      pri,
+      dirt,
+    });
+
+    // Within every limit: none outside.
+    expect(storageOutsideSpec(batch(72, 0.04), [...limits])).toEqual([]);
+    // Exactly on a limit is within it.
+    expect(storageOutsideSpec(batch(70, 0.05), [...limits])).toEqual([]);
+    // Both missed (by any amount): both named, in display order.
+    expect(storageOutsideSpec(batch(67, 0.06), [...limits])).toEqual(
+      storageQualityKeys.filter((key) => key === "pri" || key === "dirt"),
+    );
+    // A missing value fails the search outright, so it is not "outside".
+    expect(storageOutsideSpec(batch(null, 0.04), [...limits])).toEqual([]);
+  });
+
+  it("reads tolerances of zero or more, and writes them to the URL", () => {
+    expect(parseStorageTolerances({ pri: 3, mv: 0, zz: 1 })).toEqual({
+      pri: 3,
+    });
+    expect(parseStorageTolerances({ pri: -1 })).toBeNull();
+    expect(parseStorageTolerances(undefined)).toEqual({});
+    const query = buildStorageQuery({
+      customer: null,
+      gradeId: null,
+      limits: [{ key: "pri", bound: "min", value: 70 }],
+      tolerances: { pri: 3 },
+      priorities: ["p0", "pri", "mv"],
+    });
+
+    expect(query).toBe("?pri_min=70&pri_tol=3");
+    expect(
+      parseStorageSearch({ pri_min: "70", pri_tol: "3", mv_tol: "-2" })
+        .tolerances,
+    ).toEqual({ pri: 3 });
   });
 });
 

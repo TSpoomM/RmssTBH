@@ -9,6 +9,7 @@ import { dbPool } from "@/src/lib/db";
 import {
   defaultStoragePriorities,
   parseStoragePriorities,
+  storageGradeKeys,
   storageGradeLimits,
 } from "@/src/core/domain/storage/quality";
 
@@ -32,8 +33,12 @@ export const limitColumn = ({
   bound,
 }: Omit<StorageQualityLimit, "value">) => `${key}_${bound}`;
 
+/** The column holding a quality's tolerance, such as `pri_tol`. */
+export const toleranceColumn = (key: string) => `${key}_tol`;
+
 const quote = (column: string) => `\`${column}\``;
 const limitColumns = storageGradeLimits.map(limitColumn);
+const toleranceColumns = storageGradeKeys.map(toleranceColumn);
 
 /** Thrown when a customer already has a grade of that name. */
 export class DuplicateGradeError extends Error {}
@@ -44,7 +49,7 @@ export class CustomerGradeService {
   async list(): Promise<CustomerGradeModel[]> {
     const [rows] = await dbPool.query<CustomerGradeRow[]>(`
       SELECT grade.id, grade.customer, grade.grade, grade.priorities,
-        ${limitColumns.map((column) => `grade.${quote(column)}`).join(", ")},
+        ${[...limitColumns, ...toleranceColumns].map((column) => `grade.${quote(column)}`).join(", ")},
         GROUP_CONCAT(factory.factory_code ORDER BY factory.factory_code SEPARATOR ',') AS factoryCodes
       FROM ${quote(customerGradeTableName)} AS grade
       LEFT JOIN ${quote(customerGradeFactoryTableName)} AS factory
@@ -70,6 +75,15 @@ export class CustomerGradeService {
           ? []
           : [{ ...limit, value: Number(value) }];
       }),
+      tolerances: Object.fromEntries(
+        storageGradeKeys.flatMap((key) => {
+          const value = row[toleranceColumn(key)];
+
+          return value === null || value === undefined || Number(value) <= 0
+            ? []
+            : [[key, Number(value)]];
+        }),
+      ),
     }));
   }
 
@@ -85,8 +99,15 @@ export class CustomerGradeService {
             (limit) => limit.key === key && limit.bound === bound,
           )?.value ?? null,
       ),
+      ...storageGradeKeys.map((key) => input.tolerances[key] ?? null),
     ];
-    const columns = ["customer", "grade", "priorities", ...limitColumns];
+    const columns = [
+      "customer",
+      "grade",
+      "priorities",
+      ...limitColumns,
+      ...toleranceColumns,
+    ];
     const connection = await dbPool.getConnection();
 
     try {

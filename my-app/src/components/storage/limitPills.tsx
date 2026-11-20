@@ -1,6 +1,9 @@
 "use client";
 
-import type { StorageQualityLimit } from "@/src/core/models/storage";
+import type {
+  StorageQualityLimit,
+  StorageTolerances,
+} from "@/src/core/models/storage";
 
 import { Component } from "react";
 
@@ -9,13 +12,17 @@ import {
   storageQualityLabels,
 } from "@/src/core/domain/storage/quality";
 
-/** Quality limits as a pill per quality ("≥ 70" or "50 – 60"), or a note when there are none. */
+/**
+ * Quality limits as a pill per quality ("≥ 70" or "50 – 60", with "± 3"
+ * where a tolerance is set), or a note when there are none.
+ */
 export class LimitPills extends Component<{
   limits: StorageQualityLimit[];
+  tolerances?: StorageTolerances;
   none: string;
 }> {
   render() {
-    const { limits, none } = this.props;
+    const { limits, none, tolerances } = this.props;
 
     if (!limits.length) {
       return <span className="text-sm text-muted">{none}</span>;
@@ -32,6 +39,11 @@ export class LimitPills extends Component<{
             <span className="font-medium">
               {describeStorageLimit(limits, key)}
             </span>
+            {tolerances?.[key] ? (
+              <span className="font-semibold text-warning">
+                ± {tolerances[key]}
+              </span>
+            ) : null}
           </span>
         ))}
       </span>

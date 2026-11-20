@@ -1,4 +1,9 @@
 import type { AnalysisPresetModel } from "@/src/core/models/analysis";
+import type { BuildValue } from "@/src/core/domain/analysis/builder";
+
+// Tons as bars on the left; %DRC as a line on the right.
+const tons: BuildValue = { measure: "tons", kind: "column", axis: "left" };
+const drcLine: BuildValue = { measure: "drc", kind: "line", axis: "right" };
 
 /** Starting points, offered on an empty workspace and from the workspace bar. */
 export const analysisPresets: AnalysisPresetModel[] = [
@@ -101,96 +106,101 @@ export const analysisReportTemplates: AnalysisPresetModel[] = [
   // only the reports' own tables (weeks, history, rubber types, totals by
   // region) are fixed report parts.
   {
-    // RM Intake: every year's months side by side, the weeks of this year,
-    // the history with its average and median, and this year by type.
+    // RM Intake: every year's months side by side (chart and report
+    // table), the year totals with their average and median, and the
+    // rubber types by year. Each part is an ordinary chart, so it can be
+    // changed, and it follows the whole filter.
     id: "report-intake",
     widgets: [
       {
         metricId: "custom",
-        query: {
-          values: [{ measure: "tons", kind: "column", axis: "left" }],
-          by: "monthOfYear",
-          split: "year",
-        },
+        query: { values: [tons], by: "monthOfYear", split: "year" },
         chartType: "column",
         span: 4,
         settings: { height: "lg" },
       },
       {
-        metricId: "report-intake-weeks",
+        metricId: "custom",
+        query: { values: [tons], by: "year" },
         chartType: "report",
         span: 2,
-        settings: { height: "lg" },
+        settings: { height: "lg", sort: "name" },
       },
-      { metricId: "report-intake-history", chartType: "report", span: 6 },
-      { metricId: "report-intake-types", chartType: "report", span: 6 },
+      {
+        metricId: "custom",
+        query: { values: [tons], by: "monthOfYear", split: "year" },
+        chartType: "report",
+        span: 6,
+      },
+      {
+        metricId: "custom",
+        query: { values: [tons], by: "material", split: "year" },
+        chartType: "report",
+        span: 6,
+      },
+      {
+        // Each week of the latest six months: tons a receiving day, tons
+        // and days.
+        metricId: "custom",
+        query: {
+          values: [
+            { measure: "tonsPerDay", kind: "column", axis: "left" },
+            { measure: "tons", kind: "column", axis: "left" },
+            { measure: "days", kind: "line", axis: "right" },
+          ],
+          by: "week",
+        },
+        chartType: "report",
+        span: 6,
+        settings: {
+          title: "รายสัปดาห์ (6 เดือนล่าสุด)",
+          filter: { lastMonths: 6 },
+        },
+      },
     ],
   },
   {
-    // Sourcing & DRC: the totals and regions, the regions' volume with their
-    // %DRC, the top 10 suppliers and provinces, shares and the map.
+    // Sourcing & DRC: volume and %DRC by region (report table and chart),
+    // the top 10 suppliers and provinces, the regions' shares and the map.
     id: "report-sourcing",
     widgets: [
       {
-        metricId: "report-sourcing-summary",
+        metricId: "custom",
+        query: { values: [tons, drcLine], by: "region" },
         chartType: "report",
         span: 2,
         settings: { height: "lg" },
       },
       {
         metricId: "custom",
-        query: {
-          values: [
-            { measure: "tons", kind: "column", axis: "left" },
-            { measure: "drc", kind: "line", axis: "right" },
-          ],
-          by: "region",
-        },
+        query: { values: [tons, drcLine], by: "region" },
         chartType: "combo",
         span: 4,
         settings: { height: "lg", dataLabels: true },
       },
       {
         metricId: "custom",
-        query: {
-          values: [
-            { measure: "tons", kind: "column", axis: "left" },
-            { measure: "drc", kind: "line", axis: "right" },
-          ],
-          by: "vendor",
-        },
-        chartType: "table",
+        query: { values: [tons, drcLine], by: "vendor" },
+        chartType: "report",
         span: 3,
         settings: { title: "Top 10 Suppliers" },
       },
       {
         metricId: "custom",
-        query: {
-          values: [
-            { measure: "tons", kind: "column", axis: "left" },
-            { measure: "drc", kind: "line", axis: "right" },
-          ],
-          by: "province",
-        },
-        chartType: "table",
+        query: { values: [tons, drcLine], by: "province" },
+        chartType: "report",
         span: 3,
         settings: { title: "Top 10 Sourcing" },
       },
       {
         metricId: "custom",
-        query: {
-          values: [{ measure: "tons", kind: "column", axis: "left" }],
-          by: "region",
-        },
+        query: { values: [tons], by: "region" },
         chartType: "pie",
         span: 3,
       },
       {
         metricId: "custom",
-        query: {
-          values: [{ measure: "tons", kind: "column", axis: "left" }],
-          by: "province",
-        },
+        query: { values: [tons], by: "province" },
         chartType: "map",
         span: 3,
         settings: { limit: 50 },
@@ -208,7 +218,8 @@ export const analysisReportTemplates: AnalysisPresetModel[] = [
           by: "month",
           split: "factory",
         },
-        chartType: "column",
+        // The branches' volumes add up to the month's, so they stack.
+        chartType: "stacked",
         span: 6,
       },
       {
