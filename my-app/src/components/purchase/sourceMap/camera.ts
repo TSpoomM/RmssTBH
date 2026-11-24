@@ -19,6 +19,22 @@ export const groupMaxWidth = 1_600_000;
 // subdistricts) are zoomed to fit, down to this width.
 export const groupMinWidth = 35_000;
 
+/** Room kept around the whole country, in pixels. */
+export type CountryPadding = {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+};
+
+// Room at the top for the pins' cards over the northern provinces.
+const defaultCountryPadding: CountryPadding = {
+  top: 64,
+  bottom: 20,
+  left: 24,
+  right: 24,
+};
+
 // The zoom at which the map's width spans `metres` at `latitude`
 // (maplibre's world is 512 pixels wide at zoom 0).
 const zoomForWidth = (map: MapLibreMap, metres: number, latitude: number) => {
@@ -61,6 +77,7 @@ export const moveCamera = (
     pins,
     opening,
     animate,
+    countryPadding = defaultCountryPadding,
   }: {
     codes: string[];
     // Every area's bounds and pin point on the map, by code.
@@ -69,6 +86,7 @@ export const moveCamera = (
     // Where the map opens, or null for the whole country.
     opening: [number, number] | null;
     animate: boolean;
+    countryPadding?: CountryPadding;
   },
 ) => {
   const all = [...bounds.values()];
@@ -114,9 +132,5 @@ export const moveCamera = (
 
     return;
   }
-  // Room at the top for the pins' cards over the northern provinces.
-  map.fitBounds(unionBounds(all), {
-    padding: { top: 64, bottom: 20, left: 24, right: 24 },
-    duration,
-  });
+  map.fitBounds(unionBounds(all), { padding: countryPadding, duration });
 };

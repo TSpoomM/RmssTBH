@@ -5,7 +5,7 @@ import {
   parseAnalysisWidgets,
   widgetParamKey,
 } from "@/src/lib/analysisQuery";
-import { canvasTitle, orderByCanvas } from "@/src/core/domain/analysis/canvas";
+import { canvasTitle } from "@/src/core/domain/analysis/canvas";
 import {
   parseFilterRecord,
   searchParamsToRecord,
@@ -41,13 +41,14 @@ export async function GET(request: Request) {
       filter,
       language,
     );
-    // In the order and at the sizes they have on the page's canvas.
+    // Each table and chart where the export preview placed it.
     const canvas = parseAnalysisCanvas(params);
     const { workbook, charts } = buildAnalysisWorkbook(
-      orderByCanvas(items, canvas.texts),
+      items,
       createReportContext(filter, language, factoryLabels, false),
       factoryLabels,
       canvasTitle(canvas.texts),
+      canvas.texts,
     );
     const file = await addCharts(await workbook.xlsx.writeBuffer(), charts);
 

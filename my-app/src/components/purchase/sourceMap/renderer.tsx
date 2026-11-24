@@ -31,7 +31,7 @@ import {
 
 import { basemapStyle, labelsLayerId, localizeLabels } from "./basemaps";
 import { boundsOf, pinPointOf } from "./bounds";
-import { moveCamera } from "./camera";
+import { moveCamera, type CountryPadding } from "./camera";
 import { pinMarkerElement, topMarkerElement } from "./pinMarker";
 import {
   borderWidths,
@@ -70,6 +70,11 @@ export type SourceMapRendererProps = {
   basemap: SourceMapBasemap;
   /** The areas to zoom to. */
   focus: SourceMapFocus;
+  /**
+   * Room kept around the whole country when it is shown, in pixels; by
+   * default more at the top for the pins' cards.
+   */
+  countryPadding?: CountryPadding;
   onSelect: (code: string) => void;
   /** A double click on an area, or a click on its bubble: show what lies within it. */
   onDrill?: (code: string) => void;
@@ -92,6 +97,11 @@ export type SourceMapRendererProps = {
   colorScale?: "sqrt" | "range";
   /** Zoom with Ctrl + scroll only, for a map within a scrolling page. */
   cooperativeGestures?: boolean;
+  /**
+   * The map data's credit drawn over the map (the default); false when it
+   * is shown beside the map instead, which the licence still needs.
+   */
+  attribution?: boolean;
   /** Borders of the larger areas, coarsest first. */
   outlines?: SourceMapOutline[];
   /** Labelled pins that stay whatever is selected. */
@@ -259,7 +269,8 @@ export class SourceMapRenderer extends Component<
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      attributionControl: { compact: true },
+      attributionControl:
+        this.props.attribution === false ? false : { compact: true },
       cooperativeGestures: this.props.cooperativeGestures ?? false,
       // Keeps the drawn map readable after drawing, so printing a page
       // (the slides saved to PDF) shows it rather than a blank canvas.
@@ -1043,6 +1054,7 @@ export class SourceMapRenderer extends Component<
           ? this.largestPin()
           : null,
       animate,
+      countryPadding: this.props.countryPadding,
     });
     this.hasCamera = true;
   }

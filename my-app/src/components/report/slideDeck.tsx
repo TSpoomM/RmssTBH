@@ -19,11 +19,16 @@ import {
 } from "@/src/components/analysis/metricPresentation";
 import { resolveWidgetMetric } from "@/src/core/domain/analysis/widgets";
 import { getDictionary } from "@/src/i18n/dictionary";
+import {
+  safeFileName,
+  saveBlob,
+  slidesToImages,
+} from "@/src/lib/export/slideFiles";
 
 // A PowerPoint widescreen slide (13.333 × 7.5 in) at 96 pixels an inch, so
 // a page of the PDF is exactly one slide.
-const slideWidth = 1280;
-const slideHeight = 720;
+export const slideWidth = 1280;
+export const slideHeight = 720;
 // The chart's height on a slide, under its title and above the footer.
 const chartHeight = 520;
 // How long the charts take to draw before the print window opens (ms).
@@ -46,6 +51,50 @@ type SlideDeckProps = {
   canvas?: AnalysisCanvasModel;
 };
 
+/**
+ * The slides' own rules: their 16:9 size, page breaks for print, and the
+ * compact tables of a one-frame board. Any stack of ".slide" sections
+ * drawn to be saved (here, or off screen in the export preview) uses them.
+ */
+export const slideStyles = `
+    @page { size: ${slideWidth}px ${slideHeight}px; margin: 0; }
+    .slide {
+      width: ${slideWidth}px;
+      height: ${slideHeight}px;
+      overflow: hidden;
+      box-sizing: border-box;
+      break-after: page;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .slide:last-child { break-after: auto; }
+    /* On the one-frame board: compact tables, no sort arrows or map
+       buttons, so every part reads at about the same text size. */
+    .board table th, .board table td {
+      padding-top: 4px !important;
+      padding-bottom: 4px !important;
+      font-size: 12px !important;
+      line-height: 1.35 !important;
+    }
+    .board th svg, .board th [aria-hidden="true"],
+    .board .maplibregl-ctrl-top-right { display: none !important; }
+    /* Tables and lists show in full, without scroll bars: the frame
+       shrinks them to fit instead. */
+    .slide .overflow-auto, .slide .overflow-y-auto,
+    .slide .overflow-x-auto, .slide .overflow-scroll {
+      overflow: visible !important;
+      max-height: none !important;
+    }
+    @media screen {
+      .slide { margin: 0 auto 24px; box-shadow: 0 6px 24px rgba(15,23,42,.18); }
+    }
+    @media print {
+      html, body { background: #fff !important; margin: 0; }
+      .slide-toolbar { display: none !important; }
+      .slide-stack { padding: 0 !important; }
+    }
+`;
+
 type SlideDeckState = {
   /** The slide being turned into an image ("3 / 9"), while exporting. */
   progress: string | null;
@@ -53,9 +102,9 @@ type SlideDeckState = {
 
 // Images one and a half times the slide's size: 1920 × 1080, Full
 // HD 16:9, sharp on a PowerPoint slide or a projector.
-const imageScale = 1.5;
+export const imageScale = 1.5;
 
-type SlideStackProps = Pick<
+export type SlideStackProps = Pick<
   SlideDeckProps,
   | "language"
   | "name"
@@ -93,7 +142,7 @@ const boardGap = 14;
  * The slides themselves. Pure, so the toolbar's progress while exporting
  * images does not redraw the charts mid-export.
  */
-class SlideStack extends PureComponent<SlideStackProps> {
+export class SlideStack extends PureComponent<SlideStackProps> {
   private renderFooter(page: number, total: number) {
     const { filterText, generatedAt, language, name } = this.props;
     const t = getDictionary(language).pages.reports.slides;
@@ -350,46 +399,21 @@ export class SlideDeck extends Component<SlideDeckProps, SlideDeckState> {
     ];
 
     if (!slides.length || this.state.progress) return;
-    const [{ toBlob }, { default: JSZip }] = await Promise.all([
-      import("html-to-image"),
-      import("jszip"),
-    ]);
-    const zip = new JSZip();
-    const digits = String(slides.length).length;
 
     try {
-      for (const [index, slide] of slides.entries()) {
-        this.setState({ progress: `${index + 1} / ${slides.length}` });
-        const blob = await toBlob(slide, {
-          width: slideWidth,
-          height: slideHeight,
-          pixelRatio: imageScale,
-          backgroundColor: "#ffffff",
-          // The slide alone, without its on-screen margin and shadow.
-          style: { margin: "0", boxShadow: "none" },
-        });
+      const result = await slidesToImages(slides, {
+        width: slideWidth,
+        height: slideHeight,
+        pixelRatio: imageScale,
+        onProgress: (progress) => this.setState({ progress }),
+      });
 
-        if (blob) {
-          zip.file(
-            `slide-${String(index + 1).padStart(digits, "0")}.png`,
-            blob,
-          );
-        }
+      if (result) {
+        saveBlob(
+          result.file,
+          `${safeFileName(this.props.name)}-16x9.${result.extension}`,
+        );
       }
-      // One frame (the board) is one image; several slides, a zip of them.
-      const single = slides.length === 1;
-      const file = single
-        ? await zip.file(Object.keys(zip.files)[0])?.async("blob")
-        : await zip.generateAsync({ type: "blob" });
-
-      if (!file) return;
-      const link = document.createElement("a");
-      const base = this.props.name.replace(/[\\/:*?"<>|]+/g, "-");
-
-      link.href = URL.createObjectURL(file);
-      link.download = `${base}-16x9.${single ? "png" : "zip"}`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
     } finally {
       this.setState({ progress: null });
     }
@@ -409,44 +433,7 @@ export class SlideDeck extends Component<SlideDeckProps, SlideDeckState> {
         className="light min-h-screen bg-[#dfe7e2] text-[#172a22]"
         data-theme="light"
       >
-        <style>{`
-          @page { size: ${slideWidth}px ${slideHeight}px; margin: 0; }
-          .slide {
-            width: ${slideWidth}px;
-            height: ${slideHeight}px;
-            overflow: hidden;
-            box-sizing: border-box;
-            break-after: page;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .slide:last-child { break-after: auto; }
-          /* On the one-frame board: compact tables, no sort arrows or map
-             buttons, so every part reads at about the same text size. */
-          .board table th, .board table td {
-            padding-top: 4px !important;
-            padding-bottom: 4px !important;
-            font-size: 12px !important;
-            line-height: 1.35 !important;
-          }
-          .board th svg, .board th [aria-hidden="true"],
-          .board .maplibregl-ctrl-top-right { display: none !important; }
-          /* Tables and lists show in full, without scroll bars: the frame
-             shrinks them to fit instead. */
-          .slide .overflow-auto, .slide .overflow-y-auto,
-          .slide .overflow-x-auto, .slide .overflow-scroll {
-            overflow: visible !important;
-            max-height: none !important;
-          }
-          @media screen {
-            .slide { margin: 0 auto 24px; box-shadow: 0 6px 24px rgba(15,23,42,.18); }
-          }
-          @media print {
-            html, body { background: #fff !important; margin: 0; }
-            .slide-toolbar { display: none !important; }
-            .slide-stack { padding: 0 !important; }
-          }
-        `}</style>
+        <style>{slideStyles}</style>
         <div className="slide-toolbar sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[#c9d8cf] bg-white/95 px-6 py-3 backdrop-blur">
           <p className="max-w-[760px] text-sm text-[#3d5247]">{t.hint}</p>
           <div className="flex gap-2">

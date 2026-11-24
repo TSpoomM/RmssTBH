@@ -6,7 +6,6 @@ import type { LanguageMode } from "@/src/lib/navigation";
 import type { MonthlyView } from "@/src/components/drc/monthlyTable";
 
 import { Component } from "react";
-import clsx from "clsx";
 import {
   Factory,
   Globe,
@@ -24,6 +23,7 @@ import { KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { MaterialLabel } from "@/src/components/ui/materialLabel";
 import { DrcSummary, type EntitySummary } from "@/src/core/domain/drc";
+import { SegmentedControl } from "@/src/components/ui/segmented";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { formatMonthLabel } from "@/src/lib/chartData";
 import { integerFormatter, percentFormatter } from "@/src/lib/formatters";
@@ -128,34 +128,21 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
     const t = getDictionary(this.props.language).pages.drc;
 
     return (
-      <div
+      <SegmentedControl
+        wrap
         aria-label={t.drilldownDimension}
-        className="inline-flex w-max max-w-full flex-wrap rounded-xl border border-separator bg-surface-secondary p-1"
-        role="group"
-      >
-        {this.props.pies.map(({ dimension }) => {
-          const isActive = this.state.dimension === dimension;
-          const Icon = dimensionIcons[dimension];
-
-          return (
-            <button
-              key={dimension}
-              aria-pressed={isActive}
-              className={clsx(
-                "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors",
-                isActive
-                  ? "bg-accent text-accent-foreground shadow-sm"
-                  : "text-muted hover:bg-accent-soft hover:text-accent",
-              )}
-              type="button"
-              onClick={() => this.setState({ dimension, selectedName: null })}
-            >
-              <Icon size={16} strokeWidth={2.3} />
-              {this.getDimensionLabel(dimension)}
-            </button>
-          );
-        })}
-      </div>
+        className="w-max"
+        options={this.props.pies.map(({ dimension }) => ({
+          id: dimension,
+          label: this.getDimensionLabel(dimension),
+          icon: dimensionIcons[dimension],
+        }))}
+        size="lg"
+        value={this.state.dimension}
+        onChange={(dimension) =>
+          this.setState({ dimension, selectedName: null })
+        }
+      />
     );
   }
 

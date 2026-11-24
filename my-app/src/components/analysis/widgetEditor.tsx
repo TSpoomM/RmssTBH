@@ -255,29 +255,14 @@ const Segmented = <Id extends string>({
   onChange: (id: Id) => void;
   label: string;
 }) => (
-  <div
+  <SegmentedControl
     aria-label={label}
-    className="inline-flex shrink-0 rounded-lg border border-separator bg-surface-secondary p-0.5"
-    role="group"
-  >
-    {options.map(({ id, label: text, icon: Icon }) => (
-      <button
-        key={id}
-        aria-pressed={value === id}
-        className={clsx(
-          "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-bold transition-colors",
-          value === id
-            ? "bg-surface text-accent shadow-sm"
-            : "text-muted hover:text-foreground",
-        )}
-        type="button"
-        onClick={() => onChange(id)}
-      >
-        {Icon ? <Icon size={13} strokeWidth={2.4} /> : null}
-        {text}
-      </button>
-    ))}
-  </div>
+    options={options}
+    size="sm"
+    tone="quiet"
+    value={value}
+    onChange={onChange}
+  />
 );
 
 // The colour a value is drawn in, as the chart draws it.

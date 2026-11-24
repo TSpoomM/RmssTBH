@@ -28,16 +28,16 @@ export const colors = {
   border: "C5D7CA",
   ink: "404040",
   series: [
-    "14935A", // green
-    "2F6FE0", // blue
-    "EA6A2C", // orange
-    "C2459E", // magenta
-    "E8A10C", // amber
-    "0E9AA7", // teal
-    "6AA312", // lime
-    "7B4FE0", // violet
-    "DC3D4B", // red
-    "1D8BD2", // sky blue
+    "1A9A68", // emerald
+    "3B6FD1", // blue
+    "EE7D3B", // orange
+    "9257CC", // violet
+    "DBA21C", // gold
+    "1494A6", // teal
+    "6F9A2C", // olive
+    "D6588C", // rose
+    "3F8FD6", // sky
+    "CF4545", // red
   ],
 };
 

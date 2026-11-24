@@ -43,6 +43,7 @@ import {
   getMetricDescription,
   getWidgetTitle,
 } from "@/src/components/analysis/metricPresentation";
+import { SegmentedControl } from "@/src/components/ui/segmented";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { getMetricSplits } from "@/src/core/domain/analysis/widgets";
 
@@ -136,35 +137,19 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
     const t = getDictionary(language).analysis;
 
     return (
-      <div
+      <SegmentedControl
+        iconOnly
+        wrap
         aria-label={t.widgetCard.chartTypeAriaLabel}
-        className="inline-flex w-fit max-w-full flex-wrap rounded-xl border border-separator bg-surface-secondary p-1"
-        role="group"
-      >
-        {getMetricChartTypes(metric).map((chartType) => {
-          const isActive = widget.chartType === chartType;
-          const Icon = chartTypeIcons[chartType];
-
-          return (
-            <Button.Native
-              key={chartType}
-              aria-label={t.chartTypes[chartType]}
-              aria-pressed={isActive}
-              className={clsx(
-                "grid size-8 place-items-center rounded-lg transition-colors",
-                isActive
-                  ? "bg-accent text-accent-foreground shadow-sm"
-                  : "text-muted hover:bg-accent-soft hover:text-accent",
-              )}
-              title={t.chartTypes[chartType]}
-              type="button"
-              onClick={() => onChangeChartType(index, chartType)}
-            >
-              <Icon size={16} strokeWidth={2.2} />
-            </Button.Native>
-          );
-        })}
-      </div>
+        className="w-fit"
+        options={getMetricChartTypes(metric).map((chartType) => ({
+          id: chartType,
+          label: t.chartTypes[chartType],
+          icon: chartTypeIcons[chartType],
+        }))}
+        value={widget.chartType}
+        onChange={(chartType) => onChangeChartType(index, chartType)}
+      />
     );
   }
 

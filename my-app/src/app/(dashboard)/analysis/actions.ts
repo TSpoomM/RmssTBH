@@ -1,5 +1,6 @@
 "use server";
 
+import type { AnalysisViewScope } from "@/src/core/models/analysis";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { revalidatePath } from "next/cache";
@@ -8,45 +9,120 @@ import {
   AnalysisViewService,
   maxAnalysisViewNameLength,
   maxAnalysisViewQueryLength,
+  type AnalysisViewInput,
 } from "@/src/core/services/analysis/views";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { sanitizeAnalysisQuery } from "@/src/lib/analysisQuery";
+import { ensureViewOwner } from "@/src/lib/viewOwner";
 
 export type AnalysisViewActionResult =
-  | { ok: true }
+  | { ok: true; id?: number }
   | { ok: false; error: string };
 
-export async function saveAnalysisView(
-  name: string,
-  search: string,
-  language: LanguageMode,
-): Promise<AnalysisViewActionResult> {
-  const t = getDictionary(language).analysis.actions;
-  // Anyone can call a server action, so the arguments are checked, not trusted.
+type Dictionary = ReturnType<typeof getDictionary>["analysis"]["actions"];
+
+// A duplicate of a unique column (here, a template's name where it lives).
+const isDuplicateEntry = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  "code" in error &&
+  error.code === "ER_DUP_ENTRY";
+
+// Anyone can call a server action, so the arguments are checked, not trusted.
+const readInput = (
+  name: unknown,
+  search: unknown,
+  scope: unknown,
+  t: Dictionary,
+): AnalysisViewInput | { error: string } => {
   const trimmedName =
     typeof name === "string"
       ? name.trim().slice(0, maxAnalysisViewNameLength)
       : "";
 
-  if (!trimmedName) {
-    return { ok: false, error: t.nameRequired };
+  if (!trimmedName || trimmedName.startsWith("~")) {
+    return { error: t.nameRequired };
   }
-
   const query = sanitizeAnalysisQuery(typeof search === "string" ? search : "");
 
   // A long canvas (many charts and texts) can outgrow the saved column.
   if (query.length > maxAnalysisViewQueryLength) {
-    return { ok: false, error: t.tooLong };
+    return { error: t.tooLong };
   }
 
-  try {
-    await new AnalysisViewService().save(trimmedName, query);
-    revalidatePath("/analysis");
-    revalidatePath("/reports");
+  return {
+    name: trimmedName,
+    query,
+    scope: scope === "personal" ? "personal" : "shared",
+  };
+};
 
-    return { ok: true };
+const revalidate = () => {
+  revalidatePath("/analysis");
+  revalidatePath("/reports");
+};
+
+/** A new template, shared or this browser's own. */
+export async function createAnalysisView(
+  name: string,
+  search: string,
+  scope: AnalysisViewScope,
+  language: LanguageMode,
+): Promise<AnalysisViewActionResult> {
+  const t = getDictionary(language).analysis.actions;
+  const input = readInput(name, search, scope, t);
+
+  if ("error" in input) return { ok: false, error: input.error };
+
+  try {
+    const owner = await ensureViewOwner();
+    const id = await new AnalysisViewService().create(input, owner);
+
+    revalidate();
+
+    return { ok: true, id };
   } catch (error) {
-    console.error("saveAnalysisView failed", error);
+    if (isDuplicateEntry(error)) {
+      return { ok: false, error: t.nameTaken(input.name) };
+    }
+    console.error("createAnalysisView failed", error);
+
+    return { ok: false, error: t.saveFailed };
+  }
+}
+
+/**
+ * Overwrites a template: its name, its charts (`search`), and who sees it.
+ * A built-in template stays shared.
+ */
+export async function updateAnalysisView(
+  id: number,
+  name: string,
+  search: string,
+  scope: AnalysisViewScope,
+  language: LanguageMode,
+): Promise<AnalysisViewActionResult> {
+  const t = getDictionary(language).analysis.actions;
+  const input = readInput(name, search, scope, t);
+
+  if (!Number.isInteger(id) || id === 0) {
+    return { ok: false, error: t.viewNotFound };
+  }
+  if ("error" in input) return { ok: false, error: input.error };
+
+  try {
+    const owner = await ensureViewOwner();
+    const found = await new AnalysisViewService().update(id, input, owner);
+
+    if (!found) return { ok: false, error: t.viewNotFound };
+    revalidate();
+
+    return { ok: true, id };
+  } catch (error) {
+    if (isDuplicateEntry(error)) {
+      return { ok: false, error: t.nameTaken(input.name) };
+    }
+    console.error("updateAnalysisView failed", error);
 
     return { ok: false, error: t.saveFailed };
   }
@@ -58,14 +134,15 @@ export async function deleteAnalysisView(
 ): Promise<AnalysisViewActionResult> {
   const t = getDictionary(language).analysis.actions;
 
-  if (!Number.isInteger(id) || id <= 0) {
+  if (!Number.isInteger(id) || id === 0) {
     return { ok: false, error: t.viewNotFound };
   }
 
   try {
-    await new AnalysisViewService().delete(id);
-    revalidatePath("/analysis");
-    revalidatePath("/reports");
+    const owner = await ensureViewOwner();
+
+    await new AnalysisViewService().delete(id, owner);
+    revalidate();
 
     return { ok: true };
   } catch (error) {

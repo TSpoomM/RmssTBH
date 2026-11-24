@@ -22,8 +22,15 @@ type AnalysisPageViewProps = AnalysisSavedViewActions & {
 
 export class AnalysisPageView extends Component<AnalysisPageViewProps> {
   render() {
-    const { choices, deleteView, items, language, savedViews, saveView } =
-      this.props;
+    const {
+      choices,
+      deleteView,
+      items,
+      language,
+      savedViews,
+      saveView,
+      updateView,
+    } = this.props;
 
     return (
       <>
@@ -35,6 +42,7 @@ export class AnalysisPageView extends Component<AnalysisPageViewProps> {
           language={language}
           saveView={saveView}
           savedViews={savedViews}
+          updateView={updateView}
         />
       </>
     );

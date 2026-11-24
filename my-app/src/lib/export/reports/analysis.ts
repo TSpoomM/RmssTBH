@@ -5,6 +5,8 @@ import type {
   AnalysisMetricModel,
   AnalysisRankingDataset,
   AnalysisSeriesDataset,
+  AnalysisSheetBox,
+  AnalysisTextBox,
   AnalysisWidgetModel,
   AnalysisWidgetView,
 } from "@/src/core/models/analysis";
@@ -22,7 +24,6 @@ import {
   createWorkbook,
   formats,
   seriesColor,
-  writeHeading,
   writeTable,
   writeTitle,
 } from "@/src/lib/export/workbook";
@@ -38,31 +39,33 @@ import {
 import { resolveWidgetMetric } from "@/src/core/domain/analysis/widgets";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { thaiRegionLabel } from "@/src/core/domain/areas/regions";
-
-// Columns the sheet is laid out on: a ranking's rank, the names, then the
-// values.
-const rankWidth = 7;
-const nameWidth = 34;
-const valueWidth = 14;
-const sheetColumns = 30;
-// A chart's size in cells, and the rows a widget takes at least, so the
-// next widget starts below its chart.
-const chartWidth = 9;
-const chartHeight = 16;
+import {
+  layoutSheet,
+  sheetColumnWidths,
+  sheetLeft,
+  sheetTop,
+} from "@/src/lib/export/sheetLayout";
 
 // A table or a report table is written as its table alone.
 const drawsNoChart = (widget: AnalysisWidgetModel) =>
   widget.chartType === "table" || widget.chartType === "report";
 
-// A chart's size in cells, from its box on the canvas where it has one: a
-// cell is about 100 pixels across (a value column) and 20 down.
-const chartSize = (widget: AnalysisWidgetModel) =>
-  widget.frame
-    ? {
-        width: Math.min(Math.max(Math.round(widget.frame.w / 10), 5), 16),
-        height: Math.min(Math.max(Math.round(widget.frame.h / 2), 10), 36),
-      }
-    : { width: chartWidth, height: chartHeight };
+/**
+ * Where a widget is written: its table block from column `left`, and its
+ * chart in `chart` (cells, 1-based), or none.
+ */
+type Place = {
+  left: number;
+  chart: AnalysisSheetBox | null;
+};
+
+// A chart's box as the drawing anchors it: 0-based, from its top left.
+const anchorOf = (box: AnalysisSheetBox) => ({
+  col: box.col - 1,
+  row: box.row - 1,
+  width: box.w,
+  height: box.h,
+});
 
 // Percentages are stored as fractions, so Excel shows and sums them as
 // percentages; tons and plain numbers as they are.
@@ -80,140 +83,165 @@ const axisFormat = (metric: AnalysisMetricModel) =>
   metric.unit === "percent" ? "0%" : "#,##0";
 
 /**
- * The custom analysis page as an Excel report in the reports' style: the
- * page title and filter, then each widget in order with its title, headline
- * number and data table, and beside the table a native chart of the type
- * the widget shows (a map widget as horizontal bars, a table or summary
- * widget without one).
+ * The custom analysis page as an Excel report in the reports' style: one
+ * sheet, the title and filter at the top, then each widget's table and
+ * chart where they were placed in the export preview (laid out one under
+ * another, each chart beside its table, where they were not). A table or
+ * summary widget has no chart; a map widget's is bars.
  */
 export const buildAnalysisWorkbook = (
   items: AnalysisWidgetView[],
-  { language, text, notes }: ReportContext,
+  context: ReportContext,
   factoryLabels: Map<string, string>,
   /** The canvas's own title, in place of the default. */
   title?: string,
+  /** The canvas's texts, whose reading order lays unplaced widgets out. */
+  texts: AnalysisTextBox[] = [],
 ) => {
+  const { text, notes, language } = context;
   const t = text.analysis;
-  const analysis = getDictionary(language).analysis;
   const workbook = createWorkbook();
   const charts: ChartSpec[] = [];
-  const sheet = addSheet(workbook, t.sheet, [
-    rankWidth,
-    nameWidth,
-    ...Array.from({ length: sheetColumns }, () => valueWidth),
-  ]);
-  let row = writeTitle(sheet, title || t.title, notes);
+  const blocks = layoutSheet(items, texts, language);
+  const columnCount =
+    Math.max(
+      1,
+      ...blocks.flatMap((block) => [
+        block.table.col + block.table.w,
+        block.chart ? block.chart.col + block.chart.w : 0,
+      ]),
+    ) + 4;
+  const sheet = addSheet(
+    workbook,
+    t.sheet,
+    sheetColumnWidths(blocks, columnCount),
+  );
 
+  writeTitle(sheet, title || t.title, notes);
   if (!items.length) {
-    sheet.getCell(row, 1).value = t.noWidgets;
+    sheet.getCell(sheetTop, sheetLeft).value = t.noWidgets;
 
     return { workbook, charts };
   }
+  blocks.forEach((block) => {
+    const { widget, dataset } = items[block.index];
 
+    writeWidget(
+      sheet,
+      block.table.row,
+      widget,
+      dataset,
+      { left: block.table.col, chart: block.chart },
+      charts,
+      context,
+      factoryLabels,
+    );
+  });
+
+  return { workbook, charts };
+};
+
+// One widget from `row`: its title, notes, headline number and table, and
+// its chart where `place` has one. Its rows are what sheetBlockShape says.
+const writeWidget = (
+  sheet: Worksheet,
+  row: number,
+  widget: AnalysisWidgetModel,
+  dataset: AnalysisDataset | null,
+  place: Place,
+  charts: ChartSpec[],
+  { language, text }: ReportContext,
+  factoryLabels: Map<string, string>,
+) => {
+  const t = text.analysis;
+  const analysis = getDictionary(language).analysis;
+  const metric = resolveWidgetMetric(widget);
+
+  if (!metric) return;
+  const title = getWidgetTitle(widget, metric, language);
+  const heading = sheet.getCell(row, place.left);
+
+  heading.value = title;
+  heading.font = { size: 12, bold: true, color: { argb: `FF${colors.title}` } };
+  row += 1;
   const note = (line: string) => {
-    const cell = sheet.getCell(row, 1);
+    const cell = sheet.getCell(row, place.left);
 
     cell.value = line;
     cell.font = { size: 9, italic: true, color: { argb: `FF${colors.muted}` } };
     row += 1;
   };
+  const description = getMetricDescription(metric, language);
 
-  items.forEach(({ widget, dataset }, index) => {
-    const metric = resolveWidgetMetric(widget);
+  if (description) note(description);
+  const { currentYear, lastMonths, ...ownFilter } = widget.settings.filter;
+  const period = describeWidgetPeriod({ currentYear, lastMonths }, language);
 
-    if (!metric) return;
-    const start = row;
-    const title = getWidgetTitle(widget, metric, language);
-
-    row = writeHeading(sheet, row, `${index + 1}. ${title}`);
-    const description = getMetricDescription(metric, language);
-
-    if (description) note(description);
-    const { currentYear, lastMonths, ...ownFilter } = widget.settings.filter;
-    const period = describeWidgetPeriod({ currentYear, lastMonths }, language);
-
-    if (Object.keys(ownFilter).length || period) {
-      note(
-        t.widgetFilter(
-          [
-            Object.keys(ownFilter).length
-              ? describeFilter(ownFilter, text, language, factoryLabels, false)
-              : null,
-            period,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-        ),
-      );
-    }
-    if (!dataset || !hasData(dataset)) {
-      note(text.empty);
-      row += 1;
-
-      return;
-    }
-    if (dataset.kind === "report") {
-      row += 1;
-      const written = writeReportPart(
-        sheet,
-        row,
-        start,
-        title,
-        metric,
-        dataset,
-        charts,
-        text,
-        language,
-      );
-
-      row = Math.max(written.nextRow, start + written.minRows);
-
-      return;
-    }
+  if (Object.keys(ownFilter).length || period) {
     note(
-      `${getSummaryLabel(widget, metric, dataset, language)}: ${formatMetricValue(
-        metric,
-        dataset.summary,
-        language,
-      )}${getMetricValueSuffix(metric, language)}`,
+      t.widgetFilter(
+        [
+          Object.keys(ownFilter).length
+            ? describeFilter(ownFilter, text, language, factoryLabels, false)
+            : null,
+          period,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ),
     );
-    row += 1;
-    const written =
-      widget.chartType === "kpi"
-        ? writeKpi(sheet, row, widget, metric, dataset, language)
-        : dataset.kind === "series"
-          ? writeSeries(
-              sheet,
-              row,
-              start,
-              title,
-              widget,
-              metric,
-              dataset,
-              charts,
-            )
-          : writeRanking(
-              sheet,
-              row,
-              start,
-              title,
-              widget,
-              metric,
-              dataset,
-              charts,
-              {
-                rank: text.rank,
-                share: text.share,
-                total: text.total,
-                itemHeader: analysis.dimensions[metric.dimension],
-                valueHeader: valueHeader(metric, language),
-              },
-            );
+  }
+  if (!dataset || !hasData(dataset)) {
+    note(text.empty);
 
-    row = Math.max(written.nextRow, start + written.minRows);
-  });
+    return;
+  }
+  if (dataset.kind === "report") {
+    writeReportPart(
+      sheet,
+      row + 1,
+      title,
+      metric,
+      dataset,
+      charts,
+      text,
+      language,
+      place,
+    );
 
-  return { workbook, charts };
+    return;
+  }
+  note(
+    `${getSummaryLabel(widget, metric, dataset, language)}: ${formatMetricValue(
+      metric,
+      dataset.summary,
+      language,
+    )}${getMetricValueSuffix(metric, language)}`,
+  );
+  row += 1;
+  if (widget.chartType === "kpi") {
+    writeKpi(sheet, row, widget, metric, dataset, language, place);
+  } else if (dataset.kind === "series") {
+    writeSeries(sheet, row, title, widget, metric, dataset, charts, place);
+  } else {
+    writeRanking(
+      sheet,
+      row,
+      title,
+      widget,
+      metric,
+      dataset,
+      charts,
+      {
+        rank: text.rank,
+        share: text.share,
+        total: text.total,
+        itemHeader: analysis.dimensions[metric.dimension],
+        valueHeader: valueHeader(metric, language),
+      },
+      place,
+    );
+  }
 };
 
 const hasData = (dataset: AnalysisDataset) =>
@@ -236,8 +264,6 @@ const valueHeader = (
   return unit ? `${measure} (${unit})` : measure;
 };
 
-type Written = { nextRow: number; minRows: number };
-
 // A summary widget: its headline number only.
 const writeKpi = (
   sheet: Worksheet,
@@ -246,11 +272,12 @@ const writeKpi = (
   metric: AnalysisMetricModel,
   dataset: AnalysisDataset,
   language: ReportContext["language"],
-): Written => ({
-  nextRow: writeTable(
+  place: Place,
+) => {
+  writeTable(
     sheet,
     row,
-    2,
+    place.left,
     [
       { header: "" },
       { header: valueHeader(metric, language), format: valueFormat(metric) },
@@ -262,29 +289,29 @@ const writeKpi = (
       ],
     ],
     { totalRows: [0] },
-  ).nextRow,
-  minRows: 0,
-});
+  );
+};
 
 // A series: a row per period and a column per line, with a line chart (or
 // columns, stacked unless they compare years).
 const writeSeries = (
   sheet: Worksheet,
   row: number,
-  start: number,
   title: string,
   widget: AnalysisWidgetModel,
   metric: AnalysisMetricModel,
   dataset: AnalysisSeriesDataset,
   charts: ChartSpec[],
-): Written => {
+  place: Place,
+) => {
+  const left = place.left;
   // A second value keeps its own unit.
   const metricOf = (entry: AnalysisSeriesDataset["series"][number]) =>
     entry.unit ? { ...metric, unit: entry.unit } : metric;
   const table = writeTable(
     sheet,
     row,
-    2,
+    left,
     [
       { header: "" },
       ...dataset.series.map((entry) => ({
@@ -301,8 +328,8 @@ const writeSeries = (
     { banded: true },
   );
 
-  if (drawsNoChart(widget)) return { nextRow: table.nextRow, minRows: 0 };
-  const categories = columnRange(sheet, 2, table.firstRow, table.lastRow);
+  if (drawsNoChart(widget) || !place.chart) return;
+  const categories = columnRange(sheet, left, table.firstRow, table.lastRow);
   // The free chart types export as the nearest Excel chart: bars (stacked
   // for the stacked types) or lines.
   const isStackedType =
@@ -320,7 +347,12 @@ const writeSeries = (
     series: dataset.series.map((entry, index) => ({
       name: entry.name,
       categories,
-      values: columnRange(sheet, index + 3, table.firstRow, table.lastRow),
+      values: columnRange(
+        sheet,
+        left + 1 + index,
+        table.firstRow,
+        table.lastRow,
+      ),
       color: seriesColor(index === 0 ? 0 : index + 1),
       kind: isCombo
         ? (entry.kind ?? (entry.right ? "line" : "column")) === "line"
@@ -337,10 +369,8 @@ const writeSeries = (
     ...(secondUnit
       ? { secondaryAxisFormat: axisFormat({ ...metric, unit: secondUnit }) }
       : {}),
-    anchor: chartAnchor(start, table.right, widget),
+    anchor: anchorOf(place.chart),
   });
-
-  return { nextRow: table.nextRow, minRows: chartSize(widget).height + 2 };
 };
 
 // A ranking: rank, name, value (and share of the total where values add
@@ -348,7 +378,6 @@ const writeSeries = (
 const writeRanking = (
   sheet: Worksheet,
   row: number,
-  start: number,
   title: string,
   widget: AnalysisWidgetModel,
   metric: AnalysisMetricModel,
@@ -361,12 +390,14 @@ const writeRanking = (
     itemHeader: string;
     valueHeader: string;
   },
-): Written => {
+  place: Place,
+) => {
+  const left = place.left;
   const total = metric.additive ? dataset.summary : null;
   const table = writeTable(
     sheet,
     row,
-    1,
+    left,
     [
       { header: labels.rank, align: "center" as const },
       { header: labels.itemHeader },
@@ -382,23 +413,23 @@ const writeRanking = (
     { banded: true },
   );
 
-  addDataBars(sheet, 3, table.firstRow, table.lastRow);
-  if (drawsNoChart(widget)) return { nextRow: table.nextRow, minRows: 0 };
-  const categories = columnRange(sheet, 2, table.firstRow, table.lastRow);
-  const values = columnRange(sheet, 3, table.firstRow, table.lastRow);
+  addDataBars(sheet, left + 2, table.firstRow, table.lastRow);
+  if (drawsNoChart(widget) || !place.chart) return;
+  const categories = columnRange(
+    sheet,
+    left + 1,
+    table.firstRow,
+    table.lastRow,
+  );
+  const values = columnRange(sheet, left + 2, table.firstRow, table.lastRow);
   const isPie = widget.chartType === "pie" || widget.chartType === "donut";
   // Horizontal bars for a bar or map widget (and the free types without an
-  // Excel match); one bar a row needs room.
+  // Excel match).
   const type = isPie
     ? "pie"
     : ["column", "stacked", "percent"].includes(widget.chartType)
       ? "column"
       : "bar";
-  const size = chartSize(widget);
-  const height =
-    type === "bar"
-      ? Math.max(size.height, Math.ceil(dataset.items.length * 1.1) + 4)
-      : size.height;
 
   charts.push({
     title,
@@ -415,36 +446,24 @@ const writeRanking = (
       ? { sliceColors: dataset.items.map((_, index) => seriesColor(index)) }
       : {}),
     axisFormat: axisFormat(metric),
-    anchor: { ...chartAnchor(start, table.right, widget), height },
+    anchor: anchorOf(place.chart),
   });
-
-  return { nextRow: table.nextRow, minRows: height + 2 };
 };
-
-// Beside the table, one column apart, level with the widget's heading.
-const chartAnchor = (
-  start: number,
-  tableRight: number,
-  widget?: AnalysisWidgetModel,
-) => ({
-  col: tableRight + 1,
-  row: start - 1,
-  ...(widget ? chartSize(widget) : { width: chartWidth, height: chartHeight }),
-});
 
 // The parts of the Excel reports, as their own sheets lay them out.
 const writeReportPart = (
   sheet: Worksheet,
   row: number,
-  start: number,
   title: string,
   metric: AnalysisMetricModel,
   dataset: AnalysisReportDataset,
   charts: ChartSpec[],
   text: ReportContext["text"],
   language: ReportContext["language"],
-): Written => {
+  place: Place,
+) => {
   const { report } = dataset;
+  const left = place.left;
 
   if (report.type === "intake") {
     const data = report.data;
@@ -464,7 +483,7 @@ const writeReportPart = (
       const table = writeTable(
         sheet,
         row,
-        2,
+        left,
         [
           { header: t.from, format: formats.date },
           { header: t.to, format: formats.date },
@@ -482,9 +501,9 @@ const writeReportPart = (
         { banded: true },
       );
 
-      addDataBars(sheet, 4, table.firstRow, table.lastRow);
+      addDataBars(sheet, left + 2, table.firstRow, table.lastRow);
 
-      return { nextRow: table.nextRow, minRows: 0 };
+      return;
     }
     if (metric.dimension === "intakeTypes") {
       const current = data.history.find(
@@ -506,7 +525,8 @@ const writeReportPart = (
         compare(t.fromAverage, data.average),
         compare(t.fromLastYear, lastYear),
       ];
-      const table = writeTable(sheet, row, 2, monthColumns, rows, {
+
+      writeTable(sheet, row, left, monthColumns, rows, {
         totalRows: current ? [data.types.length] : [],
         rowFormats: {
           [rows.length - 2]: formats.percentWhole,
@@ -514,7 +534,7 @@ const writeReportPart = (
         },
       });
 
-      return { nextRow: table.nextRow, minRows: 0 };
+      return;
     }
     const rows = [
       ...data.history.map((year) => yearRow(String(year.year), year)),
@@ -523,22 +543,20 @@ const writeReportPart = (
         : []),
       ...(data.median ? [yearRow(t.median, data.median)] : []),
     ];
-    const table = writeTable(sheet, row, 2, monthColumns, rows, {
+    const table = writeTable(sheet, row, left, monthColumns, rows, {
       banded: true,
       totalRows: data.average ? [data.history.length] : [],
     });
 
-    if (metric.dimension !== "intakeChart") {
-      return { nextRow: table.nextRow, minRows: 0 };
-    }
+    if (metric.dimension !== "intakeChart" || !place.chart) return;
     // Every year's months as columns, the average as a dotted line over
-    // them, under the table.
+    // them.
     const months = {
       sheet,
       top: table.headerRow,
       bottom: table.headerRow,
-      left: 3,
-      right: 14,
+      left: left + 1,
+      right: left + 12,
     };
     const yearValues = (index: number) => ({
       ...months,
@@ -569,10 +587,10 @@ const writeReportPart = (
             ]
           : []),
       ],
-      anchor: { col: 1, row: table.nextRow - 1, width: 14, height: 18 },
+      anchor: anchorOf(place.chart),
     });
 
-    return { nextRow: table.nextRow + 20, minRows: 0 };
+    return;
   }
   const data = report.data;
   const regionRows = data.regions.map((region) => [
@@ -590,7 +608,7 @@ const writeReportPart = (
     const table = writeTable(
       sheet,
       row,
-      2,
+      left,
       [
         { header: text.sourcing.region },
         { header: text.tons, format: formats.tonsDecimal },
@@ -600,10 +618,14 @@ const writeReportPart = (
       { totalRows: [regionRows.length] },
     );
 
-    if (metric.dimension === "sourcingSummary" || !regionRows.length) {
-      return { nextRow: table.nextRow, minRows: 0 };
+    if (
+      metric.dimension === "sourcingSummary" ||
+      !regionRows.length ||
+      !place.chart
+    ) {
+      return;
     }
-    const names = columnRange(sheet, 2, table.firstRow, table.lastRow - 1);
+    const names = columnRange(sheet, left, table.firstRow, table.lastRow - 1);
 
     charts.push({
       title,
@@ -612,23 +634,33 @@ const writeReportPart = (
         {
           name: text.tons,
           categories: names,
-          values: columnRange(sheet, 3, table.firstRow, table.lastRow - 1),
+          values: columnRange(
+            sheet,
+            left + 1,
+            table.firstRow,
+            table.lastRow - 1,
+          ),
           color: seriesColor(0),
         },
         {
           name: text.drc,
           categories: names,
-          values: columnRange(sheet, 4, table.firstRow, table.lastRow - 1),
+          values: columnRange(
+            sheet,
+            left + 2,
+            table.firstRow,
+            table.lastRow - 1,
+          ),
           color: seriesColor(6),
           kind: "line",
           secondary: true,
         },
       ],
       secondaryAxisFormat: "0%",
-      anchor: chartAnchor(start, table.right),
+      anchor: anchorOf(place.chart),
     });
 
-    return { nextRow: table.nextRow, minRows: chartHeight + 2 };
+    return;
   }
   const isProvinces = metric.dimension === "sourcingProvinces";
   const rows: (VolumeDrc & { name: string })[] = isProvinces
@@ -649,7 +681,7 @@ const writeReportPart = (
   const table = writeTable(
     sheet,
     row,
-    2,
+    left,
     [
       { header: isProvinces ? text.sourcing.province : text.sourcing.supplier },
       { header: text.kg, format: formats.kg },
@@ -665,9 +697,9 @@ const writeReportPart = (
     { banded: true, totalRows: [top.length + (rest.length ? 1 : 0)] },
   );
 
-  addDataBars(sheet, 3, table.firstRow, table.firstRow + top.length - 1);
+  addDataBars(sheet, left + 1, table.firstRow, table.firstRow + top.length - 1);
 
-  return { nextRow: table.nextRow, minRows: 0 };
+  return;
 };
 
 const share = (value: number | null, base: number | null) =>

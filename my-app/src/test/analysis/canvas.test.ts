@@ -11,9 +11,12 @@ import {
   canvasTitle,
   clampFrame,
   countPages,
+  crowds,
+  fitResize,
   freeFrame,
   gridFrames,
   layoutCharts,
+  nearestFreeFrame,
   orderByCanvas,
   parseFrame,
   serializeFrame,
@@ -296,5 +299,75 @@ describe("the weeks of the current year", () => {
       "tonsPerDay",
       "days",
     ]);
+  });
+});
+
+describe("cards never cover each other", () => {
+  const frame = (x: number, y: number, w: number, h: number, page = 0) => ({
+    page,
+    x,
+    y,
+    w,
+    h,
+  });
+  const min = { w: 24, h: 16 };
+
+  it("keeps a move that lands clear", () => {
+    const moved = frame(70, 0, 40, 30);
+
+    expect(nearestFreeFrame(moved, [frame(0, 0, 40, 30)])).toBe(moved);
+  });
+
+  it("slides a card dropped on another to the nearest clear spot", () => {
+    const other = frame(0, 0, 40, 30);
+    const placed = nearestFreeFrame(frame(30, 5, 40, 30), [other]);
+
+    expect(placed).not.toBeNull();
+    expect(crowds(placed!, other, 1)).toBe(false);
+    // Just past the other card's right edge, at the same height.
+    expect(placed).toEqual(frame(41, 5, 40, 30));
+  });
+
+  it("ignores cards on other pages", () => {
+    const moved = frame(0, 0, 40, 30, 1);
+
+    expect(nearestFreeFrame(moved, [frame(0, 0, 40, 30, 0)])).toBe(moved);
+  });
+
+  it("finds no spot on a full page", () => {
+    expect(
+      nearestFreeFrame(frame(0, 0, 40, 30), [frame(0, 0, 128, 72)]),
+    ).toBeNull();
+  });
+
+  it("stops a pulled edge at the card next to it", () => {
+    const start = frame(0, 0, 40, 30);
+    const neighbour = frame(60, 0, 40, 30);
+
+    expect(
+      fitResize(start, frame(0, 0, 80, 30), "e", [neighbour], min),
+    ).toEqual(frame(0, 0, 59, 30));
+  });
+
+  it("stops the bottom edge at a card below", () => {
+    const start = frame(0, 0, 40, 30);
+
+    expect(
+      fitResize(start, frame(0, 0, 40, 60), "se", [frame(0, 40, 40, 30)], min),
+    ).toEqual(frame(0, 0, 40, 39));
+  });
+
+  it("leaves a resize alone when nothing is in the way", () => {
+    const pulled = frame(0, 0, 60, 40);
+
+    expect(
+      fitResize(
+        frame(0, 0, 40, 30),
+        pulled,
+        "se",
+        [frame(90, 50, 30, 20)],
+        min,
+      ),
+    ).toBe(pulled);
   });
 });

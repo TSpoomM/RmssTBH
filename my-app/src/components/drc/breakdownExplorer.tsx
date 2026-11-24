@@ -14,6 +14,7 @@ import { DrcSummary } from "@/src/core/domain/drc";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBar";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { sameProps } from "@/src/lib/sameProps";
 
 type DrcBreakdownExplorerProps = {
   data: MaterialDrcSummaryModel[];
@@ -49,8 +50,11 @@ export class DrcBreakdownExplorer extends Component<
     this.renderChart();
   }
 
-  componentDidUpdate() {
-    this.renderChart();
+  componentDidUpdate(previousProps: object, previousState: unknown) {
+    // Only for a new pick or new data: the same again would redraw it.
+    if (previousState !== this.state || !sameProps(previousProps, this.props)) {
+      this.renderChart();
+    }
   }
 
   componentWillUnmount() {

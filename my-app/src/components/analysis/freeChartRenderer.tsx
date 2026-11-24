@@ -7,6 +7,22 @@ import { Component } from "react";
 import { Chart } from "@highcharts/react";
 
 import { highchartsChartColors } from "@/src/components/charts/column";
+import {
+  axisLabelStyle,
+  axisTitleStyle,
+  bandCrosshair,
+  barEnds,
+  chartAxisLine,
+  chartFont,
+  chartGrid,
+  chartLegend,
+  compactLegend,
+  compactSpacing,
+  chartTooltip,
+  dataLabelStyle,
+  lineCrosshair,
+} from "@/src/components/charts/theme";
+import { sameProps } from "@/src/lib/sameProps";
 
 /**
  * The chart types any data can be drawn as, the way a spreadsheet draws a
@@ -31,6 +47,12 @@ export type FreeChartSeries = {
 };
 
 export type FreeChartProps = {
+  /**
+   * Drawn on a card of the custom page's export canvas: the legend in one
+   * tight row at the top right and slimmer margins, so a small card keeps
+   * its plot.
+   */
+  compact?: boolean;
   type: FreeChartType;
   categories: string[];
   series: FreeChartSeries[];
@@ -41,22 +63,7 @@ export type FreeChartProps = {
   plotLines?: TrendPlotLine[];
 };
 
-const axisLabelStyle = {
-  color: "var(--muted)",
-  fontSize: "12px",
-  fontWeight: "600",
-};
-const dataLabelStyle = {
-  color: "var(--foreground)",
-  fontSize: "11px",
-  fontWeight: "700",
-  textOutline: "none",
-};
-const tooltip = {
-  backgroundColor: "var(--surface)",
-  borderColor: "var(--accent)",
-  style: { color: "var(--foreground)" },
-};
+const tooltip = chartTooltip;
 
 const sum = (values: (number | null)[]) =>
   values.reduce<number>((total, value) => total + (value ?? 0), 0);
@@ -81,13 +88,22 @@ type TooltipPoint = {
  *   total as a slice when there are several.
  */
 export class FreeChartRenderer extends Component<FreeChartProps> {
+  // Same data again (a parent re-rendered, or the server sent it back):
+  // drawing it again would only replay the animation.
+  shouldComponentUpdate(
+    nextProps: Readonly<FreeChartProps>,
+    nextState: unknown,
+  ) {
+    return nextState !== this.state || !sameProps(this.props, nextProps);
+  }
+
   private base(): ChartOptions {
     return {
       chart: {
         backgroundColor: "transparent",
         height: this.props.height,
-        spacing: [16, 12, 12, 8],
-        style: { fontFamily: "var(--font-sans)" },
+        spacing: this.props.compact ? compactSpacing : [16, 12, 12, 8],
+        style: { fontFamily: chartFont },
       },
       credits: { enabled: false },
       // Set here, not left to the accessibility module: another chart on
@@ -95,16 +111,14 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
       // reads these options.
       accessibility: { enabled: false },
       title: { text: "" },
-      legend: {
-        itemStyle: {
-          color: "var(--foreground)",
-          fontSize: "12px",
-          fontWeight: "700",
-        },
-        symbolRadius: 2,
-      },
+      legend: this.props.compact ? compactLegend : chartLegend,
       colors: [...highchartsChartColors],
-      plotOptions: { series: { animation: { duration: 400 } } },
+      plotOptions: {
+        series: {
+          animation: { duration: 400 },
+          states: { inactive: { opacity: 0.4 } },
+        },
+      },
     };
   }
 
@@ -131,7 +145,8 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
       plotOptions: {
         pie: {
           innerSize: type === "donut" ? "58%" : undefined,
-          borderWidth: 2,
+          borderWidth: 3,
+          borderRadius: 6,
           borderColor: "var(--surface)",
           showInLegend: true,
           dataLabels: {
@@ -162,7 +177,7 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
       xAxis: {
         title: {
           text: across.name,
-          style: { color: "var(--muted)", fontWeight: "700" },
+          style: axisTitleStyle,
         },
         labels: {
           style: axisLabelStyle,
@@ -170,16 +185,15 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
             return format(Number(this.value), 0);
           },
         },
-        gridLineWidth: 1,
-        gridLineColor: "var(--separator)",
-        lineColor: "var(--separator)",
+        ...chartGrid,
+        lineColor: "var(--chart-axis)",
       },
       yAxis: {
         title: {
           text: up.name,
-          style: { color: "var(--muted)", fontWeight: "700" },
+          style: axisTitleStyle,
         },
-        gridLineColor: "var(--separator)",
+        ...chartGrid,
         labels: {
           style: axisLabelStyle,
           formatter(this: { value: number | string }) {
@@ -204,7 +218,12 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
           type: "scatter",
           name: `${across.name} × ${up.name}`,
           color: highchartsChartColors[0],
-          marker: { radius: 6, symbol: "circle" },
+          marker: {
+            radius: 6,
+            symbol: "circle",
+            lineColor: "var(--surface)",
+            lineWidth: 2,
+          },
           dataLabels: {
             enabled: dataLabels ?? false,
             style: dataLabelStyle,
@@ -245,8 +264,8 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
     const axis = (index: number, opposite: boolean) => ({
       title: { text: "" },
       opposite,
+      ...chartGrid,
       gridLineWidth: index === 0 ? 1 : 0,
-      gridLineColor: "var(--separator)",
       reversedStacks: false,
       max: stacking === "percent" ? 100 : undefined,
       labels: {
@@ -270,12 +289,12 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
           ? (plotLines ?? []).map((line) => ({
               value: line.value,
               color: line.color,
-              width: 2,
-              dashStyle: "Dash" as const,
+              width: 1.5,
+              dashStyle: "ShortDash" as const,
               zIndex: 5,
               label: {
                 text: line.label,
-                style: { color: line.color, fontWeight: "700" },
+                style: { color: line.color, fontWeight: "600" },
               },
             }))
           : undefined,
@@ -286,8 +305,12 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
       xAxis: {
         categories,
         labels: { style: axisLabelStyle },
-        lineColor: "var(--separator)",
-        tickColor: "var(--separator)",
+        ...chartAxisLine,
+        tickLength: 0,
+        crosshair:
+          markType === "line" || markType === "area"
+            ? lineCrosshair
+            : bandCrosshair,
       },
       yAxis: [axis(0, false), ...(hasRight ? [axis(1, true)] : [])],
       tooltip: {
@@ -302,7 +325,7 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
           const points = context.points ?? [context];
 
           return [
-            `<b>${String(context.x ?? points[0]?.key ?? "")}</b>`,
+            `<span style="font-size:12px;color:var(--muted);font-weight:500">${String(context.x ?? points[0]?.key ?? "")}</span>`,
             ...points.map(
               (point) =>
                 `<span style="color:${String(point.color)}">●</span> ${point.series.name}: <b>${format(Number(point.y), point.series.index)}</b>${stacking === "percent" ? ` (${(point.percentage ?? 0).toFixed(1)}%)` : ""}`,
@@ -311,17 +334,46 @@ export class FreeChartRenderer extends Component<FreeChartProps> {
         },
       },
       plotOptions: {
-        series: { animation: { duration: 400 }, stacking },
-        column: {
-          borderRadius: 3,
-          borderWidth: 0,
-          groupPadding: 0.12,
-          pointPadding: 0.04,
+        series: {
+          animation: { duration: 400 },
+          stacking,
+          states: { inactive: { opacity: 0.4 } },
         },
-        bar: { borderRadius: 3, borderWidth: 0 },
-        area: { fillOpacity: 0.35, marker: { enabled: false } },
-        line: { lineWidth: 3, marker: { radius: 4 } },
-        scatter: { marker: { radius: 6, symbol: "circle" } },
+        column: {
+          borderRadius: barEnds,
+          borderColor: "var(--surface)",
+          borderWidth: stacking ? 1 : 0,
+          groupPadding: 0.12,
+          maxPointWidth: 56,
+          pointPadding: 0.06,
+        },
+        bar: {
+          borderRadius: barEnds,
+          borderColor: "var(--surface)",
+          borderWidth: stacking ? 1 : 0,
+          maxPointWidth: 32,
+        },
+        area: {
+          fillOpacity: stacking ? 0.7 : 0.12,
+          lineWidth: 2,
+          marker: { enabled: false },
+        },
+        line: {
+          lineWidth: 2.5,
+          marker: {
+            radius: 4.5,
+            lineColor: "var(--surface)",
+            lineWidth: 2,
+          },
+        },
+        scatter: {
+          marker: {
+            radius: 6,
+            symbol: "circle",
+            lineColor: "var(--surface)",
+            lineWidth: 2,
+          },
+        },
       },
       series: series.map((entry, index) => ({
         type: markType,

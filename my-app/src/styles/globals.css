@@ -162,20 +162,27 @@ th .fsc-label {
   --table-header: #24533c;
   --table-header-foreground: #ffffff;
   /* Chart categorical palette — see components/charts/column.tsx for how these are used.
-     Vivid hues (OKLCH chroma >= 0.10, so none reads as grey), ordered so
-     every pair of neighbours stays apart for colour-blind readers too
-     (protan/deutan ΔE >= 16). Slot 5 (amber) is under 3:1 on white, so
-     charts keep their tooltips and data labels for it. */
-  --chart-1: #16a34a;
-  --chart-2: #2f6fe0;
-  --chart-3: #ea6a2c;
-  --chart-4: #c2459e;
-  --chart-5: #e8a10c;
-  --chart-6: #0e9aa7;
-  --chart-7: #6aa312;
-  --chart-8: #7b4fe0;
-  --chart-9: #dc3d4b;
-  --chart-10: #1d8bd2;
+     Slightly softened hues led by the brand emerald, so a chart sits with
+     the green chrome instead of shouting over it. Validated with the dataviz
+     palette checker on white: every slot in the L 0.43–0.77 band, chroma
+     >= 0.10, every adjacent pair CVD ΔE >= 10 and normal-vision ΔE >= 16.
+     Slots 3 (orange) and 5 (gold) are under 3:1 on white, so charts keep
+     their tooltips and data labels for them. */
+  --chart-1: #1a9a68; /* emerald */
+  --chart-2: #3b6fd1; /* blue */
+  --chart-3: #ee7d3b; /* orange */
+  --chart-4: #9257cc; /* violet */
+  --chart-5: #dba21c; /* gold */
+  --chart-6: #1494a6; /* teal */
+  --chart-7: #6f9a2c; /* olive */
+  --chart-8: #d6588c; /* rose */
+  --chart-9: #3f8fd6; /* sky */
+  --chart-10: #cf4545; /* red */
+  /* Chart chrome: hairline gridlines one step off the surface, a slightly
+     stronger axis baseline, and the soft band behind a hovered category. */
+  --chart-grid: #e7eee9;
+  --chart-axis: #c9d8ce;
+  --chart-crosshair: rgba(18, 107, 69, 0.07);
 }
 
 .dark,
@@ -236,17 +243,20 @@ th .fsc-label {
   --table-header: var(--accent);
   --table-header-foreground: var(--accent-foreground);
   /* The same hues stepped for the dark surface (OKLCH L 0.48–0.67, all
-     >= 3:1 on it), in the same order. */
-  --chart-1: #22a465;
-  --chart-2: #4c8cf0;
-  --chart-3: #de652b;
-  --chart-4: #d260b2;
-  --chart-5: #c08200;
-  --chart-6: #1aa8b5;
-  --chart-7: #6fa21c;
-  --chart-8: #9b7cf0;
-  --chart-9: #e8606b;
-  --chart-10: #2b97d8;
+     >= 3:1 on it, adjacent CVD ΔE >= 10), in the same order. */
+  --chart-1: #22a46f;
+  --chart-2: #4f86ea;
+  --chart-3: #d96d2e;
+  --chart-4: #9c72e0;
+  --chart-5: #b8860f;
+  --chart-6: #1a9fb1;
+  --chart-7: #6f9f2a;
+  --chart-8: #d6669a;
+  --chart-9: #3f94dc;
+  --chart-10: #e05a5a;
+  --chart-grid: #243a2e;
+  --chart-axis: #3a5646;
+  --chart-crosshair: rgba(116, 199, 151, 0.08);
 }
 
 @keyframes filter-progress {

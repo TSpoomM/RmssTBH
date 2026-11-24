@@ -12,8 +12,21 @@ import {
   type ChartVariant,
 } from "@/src/components/charts/typeSwitch";
 import { highchartsChartColors } from "@/src/components/charts/column";
+import {
+  axisLabelStyle,
+  axisTitleStyle,
+  bandCrosshair,
+  barEnds,
+  categoryLabelStyle,
+  chartFont,
+  chartGrid,
+  chartLegend,
+  chartTooltip,
+  dataLabelStyle,
+} from "@/src/components/charts/theme";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { formatMaterialLabelMarkup } from "@/src/core/domain/materialLabel";
+import { sameValue } from "@/src/lib/sameProps";
 
 type StackedBarChartProps = StackedBarData & {
   /** Offer other ways to draw the chart; on by default. */
@@ -59,10 +72,11 @@ export class StackedBarChart extends Component<
     previousProps: StackedBarChartProps,
     previousState: { variant: StackedVariant },
   ) {
+    // By value: a parent may build the same lists again on each render.
     if (
       previousState.variant !== this.state.variant ||
-      previousProps.categories !== this.props.categories ||
-      previousProps.series !== this.props.series ||
+      !sameValue(previousProps.categories, this.props.categories) ||
+      !sameValue(previousProps.series, this.props.series) ||
       previousProps.labelWidth !== this.props.labelWidth ||
       previousProps.language !== this.props.language ||
       previousProps.valueSuffix !== this.props.valueSuffix ||
@@ -125,7 +139,7 @@ export class StackedBarChart extends Component<
         marginLeft: upright ? undefined : labelWidth,
         spacing: [16, 48, 16, 12],
         style: {
-          fontFamily: "var(--font-sans)",
+          fontFamily: chartFont,
         },
         type,
       },
@@ -134,25 +148,17 @@ export class StackedBarChart extends Component<
         enabled: false,
       },
       legend: {
+        ...chartLegend,
         align: "center",
         enabled: series.length > 1,
-        itemHoverStyle: {
-          color: "var(--accent)",
-        },
-        itemStyle: {
-          color: "var(--foreground)",
-          fontSize: "12px",
-          fontWeight: "700",
-        },
-        symbolRadius: 3,
       },
       plotOptions: {
         [type]: {
           borderColor: "var(--surface)",
-          borderRadius: 3,
+          borderRadius: barEnds,
           borderWidth: 1,
           groupPadding: 0.1,
-          maxPointWidth: upright ? 56 : 30,
+          maxPointWidth: upright ? 48 : 26,
           stacking: percent ? "percent" : "normal",
         },
         series: {
@@ -161,7 +167,7 @@ export class StackedBarChart extends Component<
           },
           states: {
             inactive: {
-              opacity: 0.5,
+              opacity: 0.35,
             },
           },
         },
@@ -180,16 +186,8 @@ export class StackedBarChart extends Component<
         text: "",
       },
       tooltip: {
-        backgroundColor: "var(--overlay)",
-        borderColor: "var(--accent)",
-        borderRadius: 8,
-        borderWidth: 1,
-        shadow: false,
+        ...chartTooltip,
         shared: true,
-        style: {
-          color: "var(--overlay-foreground)",
-          fontSize: "13px",
-        },
         formatter: function () {
           const points = (this.points ?? []).filter((point) => point.y);
           const total = points.reduce((sum, point) => sum + (point.y ?? 0), 0);
@@ -200,7 +198,7 @@ export class StackedBarChart extends Component<
           );
 
           return [
-            `<b>${this.x}</b>`,
+            `<span style="font-size:12px;color:var(--muted);font-weight:500">${this.x}</span>`,
             ...lines,
             `${t.total} <b>${StackedBarChart.formatValue(total)}${valueSuffix}</b>`,
           ].join("<br/>");
@@ -210,26 +208,22 @@ export class StackedBarChart extends Component<
         categories,
         labels: {
           style: {
-            color: "var(--foreground)",
+            ...categoryLabelStyle,
             fontSize: upright ? "12px" : "13px",
-            fontWeight: "700",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
           },
         },
-        lineColor: "var(--separator)",
+        crosshair: bandCrosshair,
+        lineColor: "var(--chart-axis)",
         tickLength: 0,
       },
       yAxis: {
         allowDecimals: false,
-        gridLineColor: "var(--separator)",
-        gridLineDashStyle: "Dash",
+        ...chartGrid,
         labels: {
           format: percent ? "{value}%" : undefined,
-          style: {
-            color: "var(--muted)",
-            fontSize: "12px",
-          },
+          style: axisLabelStyle,
         },
         max: percent ? 100 : undefined,
         maxPadding: 0.12,
@@ -241,18 +235,10 @@ export class StackedBarChart extends Component<
           formatter: function () {
             return StackedBarChart.formatValue(this.total ?? 0);
           },
-          style: {
-            color: "var(--foreground)",
-            fontSize: "12px",
-            fontWeight: "700",
-            textOutline: "none",
-          },
+          style: dataLabelStyle,
         },
         title: {
-          style: {
-            color: "var(--muted)",
-            fontWeight: "700",
-          },
+          style: axisTitleStyle,
           text: percent ? t.shareLabel : xAxisTitle,
         },
       },

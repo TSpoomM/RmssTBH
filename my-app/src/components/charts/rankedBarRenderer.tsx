@@ -2,18 +2,42 @@
 
 import { Component, createRef } from "react";
 import Highcharts from "highcharts";
+// Column ranges: the dot plot's stems from the average to each dot.
+import "highcharts/highcharts-more";
 
 import {
   highchartsChartColors,
   type ThemedRankedBarChartRendererProps,
 } from "@/src/components/charts/rankedBar";
+import {
+  axisLabelStyle,
+  axisTitleStyle,
+  bandCrosshair,
+  barEnds,
+  categoryLabelStyle,
+  chartFont,
+  chartGrid,
+  chartTooltip,
+  dataLabelStyle,
+  singleSeriesColor,
+} from "@/src/components/charts/theme";
 import { decimalsForSuffix } from "@/src/lib/formatters";
 import { formatMaterialLabelMarkup } from "@/src/core/domain/materialLabel";
+import { sameProps } from "@/src/lib/sameProps";
 
 const spacingLeft = 20;
 const spacingRight = 42;
 
 export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChartRendererProps> {
+  // Same data again (a parent re-rendered, or the server sent it back):
+  // drawing it again would only replay the animation.
+  shouldComponentUpdate(
+    nextProps: Readonly<ThemedRankedBarChartRendererProps>,
+    nextState: unknown,
+  ) {
+    return nextState !== this.state || !sameProps(this.props, nextProps);
+  }
+
   private chart?: Highcharts.Chart;
   private containerRef = createRef<HTMLDivElement>();
   private mounted = false;
@@ -65,6 +89,22 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
     })}${this.props.valueSuffix ?? ""}`;
   }
 
+  /** Each item's share of the whole, in percent — only for `shares` charts. */
+  private shareOf(value: number) {
+    const total = this.props.items.reduce((sum, item) => sum + item.value, 0);
+
+    return total > 0 ? (value / total) * 100 : 0;
+  }
+
+  /** A bar's value label: the amount, and its share when the bars are parts of a whole. */
+  private formatLabel(value: number) {
+    const amount = this.formatValue(value);
+
+    return this.props.shares
+      ? `${amount} · ${this.shareOf(value).toFixed(1)}%`
+      : amount;
+  }
+
   /**
    * Fits the chart to its card: the name column takes at most 40% of the
    * width (names wrap inside it rather than spilling out on the left), and
@@ -84,7 +124,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
     const longestValue = Math.max(
       0,
       ...this.getVisibleItems().map(
-        (item) => this.formatValue(item.value).length,
+        (item) => this.formatLabel(item.value).length,
       ),
     );
     // About 7.5px a character at 13px bold, plus the label's offset and padding.
@@ -94,6 +134,23 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
     return {
       nameWidth,
       maxPadding: Math.max(0.08, share / (1 - share) + 0.04),
+    };
+  }
+
+  /**
+   * The value axis of a dot plot: the values and the reference line, with
+   * room either side for the value labels, on whole numbers, never past 0
+   * or the chart's own maximum.
+   */
+  private getDotScale(values: number[], reference?: number, ceiling?: number) {
+    const all = reference === undefined ? values : [...values, reference];
+    const low = Math.min(...all);
+    const high = Math.max(...all);
+    const pad = Math.max((high - low) * 0.35, 1);
+
+    return {
+      min: Math.max(0, Math.floor(low - pad)),
+      max: Math.min(ceiling ?? Infinity, Math.ceil(high + pad)),
     };
   }
 
@@ -112,14 +169,27 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
     // Upright columns put the names under the bars, so their height does not
     // grow with the number of items.
     const upright = variant === "column";
+    const dots = variant === "dot";
     const type = upright ? "column" : "bar";
+    // A dot plot needs no zero baseline (position, not length, carries the
+    // value), so its axis zooms to the values and the reference line, and
+    // each dot hangs on a stem from that reference: right of it is above.
+    const reference = plotLines[0]?.value;
+    const dotScale = dots
+      ? this.getDotScale(
+          visibleItems.map((item) => item.value),
+          reference,
+          maxValue,
+        )
+      : undefined;
     const chartHeight = upright
       ? Math.min(Math.max(height ?? 420, 360), 520)
       : (height ?? Math.max(420, visibleItems.length * 48 + 120));
     const layout = this.getLayout(containerWidth);
     const nameWidth = upright ? undefined : layout.nameWidth;
     const maxPadding = upright ? 0.12 : layout.maxPadding;
-    const formatValue = (value: number) => this.formatValue(value);
+    const formatLabel = (value: number) => this.formatLabel(value);
+    const shares = this.props.shares ?? false;
 
     return {
       accessibility: {
@@ -134,9 +204,10 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
         marginLeft: nameWidth,
         spacing: [24, upright ? 20 : spacingRight, 28, spacingLeft],
         style: {
-          fontFamily: "var(--font-sans)",
+          fontFamily: chartFont,
         },
-        type,
+        inverted: dots,
+        type: dots ? "scatter" : type,
       },
       colors: highchartsChartColors,
       credits: {
@@ -148,8 +219,11 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
       plotOptions: {
         [type]: {
           borderColor: "transparent",
-          borderRadius: 6,
-          colorByPoint: true,
+          borderRadius: barEnds,
+          // One hue for every bar: the ranking is read from length, and a
+          // rainbow would suggest the bars are different kinds of thing.
+          color: singleSeriesColor,
+          colorByPoint: false,
           dataLabels: {
             align: upright ? "center" : "left",
             crop: false,
@@ -158,16 +232,32 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
             overflow: "allow",
             padding: upright ? 4 : 8,
             style: {
-              color: "var(--foreground)",
+              ...dataLabelStyle,
               fontSize: upright ? "12px" : "13px",
-              fontWeight: "700",
-              textOutline: "none",
             },
-            x: upright ? 0 : 10,
+            x: upright ? 0 : 6,
           },
           groupPadding: 0.08,
-          maxPointWidth: upright ? 64 : 42,
+          maxPointWidth: upright ? 48 : 28,
           pointPadding: 0.04,
+        },
+        scatter: {
+          color: singleSeriesColor,
+          dataLabels: {
+            crop: false,
+            enabled: dataLabelsEnabled,
+            overflow: "allow",
+            style: { ...dataLabelStyle, fontSize: "13px" },
+            verticalAlign: "middle",
+          },
+          findNearestPointBy: "x",
+          marker: {
+            lineColor: "var(--surface)",
+            lineWidth: 2,
+            radius: 7,
+            symbol: "circle",
+            states: { hover: { radiusPlus: 2 } },
+          },
         },
         series: {
           animation: {
@@ -175,67 +265,96 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
           },
           states: {
             inactive: {
-              opacity: 0.72,
+              opacity: 0.45,
             },
           },
         },
       },
       series: [
+        ...(dots && reference !== undefined
+          ? [
+              {
+                type: "columnrange" as const,
+                name: "",
+                color: "var(--chart-axis)",
+                borderWidth: 0,
+                borderRadius: 0,
+                pointWidth: 2,
+                enableMouseTracking: false,
+                dataLabels: { enabled: false },
+                data: visibleItems.map((item, index) => ({
+                  x: index,
+                  low: Math.min(item.value, reference),
+                  high: Math.max(item.value, reference),
+                })),
+              },
+            ]
+          : []),
         {
           data: visibleItems.map((item, index) => ({
-            color:
-              item.color ??
-              highchartsChartColors[index % highchartsChartColors.length],
+            ...(item.color ? { color: item.color } : {}),
             name: formatMaterialLabelMarkup(item.name),
+            x: index,
             y: item.value,
+            custom: { share: this.shareOf(item.value) },
+            // A dot's value sits on the side away from the reference, so it
+            // never lands on the dot's own stem.
+            ...(dots
+              ? {
+                  dataLabels: {
+                    align:
+                      reference !== undefined && item.value < reference
+                        ? ("right" as const)
+                        : ("left" as const),
+                    x:
+                      reference !== undefined && item.value < reference
+                        ? -14
+                        : 14,
+                  },
+                }
+              : {}),
           })),
           dataLabels: {
-            formatter: function () {
-              return formatValue(this.y ?? 0);
+            formatter: function (this: Highcharts.Point) {
+              return formatLabel(this.y ?? 0);
             },
           },
           name: xAxisTitle,
-          type,
+          type: dots ? ("scatter" as const) : type,
         },
-      ],
+      ] as Highcharts.SeriesOptionsType[],
       title: {
         align: "left",
         style: {
           color: "var(--foreground)",
-          fontSize: "20px",
-          fontWeight: "800",
+          fontSize: "18px",
+          fontWeight: "700",
         },
         text: title ?? "",
       },
       tooltip: {
-        backgroundColor: "var(--overlay)",
-        borderColor: "var(--accent)",
-        borderRadius: 8,
-        borderWidth: 1,
-        pointFormat: `<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:,.${decimalsForSuffix(valueSuffix)}f}</b>`,
-        shadow: false,
-        style: {
-          color: "var(--overlay-foreground)",
-          fontSize: "13px",
-        },
+        ...chartTooltip,
+        pointFormat:
+          `<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:,.${decimalsForSuffix(valueSuffix)}f}</b>` +
+          (shares ? " ({point.custom.share:.1f}%)" : ""),
         valueSuffix,
       },
       xAxis: {
         type: "category",
+        categories: visibleItems.map((item) =>
+          formatMaterialLabelMarkup(item.name),
+        ),
         labels: {
           reserveSpace: true,
           style: upright
             ? {
-                color: "var(--foreground)",
+                ...categoryLabelStyle,
                 fontSize: "12px",
-                fontWeight: "700",
                 textOverflow: "ellipsis",
               }
             : {
-                color: "var(--foreground)",
-                fontSize: "14px",
-                fontWeight: "700",
-                lineHeight: "16px",
+                ...categoryLabelStyle,
+                lineHeight: "17px",
                 textOverflow: "ellipsis",
                 // Wrapped within the name column, so a long name (with its
                 // TNR / FSC marker) is never cut off at the card's edge.
@@ -243,33 +362,32 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
                 width: layout.nameWidth - 16,
               },
         },
-        lineColor: "var(--separator)",
+        crosshair: bandCrosshair,
+        lineColor: "var(--chart-axis)",
         tickLength: 0,
         title: {
           text: undefined,
         },
       },
       yAxis: {
-        allowDecimals: false,
-        endOnTick: true,
-        gridLineColor: "var(--separator)",
-        gridLineDashStyle: "Dash",
+        allowDecimals: dots,
+        endOnTick: !dots,
+        startOnTick: !dots,
+        ...chartGrid,
         labels: {
-          style: {
-            color: "var(--muted)",
-            fontSize: "13px",
-          },
+          style: axisLabelStyle,
         },
-        maxPadding,
-        max: maxValue,
-        min: 0,
+        maxPadding: dots ? 0 : maxPadding,
+        minPadding: 0,
+        max: dotScale ? dotScale.max : maxValue,
+        min: dotScale ? dotScale.min : 0,
         plotLines: plotLines.map((line) => ({
           color: line.color,
-          dashStyle: "LongDash",
+          dashStyle: "ShortDash",
           label: {
             align: "right",
             rotation: 0,
-            style: { color: line.color, fontSize: "12px", fontWeight: "700" },
+            style: { color: line.color, fontSize: "12px", fontWeight: "600" },
             text: line.label,
             y: -6,
           },
@@ -278,10 +396,7 @@ export class ThemedRankedBarChartRenderer extends Component<ThemedRankedBarChart
           zIndex: 3,
         })),
         title: {
-          style: {
-            color: "var(--muted)",
-            fontWeight: "700",
-          },
+          style: axisTitleStyle,
           text: xAxisTitle,
         },
       },

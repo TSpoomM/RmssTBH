@@ -11,8 +11,10 @@ import clsx from "clsx";
 import { Factory, MapPin, Package, Store } from "lucide-react";
 
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBar";
+import { rankedBarRowHeight } from "@/src/components/charts/theme";
 import { KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
+import { SegmentedControl } from "@/src/components/ui/segmented";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { integerFormatter } from "@/src/lib/formatters";
 
@@ -115,34 +117,18 @@ export class TopShareDrilldown extends Component<
     ];
 
     return (
-      <div
+      <SegmentedControl
+        wrap
         aria-label={t.drilldownModeLabel}
-        className="inline-flex w-max max-w-full flex-wrap rounded-xl border border-separator bg-surface-secondary p-1"
-        role="group"
-      >
-        {options.map((option) => {
-          const isActive = this.state.kind === option.id;
-          const Icon = kindIcons[option.id];
-
-          return (
-            <button
-              key={option.id}
-              aria-pressed={isActive}
-              className={clsx(
-                "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors",
-                isActive
-                  ? "bg-accent text-accent-foreground shadow-sm"
-                  : "text-muted hover:bg-accent-soft hover:text-accent",
-              )}
-              type="button"
-              onClick={() => this.select(option.id, null)}
-            >
-              <Icon size={16} strokeWidth={2.3} />
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+        className="w-max"
+        options={options.map((option) => ({
+          ...option,
+          icon: kindIcons[option.id],
+        }))}
+        size="lg"
+        value={this.state.kind}
+        onChange={(kind) => this.select(kind, null)}
+      />
     );
   }
 
@@ -290,6 +276,16 @@ export class TopShareDrilldown extends Component<
         ),
       }));
     const tones = ["success", "warning", "danger"] as const;
+    // Breakdowns side by side share one height and one name column, so
+    // their bars line up; an odd last one spans the row on its own.
+    const pairOf = (index: number) =>
+      index === parts.length - 1 && parts.length % 2 === 1
+        ? [index]
+        : [index - (index % 2), index - (index % 2) + 1];
+    const labelWidthOf = (part: ShareKind) =>
+      part === "vendor" || part === "factory" ? 220 : 160;
+    const shownOf = (index: number) =>
+      Math.min(parts[index].rows.length, parts[index].limit);
 
     return (
       <div className="flex min-w-0 flex-col gap-5">
@@ -327,7 +323,7 @@ export class TopShareDrilldown extends Component<
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-5 2xl:grid-cols-2">
           {parts.map(({ part, limit, rows }, index) => {
-            const shown = Math.min(rows.length, limit);
+            const pair = pairOf(index);
 
             return (
               <section
@@ -348,14 +344,14 @@ export class TopShareDrilldown extends Component<
                   <ThemedRankedBarChart
                     key={`${kind}-${selected.key}-${part}`}
                     shares
-                    height={shown * 40 + 90}
+                    height={rankedBarRowHeight(pair.map(shownOf), 0)}
                     items={rows.map((row) => ({
                       name: row.name,
                       value: row.totalVolumeTon,
                     }))}
-                    labelWidth={
-                      part === "vendor" || part === "factory" ? 220 : 160
-                    }
+                    labelWidth={Math.max(
+                      ...pair.map((at) => labelWidthOf(parts[at].part)),
+                    )}
                     language={language}
                     maxItems={limit}
                     valueSuffix={dictionary.charts.tonSuffix}

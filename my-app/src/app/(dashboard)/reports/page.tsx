@@ -14,6 +14,7 @@ import {
 import { reportKeys, type ReportKey } from "@/src/core/models/report";
 import { AnalysisMetricService } from "@/src/core/services/analysis/metrics";
 import { AnalysisViewService } from "@/src/core/services/analysis/views";
+import { readViewOwner } from "@/src/lib/viewOwner";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
   buildAnalysisQuery,
@@ -48,11 +49,15 @@ export default async function ReportsPage({
   searchParams: DashboardSearchParams;
 }) {
   const params = await searchParams;
-  const [language, filter, views] = await Promise.all([
+  const [language, filter, owner] = await Promise.all([
     getServerLanguage(),
     parseDashboardFilter(searchParams),
-    new AnalysisViewService().listOrNone(),
+    readViewOwner(),
   ]);
+  // Built-ins no one has edited are the standard reports listed already.
+  const views = (
+    await new AnalysisViewService().listOrNone(owner, language)
+  ).filter((view) => view.id > 0);
   const t = getDictionary(language).pages.reports;
   const filterQuery = buildFilterQuery(filter);
   const filterParams = new URLSearchParams(filterQuery.replace(/^\?/, ""));

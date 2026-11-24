@@ -20,8 +20,25 @@ import { Accessibility } from "@highcharts/react/modules/Accessibility";
 import { Button } from "@/src/components/ui/button";
 import { highchartsChartColors } from "@/src/components/charts/column";
 import { getDictionary } from "@/src/i18n/dictionary";
+import {
+  axisLabelStyle,
+  axisTitleStyle,
+  bandCrosshair,
+  barEnds,
+  chartAxisLine,
+  chartFont,
+  chartGrid,
+  chartLegend,
+  chartTooltip,
+  compactLegend,
+  compactSpacing,
+  dataLabelStyle,
+  lineCrosshair,
+  toPlotLine,
+} from "@/src/components/charts/theme";
 import { decimalsForSuffix } from "@/src/lib/formatters";
 import { formatMaterialLabelMarkup } from "@/src/core/domain/materialLabel";
+import { sameProps } from "@/src/lib/sameProps";
 
 const markerSymbols = [
   "circle",
@@ -36,7 +53,7 @@ const baseLineChartOptions: ChartOptions = {
     backgroundColor: "transparent",
     spacing: [34, 34, 30, 28],
     style: {
-      fontFamily: "var(--font-sans)",
+      fontFamily: chartFont,
     },
   },
   colors: highchartsChartColors,
@@ -49,11 +66,11 @@ const baseLineChartOptions: ChartOptions = {
   plotOptions: {
     line: {
       connectNulls: false,
-      lineWidth: 3,
+      lineWidth: 2.5,
       softThreshold: false,
       marker: {
         enabled: true,
-        radius: 4,
+        radius: 4.5,
         states: {
           hover: {
             radiusPlus: 2,
@@ -67,7 +84,7 @@ const baseLineChartOptions: ChartOptions = {
       },
       states: {
         inactive: {
-          opacity: 0.5,
+          opacity: 0.35,
         },
       },
     },
@@ -95,16 +112,17 @@ const getChartOptions = (variant: ThemedLineChartVariant): ChartOptions => {
       spline: baseLineChartOptions.plotOptions?.line,
       area: {
         ...baseLineChartOptions.plotOptions?.line,
-        fillOpacity: stacked ? 0.55 : 0.14,
-        lineWidth: stacked ? 1.5 : 3,
+        fillOpacity: stacked ? 0.7 : 0.1,
+        lineWidth: stacked ? 1.5 : 2.5,
         stacking: stacked ? "normal" : undefined,
         threshold: null,
       },
       column: {
-        borderColor: "transparent",
-        borderRadius: 4,
+        borderColor: "var(--surface)",
+        borderRadius: barEnds,
+        borderWidth: stacked ? 1 : 0,
         groupPadding: 0.12,
-        maxPointWidth: 48,
+        maxPointWidth: 40,
         pointPadding: 0.04,
         stacking: stacked ? "normal" : undefined,
       },
@@ -145,6 +163,15 @@ const findExtremes = (
 };
 
 export class ThemedLineChartRenderer extends Component<ThemedLineChartRendererProps> {
+  // Same data again (a parent re-rendered, or the server sent it back):
+  // drawing it again would only replay the animation.
+  shouldComponentUpdate(
+    nextProps: Readonly<ThemedLineChartRendererProps>,
+    nextState: unknown,
+  ) {
+    return nextState !== this.state || !sameProps(this.props, nextProps);
+  }
+
   private chartRef = createRef<HighchartsReactRefObject>();
   private updatingAllSeries = false;
   state = { allSeriesVisible: true };
@@ -182,6 +209,7 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartRendererPr
   render() {
     const {
       categories,
+      compact = false,
       dataLabelsEnabled = false,
       height = 420,
       language = "th",
@@ -212,18 +240,18 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartRendererPr
       enabled: true,
       backgroundColor: "var(--surface)",
       borderColor: color,
-      borderRadius: 4,
-      borderWidth: 1,
+      borderRadius: 6,
+      borderWidth: 1.5,
       crop: false,
       overflow: "allow" as const,
-      padding: 3,
+      padding: 4,
       verticalAlign: extreme === "max" ? ("bottom" as const) : ("top" as const),
-      y: extreme === "max" ? -6 : 6,
+      y: extreme === "max" ? -8 : 8,
       format: `{point.y:,.${valueDecimals}f}${valueSuffix}`,
       style: {
         color: "var(--foreground)",
         fontSize: "11px",
-        fontWeight: "700",
+        fontWeight: "600",
         textOutline: "none",
       },
     });
@@ -232,96 +260,60 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartRendererPr
       <Chart
         ref={this.chartRef}
         height={height}
-        options={getChartOptions(variant)}
+        options={
+          compact
+            ? {
+                ...getChartOptions(variant),
+                chart: {
+                  ...baseLineChartOptions.chart,
+                  spacing: compactSpacing,
+                },
+              }
+            : getChartOptions(variant)
+        }
       >
         <Accessibility />
         <Legend
-          align="center"
+          {...(compact ? compactLegend : { ...chartLegend, align: "center" })}
           enabled={shouldShowLegend}
-          itemHoverStyle={{
-            color: "var(--accent)",
-          }}
-          itemStyle={{
-            color: "var(--foreground)",
-            fontSize: "13px",
-            fontWeight: "700",
-          }}
-          margin={18}
-          symbolRadius={3}
+          symbolWidth={type === "column" ? 10 : 18}
         />
         <XAxis
+          {...chartAxisLine}
           categories={categories}
+          crosshair={type === "column" ? bandCrosshair : lineCrosshair}
           gridLineWidth={0}
           labels={{
-            style: {
-              color: "var(--muted)",
-              fontSize: "13px",
-              fontWeight: "600",
-            },
+            style: { ...axisLabelStyle, fontSize: "12.5px" },
           }}
-          lineColor="var(--separator)"
-          tickColor="var(--separator)"
+          tickLength={0}
           title={{
-            style: {
-              color: "var(--muted)",
-              fontWeight: "700",
-            },
+            style: axisTitleStyle,
             text: xAxisTitle,
           }}
         />
         <YAxis
           allowDecimals={valueDecimals > 0}
           endOnTick={false}
-          gridLineColor="var(--separator)"
-          gridLineDashStyle="Dash"
+          {...chartGrid}
           labels={{
-            style: {
-              color: "var(--muted)",
-              fontSize: "13px",
-            },
+            style: axisLabelStyle,
           }}
           max={yMax}
           maxPadding={0.08}
           min={yMin}
           minPadding={0.08}
-          plotLines={plotLines.map((line) => ({
-            color: line.color,
-            dashStyle: "LongDash",
-            label: {
-              align: "right",
-              style: {
-                color: line.color,
-                fontSize: "12px",
-                fontWeight: "700",
-              },
-              text: line.label,
-              x: -4,
-            },
-            value: line.value,
-            width: 1.5,
-            zIndex: 3,
-          }))}
+          plotLines={plotLines.map((line) => toPlotLine(line, 3))}
           startOnTick={false}
           tickPixelInterval={45}
           title={{
-            style: {
-              color: "var(--muted)",
-              fontWeight: "700",
-            },
+            style: axisTitleStyle,
             text: yAxisTitle,
           }}
         />
         <Tooltip
-          backgroundColor="var(--overlay)"
-          borderColor="var(--accent)"
-          borderRadius={8}
-          borderWidth={1}
-          shadow={false}
+          {...chartTooltip}
           shared={stacked}
-          style={{
-            color: "var(--overlay-foreground)",
-            fontSize: "13px",
-          }}
           valueDecimals={valueDecimals}
           valueSuffix={valueSuffix}
         />
@@ -348,26 +340,24 @@ export class ThemedLineChartRenderer extends Component<ThemedLineChartRendererPr
                 dataLabels: {
                   enabled: dataLabelsEnabled,
                   format: `{point.y:,.${valueDecimals}f}`,
-                  style: {
-                    color: "var(--foreground)",
-                    fontSize: "11px",
-                    fontWeight: "700",
-                    textOutline: "none",
-                  },
+                  style: { ...dataLabelStyle, fontSize: "11px" },
                 },
                 ...(type === "column"
                   ? {}
-                  : { lineWidth: stacked ? 1.5 : item.dashed ? 2.5 : 3 }),
+                  : { lineWidth: stacked ? 1.5 : item.dashed ? 2 : 2.5 }),
                 events: {
                   show: this.syncAllSeriesVisible,
                   hide: this.syncAllSeriesVisible,
                 },
+                // A filled marker wears a ring in the surface color so it
+                // stays distinct where lines cross; an outlined one is the
+                // series color around a surface-colored centre.
                 marker: {
                   symbol: markerSymbols[index % markerSymbols.length],
-                  radius: isOutlined ? 5 : 4,
+                  radius: 4.5,
                   fillColor: isOutlined ? "var(--surface)" : color,
-                  lineColor: color,
-                  lineWidth: isOutlined ? 2 : 0,
+                  lineColor: isOutlined ? color : "var(--surface)",
+                  lineWidth: 2,
                 },
               }}
               type={type}

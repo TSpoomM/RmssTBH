@@ -130,6 +130,8 @@ const DataBar = ({
 );
 
 type PartProps = {
+  /** On a card of the export canvas: see ReportChartProps.compact. */
+  compact?: boolean;
   height: number;
   language: LanguageMode;
   text: ReportText;
@@ -141,12 +143,13 @@ const yearLabel = (row: YearMonths) => String(row.year);
 
 class IntakeChartPart extends Component<PartProps & { data: IntakeReport }> {
   render() {
-    const { data, height, text } = this.props;
+    const { compact, data, height, text } = this.props;
     const current = data.currentYear;
 
     return (
       <ReportChart
         categories={monthHeaders(text)}
+        compact={compact}
         height={height}
         leftFormat={(value) => integerFormatter.format(value)}
         series={[
@@ -368,7 +371,7 @@ class SourcingRegionsPart extends Component<
   PartProps & { data: SourcingReport }
 > {
   render() {
-    const { data, height, language, text } = this.props;
+    const { compact, data, height, language, text } = this.props;
     const regions = data.regions;
 
     return (
@@ -376,6 +379,7 @@ class SourcingRegionsPart extends Component<
         categories={regions.map((region) =>
           regionName(region.region, language, text),
         )}
+        compact={compact}
         height={height}
         leftFormat={(value) => integerFormatter.format(value)}
         rightFormat={(value) => percent(value)}
@@ -465,15 +469,16 @@ class TopPart extends Component<
 
 /** One part of a report, by the part the widget's metric is. */
 export class AnalysisReportPart extends Component<{
+  compact?: boolean;
   dataset: AnalysisReportDataset;
   height: number;
   language: LanguageMode;
   metric: AnalysisMetricModel;
 }> {
   render() {
-    const { dataset, height, language, metric } = this.props;
+    const { compact, dataset, height, language, metric } = this.props;
     const text = getDictionary(language).pages.reports.excel;
-    const props = { height, language, text };
+    const props = { compact, height, language, text };
     const { report } = dataset;
 
     if (report.type === "intake") {

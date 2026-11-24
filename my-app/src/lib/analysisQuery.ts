@@ -45,6 +45,10 @@ import {
   serializeFrame,
 } from "@/src/core/domain/analysis/canvas";
 import {
+  parseSheetPlace,
+  serializeSheetPlace,
+} from "@/src/lib/export/sheetLayout";
+import {
   buildFilterQuery,
   maxFilterValues,
   parseFilterRecord,
@@ -54,6 +58,35 @@ import {
 // Analysis widgets in the page's URL: each widget is one `w` parameter,
 // written with only the settings that differ from its metric's defaults.
 export const widgetParamKey = "w";
+/**
+ * The saved view the page was opened from, so it stays the one being
+ * edited after its charts change (and after a reload). Never saved itself:
+ * sanitizeAnalysisQuery leaves it out.
+ */
+export const viewParamKey = "view";
+
+/** `query` with the saved view `id` marked as open, or no view. */
+export const withViewParam = (query: string, id: number | null) => {
+  const params = new URLSearchParams(query.replace(/^\?/, ""));
+
+  params.delete(viewParamKey);
+  if (id !== null) params.set(viewParamKey, String(id));
+  const next = params.toString();
+
+  return next ? `?${next}` : "";
+};
+
+/**
+ * The template marked open in `search`, if any: a saved one's id, or a
+ * built-in's negative one.
+ */
+export const readViewParam = (search: string) => {
+  const id = Number(
+    new URLSearchParams(search.replace(/^\?/, "")).get(viewParamKey),
+  );
+
+  return Number.isInteger(id) && id !== 0 ? id : null;
+};
 
 const sortOrders = ["desc", "asc", "name"] as const;
 const periods = ["month", "quarter", "year"] as const;
@@ -223,6 +256,7 @@ export const serializeAnalysisWidget = (widget: AnalysisWidgetModel) => {
     widget.query ? `q=${serializeQuery(widget.query)}` : "",
     metric ? serializeSettings(metric, widget.settings) : "",
     widget.frame ? `xy=${serializeFrame(widget.frame)}` : "",
+    widget.sheet ? `xl=${serializeSheetPlace(widget.sheet)}` : "",
   ]
     .filter(Boolean)
     .join(";");
@@ -257,9 +291,11 @@ const parseAnalysisWidget = (value: string): AnalysisWidgetModel | null => {
   // types included; anything else falls back to its default.
   const allowedCharts = getMetricChartTypes(metric);
   const frame = parseFrame(/(?:^|;)xy=([^;]*)/.exec(settingsText)?.[1]);
+  const sheet = parseSheetPlace(/(?:^|;)xl=([^;]*)/.exec(settingsText)?.[1]);
 
   return {
     ...(frame ? { frame } : {}),
+    ...(sheet ? { sheet } : {}),
     metricId: metric.id,
     ...(query ? { query } : {}),
     chartType: allowedCharts.includes(chartType as AnalysisChartType)

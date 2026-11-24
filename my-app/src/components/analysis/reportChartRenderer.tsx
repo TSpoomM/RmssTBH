@@ -6,6 +6,21 @@ import { Component } from "react";
 import { Chart } from "@highcharts/react";
 
 import { highchartsChartColors } from "@/src/components/charts/column";
+import {
+  axisLabelStyle,
+  axisTitleStyle,
+  bandCrosshair,
+  barEnds,
+  chartAxisLine,
+  chartFont,
+  chartGrid,
+  chartLegend,
+  compactLegend,
+  compactSpacing,
+  chartTooltip,
+  dataLabelStyle,
+} from "@/src/components/charts/theme";
+import { sameProps } from "@/src/lib/sameProps";
 
 /**
  * One series of a report chart: bars or a line, on the right axis if
@@ -40,17 +55,26 @@ export type ReportChartProps = {
   rightFormat?: (value: number) => string;
   /** Y axes of their own, one per unit, in place of left and right. */
   axes?: ReportChartAxis[];
-};
-
-const axisLabelStyle = {
-  color: "var(--muted)",
-  fontSize: "12px",
-  fontWeight: "600",
+  /**
+   * Drawn on a card of the custom page's export canvas: the legend in one
+   * tight row at the top right and slimmer margins, so a small card keeps
+   * its plot.
+   */
+  compact?: boolean;
 };
 
 // The reports' dashboards as charts, and charts of several values: bars
 // and lines together, each value on the axis of its unit.
 export class ReportChartRenderer extends Component<ReportChartProps> {
+  // Same data again (a parent re-rendered, or the server sent it back):
+  // drawing it again would only replay the animation.
+  shouldComponentUpdate(
+    nextProps: Readonly<ReportChartProps>,
+    nextState: unknown,
+  ) {
+    return nextState !== this.state || !sameProps(this.props, nextProps);
+  }
+
   // The axes: as given, or a left one and (where a series asks) a right one.
   private getAxes(): ReportChartAxis[] {
     const { axes, leftFormat, rightFormat, series } = this.props;
@@ -70,7 +94,7 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
   }
 
   render() {
-    const { categories, height, series } = this.props;
+    const { categories, compact = false, height, series } = this.props;
     const axes = this.getAxes();
     const formatOf = (entry: ReportChartSeries | undefined) =>
       (axes[entry ? this.axisOf(entry) : 0] ?? axes[0]).format;
@@ -78,8 +102,8 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
       chart: {
         backgroundColor: "transparent",
         height,
-        spacing: [16, 12, 12, 8],
-        style: { fontFamily: "var(--font-sans)" },
+        spacing: compact ? compactSpacing : [16, 12, 12, 8],
+        style: { fontFamily: chartFont },
       },
       credits: { enabled: false },
       // Set here, not left to the accessibility module: another chart on
@@ -87,31 +111,25 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
       // reads these options.
       accessibility: { enabled: false },
       title: { text: "" },
-      legend: {
-        itemStyle: {
-          color: "var(--foreground)",
-          fontSize: "12px",
-          fontWeight: "700",
-        },
-        symbolRadius: 2,
-      },
+      legend: compact ? compactLegend : chartLegend,
       xAxis: {
         categories,
         labels: { style: axisLabelStyle },
-        lineColor: "var(--separator)",
-        tickColor: "var(--separator)",
+        ...chartAxisLine,
+        crosshair: bandCrosshair,
+        tickLength: 0,
       },
       yAxis: axes.map((axis, index) => ({
         title: axis.title
           ? {
               text: axis.title,
-              style: { color: "var(--muted)", fontWeight: "700" },
+              style: axisTitleStyle,
             }
           : { text: "" },
         opposite: axis.opposite,
         // Only the first axis draws gridlines, so they do not cross.
+        ...chartGrid,
         gridLineWidth: index === 0 ? 1 : 0,
-        gridLineColor: "var(--separator)",
         labels: {
           style: axisLabelStyle,
           formatter(this: { value: number | string }) {
@@ -120,15 +138,13 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
         },
       })),
       tooltip: {
+        ...chartTooltip,
         shared: true,
-        backgroundColor: "var(--surface)",
-        borderColor: "var(--accent)",
-        style: { color: "var(--foreground)" },
         formatter() {
           const points = this.points ?? [];
 
           return [
-            `<b>${String(this.x ?? points[0]?.key ?? "")}</b>`,
+            `<span style="font-size:12px;color:var(--muted);font-weight:500">${String(this.x ?? points[0]?.key ?? "")}</span>`,
             ...points.map(
               (point) =>
                 `<span style="color:${String(point.color)}">●</span> ${point.series.name}: <b>${formatOf(series[point.series.index])(Number(point.y))}</b>`,
@@ -138,12 +154,16 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
       },
       plotOptions: {
         column: {
-          borderRadius: 3,
+          borderRadius: barEnds,
           borderWidth: 0,
           groupPadding: 0.12,
-          pointPadding: 0.04,
+          maxPointWidth: 56,
+          pointPadding: 0.06,
         },
-        series: { animation: { duration: 400 } },
+        series: {
+          animation: { duration: 400 },
+          states: { inactive: { opacity: 0.4 } },
+        },
       },
       series: series.map((entry, index) => ({
         type: entry.type,
@@ -154,20 +174,20 @@ export class ReportChartRenderer extends Component<ReportChartProps> {
         yAxis: Math.min(this.axisOf(entry), axes.length - 1),
         zIndex: entry.type === "line" ? 2 : 1,
         dashStyle: entry.dashed ? "ShortDot" : "Solid",
-        lineWidth: entry.type === "line" ? 3 : undefined,
+        lineWidth: entry.type === "line" ? 2.5 : undefined,
         marker:
           entry.type === "line"
-            ? { enabled: !entry.dashed, radius: 4 }
+            ? {
+                enabled: !entry.dashed,
+                radius: 4.5,
+                lineColor: "var(--surface)",
+                lineWidth: 2,
+              }
             : undefined,
         dataLabels: entry.dataLabels
           ? {
               enabled: true,
-              style: {
-                color: "var(--foreground)",
-                fontSize: "11px",
-                fontWeight: "700",
-                textOutline: "none",
-              },
+              style: { ...dataLabelStyle, fontSize: "11px" },
               formatter(this: { y?: number | null }) {
                 return this.y === null || this.y === undefined
                   ? ""

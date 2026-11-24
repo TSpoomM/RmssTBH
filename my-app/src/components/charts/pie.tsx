@@ -20,6 +20,12 @@ export type ThemedPieChartSlice = {
 export type ThemedPieChartProps = {
   /** Offer other ways to draw the chart; on by default. */
   chartTypes?: boolean;
+  /**
+   * Drawn on a card of the custom page's export canvas: the legend in one
+   * tight row at the top right and slimmer margins, so a small card keeps
+   * its plot.
+   */
+  compact?: boolean;
   height?: number;
   innerSizePercent?: number;
   language?: LanguageMode;

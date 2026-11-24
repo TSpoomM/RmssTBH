@@ -11,12 +11,12 @@ import {
   type ChartVariant,
 } from "@/src/components/charts/typeSwitch";
 
-// A 10-colour categorical palette for chart series/slices, in vivid hues led
-// by the site's green. Most charts here sort largest-first and color by index
-// (see rankedBarRenderer, buildStackedBarData), so index 0 is the theme green
-// — the biggest bar/slice/stack reads as green — then blue and orange. Red,
-// which reads as a warning, comes late. The order keeps every pair of
-// neighbours distinct, colour-blind vision included (see globals.css).
+// A 10-colour categorical palette for series, slices and stack parts, led by
+// the site's emerald, then blue and orange. Red, which reads as a warning,
+// comes last. A single series of bars is not categorical: it takes slot 1 for
+// every bar (see charts/theme.ts), so length alone carries the value. The
+// order keeps every pair of neighbours distinct, colour-blind vision
+// included (see globals.css).
 //
 // Each entry is a CSS custom property (defined per theme in globals.css)
 // rather than a literal hex value, so charts stay legible after a dark-mode
@@ -27,16 +27,16 @@ import {
 // avoid that with this palette — see drc/breakdown.ts's use of point `opacity`
 // instead of pre-blending a color for its faded pie slices.
 export const highchartsChartColors = [
-  "var(--chart-1)", // green (largest value)
+  "var(--chart-1)", // emerald
   "var(--chart-2)", // blue
   "var(--chart-3)", // orange
-  "var(--chart-4)", // magenta
-  "var(--chart-5)", // amber
+  "var(--chart-4)", // violet
+  "var(--chart-5)", // gold
   "var(--chart-6)", // teal
-  "var(--chart-7)", // lime
-  "var(--chart-8)", // violet
-  "var(--chart-9)", // red
-  "var(--chart-10)", // sky blue
+  "var(--chart-7)", // olive
+  "var(--chart-8)", // rose
+  "var(--chart-9)", // sky
+  "var(--chart-10)", // red
 ];
 
 export type ThemedColumnChartSeries = {
@@ -49,6 +49,12 @@ export type ThemedColumnChartProps = {
   categories: string[];
   /** Offer other ways to draw the chart; on by default. */
   chartTypes?: boolean;
+  /**
+   * Drawn on a card of the custom page's export canvas: the legend in one
+   * tight row at the top right and slimmer margins, so a small card keeps
+   * its plot.
+   */
+  compact?: boolean;
   dataLabelsEnabled?: boolean;
   height?: number;
   language?: LanguageMode;

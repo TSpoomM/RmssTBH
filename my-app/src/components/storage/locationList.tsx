@@ -32,6 +32,7 @@ import {
 } from "@/src/core/domain/storage/locations";
 import { storageQualityLabels } from "@/src/core/domain/storage/quality";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { CountChip } from "@/src/components/ui/countChip";
 
 /** Grid of the value columns, shared by the header and each location. */
 export const valueGridClassName =
@@ -103,9 +104,7 @@ export class StorageTab extends Component<StorageTabProps> {
         <span className={isActive ? undefined : "text-foreground"}>
           {label}
         </span>
-        <span className="rounded-md bg-surface-secondary px-1.5 text-xs tabular-nums text-muted">
-          {count.toLocaleString()}
-        </span>
+        <CountChip count={count} />
       </Button.Native>
     );
   }

@@ -115,6 +115,109 @@ const overlaps = (a: AnalysisFrame, b: AnalysisFrame) =>
   a.y < b.y + b.h &&
   b.y < a.y + a.h;
 
+/** The least space, in steps, kept between two chart cards. */
+export const cardSpace = 1;
+
+/** Whether two boxes on one page come closer than `space` steps apart. */
+export const crowds = (a: AnalysisFrame, b: AnalysisFrame, space = 0) =>
+  a.page === b.page &&
+  a.x < b.x + b.w + space &&
+  b.x < a.x + a.w + space &&
+  a.y < b.y + b.h + space &&
+  b.y < a.y + a.h + space;
+
+/**
+ * Where a card moved to `frame` lands without covering another: `frame`
+ * itself when it is clear of every other card on its page, else the clear
+ * spot of the same size nearest to it, or null when the page has none.
+ */
+export const nearestFreeFrame = (
+  frame: AnalysisFrame,
+  others: AnalysisFrame[],
+  space = cardSpace,
+): AnalysisFrame | null => {
+  const onPage = others.filter((other) => other.page === frame.page);
+  const isClear = (candidate: AnalysisFrame) =>
+    !onPage.some((other) => crowds(candidate, other, space));
+
+  if (isClear(frame)) return frame;
+  let best: AnalysisFrame | null = null;
+  let bestDistance = Infinity;
+
+  for (let y = 0; y + frame.h <= canvasPage.height; y += 1) {
+    for (let x = 0; x + frame.w <= canvasPage.width; x += 1) {
+      const distance = (x - frame.x) ** 2 + (y - frame.y) ** 2;
+
+      if (distance < bestDistance) {
+        const candidate = { ...frame, x, y };
+
+        if (isClear(candidate)) {
+          best = candidate;
+          bestDistance = distance;
+        }
+      }
+    }
+  }
+
+  return best;
+};
+
+/**
+ * A card resized from `start` to `frame` by pulling the edges in `edges`
+ * ("n", "e", "s", "w"): each pulled edge stops short of a card it would run
+ * into, so a resize never covers another. Cards it already covered at the
+ * start are left to it. Back to `start` if it cannot stay `min` big.
+ */
+export const fitResize = (
+  start: AnalysisFrame,
+  frame: AnalysisFrame,
+  edges: string,
+  others: AnalysisFrame[],
+  min: { w: number; h: number },
+  space = cardSpace,
+): AnalysisFrame => {
+  const blockers = others.filter(
+    (other) => other.page === start.page && !crowds(start, other, space),
+  );
+  let fitted = frame;
+
+  // Each round clears one card in the way; a handful of rounds settles it.
+  for (let round = 0; round < blockers.length + 1; round += 1) {
+    const hit = blockers.find((other) => crowds(fitted, other, space));
+
+    if (!hit) return fitted;
+    const current = fitted;
+    const options: AnalysisFrame[] = [];
+
+    if (edges.includes("e") && hit.x >= start.x + start.w) {
+      options.push({ ...current, w: hit.x - space - current.x });
+    }
+    if (edges.includes("w") && hit.x + hit.w <= start.x) {
+      const x = hit.x + hit.w + space;
+
+      options.push({ ...current, x, w: current.x + current.w - x });
+    }
+    if (edges.includes("s") && hit.y >= start.y + start.h) {
+      options.push({ ...current, h: hit.y - space - current.y });
+    }
+    if (edges.includes("n") && hit.y + hit.h <= start.y) {
+      const y = hit.y + hit.h + space;
+
+      options.push({ ...current, y, h: current.y + current.h - y });
+    }
+    const usable = options
+      .filter((option) => option.w >= min.w && option.h >= min.h)
+      .sort((a, b) => b.w * b.h - a.w * a.h);
+
+    if (!usable.length) return start;
+    fitted = usable[0];
+  }
+
+  return blockers.some((other) => crowds(fitted, other, space))
+    ? start
+    : fitted;
+};
+
 // The grid of columns and rows whose cells come closest to a chart's own
 // shape (about 16:10) for `count` charts in `width` × `height` steps.
 const bestGrid = (count: number, width: number, height: number) => {

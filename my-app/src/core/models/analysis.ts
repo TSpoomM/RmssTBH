@@ -228,6 +228,25 @@ export type AnalysisWidgetModel = {
   settings: AnalysisWidgetSettings;
   /** Where it sits on the canvas; laid out automatically while unset. */
   frame?: AnalysisFrame;
+  /** Where its table and chart go on the Excel sheet; laid out while unset. */
+  sheet?: AnalysisSheetPlace;
+};
+
+/** A box on the Excel sheet, in cells: 1-based column and row, and size. */
+export type AnalysisSheetBox = {
+  col: number;
+  row: number;
+  w: number;
+  h: number;
+};
+
+/**
+ * Where a widget is written on the Excel sheet: its table's top-left cell
+ * (its size comes from its data), and its chart's box where it has one.
+ */
+export type AnalysisSheetPlace = {
+  table: { col: number; row: number };
+  chart?: AnalysisSheetBox;
 };
 
 /**
@@ -270,10 +289,21 @@ export type AnalysisWidgetView = {
   dataset: AnalysisDataset | null;
 };
 
+/** Who sees a report template: everyone, or only the one who made it. */
+export type AnalysisViewScope = "shared" | "personal";
+
 export type AnalysisViewModel = {
+  /**
+   * The saved row's id; negative for a built-in report template no one has
+   * edited yet (it is not in the table until then).
+   */
   id: number;
   name: string;
+  /** Its charts and layout; a built-in's carries no filter of its own. */
   query: string;
+  scope: AnalysisViewScope;
+  /** The built-in report template it is, as shipped or edited. */
+  templateId?: string;
   updatedAt: string;
 };
 

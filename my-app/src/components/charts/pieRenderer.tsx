@@ -10,15 +10,23 @@ import { PieSeries } from "@highcharts/react/series/Pie";
 
 import { highchartsChartColors } from "@/src/components/charts/column";
 import { getDictionary } from "@/src/i18n/dictionary";
+import {
+  chartFont,
+  chartLegend,
+  chartTooltip,
+  compactLegend,
+  compactSpacing,
+} from "@/src/components/charts/theme";
 import { decimalsForSuffix } from "@/src/lib/formatters";
 import { formatMaterialLabelMarkup } from "@/src/core/domain/materialLabel";
+import { sameProps } from "@/src/lib/sameProps";
 
 const basePieChartOptions: ChartOptions = {
   chart: {
     backgroundColor: "transparent",
     spacing: [24, 20, 24, 20],
     style: {
-      fontFamily: "var(--font-sans)",
+      fontFamily: chartFont,
     },
   },
   colors: highchartsChartColors,
@@ -31,16 +39,20 @@ const basePieChartOptions: ChartOptions = {
   plotOptions: {
     pie: {
       borderColor: "var(--surface)",
-      borderRadius: 4,
-      borderWidth: 2,
+      borderRadius: 6,
+      borderWidth: 3,
       dataLabels: {
-        distance: 16,
+        connectorColor: "var(--chart-axis)",
+        connectorWidth: 1,
+        distance: 18,
         enabled: true,
-        format: "{point.name}: {point.percentage:.2f}%",
+        // The name quiet, its share the figure that stands out.
+        format:
+          '<span style="color:var(--muted);font-weight:500">{point.name}</span> <b>{point.percentage:.2f}%</b>',
         style: {
           color: "var(--foreground)",
           fontSize: "12px",
-          fontWeight: "700",
+          fontWeight: "600",
           textOutline: "none",
         },
       },
@@ -51,7 +63,7 @@ const basePieChartOptions: ChartOptions = {
       },
       states: {
         inactive: {
-          opacity: 0.65,
+          opacity: 0.4,
         },
       },
     },
@@ -59,8 +71,18 @@ const basePieChartOptions: ChartOptions = {
 };
 
 export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
+  // Same data again (a parent re-rendered, or the server sent it back):
+  // drawing it again would only replay the animation.
+  shouldComponentUpdate(
+    nextProps: Readonly<ThemedPieChartProps>,
+    nextState: unknown,
+  ) {
+    return nextState !== this.state || !sameProps(this.props, nextProps);
+  }
+
   render() {
     const {
+      compact = false,
       height = 340,
       innerSizePercent = 55,
       language = "th",
@@ -74,14 +96,27 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
     const pointFormat = `<span style="color:{point.color}">●</span> {point.name}: <b>{point.y:,.${decimalsForSuffix(valueSuffix)}f}${valueSuffix}</b> ({point.percentage:.2f}%)`;
 
     return (
-      <Chart height={height} options={basePieChartOptions}>
+      <Chart
+        height={height}
+        options={
+          compact
+            ? {
+                ...basePieChartOptions,
+                chart: {
+                  ...basePieChartOptions.chart,
+                  spacing: compactSpacing,
+                },
+              }
+            : basePieChartOptions
+        }
+      >
         {title ? (
           <Title
             align="center"
             style={{
               color: "var(--foreground)",
-              fontSize: "18px",
-              fontWeight: "800",
+              fontSize: "17px",
+              fontWeight: "700",
             }}
           >
             {title}
@@ -89,33 +124,17 @@ export class ThemedPieChartRenderer extends Component<ThemedPieChartProps> {
         ) : null}
         <Accessibility />
         <Legend
-          align="center"
+          {...(compact
+            ? compactLegend
+            : {
+                ...chartLegend,
+                align: "center" as const,
+                layout: "horizontal" as const,
+                verticalAlign: "bottom" as const,
+              })}
           enabled={legendEnabled}
-          itemHoverStyle={{
-            color: "var(--accent)",
-          }}
-          itemStyle={{
-            color: "var(--foreground)",
-            fontSize: "12px",
-            fontWeight: "700",
-          }}
-          layout="horizontal"
-          margin={14}
-          symbolRadius={3}
-          verticalAlign="bottom"
         />
-        <Tooltip
-          backgroundColor="var(--overlay)"
-          borderColor="var(--accent)"
-          borderRadius={8}
-          borderWidth={1}
-          pointFormat={pointFormat}
-          shadow={false}
-          style={{
-            color: "var(--overlay-foreground)",
-            fontSize: "13px",
-          }}
-        />
+        <Tooltip {...chartTooltip} headerFormat="" pointFormat={pointFormat} />
         <PieSeries
           data={slices.map((slice, index) => ({
             color:

@@ -33,6 +33,7 @@ import { AnalysisMapView } from "@/src/components/analysis/mapView";
 import { AnalysisReportPart } from "@/src/components/analysis/reportParts";
 import { AnalysisReportTable } from "@/src/components/analysis/reportTable";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { sameProps } from "@/src/lib/sameProps";
 
 const ReportChart = dynamic<ReportChartProps>(
   () =>
@@ -60,6 +61,11 @@ const freeOnly = new Set<string>([
 ]);
 
 type AnalysisChartViewProps = {
+  /**
+   * On a card of the export canvas: legends in one tight row at the top
+   * right and slimmer margins, so a small card keeps its plot.
+   */
+  compact?: boolean;
   dataset: AnalysisDataset;
   height: number;
   language: LanguageMode;
@@ -87,6 +93,15 @@ const plottedValues = (dataset: AnalysisDataset) =>
         );
 
 export class AnalysisChartView extends Component<AnalysisChartViewProps> {
+  // Same data again (a parent re-rendered, or the server sent it back):
+  // drawing it again would only replay the animation.
+  shouldComponentUpdate(
+    nextProps: Readonly<AnalysisChartViewProps>,
+    nextState: unknown,
+  ) {
+    return nextState !== this.state || !sameProps(this.props, nextProps);
+  }
+
   private renderEmpty() {
     const t = getDictionary(this.props.language).analysis.chartView;
 
@@ -187,6 +202,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
       <ReportChart
         axes={axes}
         categories={dataset.categories}
+        compact={this.props.compact}
         height={height}
         leftFormat={format(metric.unit)}
         series={dataset.series.map((entry, index) => ({
@@ -240,6 +256,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
             ? dataset.items.map((item) => item.name)
             : dataset.categories
         }
+        compact={this.props.compact}
         dataLabels={widget.settings.dataLabels}
         format={(value, index) => {
           const unit = units[index] ?? metric.unit;
@@ -269,6 +286,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     if (dataset.kind === "report") {
       return (
         <AnalysisReportPart
+          compact={this.props.compact}
           dataset={dataset}
           height={height}
           language={language}
@@ -321,6 +339,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
           <ThemedColumnChart
             categories={dataset.categories}
             chartTypes={false}
+            compact={this.props.compact}
             dataLabelsEnabled={settings.dataLabels}
             height={height}
             plotLines={plotLines}
@@ -340,6 +359,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
         <ThemedLineChart
           categories={dataset.categories}
           chartTypes={false}
+          compact={this.props.compact}
           dataLabelsEnabled={settings.dataLabels}
           height={height}
           language={language}
@@ -354,9 +374,11 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     if (chartType === "map") {
       return (
         <AnalysisMapView
+          compact={this.props.compact}
           dataset={dataset}
-          // A country runs tall, so a map needs more room than a chart.
-          height={Math.max(height, 460)}
+          // A country runs tall, so a map needs more room than a chart; on
+          // an export card it fits the card, as big as it is made.
+          height={this.props.compact ? height : Math.max(height, 460)}
           language={language}
           metric={metric}
         />
@@ -367,6 +389,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
       return (
         <ThemedPieChart
           chartTypes={false}
+          compact={this.props.compact}
           height={height}
           language={language}
           slices={dataset.items.map((item) => ({
@@ -383,6 +406,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
         <ThemedColumnChart
           categories={dataset.items.map((item) => item.name)}
           chartTypes={false}
+          compact={this.props.compact}
           dataLabelsEnabled={settings.dataLabels}
           height={height}
           legendEnabled={false}

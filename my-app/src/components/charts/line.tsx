@@ -22,6 +22,12 @@ export type ThemedLineChartProps = {
   /** The values add up (volumes, counts), so stacked totals make sense. */
   additive?: boolean;
   categories: string[];
+  /**
+   * Drawn on a card of the custom page's export canvas: the legend in one
+   * tight row at the top right and slimmer margins, so a small card keeps
+   * its plot.
+   */
+  compact?: boolean;
   /** Offer other ways to draw the chart; on by default. */
   chartTypes?: boolean;
   dataLabelsEnabled?: boolean;

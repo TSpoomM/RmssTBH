@@ -98,6 +98,9 @@ const alignClass = {
 // On a page, tables are compact and show in full, without scroll bars or
 // sort arrows: the card shrinks them to fit instead; maps lose their
 // buttons, which neither print nor fit a card.
+// Header and total rows stay in place in the table: on a page nothing
+// scrolls, and left sticky they cling to the card's clipped edge instead,
+// so a shrunk table's total rows would float over its middle rows.
 const canvasPageStyle = `
   .canvas-page table th, .canvas-page table td {
     padding: 5px 10px !important;
@@ -110,6 +113,9 @@ const canvasPageStyle = `
   .canvas-page .overflow-x-auto, .canvas-page .overflow-scroll {
     overflow: visible !important;
     max-height: none !important;
+  }
+  .canvas-page thead, .canvas-page tfoot, .canvas-page .sticky {
+    position: static !important;
   }
 `;
 
@@ -207,6 +213,7 @@ export class CanvasChart extends PureComponent<CanvasChartProps> {
         ) : isScaled ? (
           <ScaleToFit onNaturalSize={this.handleNaturalSize}>
             <AnalysisChartView
+              compact
               dataset={dataset}
               height={chartHeight}
               language={language}
@@ -218,6 +225,7 @@ export class CanvasChart extends PureComponent<CanvasChartProps> {
           // A new chart for each size, so it draws to the card exactly.
           <div key={`${width}x${height}`} className="min-h-0 flex-1">
             <AnalysisChartView
+              compact
               dataset={dataset}
               height={
                 widget.chartType === "pie" || widget.chartType === "donut"
@@ -281,6 +289,15 @@ export type CanvasPageEditor = {
   scale: number;
   selected: CanvasSelection | null;
   editingText: number | null;
+  /**
+   * While a card is moved: the outline of where it lands, if on this page,
+   * or `blocked` when there is no room and it will go back.
+   */
+  landing?: {
+    frame: AnalysisFrame | null;
+    blocked: boolean;
+    noRoom: string;
+  };
   onPointerDown: (
     selection: CanvasSelection,
     mode: CanvasDragMode,
@@ -367,6 +384,8 @@ export class CanvasPageView extends Component<CanvasPageViewProps> {
     if (!editor) return null;
     const isSelected = this.isSelected(selection.kind, selection.index);
     const ring = Math.max(2, Math.round(2 / editor.scale));
+    const isBlocked =
+      isSelected && selection.kind === "chart" && !!editor.landing?.blocked;
 
     return (
       <>
@@ -391,9 +410,16 @@ export class CanvasPageView extends Component<CanvasPageViewProps> {
             className="pointer-events-none absolute z-20 rounded-[inherit]"
             style={{
               inset: -ring * 2,
-              border: `${ring}px solid #7c3aed`,
+              border: `${ring}px solid ${isBlocked ? "#dc2626" : "#7c3aed"}`,
             }}
           />
+        ) : null}
+        {isBlocked ? (
+          <span className="pointer-events-none absolute inset-0 z-30 grid place-items-center rounded-[inherit] bg-[#dc2626]/10">
+            <span className="rounded-full bg-[#dc2626] px-4 py-1.5 text-[14px] font-bold text-white shadow">
+              {editor.landing?.noRoom}
+            </span>
+          </span>
         ) : null}
         {isSelected && !isEditing ? this.renderHandles(selection) : null}
       </>
@@ -528,6 +554,14 @@ export class CanvasPageView extends Component<CanvasPageViewProps> {
         }
       >
         <style>{canvasPageStyle}</style>
+        {editor?.landing?.frame ? (
+          // Where the card being moved lands when let go.
+          <div
+            aria-hidden
+            className="pointer-events-none absolute rounded-2xl border-[3px] border-dashed border-[#7c3aed] bg-[#7c3aed]/10"
+            style={{ ...frameStyle(editor.landing.frame), zIndex: 80 }}
+          />
+        ) : null}
         {charts.map((chart) => this.renderChart(chart))}
         {texts.map((text) => this.renderText(text))}
         {editor && !charts.length && !texts.length && emptyText ? (

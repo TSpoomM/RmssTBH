@@ -21,6 +21,7 @@ import {
 } from "@/src/lib/dashboard/filter";
 import { describeFilter } from "@/src/lib/export/reports/context";
 import { getServerLanguage } from "@/src/lib/language/server";
+import { readViewOwner } from "@/src/lib/viewOwner";
 
 export const dynamic = "force-dynamic";
 
@@ -45,9 +46,12 @@ export default async function SlidesPage({
 }) {
   const params = await searchParams;
   const filter = parseFilterRecord(params);
-  const [language, views, options] = await Promise.all([
+  const [language, owner] = await Promise.all([
     getServerLanguage(),
-    new AnalysisViewService().listOrNone(),
+    readViewOwner(),
+  ]);
+  const [views, options] = await Promise.all([
+    new AnalysisViewService().listOrNone(owner, language),
     new MaterialQueryService().getFilterOptions().catch(() => null),
   ]);
   const t = getDictionary(language).pages.reports;

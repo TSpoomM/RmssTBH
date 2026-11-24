@@ -3,7 +3,6 @@
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import clsx from "clsx";
 import {
   ChartArea,
   ChartBar,
@@ -13,6 +12,7 @@ import {
   ChartLine,
   ChartNoAxesColumn,
   ChartPie,
+  ChartScatter,
   ChartSpline,
   Donut,
   Layers,
@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { Button } from "@/src/components/ui/button";
+import { SegmentedControl } from "@/src/components/ui/segmented";
 import { getDictionary } from "@/src/i18n/dictionary";
 
 /**
@@ -35,6 +35,7 @@ export type ChartVariant =
   | "column"
   | "stackedColumn"
   | "bar"
+  | "dot"
   | "pie"
   | "donut"
   | "stacked"
@@ -49,6 +50,7 @@ const variantIcons: Record<ChartVariant, LucideIcon> = {
   column: ChartColumn,
   stackedColumn: ChartColumnStacked,
   bar: ChartBar,
+  dot: ChartScatter,
   pie: ChartPie,
   donut: Donut,
   stacked: ChartBarStacked,
@@ -73,36 +75,19 @@ export class ChartTypeSwitch extends Component<ChartTypeSwitchProps> {
 
     return (
       <div className="flex justify-end pb-1">
-        <div
+        <SegmentedControl
+          iconOnly
           aria-label={t.label}
-          className="inline-flex rounded-lg border border-separator bg-surface-secondary/60 p-0.5"
-          role="radiogroup"
-        >
-          {variants.map((variant) => {
-            const Icon = variantIcons[variant];
-            const isActive = variant === value;
-
-            return (
-              <Button.Native
-                key={variant}
-                aria-checked={isActive}
-                aria-label={t[variant]}
-                className={clsx(
-                  "grid size-7 place-items-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
-                  isActive
-                    ? "bg-surface text-accent shadow-sm"
-                    : "text-muted hover:text-foreground",
-                )}
-                role="radio"
-                title={t[variant]}
-                type="button"
-                onClick={() => onChange(variant)}
-              >
-                <Icon aria-hidden size={15} />
-              </Button.Native>
-            );
-          })}
-        </div>
+          options={variants.map((variant) => ({
+            id: variant,
+            label: t[variant],
+            icon: variantIcons[variant],
+          }))}
+          size="sm"
+          tone="quiet"
+          value={value}
+          onChange={onChange}
+        />
       </div>
     );
   }

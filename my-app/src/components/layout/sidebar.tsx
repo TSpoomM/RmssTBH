@@ -96,7 +96,12 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
   private renderBrand(isCollapsed: boolean) {
     return (
       <NextLink
-        className="flex min-w-0 items-center gap-3 rounded-xl text-[var(--sidebar-foreground)] no-underline"
+        className={clsx(
+          "flex min-w-0 items-center gap-3 rounded-xl text-[var(--sidebar-foreground)] no-underline",
+          // Alone in the narrow rail, the logo sits in its middle, in line
+          // with the icons under it.
+          isCollapsed && "justify-center",
+        )}
         href={`/purchasing${this.props.filterQuery}`}
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/95 p-1">
@@ -269,10 +274,10 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
     const t = getDictionary(this.props.language).sidebar;
 
     return (
-      <div className="flex justify-end">
+      <div className="flex">
         <Button.Native
           aria-label={isCollapsed ? t.expandMenu : t.collapseMenu}
-          className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
+          className="grid h-9 w-full place-items-center rounded-lg text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
           type="button"
           onClick={this.toggleCollapsed}
         >

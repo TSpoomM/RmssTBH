@@ -6,8 +6,8 @@ import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
 
-import { ThemedPieChart } from "@/src/components/charts/pie";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBar";
+import { rankedBarRowHeight } from "@/src/components/charts/theme";
 import { PurchasingStats } from "@/src/components/purchase/stats";
 import { SourceMapPanel } from "@/src/components/purchase/sourceMap/panel";
 import { TrendChartCard } from "@/src/components/dashboard/trendChartCard";
@@ -97,6 +97,12 @@ export class PurchasingPageView extends Component<Props> {
       }),
     };
 
+    const shareRowHeight = rankedBarRowHeight([
+      volumeByFactory.length,
+      volumeByMaterial.length,
+    ]);
+    const shareLabelWidth = 260;
+
     return (
       <>
         <PageHeader language={language} pageKey="purchasing" />
@@ -147,20 +153,27 @@ export class PurchasingPageView extends Component<Props> {
               },
             ]}
           />
+          {/* Both cards rank parts of the same whole (tons bought), so they
+              share one form — ranked bars with each part's share — one
+              height and one name column, and read as a pair. The donut is
+              still one click away in each card's chart switch. */}
           <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
             <Panel>
               <PanelHeader
                 description={t.shareByFactoryDescription}
                 title={t.shareByFactoryTitle}
               />
-              <ThemedPieChart
-                height={400}
-                language={language}
-                slices={volumeByFactory.map((item) => ({
+              <ThemedRankedBarChart
+                shares
+                height={shareRowHeight}
+                items={volumeByFactory.map((item) => ({
                   name: item.factoryLabel,
                   value: item.totalVolumeTon,
                 }))}
+                labelWidth={shareLabelWidth}
+                language={language}
                 valueSuffix={dictionary.charts.tonSuffix}
+                xAxisTitle={dictionary.charts.tonUnit}
               />
             </Panel>
             <Panel>
@@ -170,11 +183,12 @@ export class PurchasingPageView extends Component<Props> {
               />
               <ThemedRankedBarChart
                 shares
+                height={shareRowHeight}
                 items={volumeByMaterial.map((item) => ({
                   name: item.materialDescription,
                   value: item.totalVolumeTon,
                 }))}
-                labelWidth={310}
+                labelWidth={shareLabelWidth}
                 language={language}
                 valueSuffix={dictionary.charts.tonSuffix}
                 xAxisTitle={dictionary.charts.tonUnit}

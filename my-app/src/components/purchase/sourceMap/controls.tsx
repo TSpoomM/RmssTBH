@@ -22,18 +22,12 @@ import {
   ZoomOut,
 } from "lucide-react";
 
+import { SegmentedControl } from "@/src/components/ui/segmented";
 import { getDictionary } from "@/src/i18n/dictionary";
 
 /** The map, or a stacked bar chart of the largest areas at the same level. */
 export type SourceMapDisplay = "map" | "chart";
 
-const switchClass = (isActive: boolean) =>
-  clsx(
-    "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors",
-    isActive
-      ? "bg-accent text-accent-foreground shadow-sm"
-      : "text-muted hover:bg-accent-soft hover:text-accent",
-  );
 const toolButtonClass =
   "inline-flex h-9 items-center gap-1.5 rounded-xl border border-separator px-3 text-sm font-bold text-muted transition-colors hover:bg-accent-soft hover:text-accent";
 
@@ -56,24 +50,14 @@ class SwitchGroup<Id extends string> extends Component<SwitchGroupProps<Id>> {
     const { label, onChange, options, value } = this.props;
 
     return (
-      <div
+      <SegmentedControl
+        wrap
         aria-label={label}
-        className="inline-flex w-max max-w-full flex-wrap rounded-xl border border-separator bg-surface-secondary p-1"
-        role="group"
-      >
-        {options.map(({ id, label: optionLabel, icon: Icon }) => (
-          <button
-            key={id}
-            aria-pressed={value === id}
-            className={switchClass(value === id)}
-            type="button"
-            onClick={() => onChange(id)}
-          >
-            <Icon size={15} strokeWidth={2.3} />
-            {optionLabel}
-          </button>
-        ))}
-      </div>
+        className="w-max"
+        options={options}
+        value={value}
+        onChange={onChange}
+      />
     );
   }
 }

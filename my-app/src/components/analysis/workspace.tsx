@@ -403,6 +403,7 @@ class WorkspaceComponent extends Component<
             language={language}
             saveView={this.props.saveView}
             savedViews={savedViews}
+            updateView={this.props.updateView}
           />
         </AnalysisWorkspaceBar>
 

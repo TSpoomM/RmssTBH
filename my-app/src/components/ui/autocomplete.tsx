@@ -6,6 +6,7 @@ import { Component, type ReactNode } from "react";
 import {
   Autocomplete as HeroAutocomplete,
   EmptyState,
+  Header,
   Label,
   ListBox,
   SearchField,
@@ -14,15 +15,24 @@ import {
 } from "@heroui/react";
 import clsx from "clsx";
 
+import { SegmentedControl } from "@/src/components/ui/segmented";
 import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 
 export type AutocompleteOption = {
   id: string;
   description?: ReactNode;
+  /** The group it is listed under, when the list has `groups`. */
+  group?: string;
   isDisabled?: boolean;
   label: ReactNode;
   textValue?: string;
 };
+
+// The tab showing every group; no group's id.
+const allGroupsKey = "__all";
+
+/** A titled part of the list, with a tab to show it alone. */
+export type AutocompleteGroup = { id: string; label: string };
 
 type AutocompleteSelectionMode = "single" | "multiple";
 type AutocompleteKey = string | number;
@@ -37,6 +47,13 @@ export type AutocompleteProps = Omit<
     emptyContent?: ReactNode;
     errorMessage?: ReactNode;
     formatMultipleSelection?: (count: number) => string;
+    /**
+     * The list in titled parts (each option's `group`), with tabs above it:
+     * every part, or one alone.
+     */
+    groups?: AutocompleteGroup[];
+    /** The tab that shows every group. */
+    allGroupsLabel?: string;
     itemClassName?: string;
     label?: ReactNode;
     listBoxClassName?: string;
@@ -57,7 +74,9 @@ type AutocompleteState = {
 };
 
 type AutocompleteFilterContentProps = {
+  allGroupsLabel: string;
   emptyContent: ReactNode;
+  groups?: AutocompleteGroup[];
   itemClassName?: string;
   listBoxClassName?: string;
   options: AutocompleteOption[];
@@ -65,7 +84,12 @@ type AutocompleteFilterContentProps = {
   searchPlaceholder: string;
 };
 
-class AutocompleteFilterContent extends Component<AutocompleteFilterContentProps> {
+class AutocompleteFilterContent extends Component<
+  AutocompleteFilterContentProps,
+  { group: string | null }
+> {
+  state = { group: null as string | null };
+
   private collator = new Intl.Collator(undefined, {
     usage: "search",
     sensitivity: "base",
@@ -86,12 +110,92 @@ class AutocompleteFilterContent extends Component<AutocompleteFilterContentProps
     return false;
   };
 
+  private renderItem(option: AutocompleteOption) {
+    return (
+      <ListBox.Item
+        key={option.id}
+        className={clsx(
+          "items-center justify-between",
+          this.props.itemClassName,
+        )}
+        id={option.id}
+        isDisabled={option.isDisabled}
+        textValue={option.textValue ?? String(option.label)}
+      >
+        <span className="flex flex-col gap-1">
+          <span className="font-medium">{option.label}</span>
+          {option.description ? (
+            <span className="text-sm text-muted">{option.description}</span>
+          ) : null}
+        </span>
+        <ListBox.ItemIndicator />
+      </ListBox.Item>
+    );
+  }
+
+  // One tab for every group, then one per group that has options.
+  private renderTabs(groups: AutocompleteGroup[]) {
+    const { allGroupsLabel, options } = this.props;
+    const tabs = [
+      { id: allGroupsKey, label: allGroupsLabel, count: options.length },
+      ...groups.map((group) => ({
+        id: group.id,
+        label: group.label,
+        count: options.filter((option) => option.group === group.id).length,
+      })),
+    ];
+
+    // Pressing a tab keeps focus in the search box (no mousedown default),
+    // so typing still filters.
+    return (
+      // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+      <div onMouseDown={(event) => event.preventDefault()}>
+        <SegmentedControl
+          aria-label={allGroupsLabel}
+          className="w-full"
+          options={tabs}
+          size="md"
+          value={this.state.group ?? allGroupsKey}
+          onChange={(group) =>
+            this.setState({ group: group === allGroupsKey ? null : group })
+          }
+        />
+      </div>
+    );
+  }
+
+  private renderList() {
+    const { groups, options } = this.props;
+
+    if (!groups?.length) {
+      return options.map((option) => this.renderItem(option));
+    }
+
+    return groups
+      .filter(
+        (group) => this.state.group === null || this.state.group === group.id,
+      )
+      .flatMap((group) => {
+        const items = options.filter((option) => option.group === group.id);
+
+        return items.length
+          ? [
+              <ListBox.Section key={group.id} id={group.id}>
+                <Header className="sticky top-0 z-10 -mx-1 border-y border-separator/70 bg-surface-secondary px-3 py-1.5 text-xs font-bold text-muted">
+                  {group.label}
+                </Header>
+                {items.map((option) => this.renderItem(option))}
+              </ListBox.Section>,
+            ]
+          : [];
+      });
+  }
+
   render() {
     const {
       emptyContent,
-      itemClassName,
+      groups,
       listBoxClassName,
-      options,
       searchLabel,
       searchPlaceholder,
     } = this.props;
@@ -112,29 +216,12 @@ class AutocompleteFilterContent extends Component<AutocompleteFilterContentProps
             <SearchField.ClearButton aria-label="Clear search" />
           </SearchField.Group>
         </SearchField>
+        {groups?.length ? this.renderTabs(groups) : null}
         <ListBox
           className={listBoxClassName}
           renderEmptyState={() => <EmptyState>{emptyContent}</EmptyState>}
         >
-          {options.map((option) => (
-            <ListBox.Item
-              key={option.id}
-              className={clsx("items-center justify-between", itemClassName)}
-              id={option.id}
-              isDisabled={option.isDisabled}
-              textValue={option.textValue ?? String(option.label)}
-            >
-              <span className="flex flex-col gap-1">
-                <span className="font-medium">{option.label}</span>
-                {option.description ? (
-                  <span className="text-sm text-muted">
-                    {option.description}
-                  </span>
-                ) : null}
-              </span>
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
+          {this.renderList()}
         </ListBox>
       </HeroAutocomplete.Filter>
     );
@@ -285,6 +372,8 @@ export class Autocomplete extends Component<
       emptyContent = "No results found",
       errorMessage,
       formatMultipleSelection,
+      groups,
+      allGroupsLabel = "All",
       itemClassName,
       label,
       listBoxClassName,
@@ -353,12 +442,14 @@ export class Autocomplete extends Component<
             ) : null}
             <HeroAutocomplete.Popover
               className={popoverClassName}
-              maxHeight={320}
+              maxHeight={groups?.length ? 440 : 320}
               placement="bottom start"
               shouldFlip={false}
             >
               <AutocompleteFilterContent
+                allGroupsLabel={allGroupsLabel}
                 emptyContent={emptyContent}
+                groups={groups}
                 itemClassName={itemClassName}
                 listBoxClassName={listBoxClassName}
                 options={options}

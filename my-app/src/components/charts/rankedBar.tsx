@@ -35,6 +35,12 @@ export type ThemedRankedBarChartProps = {
   /** Draw items in the given order instead of largest first. */
   keepOrder?: boolean;
   /**
+   * The values are averages bunched far from zero (e.g. %DRC): open as a
+   * dot plot on a zoomed axis, each dot on a stem from the first plot line.
+   * Bars stay one click away.
+   */
+  dots?: boolean;
+  /**
    * The items are every part of one whole (volumes adding up to the total),
    * so they can be drawn as shares too. Not for averages or a top-N cut.
    */
@@ -46,7 +52,7 @@ export type ThemedRankedBarChartProps = {
 
 export type RankedBarVariant = Extract<
   ChartVariant,
-  "bar" | "column" | "donut"
+  "dot" | "bar" | "column" | "donut"
 >;
 
 export type ThemedRankedBarChartRendererProps = ThemedRankedBarChartProps & {
@@ -65,13 +71,14 @@ const ThemedRankedBarChartRenderer = dynamic<ThemedRankedBarChartRendererProps>(
 
 export class ThemedRankedBarChart extends Component<
   ThemedRankedBarChartProps,
-  { variant: RankedBarVariant }
+  { variant: RankedBarVariant | null }
 > {
-  state = { variant: "bar" as RankedBarVariant };
+  state: { variant: RankedBarVariant | null } = { variant: null };
 
   render() {
     const {
       chartTypes = true,
+      dots,
       items,
       language,
       shares,
@@ -80,13 +87,13 @@ export class ThemedRankedBarChart extends Component<
     // Lying bars fit long names; upright ones a few short ones; a donut only
     // when the items are the whole.
     const variants: RankedBarVariant[] = [
+      ...(dots ? (["dot"] as const) : []),
       "bar",
       "column",
       ...(shares ? (["donut"] as const) : []),
     ];
-    const variant = variants.includes(this.state.variant)
-      ? this.state.variant
-      : "bar";
+    const chosen = this.state.variant;
+    const variant = chosen && variants.includes(chosen) ? chosen : variants[0];
 
     return (
       <>

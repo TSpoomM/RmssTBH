@@ -19,15 +19,34 @@ import {
   type ThemedColumnChartRendererProps,
   type ThemedColumnChartVariant,
 } from "@/src/components/charts/column";
+import {
+  axisLabelStyle,
+  axisTitleStyle,
+  bandCrosshair,
+  barEnds,
+  chartAxisLine,
+  chartFont,
+  chartGrid,
+  chartLegend,
+  chartTooltip,
+  compactLegend,
+  compactSpacing,
+  dataLabelStyle,
+  insideLabelStyle,
+  lineCrosshair,
+  singleSeriesColor,
+  toPlotLine,
+} from "@/src/components/charts/theme";
 import { decimalsForSuffix } from "@/src/lib/formatters";
 import { formatMaterialLabelMarkup } from "@/src/core/domain/materialLabel";
+import { sameProps } from "@/src/lib/sameProps";
 
 const baseColumnChartOptions: ChartOptions = {
   chart: {
     backgroundColor: "transparent",
     spacing: [34, 34, 30, 28],
     style: {
-      fontFamily: "var(--font-sans)",
+      fontFamily: chartFont,
     },
   },
   colors: highchartsChartColors,
@@ -39,25 +58,20 @@ const baseColumnChartOptions: ChartOptions = {
   },
   plotOptions: {
     column: {
-      borderColor: "transparent",
-      borderRadius: 6,
-      colorByPoint: true,
+      borderColor: "var(--surface)",
+      borderRadius: barEnds,
+      borderWidth: 0,
       dataLabels: {
         crop: false,
         enabled: true,
         inside: false,
         overflow: "allow",
         padding: 4,
-        style: {
-          color: "var(--foreground)",
-          fontSize: "13px",
-          fontWeight: "700",
-          textOutline: "none",
-        },
+        style: dataLabelStyle,
       },
-      groupPadding: 0.06,
-      maxPointWidth: 150,
-      pointPadding: 0.02,
+      groupPadding: 0.12,
+      maxPointWidth: 64,
+      pointPadding: 0.06,
     },
     series: {
       animation: {
@@ -65,7 +79,7 @@ const baseColumnChartOptions: ChartOptions = {
       },
       states: {
         inactive: {
-          opacity: 0.72,
+          opacity: 0.45,
         },
       },
     },
@@ -84,8 +98,6 @@ const seriesTypes = {
 
 type OptionsInput = {
   dataLabelsEnabled: boolean;
-  /** One series: each bar takes its own color. */
-  single: boolean;
   showStackLabels: boolean;
   stackLabelMinValue: number;
   valueDecimals: number;
@@ -94,7 +106,6 @@ type OptionsInput = {
 
 const getChartOptions = ({
   dataLabelsEnabled,
-  single,
   showStackLabels,
   stackLabelMinValue,
   valueDecimals,
@@ -113,7 +124,8 @@ const getChartOptions = ({
   // its end rather than on top.
   const bars = {
     ...baseColumn,
-    colorByPoint: single && (variant === "column" || variant === "bar"),
+    // Stacked parts are split by a hairline in the surface color.
+    borderWidth: stacked ? 1 : 0,
     dataLabels: {
       ...baseColumn?.dataLabels,
       align: lying && !stacked ? ("left" as const) : ("center" as const),
@@ -129,12 +141,7 @@ const getChartOptions = ({
       inside: stacked,
       overflow: "justify" as const,
       padding: stacked ? 4 : 6,
-      style: {
-        color: stacked ? "rgba(255, 255, 255, 0.8)" : "var(--foreground)",
-        fontSize: stacked ? "12px" : "13px",
-        fontWeight: stacked ? "600" : "700",
-        textOutline: "none",
-      },
+      style: stacked ? insideLabelStyle : dataLabelStyle,
       verticalAlign: "middle" as const,
       x: lying && !stacked ? 4 : 0,
       y: stacked || lying ? 1 : -6,
@@ -145,15 +152,15 @@ const getChartOptions = ({
     dataLabels: {
       enabled: dataLabelsEnabled,
       format: `{point.y:,.${valueDecimals}f}`,
-      style: {
-        color: "var(--foreground)",
-        fontSize: "12px",
-        fontWeight: "700",
-        textOutline: "none",
-      },
+      style: dataLabelStyle,
     },
-    lineWidth: 3,
-    marker: { enabled: true, radius: 4 },
+    lineWidth: 2.5,
+    marker: {
+      enabled: true,
+      lineColor: "var(--surface)",
+      lineWidth: 2,
+      radius: 4.5,
+    },
   };
 
   return {
@@ -163,15 +170,31 @@ const getChartOptions = ({
       column: bars,
       bar: bars,
       line: lines,
-      area: { ...lines, fillOpacity: 0.14, threshold: null },
+      area: { ...lines, fillOpacity: 0.12, threshold: null },
     },
   };
 };
 
+// A compact chart's slimmer margins (its legend sits at the top right).
+const withSpacing = (options: ChartOptions, compact: boolean): ChartOptions =>
+  compact
+    ? { ...options, chart: { ...options.chart, spacing: compactSpacing } }
+    : options;
+
 export class ThemedColumnChartRenderer extends Component<ThemedColumnChartRendererProps> {
+  // Same data again (a parent re-rendered, or the server sent it back):
+  // drawing it again would only replay the animation.
+  shouldComponentUpdate(
+    nextProps: Readonly<ThemedColumnChartRendererProps>,
+    nextState: unknown,
+  ) {
+    return nextState !== this.state || !sameProps(this.props, nextProps);
+  }
+
   render() {
     const {
       categories,
+      compact = false,
       dataLabelsEnabled = true,
       height = 480,
       legendEnabled,
@@ -198,22 +221,24 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartRender
     return (
       <Chart
         height={height}
-        options={getChartOptions({
-          dataLabelsEnabled,
-          single: series.length === 1,
-          showStackLabels,
-          stackLabelMinValue,
-          valueDecimals,
-          variant,
-        })}
+        options={withSpacing(
+          getChartOptions({
+            dataLabelsEnabled,
+            showStackLabels,
+            stackLabelMinValue,
+            valueDecimals,
+            variant,
+          }),
+          compact,
+        )}
       >
         {title ? (
           <Title
             align="left"
             style={{
               color: "var(--foreground)",
-              fontSize: "20px",
-              fontWeight: "800",
+              fontSize: "18px",
+              fontWeight: "700",
             }}
           >
             {title}
@@ -221,91 +246,50 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartRender
         ) : null}
         <Accessibility />
         <Legend
-          align="center"
+          {...(compact ? compactLegend : { ...chartLegend, align: "center" })}
           enabled={shouldShowLegend}
-          itemHoverStyle={{
-            color: "var(--accent)",
-          }}
-          itemStyle={{
-            color: "var(--foreground)",
-            fontSize: "13px",
-            fontWeight: "700",
-          }}
-          margin={18}
-          symbolRadius={3}
         />
         <XAxis
+          {...chartAxisLine}
           categories={categories.map(formatMaterialLabelMarkup)}
+          crosshair={
+            type === "line" || type === "area" ? lineCrosshair : bandCrosshair
+          }
           gridLineWidth={0}
           labels={{
-            style: {
-              color: "var(--muted)",
-              fontSize: "13px",
-              fontWeight: "600",
-            },
+            style: { ...axisLabelStyle, fontSize: "12.5px" },
           }}
-          lineColor="var(--separator)"
-          tickColor="var(--separator)"
+          tickLength={0}
           title={{
-            style: {
-              color: "var(--muted)",
-              fontWeight: "700",
-            },
+            style: axisTitleStyle,
             text: xAxisTitle,
           }}
         />
         <YAxis
           allowDecimals
           endOnTick
-          gridLineColor="var(--separator)"
-          gridLineDashStyle="Dash"
+          {...chartGrid}
           labels={{
             format: percent ? "{value}%" : undefined,
-            style: {
-              color: "var(--muted)",
-              fontSize: "13px",
-            },
+            style: axisLabelStyle,
           }}
           max={percent ? 100 : maxValue}
           maxPadding={stacked ? 0.1 : 0.16}
           min={stacked || type === "column" || type === "bar" ? 0 : minValue}
-          plotLines={plotLines.map((line) => ({
-            color: line.color,
-            dashStyle: "LongDash",
-            label: {
-              align: "right",
-              style: { color: line.color, fontSize: "12px", fontWeight: "700" },
-              text: line.label,
-              x: -4,
-            },
-            value: line.value,
-            width: 1.5,
-            zIndex: 5,
-          }))}
+          plotLines={plotLines.map((line) => toPlotLine(line, 5))}
           title={{
-            style: {
-              color: "var(--muted)",
-              fontWeight: "700",
-            },
+            style: axisTitleStyle,
             text: yAxisTitle,
           }}
         />
         <Tooltip
-          backgroundColor="var(--overlay)"
-          borderColor={multiSeries ? "var(--separator)" : "var(--accent)"}
-          borderRadius={8}
-          borderWidth={1}
+          {...chartTooltip}
           pointFormat={
             percent
               ? `<span style="color:{point.color}">●</span> {series.name}: <b>{point.y:,.${valueDecimals}f}${valueSuffix}</b> ({point.percentage:.1f}%)<br/>`
               : undefined
           }
-          shadow={false}
           shared={multiSeries}
-          style={{
-            color: "var(--overlay-foreground)",
-            fontSize: "13px",
-          }}
           valueDecimals={valueDecimals}
           valueSuffix={valueSuffix}
         />
@@ -313,10 +297,10 @@ export class ThemedColumnChartRenderer extends Component<ThemedColumnChartRender
           <Series
             key={item.name}
             color={
-              !(series.length === 1 && (type === "column" || type === "bar"))
-                ? (item.color ??
-                  highchartsChartColors[index % highchartsChartColors.length])
-                : item.color
+              item.color ??
+              (series.length === 1
+                ? singleSeriesColor
+                : highchartsChartColors[index % highchartsChartColors.length])
             }
             data={item.data}
             name={formatMaterialLabelMarkup(item.name)}

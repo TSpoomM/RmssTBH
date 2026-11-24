@@ -12,7 +12,6 @@ import type { StorageRecommendation } from "@/src/core/domain/storage/recommenda
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import clsx from "clsx";
 
 import { KpiRow, KpiTile } from "@/src/components/layout/kpiTile";
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
@@ -47,6 +46,7 @@ import {
   storageQualityKeys,
   type StorageSearch,
 } from "@/src/core/domain/storage/quality";
+import { SegmentedControl } from "@/src/components/ui/segmented";
 import { getDictionary } from "@/src/i18n/dictionary";
 
 type StoragePageViewProps = {
@@ -309,41 +309,15 @@ export class StoragePageView extends Component<
     return (
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div
+          <SegmentedControl
             aria-label={t.modeLabel}
-            className="inline-flex shrink-0 rounded-xl border border-separator bg-surface-secondary p-1"
-            role="group"
-          >
-            {[
-              { closing: false, label: t.modeAll, count: shown.length },
-              { closing: true, label: t.closing, count: closingCount },
-            ].map((mode) => (
-              <button
-                key={mode.label}
-                aria-pressed={isClosing === mode.closing}
-                className={clsx(
-                  "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors",
-                  isClosing === mode.closing
-                    ? "bg-accent text-accent-foreground shadow-sm"
-                    : "text-muted hover:bg-accent-soft hover:text-accent",
-                )}
-                type="button"
-                onClick={() => this.setClosing(mode.closing)}
-              >
-                {mode.label}
-                <span
-                  className={clsx(
-                    "rounded-md px-1.5 text-xs tabular-nums",
-                    isClosing === mode.closing
-                      ? "bg-white/20"
-                      : "bg-surface text-muted",
-                  )}
-                >
-                  {mode.count.toLocaleString()}
-                </span>
-              </button>
-            ))}
-          </div>
+            options={[
+              { id: "all", label: t.modeAll, count: shown.length },
+              { id: "closing", label: t.closing, count: closingCount },
+            ]}
+            value={isClosing ? "closing" : "all"}
+            onChange={(mode) => this.setClosing(mode === "closing")}
+          />
           <div className="-mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 py-0.5">
             <StorageTab
               count={groups.reduce((sum, group) => sum + countOf(group), 0)}

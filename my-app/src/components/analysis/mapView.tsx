@@ -39,11 +39,19 @@ const levels: Partial<
   district: { geo: "districts", key: "district" },
 };
 
+// On an export card the country sits in the middle (no pin cards to make
+// room for), and the map data's credit, which its licence needs, goes in
+// the line under the map rather than over it.
+const cardPadding = { top: 16, bottom: 16, left: 16, right: 16 };
+const mapCredit = "© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap";
+
 // Not 0: the source map opens on its largest area at focus 0, while a
 // widget shows the whole country.
 const countryFocus = { codes: null, id: 1 };
 
 type AnalysisMapViewProps = {
+  /** On an export card: the map and its notes together fill `height`. */
+  compact?: boolean;
   dataset: AnalysisRankingDataset;
   height: number;
   language: LanguageMode;
@@ -139,7 +147,7 @@ export class AnalysisMapView extends Component<
     `${formatMetricValue(this.props.metric, value, this.props.language)}${getMetricValueSuffix(this.props.metric, this.props.language)}`;
 
   render() {
-    const { dataset, height, language, metric } = this.props;
+    const { compact, dataset, height, language, metric } = this.props;
     const t = getDictionary(language).analysis.chartView;
     const regions = this.getRegions();
     const unplaced = dataset.items.length - regions.length;
@@ -149,18 +157,23 @@ export class AnalysisMapView extends Component<
         : null,
       unplaced > 0 ? t.mapUnplaced(unplaced) : null,
     ].filter(Boolean);
+    // The line under the map (and the gap above it) comes out of a card's
+    // height; a card always has one, for the credit.
+    const mapHeight = compact ? Math.max(height - 24, 80) : height;
 
     return (
       <div className="flex min-w-0 flex-col gap-2">
         <div className="overflow-hidden rounded-xl border border-separator/70">
           <SourceMapRenderer
             cooperativeGestures
+            attribution={!compact}
             basemap="light"
             colorScale={metric.additive ? "sqrt" : "range"}
+            countryPadding={compact ? cardPadding : undefined}
             failed={this.state.failed}
             focus={countryFocus}
             formatValue={this.formatValue}
-            height={height}
+            height={mapHeight}
             language={language}
             layer={this.getLayer()}
             regions={regions}
@@ -172,7 +185,13 @@ export class AnalysisMapView extends Component<
             }
           />
         </div>
-        {notes.length ? (
+        {compact ? (
+          // The notes cut short where they run long; the credit never is.
+          <div className="flex min-w-0 items-baseline justify-between gap-3 text-[11px] leading-4 text-muted">
+            <p className="min-w-0 truncate">{notes.join(" · ")}</p>
+            <p className="shrink-0 text-[10px]">{mapCredit}</p>
+          </div>
+        ) : notes.length ? (
           <p className="text-xs text-muted">{notes.join(" · ")}</p>
         ) : null}
       </div>

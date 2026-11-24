@@ -9,6 +9,7 @@ import { Component } from "react";
 
 import { ThemedLineChart } from "@/src/components/charts/line";
 import { ThemedRankedBarChart } from "@/src/components/charts/rankedBar";
+import { rankedBarHeight } from "@/src/components/charts/theme";
 import { DrcNoData } from "@/src/components/drc/format";
 import {
   DrcMonthlyTable,
@@ -58,6 +59,9 @@ export class DrcEntityCharts extends Component<DrcEntityChartsProps> {
     );
     const withVolume = (name: string, volumeTon: number) =>
       `${name} (${integerFormatter.format(volumeTon)} ${tonUnit})`;
+    // The composition bars and the monthly line sit side by side: one
+    // height for both, set by the longer bar list.
+    const pairHeight = rankedBarHeight(selected.materials.length);
     const section = "min-w-0 rounded-xl border border-separator/70 p-3";
     const heading = "mb-2 text-sm font-bold text-foreground";
 
@@ -70,7 +74,8 @@ export class DrcEntityCharts extends Component<DrcEntityChartsProps> {
             </h4>
             <ThemedRankedBarChart
               key={chartKey}
-              height={Math.max(220, selected.materials.length * 46 + 100)}
+              dots
+              height={pairHeight}
               items={selected.materials.map((item) => ({
                 name: withVolume(item.materialDescription, item.totalVolumeTon),
                 value: item.averageDrc,
@@ -114,7 +119,7 @@ export class DrcEntityCharts extends Component<DrcEntityChartsProps> {
                 categories={months.map((month) =>
                   formatMonthLabel(month, language),
                 )}
-                height={340}
+                height={pairHeight}
                 language={language}
                 plotLines={averageLine}
                 series={[
@@ -138,8 +143,9 @@ export class DrcEntityCharts extends Component<DrcEntityChartsProps> {
           {partners.length > 0 ? (
             <ThemedRankedBarChart
               key={chartKey}
+              dots
               keepOrder
-              height={partners.length * 46 + 100}
+              height={rankedBarHeight(partners.length, 0)}
               items={partners.map((row) => ({
                 name: withVolume(row.partnerName, row.totalVolumeTon),
                 value: row.averageDrc,

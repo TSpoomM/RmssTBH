@@ -1,58 +1,57 @@
 "use client";
 
 import type {
-  AnalysisPresetModel,
   AnalysisViewModel,
+  AnalysisViewScope,
 } from "@/src/core/models/analysis";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
 import clsx from "clsx";
-import { Bookmark, Check, LoaderCircle, Save, Trash2 } from "lucide-react";
+import { Copy, Plus, Save, Trash2 } from "lucide-react";
 
 import { SearchSelect } from "@/src/components/analysis/searchSelect";
+import {
+  TemplateDialog,
+  type TemplateDialogMode,
+  type TemplateDialogResult,
+} from "@/src/components/analysis/templateDialog";
 import { Button } from "@/src/components/ui/button";
-import { Input } from "@/src/components/ui/input";
 import { Toast } from "@/src/components/ui/toast";
 import {
   DashboardNavigationContext,
   type DashboardNavigation,
 } from "@/src/components/ui/dashboardNavigationContext";
+import { analysisReportTemplates } from "@/src/core/domain/analysis/presets";
 import { getDictionary } from "@/src/i18n/dictionary";
 import {
-  buildAnalysisQuery,
+  readViewParam,
   sanitizeAnalysisQuery,
-  widgetParamKey,
+  withViewParam,
 } from "@/src/lib/analysisQuery";
-import { getPresetLabel } from "@/src/components/analysis/presetPresentation";
-import { analysisReportTemplates } from "@/src/core/domain/analysis/presets";
-import { presetToWidgets } from "@/src/core/domain/analysis/widgets";
-
-// A report template's charts under the page's current filter, as the
-// page's query string.
-const templateQuery = (
-  template: AnalysisPresetModel,
-  currentSearch: string,
-) => {
-  const params = new URLSearchParams(currentSearch);
-
-  params.delete(widgetParamKey);
-
-  return sanitizeAnalysisQuery(
-    buildAnalysisQuery(presetToWidgets(template.widgets), params),
-  );
-};
-
-const templateKey = (template: AnalysisPresetModel) =>
-  `template:${template.id}`;
+import {
+  buildFilterQuery,
+  parseFilterRecord,
+  searchParamsToRecord,
+} from "@/src/lib/dashboard/filter";
 
 export type AnalysisViewActionResult =
-  | { ok: true }
+  | { ok: true; id?: number }
   | { ok: false; error: string };
 export type AnalysisSavedViewActions = {
+  /** A new template. */
   saveView: (
     name: string,
     search: string,
+    scope: AnalysisViewScope,
+    language: LanguageMode,
+  ) => Promise<AnalysisViewActionResult>;
+  /** Overwrites a template: its name, charts and who sees it. */
+  updateView: (
+    id: number,
+    name: string,
+    search: string,
+    scope: AnalysisViewScope,
     language: LanguageMode,
   ) => Promise<AnalysisViewActionResult>;
   deleteView: (
@@ -68,250 +67,75 @@ type AnalysisSavedViewsProps = AnalysisSavedViewActions & {
   savedViews: AnalysisViewModel[];
 };
 
-type SavedViewsComponentProps = AnalysisSavedViewsProps & {
-  isPending: boolean;
-  onDelete: (view: AnalysisViewModel) => Promise<boolean>;
-  onLoad: (view: AnalysisViewModel) => void;
-  onLoadTemplate: (template: AnalysisPresetModel) => void;
-  onSave: (name: string) => Promise<boolean>;
+// Only the page's filter, as a query.
+const filterOnly = (search: string) =>
+  buildFilterQuery(
+    parseFilterRecord(
+      searchParamsToRecord(new URLSearchParams(search.replace(/^\?/, ""))),
+    ),
+  );
+
+/**
+ * What a template opens as: its own query, or, for a built-in no one has
+ * edited, its charts under the page's filter.
+ */
+export const openQuery = (view: AnalysisViewModel, currentSearch: string) => {
+  if (view.id > 0) return sanitizeAnalysisQuery(view.query);
+  const params = new URLSearchParams(
+    filterOnly(currentSearch).replace(/^\?/, ""),
+  );
+
+  new URLSearchParams(view.query.replace(/^\?/, "")).forEach((value, key) =>
+    params.append(key, value),
+  );
+
+  return sanitizeAnalysisQuery(`?${params.toString()}`);
 };
 
-type SavedViewsComponentState = {
-  isConfirmingDelete: boolean;
-  isSubmitting: boolean;
-  name: string;
+// The template a `view` param names: by id, or a built-in by its place
+// even after it has been edited (and so has a row of its own).
+const findByParam = (views: AnalysisViewModel[], id: number | null) => {
+  if (id === null) return undefined;
+  const templateId = id < 0 ? analysisReportTemplates[-id - 1]?.id : null;
+
+  return views.find(
+    (view) =>
+      view.id === id || (!!templateId && view.templateId === templateId),
+  );
 };
 
 const buttonClassName =
   "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-separator px-3.5 text-sm font-semibold text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-separator disabled:hover:text-muted";
 
-class SavedViewsComponent extends Component<
-  SavedViewsComponentProps,
-  SavedViewsComponentState
-> {
-  state: SavedViewsComponentState = {
-    isConfirmingDelete: false,
-    isSubmitting: false,
-    name: "",
-  };
+type AnalysisSavedViewsState = {
+  isPending: boolean;
+  isConfirmingDelete: boolean;
+  dialog: TemplateDialogMode | null;
+};
 
-  private getT() {
-    return getDictionary(this.props.language).analysis.savedViews;
-  }
+// The picker's groups: shared (the standard templates first) and personal.
+const viewGroups = ["shared", "personal"] as const;
 
-  // Which view is open is a fact about the URL, not local state: it stays right
-  // after a reload, a shared link, or an edit that moves away from the view.
-  private getOpenView() {
-    const query = sanitizeAnalysisQuery(this.props.currentSearch);
-
-    return this.props.savedViews.find((view) => view.query === query);
-  }
-
-  // The report template the page shows, if its charts are a template's.
-  private getOpenTemplate() {
-    const query = sanitizeAnalysisQuery(this.props.currentSearch);
-
-    return analysisReportTemplates.find(
-      (template) => templateQuery(template, this.props.currentSearch) === query,
-    );
-  }
-
-  private isBusy() {
-    return (
-      this.props.isDisabled || this.props.isPending || this.state.isSubmitting
-    );
-  }
-
-  private handleSelect = (key: string) => {
-    this.setState({ isConfirmingDelete: false });
-
-    const template = analysisReportTemplates.find(
-      (item) => templateKey(item) === key,
-    );
-
-    if (template) {
-      this.props.onLoadTemplate(template);
-
-      return;
-    }
-
-    const view = this.props.savedViews.find((item) => String(item.id) === key);
-
-    if (view) {
-      this.props.onLoad(view);
-    }
-  };
-
-  private handleSave = async () => {
-    const name = this.state.name.trim();
-    const t = this.getT();
-
-    if (!name) {
-      Toast.alert({
-        status: "warning",
-        title: t.nameRequiredTitle,
-        description: t.nameRequiredDescription,
-      });
-
-      return;
-    }
-
-    this.setState({ isSubmitting: true });
-
-    const isSaved = await this.props.onSave(name);
-
-    this.setState({
-      isSubmitting: false,
-      name: isSaved ? "" : this.state.name,
-    });
-  };
-
-  private handleDelete = async () => {
-    const view = this.getOpenView();
-
-    if (!view) {
-      return;
-    }
-
-    // Deleting is shared with everyone, so the button asks once before it runs.
-    if (!this.state.isConfirmingDelete) {
-      this.setState({ isConfirmingDelete: true });
-
-      return;
-    }
-
-    this.setState({ isSubmitting: true });
-
-    await this.props.onDelete(view);
-
-    this.setState({ isConfirmingDelete: false, isSubmitting: false });
-  };
-
-  private renderDeleteButton(view: AnalysisViewModel) {
-    const { isConfirmingDelete } = this.state;
-    const t = this.getT();
-
-    return (
-      <Button
-        bordered
-        borderColor="separator"
-        borderRadius="xl"
-        className={clsx(
-          buttonClassName,
-          isConfirmingDelete &&
-            "border-danger text-danger hover:border-danger hover:text-danger",
-        )}
-        isDisabled={this.isBusy()}
-        title={t.deleteTitle(view.name)}
-        type="button"
-        variant="outline"
-        onClick={this.handleDelete}
-      >
-        <Trash2 size={16} />
-        {isConfirmingDelete ? t.deleteConfirm : t.delete}
-      </Button>
-    );
-  }
-
-  private renderSaveIcon() {
-    if (this.state.isSubmitting) {
-      return <LoaderCircle className="animate-spin" size={16} />;
-    }
-
-    return this.state.name.trim() ? (
-      <Check size={16} strokeWidth={2.6} />
-    ) : (
-      <Save size={16} />
-    );
-  }
-
-  render() {
-    const { savedViews } = this.props;
-    const { name } = this.state;
-    const isBusy = this.isBusy();
-    const openView = this.getOpenView();
-    const openTemplate = openView ? undefined : this.getOpenTemplate();
-    const t = this.getT();
-    const { language } = this.props;
-    const openName =
-      openView?.name ??
-      (openTemplate ? getPresetLabel(openTemplate, language) : undefined);
-
-    return (
-      <div className="flex min-w-0 flex-col flex-wrap gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        {/* An action menu: it keeps showing what is open, so picking the
-            view that is already open re-applies it. */}
-        <SearchSelect
-          bordered
-          aria-label={t.ariaLabel}
-          borderColor="separator"
-          borderRadius="lg"
-          className="min-w-0 sm:w-72"
-          emptyContent={t.empty}
-          isDisabled={isBusy}
-          language={language}
-          options={[
-            // The standard report templates first; they cannot be deleted.
-            ...analysisReportTemplates.map((template) => ({
-              id: templateKey(template),
-              label: getPresetLabel(template, language),
-              description: t.template,
-            })),
-            ...savedViews.map((view) => ({
-              id: String(view.id),
-              label: view.name,
-              description: t.savedByPeople,
-            })),
-          ]}
-          placeholder={openName ? t.viewing(openName) : t.loadPlaceholder}
-          selectedKey=""
-          triggerClassName="bg-field-background"
-          onSelectionChange={this.handleSelect}
-        />
-
-        {openView ? this.renderDeleteButton(openView) : null}
-
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Input
-            bordered
-            aria-label={t.nameLabel}
-            borderColor="separator"
-            borderRadius="xl"
-            className="min-w-0 flex-1 sm:max-w-52"
-            inputClassName="min-w-0 text-sm font-semibold placeholder:font-normal"
-            inputProps={{ id: "analysis-view-name", maxLength: 80 }}
-            isDisabled={isBusy}
-            placeholder={t.namePlaceholder}
-            prefix={<Bookmark className="shrink-0 text-muted" size={16} />}
-            value={name}
-            variant="primary"
-            wrapperProps={{ className: "h-10 bg-field-background" }}
-            onChange={(name) => this.setState({ name })}
-          />
-          <Button
-            borderRadius="xl"
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-accent-foreground shadow-sm transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
-            isDisabled={isBusy}
-            type="button"
-            variant="primary"
-            onClick={this.handleSave}
-          >
-            {this.renderSaveIcon()}
-            {t.save}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-}
-
+/**
+ * The page's report templates: open one (shared or personal, the standard
+ * ones among the shared), save the page over it or as a new one, copy or
+ * delete it, or start a new one.
+ */
 export class AnalysisSavedViews extends Component<
   AnalysisSavedViewsProps,
-  { isPending: boolean }
+  AnalysisSavedViewsState
 > {
   static contextType = DashboardNavigationContext;
   declare context: DashboardNavigation | null;
-  state = { isPending: false };
+  state: AnalysisSavedViewsState = {
+    isPending: false,
+    isConfirmingDelete: false,
+    dialog: null,
+  };
+
+  componentDidMount() {
+    this.markOpenView();
+  }
 
   componentDidUpdate(prevProps: AnalysisSavedViewsProps) {
     if (
@@ -319,93 +143,346 @@ export class AnalysisSavedViews extends Component<
       prevProps.savedViews !== this.props.savedViews
     ) {
       if (this.state.isPending) this.setState({ isPending: false });
+      this.markOpenView();
     }
   }
 
-  private handleLoad = (view: AnalysisViewModel) => {
-    if (sanitizeAnalysisQuery(this.props.currentSearch) === view.query) {
-      this.context?.router.refresh();
+  // A page showing a template's charts, with no template marked (a link or
+  // an old URL), marks it, so it stays the one edited once the charts change.
+  private markOpenView() {
+    const { currentSearch, savedViews } = this.props;
 
-      return;
+    if (readViewParam(currentSearch) !== null) return;
+    const query = sanitizeAnalysisQuery(currentSearch);
+    const view = savedViews.find(
+      (item) => openQuery(item, currentSearch) === query,
+    );
+
+    if (view) {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${withViewParam(currentSearch, view.id)}`,
+      );
     }
-    this.setState({ isPending: true });
-    this.context?.router.replace(`/analysis${view.query}`, { scroll: false });
-  };
+  }
 
-  // Opens a report template: its charts replace the page's, under the
-  // page's filter.
-  private handleLoadTemplate = (template: AnalysisPresetModel) => {
-    const query = templateQuery(template, this.props.currentSearch);
+  private getT() {
+    return getDictionary(this.props.language).analysis.savedViews;
+  }
 
-    if (sanitizeAnalysisQuery(this.props.currentSearch) === query) {
+  private isBusy() {
+    return this.props.isDisabled || this.state.isPending;
+  }
+
+  // The template worked on: the one the URL says was opened (it stays so
+  // after its charts change, or a reload), else one whose charts are on
+  // the page.
+  private getActiveView() {
+    const { currentSearch, savedViews } = this.props;
+    const query = sanitizeAnalysisQuery(currentSearch);
+
+    return (
+      findByParam(savedViews, readViewParam(currentSearch)) ??
+      savedViews.find((view) => openQuery(view, currentSearch) === query)
+    );
+  }
+
+  // Whether the page differs from the active template.
+  private isDirty(view: AnalysisViewModel) {
+    const { currentSearch } = this.props;
+
+    return (
+      sanitizeAnalysisQuery(currentSearch) !== openQuery(view, currentSearch)
+    );
+  }
+
+  // A name not yet taken: "Name (copy)", "Name (copy 2)", ...
+  private copyName(name: string) {
+    const t = this.getT();
+    const taken = new Set(this.props.savedViews.map((view) => view.name));
+
+    for (let count = 1; ; count += 1) {
+      const candidate = t.copyName(name, count).slice(0, 80);
+
+      if (!taken.has(candidate)) return candidate;
+    }
+  }
+
+  // To `query`, through the server (new charts load).
+  private navigate(query: string) {
+    const current = this.props.currentSearch.replace(/^\?/, "");
+
+    if (query.replace(/^\?/, "") === current) {
       this.context?.router.refresh();
 
       return;
     }
     this.setState({ isPending: true });
     this.context?.router.replace(`/analysis${query}`, { scroll: false });
+  }
+
+  private handleSelect = (key: string) => {
+    const view = this.props.savedViews.find((item) => String(item.id) === key);
+
+    this.setState({ isConfirmingDelete: false });
+    if (view) {
+      this.navigate(
+        withViewParam(openQuery(view, this.props.currentSearch), view.id),
+      );
+    }
   };
 
-  private handleSave = async (name: string) => {
-    const t = getDictionary(this.props.language).analysis.savedViews;
+  private fail(error: string) {
+    Toast.alert({ status: "danger", title: error });
+    this.setState({ isPending: false });
 
-    this.setState({ isPending: true });
-    const result = await this.props.saveView(
-      name,
-      this.props.currentSearch,
-      this.props.language,
-    );
+    return false;
+  }
 
-    if (!result.ok) {
-      Toast.alert({ status: "danger", title: result.error });
-      this.setState({ isPending: false });
+  private handleDialogSubmit = async (result: TemplateDialogResult) => {
+    const { currentSearch, language } = this.props;
+    const t = this.getT();
+    const active = this.getActiveView();
+
+    if (!result.name) {
+      Toast.alert({
+        status: "warning",
+        title: t.nameRequiredTitle,
+        description: t.nameRequiredDescription,
+      });
 
       return false;
     }
+    this.setState({ isPending: true });
 
+    if (result.target === "overwrite" && active) {
+      const query = sanitizeAnalysisQuery(currentSearch);
+      const saved = await this.props.updateView(
+        active.id,
+        result.name,
+        query,
+        result.scope,
+        language,
+      );
+
+      if (!saved.ok) return this.fail(saved.error);
+      Toast.alert({
+        status: "success",
+        title: t.updatedTitle,
+        description: t.updatedDescription(result.name),
+      });
+      this.setState({ dialog: null });
+      this.navigate(withViewParam(query, active.id));
+
+      return true;
+    }
+
+    const query = sanitizeAnalysisQuery(
+      result.start === "blank" ? filterOnly(currentSearch) : currentSearch,
+    );
+    const saved = await this.props.saveView(
+      result.name,
+      query,
+      result.scope,
+      language,
+    );
+
+    if (!saved.ok) return this.fail(saved.error);
     Toast.alert({
       status: "success",
-      title: t.savedTitle,
-      description: t.savedDescription(name),
+      title: t.createdTitle,
+      description: t.createdDescription(result.name),
     });
-    this.context?.router.refresh();
+    // The new template is the one open.
+    this.setState({ dialog: null });
+    this.navigate(withViewParam(query, saved.id ?? null));
 
     return true;
   };
 
-  private handleDelete = async (view: AnalysisViewModel) => {
-    const t = getDictionary(this.props.language).analysis.savedViews;
+  private handleDelete = async () => {
+    const view = this.getActiveView();
+    const t = this.getT();
 
-    this.setState({ isPending: true });
+    if (!view) return;
+    // Templates are shared with others, so the button asks once first.
+    if (!this.state.isConfirmingDelete) {
+      this.setState({ isConfirmingDelete: true });
+
+      return;
+    }
+    this.setState({ isPending: true, isConfirmingDelete: false });
     const result = await this.props.deleteView(view.id, this.props.language);
 
     if (!result.ok) {
-      Toast.alert({ status: "danger", title: result.error });
-      this.setState({ isPending: false });
+      this.fail(result.error);
 
-      return false;
+      return;
     }
-
     Toast.alert({
       status: "success",
       title: t.deletedTitle,
       description: t.deletedDescription(view.name),
     });
-    this.context?.router.refresh();
-
-    return true;
+    // No longer open: the charts stay, as an unsaved page.
+    this.navigate(withViewParam(this.props.currentSearch, null));
   };
 
-  render() {
+  private describe(view: AnalysisViewModel) {
+    const t = this.getT();
+
+    if (view.scope === "personal") return t.personal;
+
+    return view.templateId ? t.builtIn : t.shared;
+  }
+
+  private renderDialog() {
+    const { dialog } = this.state;
+    const active = this.getActiveView();
+
+    if (!dialog) return null;
+
     return (
-      <SavedViewsComponent
-        {...this.props}
-        isPending={this.state.isPending}
-        onDelete={this.handleDelete}
-        onLoad={this.handleLoad}
-        onLoadTemplate={this.handleLoadTemplate}
-        onSave={this.handleSave}
+      <TemplateDialog
+        active={dialog === "create" ? undefined : active}
+        language={this.props.language}
+        mode={dialog}
+        newName={
+          active && dialog !== "create" ? this.copyName(active.name) : ""
+        }
+        onCancel={() => this.setState({ dialog: null })}
+        onSubmit={this.handleDialogSubmit}
       />
+    );
+  }
+
+  render() {
+    const { language, savedViews } = this.props;
+    const { isConfirmingDelete } = this.state;
+    const t = this.getT();
+    const isBusy = this.isBusy();
+    const active = this.getActiveView();
+    const isDirty = active ? this.isDirty(active) : true;
+
+    return (
+      <div className="flex min-w-0 flex-col flex-wrap gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        {/* An action menu: it keeps showing what is open, so picking the
+            template that is already open re-applies it. */}
+        <SearchSelect
+          bordered
+          allGroupsLabel={t.groups.all}
+          aria-label={t.ariaLabel}
+          borderColor="separator"
+          borderRadius="lg"
+          className="min-w-0 sm:w-72"
+          emptyContent={t.empty}
+          groups={viewGroups.map((id) => ({
+            id,
+            label: t.groups[id],
+          }))}
+          isDisabled={isBusy}
+          language={language}
+          options={savedViews.map((view) => ({
+            id: String(view.id),
+            label: view.name,
+            description: this.describe(view),
+            group: view.scope,
+          }))}
+          placeholder={
+            active
+              ? isDirty
+                ? t.editing(active.name)
+                : t.viewing(active.name)
+              : t.loadPlaceholder
+          }
+          popoverClassName="min-w-[min(26rem,calc(100vw-2rem))]"
+          selectedKey=""
+          triggerClassName="bg-field-background"
+          onSelectionChange={this.handleSelect}
+        />
+
+        <Button
+          bordered
+          borderColor="separator"
+          borderRadius="xl"
+          className={clsx(
+            buttonClassName,
+            isDirty && "border-accent text-accent hover:bg-accent-soft",
+          )}
+          isDisabled={isBusy}
+          title={t.saveTitle}
+          type="button"
+          variant="outline"
+          onClick={() =>
+            this.setState({ dialog: "save", isConfirmingDelete: false })
+          }
+        >
+          {active && isDirty ? (
+            <span
+              aria-label={t.unsaved}
+              className="size-2 rounded-full bg-accent"
+            />
+          ) : (
+            <Save size={16} />
+          )}
+          {t.save}
+        </Button>
+
+        {active ? (
+          <>
+            <Button
+              bordered
+              borderColor="separator"
+              borderRadius="xl"
+              className={buttonClassName}
+              isDisabled={isBusy}
+              type="button"
+              variant="outline"
+              onClick={() =>
+                this.setState({ dialog: "copy", isConfirmingDelete: false })
+              }
+            >
+              <Copy size={16} />
+              {t.copy}
+            </Button>
+            <Button
+              bordered
+              borderColor="separator"
+              borderRadius="xl"
+              className={clsx(
+                buttonClassName,
+                isConfirmingDelete &&
+                  "border-danger text-danger hover:border-danger hover:text-danger",
+              )}
+              isDisabled={isBusy}
+              title={t.deleteTitle(active.name)}
+              type="button"
+              variant="outline"
+              onClick={this.handleDelete}
+            >
+              <Trash2 size={16} />
+              {isConfirmingDelete ? t.deleteConfirm : t.delete}
+            </Button>
+          </>
+        ) : null}
+
+        <Button
+          borderRadius="xl"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-accent-foreground shadow-sm transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+          isDisabled={isBusy}
+          type="button"
+          variant="primary"
+          onClick={() =>
+            this.setState({ dialog: "create", isConfirmingDelete: false })
+          }
+        >
+          <Plus size={16} />
+          {t.newTemplate}
+        </Button>
+
+        {this.renderDialog()}
+      </div>
     );
   }
 }
