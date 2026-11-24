@@ -44,4 +44,4 @@ bun.lockb
 package-lock.json
 
 # Agent
-AGENTS.md
+**/agents.md
