@@ -351,7 +351,7 @@ class SourcingSummaryPart extends Component<
               <p className="text-sm font-bold text-accent">
                 {regionName(region.region, language, text)}
               </p>
-              <div className="mt-1 flex justify-between gap-2 text-[11px] text-muted">
+              <div className="mt-1 flex justify-between gap-2 text-[0.6111rem] text-muted">
                 <span>{text.tons}</span>
                 <span>{text.drc}</span>
               </div>

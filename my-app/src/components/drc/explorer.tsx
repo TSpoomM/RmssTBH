@@ -263,7 +263,7 @@ export class DrcExplorer extends Component<DrcExplorerProps, DrcExplorerState> {
           title={pie?.title ?? "%DRC"}
         />
         {selected ? (
-          <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(280px,380px)_minmax(0,1fr)]">
+          <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(15.5556rem,21.1111rem)_minmax(0,1fr)]">
             <DrcEntityList
               entities={entities}
               label={this.getDimensionLabel(dimension)}

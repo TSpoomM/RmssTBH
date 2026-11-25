@@ -372,7 +372,7 @@ export class TopShareDrilldown extends Component<
     const t = getDictionary(this.props.language).pages.topVendors;
 
     return (
-      <div className="grid min-h-[200px] place-items-center rounded-md border border-dashed border-separator bg-surface-secondary text-sm font-semibold text-muted">
+      <div className="grid min-h-[11.1111rem] place-items-center rounded-md border border-dashed border-separator bg-surface-secondary text-sm font-semibold text-muted">
         {t.drilldownNoData}
       </div>
     );
@@ -396,7 +396,7 @@ export class TopShareDrilldown extends Component<
             }[this.state.kind]
           }
         />
-        <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(280px,380px)_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(15.5556rem,21.1111rem)_minmax(0,1fr)]">
           {this.renderList()}
           <div className="min-w-0 border-t border-separator/60 pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
             {this.renderDetail()}

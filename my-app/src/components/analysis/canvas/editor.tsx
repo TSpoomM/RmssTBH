@@ -978,7 +978,7 @@ export class AnalysisCanvasEditor extends Component<
   private renderGroup(label: string, children: ReactNode) {
     return (
       <div className="flex min-w-0 flex-col items-center gap-1.5">
-        <span className="text-[11px] font-bold tracking-wide text-muted uppercase">
+        <span className="text-[0.6111rem] font-bold tracking-wide text-muted uppercase">
           {label}
         </span>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -1362,7 +1362,7 @@ export class AnalysisCanvasEditor extends Component<
         ref={this.rootRef}
         aria-busy={this.props.isPending}
         aria-label={t.label}
-        className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-col gap-4"
+        className="mx-auto flex w-full max-w-[71.1111rem] min-w-0 flex-col gap-4"
         role="region"
       >
         {this.renderToolbar()}

@@ -301,7 +301,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
         <aside
           className={clsx(
             "sticky top-0 z-40 hidden h-screen shrink-0 flex-col gap-6 overflow-y-auto bg-[var(--sidebar)] py-5 transition-[width] duration-200 lg:flex",
-            isCollapsed ? "w-[76px] px-3" : "w-64 px-4",
+            isCollapsed ? "w-[4.2222rem] px-3" : "w-64 px-4",
           )}
         >
           <div className="flex flex-col gap-2">

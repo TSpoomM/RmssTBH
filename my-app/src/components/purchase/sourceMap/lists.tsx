@@ -105,6 +105,8 @@ type PartListProps = {
   level: ListLevel;
   // How many of the whole country's parts are shown.
   limit: number;
+  // Only the parts of these provinces (a region drilled into), when given.
+  only?: Set<string>;
   selectedPart: PartRef | null;
   listRef: Ref<HTMLOListElement>;
   onSelectPart: (part: PartRef) => void;
@@ -185,7 +187,7 @@ export class PartList extends Component<PartListProps> {
   }
 
   render() {
-    const { data, language, level, limit, province } = this.props;
+    const { data, language, level, limit, only, province } = this.props;
     const dictionary = getDictionary(language);
     const t = dictionary.pages.purchasing;
     const isCountry = province === null;
@@ -195,7 +197,13 @@ export class PartList extends Component<PartListProps> {
           subdistrict: province.subdistricts,
           material: province.materials,
         }[level].map((part) => ({ province: province.name, part }))
-      : data.allPartsAt(level);
+      : only
+        ? data
+            .allPartsAt(level)
+            .filter(
+              (entry) => entry.province !== null && only.has(entry.province),
+            )
+        : data.allPartsAt(level);
     const entries = isCountry ? all.slice(0, limit) : all;
 
     if (entries.length === 0) {
@@ -229,7 +237,13 @@ export class PartList extends Component<PartListProps> {
         largest={all[0]?.part.totalVolumeTon ?? 0}
         listRef={this.props.listRef}
         tonUnit={dictionary.charts.tonUnit}
-        total={province ? province.totalVolumeTon : data.total()}
+        total={
+          province
+            ? province.totalVolumeTon
+            : only
+              ? all.reduce((sum, entry) => sum + entry.part.totalVolumeTon, 0)
+              : data.total()
+        }
       />
     );
   }

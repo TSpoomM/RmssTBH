@@ -122,7 +122,7 @@ export class TrendChartCard extends Component<
             />
           </div>
         ) : (
-          <div className="grid min-h-[240px] place-items-center rounded-xl border border-dashed border-separator text-sm font-semibold text-muted">
+          <div className="grid min-h-[13.3333rem] place-items-center rounded-xl border border-dashed border-separator text-sm font-semibold text-muted">
             {t.noData}
           </div>
         )}

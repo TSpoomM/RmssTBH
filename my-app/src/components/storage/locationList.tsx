@@ -202,7 +202,7 @@ export class StorageSortHeader extends Component<StorageSortHeaderProps> {
               .filter((key) => key !== "location")
               .map((key) => this.renderButton(key, labels[key]))}
           </span>
-          <span aria-hidden className="w-[18px] shrink-0" />
+          <span aria-hidden className="w-[1rem] shrink-0" />
         </div>
         <div className="flex flex-wrap items-center gap-1.5 lg:hidden">
           <span className="mr-1 text-xs font-semibold text-muted">

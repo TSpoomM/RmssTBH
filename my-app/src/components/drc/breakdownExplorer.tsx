@@ -128,7 +128,7 @@ export class DrcBreakdownExplorer extends Component<
             description={this.props.description}
             title={this.props.title}
           />
-          <div className="grid min-h-[260px] place-items-center rounded-md border border-dashed border-separator bg-surface-secondary text-sm font-semibold text-muted">
+          <div className="grid min-h-[14.4444rem] place-items-center rounded-md border border-dashed border-separator bg-surface-secondary text-sm font-semibold text-muted">
             {t.noData}
           </div>
         </Panel>

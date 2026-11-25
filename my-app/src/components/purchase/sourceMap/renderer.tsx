@@ -35,12 +35,11 @@ import { moveCamera, type CountryPadding } from "./camera";
 import { pinMarkerElement, topMarkerElement } from "./pinMarker";
 import {
   borderWidths,
-  bubbleColor,
   busyAreas,
   dataOpacity,
   emptyColor,
   emptyOpacity,
-  hoverColor,
+  hoverOpacity,
   volumeColor,
   volumeColors,
 } from "./style";
@@ -58,7 +57,8 @@ export type {
 } from "./types";
 
 export type SourceMapRendererProps = {
-  height: number;
+  /** Pixels, or any CSS length (rem, so it scales with the page). */
+  height: number | string;
   language: LanguageMode;
   /** null while the shapes load. */
   layer: SourceMapLayer | null;
@@ -76,13 +76,8 @@ export type SourceMapRendererProps = {
    */
   countryPadding?: CountryPadding;
   onSelect: (code: string) => void;
-  /** A double click on an area, or a click on its bubble: show what lies within it. */
+  /** A double click on an area: show what lies within it. */
   onDrill?: (code: string) => void;
-  /**
-   * Puts a bubble (sized by volume, with a magnifier) on every area with data;
-   * clicking it calls `onDrill`.
-   */
-  drillable?: boolean;
   /** A double right-click anywhere: back out one level. */
   onDrillUp?: () => void;
   /** The map's width on the ground (metres) after the person zooms it. */
@@ -112,7 +107,6 @@ type SourceMapRendererState = { status: "loading" | "ready" | "error" };
 
 /** Map work waiting for the next frame. */
 type PendingWork = {
-  bubbles: boolean;
   outlines: boolean;
   layer: boolean;
   data: boolean;
@@ -122,7 +116,6 @@ type PendingWork = {
 };
 
 const noWork: PendingWork = {
-  bubbles: false,
   outlines: false,
   layer: false,
   data: false,
@@ -161,34 +154,6 @@ const ids = {
   fill: "sm-fill",
   line: "sm-line",
   selected: "sm-selected",
-  bubble: "sm-bubble",
-  bubblePlus: "sm-bubble-plus",
-};
-const bubbleSourceId = "sm-bubbles";
-const magnifierImageId = "sm-magnifier";
-
-// A white magnifier, 64 pixels square (16 on screen at pixel ratio 4).
-const magnifierImage = () => {
-  const size = 64;
-  const canvas = document.createElement("canvas");
-
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
-
-  context.strokeStyle = "#ffffff";
-  context.lineCap = "round";
-  context.lineWidth = 7;
-  context.beginPath();
-  context.arc(27, 27, 15, 0, Math.PI * 2);
-  context.stroke();
-  context.lineWidth = 9;
-  context.beginPath();
-  context.moveTo(39, 39);
-  context.lineTo(53, 53);
-  context.stroke();
-
-  return context.getImageData(0, 0, size, size);
 };
 
 // Shown when the base map cannot be loaded at all (no internet), so the
@@ -205,13 +170,8 @@ const blankStyle: StyleSpecification = {
   ],
 };
 
-// An area's colour, or the hover colour under the pointer.
-const areaColor: ExpressionSpecification = [
-  "case",
-  ["boolean", ["feature-state", "hover"], false],
-  hoverColor,
-  ["get", "color"],
-];
+// An area's colour.
+const areaColor: ExpressionSpecification = ["get", "color"];
 
 // Areas of Thailand coloured by purchase volume over a real map: every
 // region, province, district or subdistrict. Drag to pan, scroll to zoom,
@@ -296,8 +256,6 @@ export class SourceMapRenderer extends Component<
       const code = event.features?.[0]?.properties?.code;
 
       if (typeof code !== "string" || !this.regionsByCode().has(code)) return;
-      // A click on a bubble drills in (see below), not selects.
-      if (this.isOnBubble(event)) return;
       // The pin's card names the area, so the tooltip would only hide it.
       this.popup?.remove();
       window.clearTimeout(this.clickTimer);
@@ -310,18 +268,6 @@ export class SourceMapRenderer extends Component<
         () => this.props.onSelect(code),
         doubleClickWait,
       );
-    });
-    map.on("click", ids.bubble, (event) => {
-      const code = event.features?.[0]?.properties?.code;
-
-      window.clearTimeout(this.clickTimer);
-      if (typeof code === "string" && this.regionsByCode().has(code)) {
-        this.popup?.remove();
-        this.props.onDrill?.(code);
-      }
-    });
-    map.on("mouseenter", ids.bubble, () => {
-      map.getCanvas().style.cursor = "pointer";
     });
     map.on("dblclick", ids.fill, (event) => {
       const code = event.features?.[0]?.properties?.code;
@@ -403,7 +349,6 @@ export class SourceMapRenderer extends Component<
 
     this.updateMarkers();
     this.schedule({
-      bubbles: previous.drillable !== props.drillable,
       outlines: outlineKey(previous.outlines) !== outlineKey(props.outlines),
       layer:
         previous.layer?.key !== props.layer?.key ||
@@ -462,7 +407,6 @@ export class SourceMapRenderer extends Component<
       map.setStyle(basemapStyle(this.props.basemap), { diff: false });
     }
     if (work.outlines) this.installOutlines();
-    if (work.bubbles) this.updateBubbles();
     if (work.layer) {
       // A new layer keeps the view (zooming in or out changes the layer)
       // unless the camera was asked to move as well.
@@ -583,7 +527,6 @@ export class SourceMapRenderer extends Component<
       this.applyColors();
       this.updateSelection();
       this.installOutlines();
-      this.updateBubbles();
 
       return;
     }
@@ -625,7 +568,6 @@ export class SourceMapRenderer extends Component<
     this.applyColors();
     this.updateSelection();
     this.installOutlines();
-    this.updateBubbles();
   }
 
   // The outlines drawn now, by key, so a change swaps only what differs.
@@ -711,7 +653,6 @@ export class SourceMapRenderer extends Component<
             "text-halo-width": 1.6,
           },
         },
-        map.getLayer(ids.bubble) ? ids.bubble : undefined,
       );
     });
   }
@@ -844,7 +785,6 @@ export class SourceMapRenderer extends Component<
 
     if (!map || !source) return;
     source.setData(this.buildFeatures());
-    this.updateBubbles();
     if (this.props.basemap === "light" && this.isStyleReady) {
       localizeLabels(map, this.props.language);
     }
@@ -860,6 +800,8 @@ export class SourceMapRenderer extends Component<
 
     map.setPaintProperty(ids.fill, "fill-opacity", [
       "case",
+      ["boolean", ["feature-state", "hover"], false],
+      hoverOpacity,
       ["boolean", ["get", "hasData"], false],
       dataOpacity,
       isSatellite ? emptyOpacity / 2 : emptyOpacity,
@@ -874,95 +816,6 @@ export class SourceMapRenderer extends Component<
       "line-color",
       isSatellite ? "#ffffff" : "#0f172a",
     );
-  }
-
-  // Whether a map event happened over a bubble.
-  private isOnBubble(event: MapLayerMouseEvent) {
-    const map = this.map;
-
-    return Boolean(
-      map?.getLayer(ids.bubble) &&
-        map.queryRenderedFeatures(event.point, { layers: [ids.bubble] }).length,
-    );
-  }
-
-  // A bubble at each area with data, larger for more volume; fewer areas
-  // get larger bubbles, so six regions read as big buttons and hundreds of
-  // districts do not cover the map.
-  private bubbleFeatures(): GeoJSON.FeatureCollection {
-    const regions = this.props.drillable ? this.props.regions : [];
-    const pins = this.shapes?.pins;
-    const largest = regions.length <= 10 ? 17 : regions.length <= 100 ? 12 : 9;
-
-    return {
-      type: "FeatureCollection",
-      features: regions.flatMap((region) => {
-        const point = pins?.get(region.code);
-
-        if (!point) return [];
-        const ratio = Math.sqrt(
-          Math.max(region.totalVolumeTon, 0) /
-            Math.max(...regions.map((item) => item.totalVolumeTon), 1),
-        );
-
-        return [
-          {
-            type: "Feature" as const,
-            geometry: { type: "Point" as const, coordinates: point },
-            properties: {
-              code: region.code,
-              radius: largest * (0.65 + 0.35 * ratio),
-              // The magnifier fills a little over half the bubble.
-              iconSize: (largest * (0.65 + 0.35 * ratio) * 1.15) / 16,
-            },
-          },
-        ];
-      }),
-    };
-  }
-
-  // Adds the bubbles over everything else, or swaps in the current ones.
-  private updateBubbles() {
-    const map = this.map;
-
-    if (!map || !this.isStyleReady || !map.getLayer(ids.fill)) return;
-    const data = this.bubbleFeatures();
-    const source = map.getSource<GeoJSONSource>(bubbleSourceId);
-
-    if (source) {
-      source.setData(data);
-
-      return;
-    }
-    map.addSource(bubbleSourceId, { type: "geojson", data });
-    map.addLayer({
-      id: ids.bubble,
-      type: "circle",
-      source: bubbleSourceId,
-      paint: {
-        "circle-radius": ["get", "radius"],
-        "circle-color": bubbleColor,
-        "circle-opacity": 0.92,
-        "circle-stroke-color": "#ffffff",
-        "circle-stroke-width": 1.5,
-      },
-    });
-    // A magnifier on each bubble: drawn here, as a new base map drops
-    // the images added to the one before.
-    if (!map.hasImage(magnifierImageId)) {
-      map.addImage(magnifierImageId, magnifierImage(), { pixelRatio: 4 });
-    }
-    map.addLayer({
-      id: ids.bubblePlus,
-      type: "symbol",
-      source: bubbleSourceId,
-      layout: {
-        "icon-image": magnifierImageId,
-        "icon-size": ["get", "iconSize"],
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true,
-      },
-    });
   }
 
   // Outlines the selected area and puts the pin over it.

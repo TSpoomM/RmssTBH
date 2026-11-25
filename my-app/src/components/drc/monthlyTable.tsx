@@ -110,8 +110,8 @@ export class DrcMonthlyTable extends Component<DrcMonthlyTableProps> {
     const head = "px-3 py-2 text-right font-semibold";
 
     return (
-      <div className="max-h-[340px] overflow-auto rounded-lg border border-separator/70">
-        <table className="w-full min-w-[560px] text-sm">
+      <div className="max-h-[18.8889rem] overflow-auto rounded-lg border border-separator/70">
+        <table className="w-full min-w-[31.1111rem] text-sm">
           <thead className="sticky top-0 bg-surface-secondary text-xs text-muted">
             <tr>
               <th className="px-3 py-2 text-left font-semibold">

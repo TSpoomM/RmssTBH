@@ -94,9 +94,22 @@ th .fsc-label {
   color: var(--danger);
 }
 
+/*
+ * Everything sized in rem (all of Tailwind's sizes) follows the root font
+ * size, so the page scales with the screen's width the way browser zoom
+ * would: 18px at 1920px wide and up, down to 12px (two thirds) at 1280px,
+ * so a laptop at 125–150% display scaling starts at the same layout as a
+ * large monitor. Tablets and phones keep a fixed size.
+ */
 @media (min-width: 768px) {
   html {
-    font-size: 18px;
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: clamp(12px, 0.9375vw, 18px);
   }
 }
 

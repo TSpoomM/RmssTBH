@@ -28,7 +28,7 @@ export class DashboardLoadingView extends Component<{
             <div key={index} className={`${pulse} h-24`} />
           ))}
         </div>
-        <div className={`${pulse} h-[420px]`} />
+        <div className={`${pulse} h-[23.3333rem]`} />
       </div>
     );
   }

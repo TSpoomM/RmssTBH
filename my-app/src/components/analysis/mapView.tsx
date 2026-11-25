@@ -187,9 +187,9 @@ export class AnalysisMapView extends Component<
         </div>
         {compact ? (
           // The notes cut short where they run long; the credit never is.
-          <div className="flex min-w-0 items-baseline justify-between gap-3 text-[11px] leading-4 text-muted">
+          <div className="flex min-w-0 items-baseline justify-between gap-3 text-[0.6111rem] leading-4 text-muted">
             <p className="min-w-0 truncate">{notes.join(" · ")}</p>
-            <p className="shrink-0 text-[10px]">{mapCredit}</p>
+            <p className="shrink-0 text-[0.5556rem]">{mapCredit}</p>
           </div>
         ) : notes.length ? (
           <p className="text-xs text-muted">{notes.join(" · ")}</p>

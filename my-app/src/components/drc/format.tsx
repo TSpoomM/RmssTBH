@@ -25,7 +25,7 @@ export const drcToneClass = (averageDrc: number, overallDrc: number | null) =>
 export class DrcNoData extends Component<{ language: LanguageMode }> {
   render() {
     return (
-      <div className="grid min-h-[200px] place-items-center rounded-md border border-dashed border-separator bg-surface-secondary text-sm font-semibold text-muted">
+      <div className="grid min-h-[11.1111rem] place-items-center rounded-md border border-dashed border-separator bg-surface-secondary text-sm font-semibold text-muted">
         {getDictionary(this.props.language).pages.drc.noData}
       </div>
     );

@@ -27,7 +27,7 @@ export function AppShell({
     <div className="relative flex min-h-screen flex-col lg:flex-row">
       <Sidebar initialLanguage={initialLanguage} />
       <main className="flex min-w-0 flex-1">
-        <div className="mx-auto flex w-full max-w-[1600px] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[88.8889rem] px-4 sm:px-6 lg:px-8">
           {children}
         </div>
       </main>

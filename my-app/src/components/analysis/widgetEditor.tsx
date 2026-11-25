@@ -574,7 +574,7 @@ export class AnalysisWidgetEditor extends Component<
       <div className="flex flex-col gap-2 rounded-xl border border-separator/70 bg-surface-secondary/40 p-3">
         <div className="min-w-0">
           <p className="text-xs font-bold text-foreground">{b.period}</p>
-          <p className="text-[11px] text-muted">{b.periodHint}</p>
+          <p className="text-[0.6111rem] text-muted">{b.periodHint}</p>
         </div>
         <SegmentedControl
           aria-label={b.period}
@@ -1152,7 +1152,7 @@ export class AnalysisWidgetEditor extends Component<
           )}
         >
           {preview.status === "error" ? (
-            <p className="grid min-h-[260px] place-items-center text-sm font-semibold text-danger">
+            <p className="grid min-h-[14.4444rem] place-items-center text-sm font-semibold text-danger">
               {b.previewError}
             </p>
           ) : preview.dataset ? (
@@ -1167,7 +1167,7 @@ export class AnalysisWidgetEditor extends Component<
               />
             </div>
           ) : (
-            <p className="grid min-h-[260px] place-items-center text-sm text-muted">
+            <p className="grid min-h-[14.4444rem] place-items-center text-sm text-muted">
               {b.previewLoading}
             </p>
           )}

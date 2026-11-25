@@ -126,7 +126,7 @@ class SheetChart extends PureComponent<SheetChartProps> {
         key={`${width}x${height}`}
         className="pointer-events-none flex h-full flex-col gap-1 px-2 pt-1.5 pb-1"
       >
-        <p className="truncate text-center text-[12px] font-bold text-[#404040]">
+        <p className="truncate text-center text-[0.6667rem] font-bold text-[#404040]">
           {getWidgetTitle(widget, metric, language)}
         </p>
         <div className="min-h-0 flex-1">
@@ -321,8 +321,8 @@ export class AnalysisSheetEditor extends Component<
     const rows = Array.from({ length: shape.rows }, (_, index) => index);
 
     return (
-      <div className="pointer-events-none text-[11px] leading-[20px] text-[#404040]">
-        <p className="truncate text-[13px] font-bold text-[#153C2C]">
+      <div className="pointer-events-none text-[0.6111rem] leading-[1.1111rem] text-[#404040]">
+        <p className="truncate text-[0.7222rem] font-bold text-[#153C2C]">
           {metric ? getWidgetTitle(widget, metric, language) : ""}
         </p>
         {Array.from({ length: Math.max(notes, 0) }, (_, index) => (
@@ -363,7 +363,7 @@ export class AnalysisSheetEditor extends Component<
             ))}
           </>
         ) : (
-          <p className="h-5 truncate text-[10px] text-[#6B6B6B] italic">
+          <p className="h-5 truncate text-[0.5556rem] text-[#6B6B6B] italic">
             {getDictionary(language).analysis.chartView.noData}
           </p>
         )}
@@ -495,7 +495,7 @@ export class AnalysisSheetEditor extends Component<
     const gridWidth = edges[edges.length - 1];
 
     return (
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-3">
+      <div className="mx-auto flex w-full max-w-[71.1111rem] flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted">{t.hint}</p>
           <Button
@@ -529,7 +529,7 @@ export class AnalysisSheetEditor extends Component<
                 }}
               >
                 <div
-                  className="sticky top-0 grid border-b border-[#D4D4D4] bg-[#F3F3F3] text-[10px] text-[#666] place-items-center"
+                  className="sticky top-0 grid border-b border-[#D4D4D4] bg-[#F3F3F3] text-[0.5556rem] text-[#666] place-items-center"
                   style={{ height: headerHeight }}
                 >
                   {columnLetter(index + 1)}
@@ -546,7 +546,7 @@ export class AnalysisSheetEditor extends Component<
             />
             {/* Row numbers. */}
             <div
-              className="sticky left-0 z-30 border-r border-[#D4D4D4] bg-[#F3F3F3] text-[10px] text-[#666]"
+              className="sticky left-0 z-30 border-r border-[#D4D4D4] bg-[#F3F3F3] text-[0.5556rem] text-[#666]"
               style={{
                 width: gutterWidth,
                 height: headerHeight + rowCount * rowPixels,
@@ -565,16 +565,16 @@ export class AnalysisSheetEditor extends Component<
             </div>
             {/* The title and the filter, as the export writes them. */}
             <div
-              className="pointer-events-none absolute leading-[20px] whitespace-nowrap"
+              className="pointer-events-none absolute leading-[1.1111rem] whitespace-nowrap"
               style={{ left: gutterWidth + 4, top: headerHeight }}
             >
-              <p className="h-5 text-[16px] font-bold text-[#153C2C]">
+              <p className="h-5 text-[0.8889rem] font-bold text-[#153C2C]">
                 {canvasTitle(canvas.texts) || excel.analysis.title}
               </p>
-              <p className="h-5 text-[11px] text-[#6B6B6B] italic">
+              <p className="h-5 text-[0.6111rem] text-[#6B6B6B] italic">
                 {excel.filter("…")}
               </p>
-              <p className="h-5 text-[11px] text-[#6B6B6B] italic">
+              <p className="h-5 text-[0.6111rem] text-[#6B6B6B] italic">
                 {excel.generatedAt("…")}
               </p>
             </div>

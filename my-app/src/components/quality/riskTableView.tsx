@@ -67,7 +67,7 @@ export class QualityRiskTableView extends Component<{
       label,
       sortValue: (row) => row[key],
       cellClassName: "font-bold text-[var(--table-header)]",
-      headerClassName: mode === "vendor" ? "w-[320px]" : undefined,
+      headerClassName: mode === "vendor" ? "w-[17.7778rem]" : undefined,
       render: (row) => (
         <>
           <span className={clsx("block", key === "vendorName" && "truncate")}>

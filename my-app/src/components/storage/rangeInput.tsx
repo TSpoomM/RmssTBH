@@ -100,7 +100,7 @@ export class RangeInput extends Component<RangeInputProps> {
 
     return (
       <label className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[11px] font-semibold text-muted">{caption}</span>
+        <span className="text-[0.6111rem] font-semibold text-muted">{caption}</span>
         <span className="flex h-9 items-center overflow-hidden rounded-lg border border-separator bg-field-background transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
           <span
             aria-hidden
@@ -187,7 +187,7 @@ export class RangeInput extends Component<RangeInputProps> {
           )}
           <span
             className={clsx(
-              "min-w-0 truncate text-right text-[11px] font-semibold",
+              "min-w-0 truncate text-right text-[0.6111rem] font-semibold",
               !summary
                 ? "text-muted/70"
                 : summary.hasTolerance

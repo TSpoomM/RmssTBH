@@ -61,13 +61,13 @@ type SourceMapFrameProps = {
   onSelect: (code: string) => void;
   onDrill: (code: string) => void;
   onDrillUp: () => void;
-  /** Bubbles to click into each area. */
-  drillable: boolean;
   onShowCountry: () => void;
 };
 
-// The map's height; the details beside it fill the same height.
-const mapHeight = 680;
+// The map's height (680px at the full 18px root size), in rem so it scales
+// with the screen like the rest of the page; the details beside it fill
+// the same height.
+const mapHeight = "37.7778rem";
 
 /**
  * The map, framed in the accent colour while zoomed to an area, with a badge
@@ -90,7 +90,6 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
       >
         <SourceMapRenderer
           basemap={this.props.basemap}
-          drillable={this.props.drillable}
           failed={this.props.failed}
           focus={content.focus}
           height={mapHeight}

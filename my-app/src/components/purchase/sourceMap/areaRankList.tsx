@@ -115,7 +115,7 @@ export class AreaRankList extends Component<AreaRankListProps> {
     return (
       <ol
         ref={listRef}
-        className="-mx-1 flex max-h-[420px] min-w-0 flex-col gap-1 overflow-y-auto px-1 xl:max-h-none xl:min-h-0 xl:flex-1"
+        className="-mx-1 flex max-h-[23.3333rem] min-w-0 flex-col gap-1 overflow-y-auto px-1 xl:max-h-none xl:min-h-0 xl:flex-1"
       >
         {items.map((item, index) => (
           <li key={item.key}>

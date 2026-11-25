@@ -19,13 +19,9 @@ export const volumeColors = [
   // "#f97316",
 ];
 export const emptyColor = "#94a3b8";
-export const hoverColor = "#fde68a";
 // The map pin over the selected area, red so it stands out from the
 // blue-to-orange volume colours.
 export const pinColor = "#dc2626";
-// The bubbles to click to see what lies within an area: orange, apart from
-// the blue areas under them.
-export const bubbleColor = "#ea580c";
 // Each region's top province: amber, apart from the red selected pin.
 export const topPinColor = "#d97706";
 
@@ -33,6 +29,8 @@ export const topPinColor = "#d97706";
 // those without only faintly, so the base map shows through.
 export const dataOpacity = 0.75;
 export const emptyOpacity = 0.18;
+// The area under the pointer: its own colour, nearly opaque.
+export const hoverOpacity = 0.99;
 
 // Finer areas get fainter borders, so thousands of subdistricts do not wash
 // the map out in white.

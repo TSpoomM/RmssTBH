@@ -301,13 +301,13 @@ export class AnalysisWidgetCard extends Component<AnalysisWidgetCardProps> {
         ) : isPending ? (
           <div
             aria-label={t.loading}
-            className="grid min-h-[220px] place-items-center rounded-xl border border-separator bg-surface-secondary text-sm text-muted"
+            className="grid min-h-[12.2222rem] place-items-center rounded-xl border border-separator bg-surface-secondary text-sm text-muted"
             role="status"
           >
             {t.loading}
           </div>
         ) : (
-          <div className="grid min-h-[220px] place-items-center rounded-xl border border-dashed border-danger/60 text-sm font-semibold text-danger">
+          <div className="grid min-h-[12.2222rem] place-items-center rounded-xl border border-dashed border-danger/60 text-sm font-semibold text-danger">
             {t.loadFailed}
           </div>
         )}

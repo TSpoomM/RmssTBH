@@ -106,7 +106,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     const t = getDictionary(this.props.language).analysis.chartView;
 
     return (
-      <div className="grid min-h-[220px] place-items-center rounded-xl border border-dashed border-separator text-sm font-semibold text-muted">
+      <div className="grid min-h-[12.2222rem] place-items-center rounded-xl border border-dashed border-separator text-sm font-semibold text-muted">
         {t.noData}
       </div>
     );
@@ -118,7 +118,7 @@ export class AnalysisChartView extends Component<AnalysisChartViewProps> {
     const unit = getMetricUnitText(metric.unit, language);
 
     return (
-      <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-xl border border-separator/70 bg-surface-secondary/50 px-4 py-8">
+      <div className="flex min-h-[10rem] flex-col items-center justify-center gap-2 rounded-xl border border-separator/70 bg-surface-secondary/50 px-4 py-8">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
           {getSummaryLabel(widget, metric, dataset, language)}
         </p>

@@ -9,7 +9,7 @@ import type { LanguageMode } from "@/src/lib/navigation";
 import { Component, createRef, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
-import { SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronUp, SlidersHorizontal, X } from "lucide-react";
 
 import { FilterFields } from "@/src/components/dashboard/filterFields";
 import {
@@ -42,9 +42,13 @@ type FilterShellComponentProps = DashboardFilterShellProps & {
 
 type FilterShellComponentState = {
   isAwayFromTop: boolean;
+  /** The panel at the top folded to its header; kept between visits. */
+  isCollapsed: boolean;
   isOverlayOpen: boolean;
   filter: DashboardFilter;
 };
+
+const collapsedStorageKey = "rmss-filter-collapsed";
 
 const filterKeys: (keyof DashboardFilter)[] = [
   "factoryCodes",
@@ -73,6 +77,7 @@ class FilterShellComponent extends Component<
 
   state: FilterShellComponentState = {
     isAwayFromTop: false,
+    isCollapsed: false,
     isOverlayOpen: false,
     filter: this.props.filter,
   };
@@ -82,6 +87,13 @@ class FilterShellComponent extends Component<
     window.addEventListener("resize", this.handleScroll);
     window.addEventListener("keydown", this.handleKeyDown);
     this.handleScroll();
+    try {
+      if (window.localStorage.getItem(collapsedStorageKey) === "1") {
+        this.setState({ isCollapsed: true });
+      }
+    } catch {
+      // Storage can be unavailable (private mode); default to expanded.
+    }
   }
 
   componentWillUnmount() {
@@ -112,6 +124,22 @@ class FilterShellComponent extends Component<
     if (event.key === "Escape" && this.state.isOverlayOpen) {
       this.setState({ isOverlayOpen: false });
     }
+  };
+
+  private toggleCollapsed = () => {
+    this.setState(
+      (state) => ({ isCollapsed: !state.isCollapsed }),
+      () => {
+        try {
+          window.localStorage.setItem(
+            collapsedStorageKey,
+            this.state.isCollapsed ? "1" : "0",
+          );
+        } catch {
+          // Ignore storage failures; the toggle still works for this visit.
+        }
+      },
+    );
   };
 
   private toggleOverlay = () => {
@@ -168,6 +196,8 @@ class FilterShellComponent extends Component<
     const { filter } = this.state;
     const t = this.getDictionary();
     const activeCount = FilterShellComponent.countActiveFilters(filter);
+    // The floating panel (opened after scrolling down) is always whole.
+    const isCollapsed = !isFloating && this.state.isCollapsed;
 
     return (
       <section
@@ -175,20 +205,42 @@ class FilterShellComponent extends Component<
         aria-hidden={!isFloating && this.state.isAwayFromTop ? true : undefined}
         aria-label={t.header.title}
         className={clsx(
-          "relative flex min-w-0 flex-col gap-4 rounded-2xl border border-accent/30 bg-surface p-3 shadow-[0_8px_24px_rgba(15,36,23,0.12)] sm:p-5",
+          "relative flex min-w-0 flex-col gap-4 rounded-2xl border border-accent/30 bg-surface shadow-[0_8px_24px_rgba(15,36,23,0.12)]",
+          isCollapsed ? "p-3 sm:px-5" : "p-3 sm:p-5",
           isFloating
             ? "max-h-[calc(100dvh-5rem)] w-full overflow-y-auto"
             : "w-full",
         )}
         inert={!isFloating && this.state.isAwayFromTop}
       >
-        <div className="flex items-start justify-between gap-2">
-          <FilterHeader
-            activeCount={activeCount}
-            isResetDisabled={activeCount === 0}
-            t={t}
-            onReset={this.handleReset}
-          />
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <FilterHeader
+              activeCount={activeCount}
+              isResetDisabled={activeCount === 0}
+              t={t}
+              onReset={this.handleReset}
+            />
+          </div>
+          {isFloating ? null : (
+            <Button.Native
+              aria-expanded={!isCollapsed}
+              aria-label={isCollapsed ? t.header.expand : t.header.collapse}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-separator px-3 text-sm font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
+              title={isCollapsed ? t.header.expand : t.header.collapse}
+              type="button"
+              onClick={this.toggleCollapsed}
+            >
+              {isCollapsed ? (
+                <ChevronDown size={16} />
+              ) : (
+                <ChevronUp size={16} />
+              )}
+              <span className="hidden sm:inline">
+                {isCollapsed ? t.header.expand : t.header.collapse}
+              </span>
+            </Button.Native>
+          )}
           {isFloating ? (
             <Button.Native
               aria-label={language === "th" ? "ปิดตัวกรอง" : "Close filters"}
@@ -201,13 +253,15 @@ class FilterShellComponent extends Component<
           ) : null}
         </div>
 
-        <FilterFields
-          filter={filter}
-          language={language}
-          options={options}
-          t={t}
-          onChange={this.update}
-        />
+        {isCollapsed ? null : (
+          <FilterFields
+            filter={filter}
+            language={language}
+            options={options}
+            t={t}
+            onChange={this.update}
+          />
+        )}
 
         {isPending ? <FilterProgressBar /> : null}
       </section>
@@ -234,7 +288,7 @@ class FilterShellComponent extends Component<
           >
             <SlidersHorizontal size={20} />
             {activeCount > 0 ? (
-              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-accent-foreground">
+              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[0.6111rem] font-bold text-accent-foreground">
                 {activeCount}
               </span>
             ) : null}

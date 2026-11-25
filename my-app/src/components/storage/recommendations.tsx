@@ -69,7 +69,7 @@ export class StorageRecommendations extends Component<StorageRecommendationsProp
         {check.priority ? (
           <span
             className={clsx(
-              "grid size-4 place-items-center rounded-full text-[10px] font-bold text-white",
+              "grid size-4 place-items-center rounded-full text-[0.5556rem] font-bold text-white",
               isMet ? "bg-success" : "bg-danger",
             )}
             title={t.priority(check.priority)}

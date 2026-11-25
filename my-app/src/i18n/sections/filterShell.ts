@@ -8,6 +8,8 @@ const th = {
       noFilter:
         "แสดงข้อมูลทั้งหมด เลือกตัวกรองแล้วกด “ตกลง” เพื่อโหลดทุกกราฟในหน้านี้",
       reset: "ล้างตัวกรอง",
+      collapse: "ย่อตัวกรอง",
+      expand: "ขยายตัวกรอง",
     },
     factoryLabel: "โรงงาน",
     allFactories: "ทุกโรงงาน",
@@ -57,6 +59,8 @@ const en: typeof th = {
       noFilter:
         "Showing all data. Pick filters and press “Apply” to load every chart on this page.",
       reset: "Reset filters",
+      collapse: "Collapse filters",
+      expand: "Expand filters",
     },
     factoryLabel: "Factory",
     allFactories: "All factories",
