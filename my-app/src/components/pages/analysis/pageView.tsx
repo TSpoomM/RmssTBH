@@ -18,6 +18,8 @@ type AnalysisPageViewProps = AnalysisSavedViewActions & {
   items: AnalysisWidgetView[];
   language: LanguageMode;
   savedViews: AnalysisViewModel[];
+  /** Admins and above make and change shared templates. */
+  canManageShared: boolean;
 };
 
 export class AnalysisPageView extends Component<AnalysisPageViewProps> {
@@ -28,6 +30,7 @@ export class AnalysisPageView extends Component<AnalysisPageViewProps> {
       items,
       language,
       savedViews,
+      canManageShared,
       saveView,
       updateView,
     } = this.props;
@@ -36,6 +39,7 @@ export class AnalysisPageView extends Component<AnalysisPageViewProps> {
       <>
         <PageHeader language={language} pageKey="analysis" />
         <AnalysisWorkspace
+          canManageShared={canManageShared}
           choices={choices}
           deleteView={deleteView}
           items={items}

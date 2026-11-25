@@ -16,6 +16,7 @@ import { Globe, MapPin } from "lucide-react";
 import { KpiTile } from "@/src/components/layout/kpiTile";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { integerFormatter, percentFormatter } from "@/src/lib/formatters";
+import { Button } from "@/src/components/ui/button";
 
 const share = (volume: number, of: number) =>
   percentFormatter.format(of > 0 ? (volume / of) * 100 : 0);
@@ -96,14 +97,14 @@ export class AreaSummary extends Component<AreaSummaryProps> {
         <SummaryHeader
           action={
             province ? (
-              <button
+              <Button.Native
                 className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-separator px-2.5 text-xs font-bold text-muted transition-colors hover:bg-accent-soft hover:text-accent"
                 type="button"
                 onClick={this.props.onShowCountry}
               >
                 <Globe size={14} strokeWidth={2.3} />
                 {t.mapCountryBack}
-              </button>
+              </Button.Native>
             ) : undefined
           }
           eyebrow={

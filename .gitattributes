@@ -1,1 +1,5 @@
+# Text files are stored and checked out with LF on every OS (Prettier
+# expects LF too; see my-app/.prettierrc.json).
+* text=auto eol=lf
+
 my-app/data/geo/*.geojson filter=lfs diff=lfs merge=lfs -text

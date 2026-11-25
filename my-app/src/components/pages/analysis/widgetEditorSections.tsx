@@ -25,6 +25,7 @@ import { Select } from "@/src/components/ui/select";
 import { SearchSelect } from "@/src/components/pages/analysis/searchSelect";
 import {
   analysisLimitOptions,
+  analysisSpanOptions,
   getMetricSplits,
   maxAnalysisTitleLength,
 } from "@/src/core/domain/analysis/widgets";
@@ -236,6 +237,54 @@ export class DisplaySection extends Component<DisplaySectionProps> {
             </Checkbox>
           </div>
         ) : null}
+      </EditorSection>
+    );
+  }
+}
+
+type LayoutSectionProps = {
+  language: LanguageMode;
+  widget: AnalysisWidgetModel;
+  onSpan: (span: AnalysisWidgetModel["span"]) => void;
+  onSettings: (settings: Partial<AnalysisWidgetSettings>) => void;
+};
+
+/** How much of the page a chart takes: its width and height. */
+export class LayoutSection extends Component<LayoutSectionProps> {
+  render() {
+    const { language, widget, onSpan, onSettings } = this.props;
+    const t = getDictionary(language).analysis;
+
+    return (
+      <EditorSection title={t.editor.layoutSection}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <EditorSelect
+            label={t.editor.width}
+            language={language}
+            options={analysisSpanOptions.map((span) => ({
+              id: String(span),
+              label: t.spans[span],
+            }))}
+            selectedKey={String(widget.span)}
+            onChange={(value) =>
+              onSpan(Number(value) as AnalysisWidgetModel["span"])
+            }
+          />
+          <EditorSelect
+            label={t.editor.height}
+            language={language}
+            options={(["sm", "md", "lg"] as const).map((id) => ({
+              id,
+              label: t.heights[id],
+            }))}
+            selectedKey={widget.settings.height}
+            onChange={(value) =>
+              onSettings({
+                height: value as AnalysisWidgetSettings["height"],
+              })
+            }
+          />
+        </div>
       </EditorSection>
     );
   }

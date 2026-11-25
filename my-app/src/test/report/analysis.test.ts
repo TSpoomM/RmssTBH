@@ -54,7 +54,7 @@ const items: AnalysisWidgetView[] = [
 const build = () =>
   buildAnalysisWorkbook(
     items,
-    createReportContext({}, "th", new Map(), false),
+    createReportContext({}, "th", new Map()),
     new Map(),
   );
 
@@ -105,7 +105,7 @@ describe("analysis Excel export", () => {
 });
 
 describe("analysis Excel export laid out on the sheet", () => {
-  const context = () => createReportContext({}, "th", new Map(), false);
+  const context = () => createReportContext({}, "th", new Map());
 
   it("writes each table where its block is, so the preview matches", () => {
     const { workbook, charts } = build();

@@ -48,13 +48,17 @@ const isoDate = (value: Date | string | null) =>
   new Date(value ?? Date.now()).toISOString();
 
 /*
- * Who may save over, rename or delete a template: its maker (`created_by`,
- * the user's fs_id), or anyone for a shared one saved before sign-in
- * existed (no maker yet). Never a built-in. `?` is the user, twice.
+ * Who may save over, rename or delete a template: a personal one, its maker
+ * (`created_by`, the user's fs_id; or its owner, for one saved before
+ * sign-in existed); a shared one, including the reports that started as
+ * built-ins, only admins and above (`canManageShared`). `?` is the user,
+ * twice.
  */
-const editableBy = `
-  \`template_key\` IS NULL
-  AND (\`created_by\` = ? OR (\`created_by\` = '' AND (\`scope\` = 'shared' OR \`owner\` = ?)))
+const editableBy = (canManageShared: boolean) => `
+  ((\`scope\` = 'personal'
+    AND (\`created_by\` = ? OR (\`created_by\` = '' AND \`owner\` = ?)))${
+      canManageShared ? " OR `scope` = 'shared'" : ""
+    })
 `;
 
 /** Who saves or deletes a template: the signed-in user. */
@@ -88,17 +92,26 @@ const lockEditable = async (
   connection: PoolConnection,
   id: number,
   user: string,
+  canManageShared: boolean,
 ) => {
-  const [rows] = await connection.query<ViewSnapshot[]>(
+  const [rows] = await connection.query<
+    (ViewSnapshot & { createdBy: string; templateKey: string | null })[]
+  >(
     `
-      SELECT \`name\`, \`scope\`, \`query\` FROM \`${analysisViewTableName}\`
-      WHERE \`id\` = ? AND ${editableBy}
+      SELECT \`name\`, \`scope\`, \`query\`, \`created_by\` AS createdBy,
+        \`template_key\` AS templateKey
+      FROM \`${analysisViewTableName}\`
+      WHERE \`id\` = ? AND ${editableBy(canManageShared)}
       FOR UPDATE
     `,
     [id, user, user],
   );
+  const row = rows[0];
 
-  return rows[0] ?? null;
+  if (!row) return null;
+  const { createdBy, templateKey, ...view } = row;
+
+  return { view: view as ViewSnapshot, createdBy, templateKey };
 };
 
 // One version in the template's history: as it became, and for a change,
@@ -151,13 +164,14 @@ export class AnalysisViewService {
   async listOrNone(
     user: string | null,
     language: LanguageMode,
+    canManageShared = false,
   ): Promise<AnalysisViewModel[]> {
     try {
-      return await this.list(user, language);
+      return await this.list(user, language, canManageShared);
     } catch (error) {
       console.error("loading saved analysis views failed", error);
 
-      return this.merge([], user, language);
+      return this.merge([], user, language, canManageShared);
     }
   }
 
@@ -165,6 +179,7 @@ export class AnalysisViewService {
   async list(
     user: string | null,
     language: LanguageMode,
+    canManageShared = false,
   ): Promise<AnalysisViewModel[]> {
     // The maker's name from the employee list, else their username.
     const [rows] = await dbPool.query<AnalysisViewRow[]>(
@@ -187,13 +202,14 @@ export class AnalysisViewService {
       [user ?? ""],
     );
 
-    return this.merge(rows, user, language);
+    return this.merge(rows, user, language, canManageShared);
   }
 
   private merge(
     rows: AnalysisViewRow[],
     user: string | null,
     language: LanguageMode,
+    canManageShared: boolean,
   ): AnalysisViewModel[] {
     const toView = (row: AnalysisViewRow): AnalysisViewModel => ({
       id: Number(row.id),
@@ -205,10 +221,10 @@ export class AnalysisViewService {
       isMine: !!user && row.createdBy === user,
       canEdit:
         !!user &&
-        !row.templateKey &&
-        (row.createdBy === user ||
-          (row.createdBy === "" &&
-            (row.scope === "shared" || row.owner === user))),
+        (row.scope === "shared"
+          ? canManageShared
+          : row.createdBy === user ||
+            (row.createdBy === "" && row.owner === user)),
       updatedAt: isoDate(row.updatedAt),
     });
     const builtIns = analysisReportTemplates.flatMap((template, index) => {
@@ -276,15 +292,31 @@ export class AnalysisViewService {
    */
   async update(
     id: number,
-    input: AnalysisViewInput,
+    changes: AnalysisViewInput,
     actor: ViewActor,
+    canManageShared = false,
   ): Promise<boolean> {
     if (id <= 0) return false;
 
     return inTransaction(async (connection) => {
-      const before = await lockEditable(connection, id, actor.fsId);
+      const locked = await lockEditable(
+        connection,
+        id,
+        actor.fsId,
+        canManageShared,
+      );
 
-      if (!before) return false;
+      if (!locked) return false;
+      const before = locked.view;
+      // An admin changing someone else's shared template keeps it shared:
+      // made personal, it would become the admin's own. A report that
+      // started as a built-in stays shared: everyone has it.
+      const input: AnalysisViewInput =
+        locked.templateKey ||
+        (locked.createdBy && locked.createdBy !== actor.fsId)
+          ? { ...changes, scope: "shared" }
+          : changes;
+
       await connection.query(
         `
           UPDATE \`${analysisViewTableName}\`
@@ -319,15 +351,30 @@ export class AnalysisViewService {
    * Deletes a template; false when `actor` may not (see `update`). Its
    * history keeps it as it was.
    */
-  async delete(id: number, actor: ViewActor): Promise<boolean> {
+  async delete(
+    id: number,
+    actor: ViewActor,
+    canManageShared = false,
+  ): Promise<boolean> {
     if (id <= 0) return false;
 
     return inTransaction(async (connection) => {
-      const before = await lockEditable(connection, id, actor.fsId);
+      const locked = await lockEditable(
+        connection,
+        id,
+        actor.fsId,
+        canManageShared,
+      );
 
-      if (!before) return false;
+      if (!locked) return false;
+      const before = locked.view;
+
+      // A report that started as a built-in is hidden, not deleted: without
+      // its row the built-in would show again.
       await connection.query(
-        `DELETE FROM \`${analysisViewTableName}\` WHERE \`id\` = ?`,
+        locked.templateKey
+          ? `UPDATE \`${analysisViewTableName}\` SET \`hidden\` = 1 WHERE \`id\` = ?`
+          : `DELETE FROM \`${analysisViewTableName}\` WHERE \`id\` = ?`,
         [id],
       );
       await writeHistory(connection, id, "delete", before, actor);

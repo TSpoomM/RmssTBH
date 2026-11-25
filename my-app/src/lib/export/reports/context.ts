@@ -5,9 +5,7 @@ import { getDictionary } from "@/src/i18n/dictionary";
 import { decodeAreaPath } from "@/src/lib/dashboard/areas";
 import { thaiRegionLabel } from "@/src/core/domain/areas/regions";
 
-export type ReportText = ReturnType<
-  typeof getDictionary
->["pages"]["reports"]["excel"];
+export type ReportText = ReturnType<typeof getDictionary>["exports"]["excel"];
 
 /** What every report builder gets besides its data. */
 export type ReportContext = {
@@ -30,7 +28,6 @@ export const describeFilter = (
   text: ReportText,
   language: LanguageMode,
   factoryLabels: Map<string, string>,
-  ignoreDates: boolean,
 ) => {
   const labels = text.filterLabels;
   const parts: string[] = [];
@@ -61,8 +58,7 @@ export const describeFilter = (
       (value) => decodeAreaPath(value, 3)?.join(" / ") ?? value,
     ),
   );
-  if (ignoreDates) parts.push(`${labels.dates}: ${text.allYearsNote}`);
-  else if (filter.fromDate || filter.toDate)
+  if (filter.fromDate || filter.toDate)
     parts.push(
       `${labels.dates}: ${filter.fromDate ?? "…"} – ${filter.toDate ?? "…"}`,
     );
@@ -74,17 +70,14 @@ export const createReportContext = (
   filter: DashboardFilter,
   language: LanguageMode,
   factoryLabels: Map<string, string>,
-  ignoreDates: boolean,
 ): ReportContext => {
-  const text = getDictionary(language).pages.reports.excel;
+  const text = getDictionary(language).exports.excel;
 
   return {
     language,
     text,
     notes: [
-      text.filter(
-        describeFilter(filter, text, language, factoryLabels, ignoreDates),
-      ),
+      text.filter(describeFilter(filter, text, language, factoryLabels)),
       text.generatedAt(dateTime(language)),
     ],
   };

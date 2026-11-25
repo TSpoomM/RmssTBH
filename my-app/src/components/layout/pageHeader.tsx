@@ -1,6 +1,7 @@
 "use client";
 
 import type { LanguageMode } from "@/src/lib/navigation";
+import type { PageKey } from "@/src/core/models/pages";
 
 import { Component } from "react";
 
@@ -8,7 +9,7 @@ import { getDictionary } from "@/src/i18n/dictionary";
 
 type PageHeaderProps = {
   language: LanguageMode;
-  pageKey: keyof ReturnType<typeof getDictionary>["pages"];
+  pageKey: PageKey;
 };
 
 export class PageHeader extends Component<PageHeaderProps> {

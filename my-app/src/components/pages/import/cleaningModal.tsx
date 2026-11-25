@@ -11,7 +11,6 @@ import { Component, createRef } from "react";
 import {
   CheckCircle2,
   ChevronRight,
-  CircleAlert,
   Eraser,
   LoaderCircle,
   TriangleAlert,
@@ -20,6 +19,7 @@ import {
 import { DataCleaningGroups } from "@/src/components/pages/import/cleaningGroups";
 import { Button } from "@/src/components/ui/button";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { Toast } from "@/src/components/ui/toast";
 
 type DataCleaningModalProps = {
   actions: Pick<
@@ -69,6 +69,7 @@ export class DataCleaningModal extends Component<
     this.dialogRef.current?.showModal();
     void this.props.actions.getDataCleaningPreview().then((result) => {
       if (!this.mounted) return;
+      if (!result.ok) this.toastError(result.error);
       this.setState({
         status: result.ok
           ? { phase: "ready", preview: result.preview }
@@ -122,12 +123,30 @@ export class DataCleaningModal extends Component<
     const result = await this.props.actions.cleanCancelledLines();
 
     if (!this.mounted) return;
+    if (result.ok) {
+      Toast.alert({
+        status: "success",
+        title: getDictionary(this.props.language).pages.import.cleaning.done(
+          this.format(result.count),
+        ),
+      });
+    } else {
+      this.toastError(result.error);
+    }
     this.setState({
       status: result.ok
         ? { phase: "done", count: result.count }
         : { phase: "error", error: result.error, preview },
     });
   };
+
+  private toastError(error: string) {
+    Toast.alert({
+      status: "danger",
+      title: getDictionary(this.props.language).pages.import.cleaning.failed,
+      description: error,
+    });
+  }
 
   private close = () => {
     const { status } = this.state;
@@ -232,7 +251,7 @@ export class DataCleaningModal extends Component<
       <nav aria-label={t.batches} className="flex flex-col gap-2">
         <h3 className="text-sm font-bold">{t.batches}</h3>
         {sections.map(({ kind, title, help, count }) => (
-          <button
+          <Button.Native
             key={kind}
             aria-current={kind === selectedKind ? "true" : undefined}
             className="flex items-center gap-3 rounded-xl border border-separator/70 px-4 py-3 text-left hover:bg-surface-secondary aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft"
@@ -247,7 +266,7 @@ export class DataCleaningModal extends Component<
               {t.groups(this.format(count))}
             </span>
             <ChevronRight className="shrink-0 text-muted" size={16} />
-          </button>
+          </Button.Native>
         ))}
       </nav>
     );
@@ -265,21 +284,6 @@ export class DataCleaningModal extends Component<
             <p className="flex items-center gap-2 font-semibold" role="status">
               <LoaderCircle className="animate-spin text-accent" size={18} />
               {t.cleaning}
-            </p>
-          ) : null}
-          {status.phase === "done" ? (
-            <p className="flex items-center gap-2 font-semibold" role="status">
-              <CheckCircle2 className="text-success" size={18} />
-              {t.done(this.format(status.count))}
-            </p>
-          ) : null}
-          {status.phase === "error" ? (
-            <p
-              className="flex items-start gap-2 break-words text-danger"
-              role="alert"
-            >
-              <CircleAlert className="mt-0.5 shrink-0" size={18} />
-              {t.failed}: {status.error}
             </p>
           ) : null}
           {status.phase === "ready" && removable > 0 ? (

@@ -10,7 +10,6 @@ import type {
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, type ReactNode } from "react";
-import { Modal } from "@heroui/react";
 import { Factory, Lock, MapPin, Sprout, Warehouse, X } from "lucide-react";
 
 import { KpiTile } from "@/src/components/layout/kpiTile";
@@ -22,6 +21,7 @@ import {
   describeStorageLimit,
   storageQualityLabels,
 } from "@/src/core/domain/storage/quality";
+import { Modal } from "@/src/components/ui/modal";
 
 type StorageLocationModalProps = {
   /** The qualities shown, %DRC first. */

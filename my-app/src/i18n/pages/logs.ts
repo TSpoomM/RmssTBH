@@ -10,10 +10,13 @@ const th = {
   filters: {
     user: "ผู้ใช้",
     allUsers: "ทุกคน",
+    searchUser: "ค้นหาชื่อหรือรหัสพนักงาน",
+    noUser: "ไม่พบผู้ใช้",
     action: "ประเภท",
     allActions: "ทุกประเภท",
     from: "ตั้งแต่วันที่",
     to: "ถึงวันที่",
+    anyDate: "ไม่ระบุ",
     search: "ค้นหา",
     searchPlaceholder: "ชื่อปุ่ม หน้า ชื่อ template หรือชื่อผู้ใช้",
     apply: "กรอง",
@@ -43,6 +46,7 @@ const th = {
     "import.clean": "ล้างข้อมูลที่ยกเลิก",
     "storage.save": "บันทึกเกรดลูกค้า",
     "storage.delete": "ลบเกรดลูกค้า",
+    "role.update": "เปลี่ยนสิทธิ์ผู้ใช้",
   },
   detail: {
     clicked: (label: string) => `“${label}”`,
@@ -64,8 +68,7 @@ const th = {
     created: (charts: number, scope: string) =>
       `กราฟ ${charts} รายการ · ${scope}`,
     deleted: (charts: number) => `ลบตอนมีกราฟ ${charts} รายการ`,
-    renamed: (from: string, to: string) =>
-      `เปลี่ยนชื่อ “${from}” → “${to}”`,
+    renamed: (from: string, to: string) => `เปลี่ยนชื่อ “${from}” → “${to}”`,
     rescoped: (from: string, to: string) => `เปลี่ยนจาก${from} → ${to}`,
     charts: (from: number, to: number) => `กราฟ ${from} → ${to} รายการ`,
     edited: "แก้ไขกราฟ ตัวกรอง หรือหน้า",
@@ -98,10 +101,13 @@ const en: typeof th = {
   filters: {
     user: "User",
     allUsers: "Everyone",
+    searchUser: "Search name or employee id",
+    noUser: "No matching user",
     action: "Type",
     allActions: "All types",
     from: "From",
     to: "To",
+    anyDate: "Any date",
     search: "Search",
     searchPlaceholder: "Button, page, template or user name",
     apply: "Filter",
@@ -131,6 +137,7 @@ const en: typeof th = {
     "import.clean": "Cleaned cancelled lines",
     "storage.save": "Saved customer grade",
     "storage.delete": "Deleted customer grade",
+    "role.update": "Changed a role",
   },
   detail: {
     clicked: (label: string) => `“${label}”`,

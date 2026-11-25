@@ -19,8 +19,8 @@ import { VendorSummaryService } from "@/src/core/services/dashboard/vendors";
 import { AreaCoder } from "@/src/core/services/analysis/areaCodes";
 import { AreaNamer } from "@/src/core/domain/areas/names";
 import { reportOfMetric } from "@/src/core/domain/analysis/metrics";
-import { IntakeReportService } from "@/src/core/services/report/intake";
-import { SourcingReportService } from "@/src/core/services/report/sourcing";
+import { IntakeReportService } from "@/src/core/services/analysis/intakeReport";
+import { SourcingReportService } from "@/src/core/services/analysis/sourcingReport";
 import {
   getWidgetDataKey,
   mergeWidgetFilter,

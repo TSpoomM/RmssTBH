@@ -1,23 +1,5 @@
 import type { RubberType } from "@/src/core/domain/materialGroups";
 
-/** The Excel reports, as named in the export URL (/api/export/<key>). */
-export type ReportKey =
-  | "intake"
-  | "sourcing"
-  | "branches"
-  | "drc"
-  | "quality"
-  | "lines";
-
-export const reportKeys: ReportKey[] = [
-  "intake",
-  "sourcing",
-  "branches",
-  "drc",
-  "quality",
-  "lines",
-];
-
 /** Twelve monthly values, January first; null where there is no data. */
 export type MonthValues = (number | null)[];
 
@@ -66,51 +48,4 @@ export type SourcingReport = {
     provinceLocal: string | null;
     region: string | null;
   })[];
-};
-
-export type BranchYearMonths = YearMonths & {
-  factoryCode: string;
-  factory: string;
-};
-
-export type BranchReport = {
-  years: number[];
-  branches: { factoryCode: string; factory: string }[];
-  rows: BranchYearMonths[];
-};
-
-/** %DRC (a fraction) of one month for one group, with the tons it covers. */
-export type DrcMonthCell = {
-  month: string;
-  key: string | null;
-  label: string | null;
-  drc: number | null;
-  tons: number;
-};
-
-export type DrcReport = {
-  months: string[];
-  total: DrcMonthCell[];
-  branches: DrcMonthCell[];
-  regions: DrcMonthCell[];
-};
-
-/** Each lab test's quantity-weighted average, by test key. */
-export type QualityAverages = Record<string, number | null>;
-
-export type QualityRow = {
-  key: string | null;
-  label: string | null;
-  /** The region of a province row. */
-  region?: string | null;
-  tons: number;
-  averages: QualityAverages;
-};
-
-export type QualityReport = {
-  tests: { key: string; name: string }[];
-  total: QualityRow;
-  regions: QualityRow[];
-  provinces: QualityRow[];
-  vendors: QualityRow[];
 };

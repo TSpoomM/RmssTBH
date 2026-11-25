@@ -7,8 +7,7 @@ import type {
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, type FormEvent } from "react";
-import { Modal } from "@heroui/react";
-import { CircleAlert, LoaderCircle, Save, X } from "lucide-react";
+import { LoaderCircle, Save, X } from "lucide-react";
 
 import {
   draftLimits,
@@ -22,6 +21,7 @@ import { GradeList } from "@/src/components/pages/storage/gradeList";
 import { Button } from "@/src/components/ui/button";
 import { Toast } from "@/src/components/ui/toast";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { Modal } from "@/src/components/ui/modal";
 
 type CustomerGradeManagerProps = {
   actions: CustomerGradeActions;
@@ -34,7 +34,6 @@ type CustomerGradeManagerProps = {
 type CustomerGradeManagerState = {
   draft: GradeDraft;
   pending: boolean;
-  error: string;
 };
 
 // Adds, edits and deletes customer grades. Saving refreshes the page, so the
@@ -46,7 +45,6 @@ export class CustomerGradeManager extends Component<
   state: CustomerGradeManagerState = {
     draft: toDraft(),
     pending: false,
-    error: "",
   };
   private mounted = false;
 
@@ -74,12 +72,16 @@ export class CustomerGradeManager extends Component<
     action: () => ReturnType<CustomerGradeActions["saveCustomerGrade"]>,
     success: string,
   ) {
-    this.setState({ pending: true, error: "" });
+    this.setState({ pending: true });
     const result = await action();
 
-    if (result.ok) Toast.alert({ status: "success", title: success });
+    Toast.alert(
+      result.ok
+        ? { status: "success", title: success }
+        : { status: "danger", title: result.error },
+    );
     if (!this.mounted) return false;
-    this.setState({ pending: false, error: result.ok ? "" : result.error });
+    this.setState({ pending: false });
 
     return result.ok;
   }
@@ -92,12 +94,12 @@ export class CustomerGradeManager extends Component<
     const tolerances = draftTolerances(draft);
 
     if (!limits) {
-      this.setState({ error: t.actions.invalidLimit });
+      Toast.alert({ status: "danger", title: t.actions.invalidLimit });
 
       return;
     }
     if (!tolerances) {
-      this.setState({ error: t.actions.invalidTolerance });
+      Toast.alert({ status: "danger", title: t.actions.invalidTolerance });
 
       return;
     }
@@ -142,7 +144,7 @@ export class CustomerGradeManager extends Component<
 
   render() {
     const t = this.getText();
-    const { draft, error, pending } = this.state;
+    const { draft, pending } = this.state;
 
     return (
       <Modal.Backdrop isOpen onOpenChange={(open) => !open && this.close()}>
@@ -171,11 +173,9 @@ export class CustomerGradeManager extends Component<
                   grades={this.props.grades}
                   language={this.props.language}
                   pending={pending}
-                  onAdd={() => this.setState({ draft: toDraft(), error: "" })}
+                  onAdd={() => this.setState({ draft: toDraft() })}
                   onDelete={(grade) => void this.delete(grade)}
-                  onEdit={(grade) =>
-                    this.setState({ draft: toDraft(grade), error: "" })
-                  }
+                  onEdit={(grade) => this.setState({ draft: toDraft(grade) })}
                 />
                 <GradeForm
                   customers={[
@@ -192,17 +192,7 @@ export class CustomerGradeManager extends Component<
                 />
               </div>
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-separator/70 px-5 py-4">
-                <div className="min-w-0 flex-1 text-sm">
-                  {error ? (
-                    <p
-                      className="flex items-start gap-2 text-danger"
-                      role="alert"
-                    >
-                      <CircleAlert className="mt-0.5 shrink-0" size={18} />
-                      {error}
-                    </p>
-                  ) : null}
-                </div>
+                <div className="min-w-0 flex-1 text-sm" />
                 <div className="flex gap-3">
                   {draft.id ? (
                     <Button
@@ -212,9 +202,7 @@ export class CustomerGradeManager extends Component<
                       isDisabled={pending}
                       type="button"
                       variant="outline"
-                      onPress={() =>
-                        this.setState({ draft: toDraft(), error: "" })
-                      }
+                      onPress={() => this.setState({ draft: toDraft() })}
                     >
                       {t.manager.cancelEdit}
                     </Button>

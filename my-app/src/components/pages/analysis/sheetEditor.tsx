@@ -465,7 +465,7 @@ export class AnalysisSheetEditor extends Component<
     const { drag } = this.state;
     const dictionary = getDictionary(language);
     const t = dictionary.analysis.exportPreview.sheet;
-    const excel = dictionary.pages.reports.excel;
+    const excel = dictionary.exports.excel;
     const blocks = this.getBlocks();
     // The box being dragged, where it is now.
     const shown = blocks.map((block) =>

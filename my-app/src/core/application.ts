@@ -36,11 +36,6 @@ class Application {
         group: "tools",
       }),
       new PageModel({
-        key: "reports",
-        href: "/reports",
-        group: "tools",
-      }),
-      new PageModel({
         key: "storage",
         href: "/storage",
         group: "tools",
@@ -53,6 +48,11 @@ class Application {
       new PageModel({
         key: "logs",
         href: "/logs",
+        group: "tools",
+      }),
+      new PageModel({
+        key: "roles",
+        href: "/roles",
         group: "tools",
       }),
       new PageModel({

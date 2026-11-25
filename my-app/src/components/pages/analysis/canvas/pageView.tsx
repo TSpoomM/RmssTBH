@@ -28,6 +28,7 @@ import {
 } from "@/src/core/domain/analysis/canvas";
 import { resolveWidgetMetric } from "@/src/core/domain/analysis/widgets";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { Input } from "@/src/components/ui/input";
 
 // How each theme dresses a page: its background, the cards charts sit on,
 // and each text style. Pages are paper: always light, whatever the app's
@@ -452,7 +453,7 @@ export class CanvasPageView extends Component<CanvasPageViewProps> {
         }}
       >
         {isEditing ? (
-          <textarea
+          <Input.NativeTextArea
             // Typing starts at once in a text just added or opened.
             // eslint-disable-next-line jsx-a11y/no-autofocus
             autoFocus

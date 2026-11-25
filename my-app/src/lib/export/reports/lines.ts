@@ -1,4 +1,4 @@
-import type { LineExportRow } from "@/src/core/services/report/lines";
+import type { LineExportRow } from "@/src/core/services/export/lines";
 import type { ReportContext } from "./context";
 
 import { PassThrough } from "node:stream";
@@ -7,7 +7,7 @@ import ExcelJS from "exceljs";
 
 import { excelDate } from "./context";
 
-import { lineExportColumns } from "@/src/core/services/report/lines";
+import { lineExportColumns } from "@/src/core/services/export/lines";
 import { colors, formats } from "@/src/lib/export/workbook";
 import {
   rawMaterialGroupOf,

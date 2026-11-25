@@ -1,8 +1,8 @@
 import type { RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
-import type { IntakeReportService as IntakeReportServiceType } from "../../core/services/report/intake";
-import type { SourcingReportService as SourcingReportServiceType } from "../../core/services/report/sourcing";
-import type { LineExportService as LineExportServiceType } from "../../core/services/report/lines";
+import type { IntakeReportService as IntakeReportServiceType } from "../../core/services/analysis/intakeReport";
+import type { SourcingReportService as SourcingReportServiceType } from "../../core/services/analysis/sourcingReport";
+import type { LineExportService as LineExportServiceType } from "../../core/services/export/lines";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -27,9 +27,9 @@ describe.skipIf(!hasDb)(
     beforeAll(async () => {
       const [intakeModule, sourcingModule, linesModule, dbModule] =
         await Promise.all([
-          import("../../core/services/report/intake"),
-          import("../../core/services/report/sourcing"),
-          import("../../core/services/report/lines"),
+          import("../../core/services/analysis/intakeReport"),
+          import("../../core/services/analysis/sourcingReport"),
+          import("../../core/services/export/lines"),
           import("@/src/lib/db"),
         ]);
 

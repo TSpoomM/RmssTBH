@@ -2,6 +2,7 @@
 
 import type { LanguageMode } from "@/src/lib/navigation";
 import type { SessionUser } from "@/src/lib/auth/token";
+import type { Role } from "@/src/lib/auth/roles";
 
 import { usePathname } from "next/navigation";
 
@@ -13,15 +14,15 @@ import { Sidebar } from "@/src/components/layout/sidebar";
 const fullScreenPaths = ["/login", "/slides"];
 
 export function AppShell({
-  canViewLogs,
   children,
   initialLanguage,
+  role,
   user,
 }: {
-  /** Whether the logs page is in the menu. */
-  canViewLogs: boolean;
   children: React.ReactNode;
   initialLanguage: LanguageMode;
+  /** The signed-in user's role: the menu shows only what it may open. */
+  role: Role | null;
   /** Who is signed in; null on the login page. */
   user: SessionUser | null;
 }) {
@@ -42,11 +43,7 @@ export function AppShell({
   return (
     <div className="relative flex min-h-screen flex-col lg:flex-row">
       {tracker}
-      <Sidebar
-        canViewLogs={canViewLogs}
-        initialLanguage={initialLanguage}
-        user={user}
-      />
+      <Sidebar initialLanguage={initialLanguage} role={role} user={user} />
       <main className="flex min-w-0 flex-1">
         <div className="mx-auto flex w-full max-w-[88.8889rem] px-4 sm:px-6 lg:px-8">
           {children}

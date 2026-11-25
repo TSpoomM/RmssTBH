@@ -15,6 +15,16 @@ import { signedFormatter } from "@/src/components/pages/drc/format";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { formatMonthLabel } from "@/src/lib/chartData";
 import { integerFormatter, percentFormatter } from "@/src/lib/formatters";
+import { Button } from "@/src/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFoot,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/src/components/ui/table";
 
 /** The monthly %DRC as a line chart, or as a table with volumes and deliveries. */
 export type MonthlyView = "chart" | "table";
@@ -44,7 +54,7 @@ export class MonthlyViewSwitch extends Component<MonthlyViewSwitchProps> {
           const isActive = this.props.value === id;
 
           return (
-            <button
+            <Button.Native
               key={id}
               aria-checked={isActive}
               aria-label={label}
@@ -60,7 +70,7 @@ export class MonthlyViewSwitch extends Component<MonthlyViewSwitchProps> {
               onClick={() => this.props.onChange(id)}
             >
               <Icon aria-hidden size={15} />
-            </button>
+            </Button.Native>
           );
         })}
       </div>
@@ -111,55 +121,63 @@ export class DrcMonthlyTable extends Component<DrcMonthlyTableProps> {
 
     return (
       <div className="max-h-[18.8889rem] overflow-auto rounded-lg border border-separator/70">
-        <table className="w-full min-w-[31.1111rem] text-sm">
-          <thead className="sticky top-0 bg-surface-secondary text-xs text-muted">
-            <tr>
-              <th className="px-3 py-2 text-left font-semibold">
+        <Table bare className="w-full min-w-[31.1111rem] text-sm">
+          <TableHead className="sticky top-0 bg-surface-secondary text-xs text-muted">
+            <TableRow>
+              <TableHeaderCell className="px-3 py-2 text-left font-semibold">
                 {t.tableMonth}
-              </th>
-              <th className={head}>%DRC</th>
-              <th className={head}>{t.tableDiff}</th>
-              <th className={head}>{t.tableVolume}</th>
-              <th className={head}>{t.tableTrips}</th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHeaderCell>
+              <TableHeaderCell className={head}>%DRC</TableHeaderCell>
+              <TableHeaderCell className={head}>{t.tableDiff}</TableHeaderCell>
+              <TableHeaderCell className={head}>
+                {t.tableVolume}
+              </TableHeaderCell>
+              <TableHeaderCell className={head}>{t.tableTrips}</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
             {rows.map((month) => {
               const row = monthly.get(month);
 
               return (
-                <tr key={month} className="border-t border-separator/60">
-                  <td className="px-3 py-2 text-left font-medium">
+                <TableRow key={month} className="border-t border-separator/60">
+                  <TableCell className="px-3 py-2 text-left font-medium">
                     {formatMonthLabel(month, language)}
-                  </td>
-                  <td className={clsx(cell, "font-semibold")}>
+                  </TableCell>
+                  <TableCell className={clsx(cell, "font-semibold")}>
                     {row ? percentFormatter.format(row.averageDrc) : "-"}
-                  </td>
-                  <td className={cell}>{diffCell(row?.averageDrc)}</td>
-                  <td className={cell}>
+                  </TableCell>
+                  <TableCell className={cell}>
+                    {diffCell(row?.averageDrc)}
+                  </TableCell>
+                  <TableCell className={cell}>
                     {row ? integerFormatter.format(row.totalVolumeTon) : "-"}
-                  </td>
-                  <td className={cell}>
+                  </TableCell>
+                  <TableCell className={cell}>
                     {integerFormatter.format(trips.get(month) ?? 0)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-          <tfoot className="sticky bottom-0 bg-surface-secondary font-bold">
-            <tr className="border-t border-separator">
-              <td className="px-3 py-2 text-left">{t.tableTotal}</td>
-              <td className={cell}>
+          </TableBody>
+          <TableFoot className="sticky bottom-0 bg-surface-secondary font-bold">
+            <TableRow className="border-t border-separator">
+              <TableCell className="px-3 py-2 text-left">
+                {t.tableTotal}
+              </TableCell>
+              <TableCell className={cell}>
                 {percentFormatter.format(selected.averageDrc)}
-              </td>
-              <td className={cell}>-</td>
-              <td className={cell}>
+              </TableCell>
+              <TableCell className={cell}>-</TableCell>
+              <TableCell className={cell}>
                 {integerFormatter.format(selected.totalVolumeTon)}
-              </td>
-              <td className={cell}>{integerFormatter.format(totalTrips)}</td>
-            </tr>
-          </tfoot>
-        </table>
+              </TableCell>
+              <TableCell className={cell}>
+                {integerFormatter.format(totalTrips)}
+              </TableCell>
+            </TableRow>
+          </TableFoot>
+        </Table>
       </div>
     );
   }

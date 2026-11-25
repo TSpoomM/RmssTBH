@@ -32,9 +32,7 @@ type UploadProgressModalProps = {
   progress: number;
   processedRows: number;
   totalRows: number;
-  /** Lines the import left out as already imported. */
-  skippedRows: number;
-  error: string;
+  /** Its result (and why it failed) is told in a toast, not here. */
   onClose: () => void;
 };
 
@@ -168,7 +166,7 @@ export class UploadProgressModal extends Component<
   }
 
   render() {
-    const { error, fileName, language, phase, progress, onClose } = this.props;
+    const { fileName, language, phase, progress, onClose } = this.props;
     const t = getDictionary(language).pages.import.progress;
     const left = phase === "saving" ? this.estimateLeft() : null;
 
@@ -230,14 +228,6 @@ export class UploadProgressModal extends Component<
             <span>{progress}%</span>
           </p>
         </div>
-        {phase === "error" ? (
-          <p className="mt-4 break-words text-sm text-danger">{error}</p>
-        ) : null}
-        {phase === "success" && this.props.skippedRows > 0 ? (
-          <p className="mt-4 text-sm text-muted">
-            {t.skipped(this.props.skippedRows.toLocaleString())}
-          </p>
-        ) : null}
         {!this.isBusy() ? (
           <div className="mt-6 flex justify-end">
             <Button

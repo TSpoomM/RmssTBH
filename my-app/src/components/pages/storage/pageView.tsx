@@ -51,6 +51,8 @@ import { getDictionary } from "@/src/i18n/dictionary";
 
 type StoragePageViewProps = {
   actions: CustomerGradeActions;
+  /** Whether the signed-in user may add, change and delete grades (admins). */
+  canManageGrades: boolean;
   factories: { value: string; label: string }[];
   grades: CustomerGradeModel[];
   language: LanguageMode;
@@ -438,7 +440,11 @@ export class StoragePageView extends Component<
           grades={grades}
           language={language}
           search={search}
-          onManage={() => this.setState({ managing: true })}
+          onManage={
+            this.props.canManageGrades
+              ? () => this.setState({ managing: true })
+              : undefined
+          }
         />
         <Panel>
           <PanelHeader
@@ -483,7 +489,7 @@ export class StoragePageView extends Component<
             onClose={() => this.setState({ viewing: null })}
           />
         ) : null}
-        {this.state.managing ? (
+        {this.state.managing && this.props.canManageGrades ? (
           <CustomerGradeManager
             actions={actions}
             factories={factories}

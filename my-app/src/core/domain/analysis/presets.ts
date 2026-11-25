@@ -94,14 +94,14 @@ export const analysisPresets: AnalysisPresetModel[] = [
 ];
 
 /**
- * The Excel reports of the reports page as views of this page: offered
- * among the saved views as standard templates (opening one replaces the
- * charts on the page), and downloaded in the same style from "Download
- * Excel".
+ * The standard reports' first version, as views of this page. A database
+ * with no row for one gets it as a shared template; after that the row is
+ * the report, changed by admins like any shared template (see
+ * core/services/analysis/views.ts).
  */
 export const analysisReportTemplates: AnalysisPresetModel[] = [
-  // The reports page's Excel reports, as charts on the page; each downloads
-  // in the same style from "Download Excel". Charts are built in the chart
+  // The standard reports, as charts on the page; each exports to Excel in
+  // the same style. Charts are built in the chart
   // builder wherever they can be, so each can be changed like any other;
   // only the reports' own tables (weeks, history, rubber types, totals by
   // region) are fixed report parts.

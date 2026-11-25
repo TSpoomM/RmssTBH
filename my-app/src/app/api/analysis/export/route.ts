@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     const canvas = parseAnalysisCanvas(params);
     const { workbook, charts } = buildAnalysisWorkbook(
       items,
-      createReportContext(filter, language, factoryLabels, false),
+      createReportContext(filter, language, factoryLabels),
       factoryLabels,
       canvasTitle(canvas.texts),
       canvas.texts,

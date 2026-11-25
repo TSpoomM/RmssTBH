@@ -19,6 +19,7 @@ import { MaterialLabel } from "@/src/components/ui/materialLabel";
 import { partKey } from "@/src/core/domain/areas/sources";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { integerFormatter } from "@/src/lib/formatters";
+import { Button } from "@/src/components/ui/button";
 
 type ProvinceListProps = {
   data: SourceMapData;
@@ -221,7 +222,7 @@ export class PartList extends Component<PartListProps> {
         stripeStatic
         footer={
           isCountry && all.length > entries.length ? (
-            <button
+            <Button.Native
               className="w-full rounded-xl border border-dashed border-separator px-3 py-2 text-sm font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
               type="button"
               onClick={this.props.onShowMore}
@@ -230,7 +231,7 @@ export class PartList extends Component<PartListProps> {
                 integerFormatter.format(entries.length),
                 integerFormatter.format(all.length),
               )}
-            </button>
+            </Button.Native>
           ) : undefined
         }
         items={entries.map((entry) => this.toItem(entry, isCountry))}

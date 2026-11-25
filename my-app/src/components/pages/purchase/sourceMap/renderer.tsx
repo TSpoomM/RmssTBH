@@ -636,24 +636,22 @@ export class SourceMapRenderer extends Component<
         type: "geojson",
         data: this.labelPoints(outline),
       });
-      map.addLayer(
-        {
-          id: `${id}-label`,
-          type: "symbol",
-          source: `${id}-points`,
-          layout: {
-            "text-field": ["get", "label"],
-            "text-font": ["Noto Sans Regular"],
-            "text-size": outline.labelSize,
-            "text-max-width": 8,
-          },
-          paint: {
-            "text-color": isSatellite ? "#ffffff" : "#0f172a",
-            "text-halo-color": isSatellite ? "#0f172a" : "#ffffff",
-            "text-halo-width": 1.6,
-          },
+      map.addLayer({
+        id: `${id}-label`,
+        type: "symbol",
+        source: `${id}-points`,
+        layout: {
+          "text-field": ["get", "label"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": outline.labelSize,
+          "text-max-width": 8,
         },
-      );
+        paint: {
+          "text-color": isSatellite ? "#ffffff" : "#0f172a",
+          "text-halo-color": isSatellite ? "#0f172a" : "#ffffff",
+          "text-halo-width": 1.6,
+        },
+      });
     });
   }
 

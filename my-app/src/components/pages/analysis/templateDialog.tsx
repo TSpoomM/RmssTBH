@@ -7,13 +7,13 @@ import type {
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import { Modal } from "@heroui/react";
 import { LoaderCircle, Lock, Users } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { SegmentedControl } from "@/src/components/ui/segmented";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { Modal } from "@/src/components/ui/modal";
 
 /** Why the dialog is open: save the page, copy the open template, or start one. */
 export type TemplateDialogMode = "save" | "copy" | "create";
@@ -33,6 +33,8 @@ type TemplateDialogProps = {
   active?: AnalysisViewModel;
   /** The name a new template starts with. */
   newName: string;
+  /** Only admins and above make or keep a template shared. */
+  canManageShared: boolean;
   language: LanguageMode;
   onCancel: () => void;
   /** True once saved; the dialog then closes. */
@@ -117,7 +119,10 @@ export class TemplateDialog extends Component<
 
               {mode === "save" && active && !active.canEdit ? (
                 <p className="rounded-xl bg-[var(--default)] px-3 py-2.5 text-sm text-muted">
-                  {t.notYours(active.templateId ? null : active.createdBy)}
+                  {t.notYours(
+                    // A shared one is the admins' to change, whoever made it.
+                    active.scope === "shared" ? null : active.createdBy,
+                  )}
                 </p>
               ) : null}
 
@@ -185,6 +190,7 @@ export class TemplateDialog extends Component<
                     options={[
                       {
                         id: "shared",
+                        isDisabled: !this.props.canManageShared,
                         label:
                           getDictionary(language).analysis.savedViews
                             .scopeFilter.shared,
@@ -203,6 +209,9 @@ export class TemplateDialog extends Component<
                   />
                   <p className="text-xs text-muted">
                     {scope === "shared" ? t.sharedHint : t.personalHint}
+                    {this.props.canManageShared
+                      ? null
+                      : ` ${t.sharedAdminOnly}`}
                   </p>
                 </>,
               )}

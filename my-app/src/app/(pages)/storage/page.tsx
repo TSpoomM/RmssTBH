@@ -6,6 +6,7 @@ import { StoragePageView } from "@/src/components/pages/storage/pageView";
 import { CustomerGradeService } from "@/src/core/services/storage/customerGrades";
 import { StorageLocationService } from "@/src/core/services/storage/locations";
 import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";
+import { hasPermission } from "@/src/lib/auth/access";
 import { getServerLanguage } from "@/src/lib/language/server";
 import { approvedFactoryCodes } from "@/src/core/domain/storage/quality";
 import { parseStorageSearch } from "@/src/lib/storageQuery";
@@ -24,12 +25,14 @@ const actions: CustomerGradeActions = {
 // A tool rather than a dashboard: the page has its own search instead of the
 // dashboard filter.
 export default async function StoragePage({ searchParams }: PageProps) {
-  const [language, params, grades, options] = await Promise.all([
-    getServerLanguage(),
-    searchParams,
-    new CustomerGradeService().list(),
-    new PurchasingSummaryService().getFilterOptions(),
-  ]);
+  const [language, params, grades, options, canManageGrades] =
+    await Promise.all([
+      getServerLanguage(),
+      searchParams,
+      new CustomerGradeService().list(),
+      new PurchasingSummaryService().getFilterOptions(),
+      hasPermission("manageGrades"),
+    ]);
   const search = parseStorageSearch(params);
   const found = await new StorageLocationService().search({
     ...search,
@@ -47,6 +50,7 @@ export default async function StoragePage({ searchParams }: PageProps) {
   return (
     <StoragePageView
       actions={actions}
+      canManageGrades={canManageGrades}
       factories={options.factories}
       grades={grades}
       language={language}

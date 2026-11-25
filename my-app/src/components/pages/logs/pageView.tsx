@@ -16,9 +16,18 @@ import clsx from "clsx";
 import { ExternalLink, History } from "lucide-react";
 
 import { Panel } from "@/src/components/layout/panel";
+import { LogsFilterForm } from "@/src/components/pages/logs/filterForm";
 import { siteConfig } from "@/src/config/site";
-import { activityActions } from "@/src/core/models/activity";
 import { getDictionary } from "@/src/i18n/dictionary";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/src/components/ui/table";
+import { isSitePath } from "@/src/lib/sitePath";
 
 export type LogsTab = "activity" | "history";
 
@@ -33,9 +42,6 @@ type LogsPageViewProps = {
 };
 
 type Text = ReturnType<typeof getDictionary>["pages"]["logs"];
-
-const fieldClass =
-  "h-10 rounded-xl border border-separator bg-field-background px-3 text-sm text-foreground outline-none focus:border-accent";
 
 // Each kind of action in its own colour: looking, clicking, signing in,
 // and changing things.
@@ -154,113 +160,6 @@ export class LogsPageView extends Component<LogsPageViewProps> {
     );
   }
 
-  private renderFilters() {
-    const { filter, tab, users } = this.props;
-    const t = this.t;
-    const actionOptions: { id: string; label: string }[] =
-      tab === "activity"
-        ? activityActions.map((id) => ({ id, label: t.actions[id] }))
-        : (["create", "update", "delete"] as const).map((id) => ({
-            id,
-            label: t.history.actions[id],
-          }));
-    const field = (label: string, control: ReactNode) => (
-      <label className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-xs font-semibold text-muted">{label}</span>
-        {control}
-      </label>
-    );
-
-    return (
-      <form
-        action="/logs"
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_1.5fr_auto]"
-        data-activity="off"
-        method="get"
-      >
-        {tab === "history" ? (
-          <input name="tab" type="hidden" value="history" />
-        ) : null}
-        {filter.viewId ? (
-          <input name="view" type="hidden" value={filter.viewId} />
-        ) : null}
-        {field(
-          t.filters.user,
-          <select
-            className={fieldClass}
-            defaultValue={filter.userId ?? ""}
-            name="user"
-          >
-            <option value="">{t.filters.allUsers}</option>
-            {users.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.name} ({user.id})
-              </option>
-            ))}
-          </select>,
-        )}
-        {field(
-          t.filters.action,
-          <select
-            className={fieldClass}
-            defaultValue={filter.action ?? ""}
-            name="action"
-          >
-            <option value="">{t.filters.allActions}</option>
-            {actionOptions.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </select>,
-        )}
-        {field(
-          t.filters.from,
-          <input
-            className={fieldClass}
-            defaultValue={filter.from}
-            name="from"
-            type="date"
-          />,
-        )}
-        {field(
-          t.filters.to,
-          <input
-            className={fieldClass}
-            defaultValue={filter.to}
-            name="to"
-            type="date"
-          />,
-        )}
-        {field(
-          t.filters.search,
-          <input
-            className={fieldClass}
-            defaultValue={filter.search}
-            maxLength={100}
-            name="q"
-            placeholder={t.filters.searchPlaceholder}
-            type="search"
-          />,
-        )}
-        <div className="flex items-end gap-2">
-          <button
-            className="h-10 rounded-xl bg-accent px-4 text-sm font-bold text-accent-foreground hover:opacity-90"
-            type="submit"
-          >
-            {t.filters.apply}
-          </button>
-          <Link
-            className="grid h-10 place-items-center whitespace-nowrap rounded-xl border border-separator px-3 text-sm text-muted hover:text-foreground"
-            href={tab === "history" ? "/logs?tab=history" : "/logs"}
-          >
-            {t.filters.clear}
-          </Link>
-        </div>
-      </form>
-    );
-  }
-
   private renderUser(name: string, id: string, email?: string) {
     if (!id) {
       return <span className="text-muted">{this.t.detail.unknownUser}</span>;
@@ -367,36 +266,51 @@ export class LogsPageView extends Component<LogsPageViewProps> {
     const t = this.t;
 
     return (
-      <table className="w-full min-w-[56rem] text-left text-sm">
-        <thead className="border-b border-separator/70 text-xs text-muted">
-          <tr>
-            <th className="py-2 pr-3 font-semibold">{t.columns.time}</th>
-            <th className="py-2 pr-3 font-semibold">{t.columns.user}</th>
-            <th className="py-2 pr-3 font-semibold">{t.columns.action}</th>
-            <th className="py-2 pr-3 font-semibold">{t.columns.detail}</th>
-            <th className="py-2 font-semibold">{t.columns.page}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-separator/60">
+      <Table bare className="w-full min-w-[56rem] text-left text-sm">
+        <TableHead className="border-b border-separator/70 text-xs text-muted">
+          <TableRow>
+            <TableHeaderCell className="py-2 pr-3 font-semibold">
+              {t.columns.time}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-2 pr-3 font-semibold">
+              {t.columns.user}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-2 pr-3 font-semibold">
+              {t.columns.action}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-2 pr-3 font-semibold">
+              {t.columns.detail}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-2 font-semibold">
+              {t.columns.page}
+            </TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody className="divide-y divide-separator/60">
           {page.entries.map((entry) => (
-            <tr key={entry.id} className="align-top hover:bg-surface-secondary">
-              <td className="whitespace-nowrap py-2.5 pr-3 text-xs text-muted">
+            <TableRow
+              key={entry.id}
+              className="align-top hover:bg-surface-secondary"
+            >
+              <TableCell className="whitespace-nowrap py-2.5 pr-3 text-xs text-muted">
                 <time dateTime={entry.at}>{this.formatTime(entry.at)}</time>
-              </td>
-              <td className="max-w-[12rem] py-2.5 pr-3">
+              </TableCell>
+              <TableCell className="max-w-[12rem] py-2.5 pr-3">
                 {this.renderUser(entry.userName, entry.userId)}
-              </td>
-              <td className="py-2.5 pr-3">
+              </TableCell>
+              <TableCell className="py-2.5 pr-3">
                 {this.renderChip(
                   entry.action,
                   t.actions[entry.action as ActivityAction] ?? entry.action,
                 )}
-              </td>
-              <td className="max-w-[24rem] py-2.5 pr-3 text-muted">
+              </TableCell>
+              <TableCell className="max-w-[24rem] py-2.5 pr-3 text-muted">
                 {this.renderActivityDetail(entry)}
-              </td>
-              <td className="max-w-[12rem] py-2.5">
-                {entry.path ? (
+              </TableCell>
+              <TableCell className="max-w-[12rem] py-2.5">
+                {/* Rows written before paths were checked may lead off the
+                    site, so only this site's are links. */}
+                {entry.path && isSitePath(entry.path) ? (
                   <Link
                     className="block truncate font-medium text-foreground hover:underline"
                     href={entry.path}
@@ -404,15 +318,19 @@ export class LogsPageView extends Component<LogsPageViewProps> {
                   >
                     {this.pageLabel(entry.path)}
                   </Link>
+                ) : entry.path ? (
+                  <span className="block truncate" title={entry.path}>
+                    {entry.path}
+                  </span>
                 ) : null}
                 {entry.ip ? (
                   <span className="block text-xs text-muted">{entry.ip}</span>
                 ) : null}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     );
   }
 
@@ -459,33 +377,46 @@ export class LogsPageView extends Component<LogsPageViewProps> {
     const t = this.t;
 
     return (
-      <table className="w-full min-w-[56rem] text-left text-sm">
-        <thead className="border-b border-separator/70 text-xs text-muted">
-          <tr>
-            <th className="py-2 pr-3 font-semibold">{t.columns.time}</th>
-            <th className="py-2 pr-3 font-semibold">{t.columns.user}</th>
-            <th className="py-2 pr-3 font-semibold">{t.columns.action}</th>
-            <th className="py-2 pr-3 font-semibold">{t.columns.template}</th>
-            <th className="py-2 pr-3 font-semibold">{t.columns.changes}</th>
-            <th className="py-2" />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-separator/60">
+      <Table bare className="w-full min-w-[56rem] text-left text-sm">
+        <TableHead className="border-b border-separator/70 text-xs text-muted">
+          <TableRow>
+            <TableHeaderCell className="py-2 pr-3 font-semibold">
+              {t.columns.time}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-2 pr-3 font-semibold">
+              {t.columns.user}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-2 pr-3 font-semibold">
+              {t.columns.action}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-2 pr-3 font-semibold">
+              {t.columns.template}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-2 pr-3 font-semibold">
+              {t.columns.changes}
+            </TableHeaderCell>
+            <TableHeaderCell className="py-2" />
+          </TableRow>
+        </TableHead>
+        <TableBody className="divide-y divide-separator/60">
           {page.entries.map((entry) => (
-            <tr key={entry.id} className="align-top hover:bg-surface-secondary">
-              <td className="whitespace-nowrap py-2.5 pr-3 text-xs text-muted">
+            <TableRow
+              key={entry.id}
+              className="align-top hover:bg-surface-secondary"
+            >
+              <TableCell className="whitespace-nowrap py-2.5 pr-3 text-xs text-muted">
                 <time dateTime={entry.at}>{this.formatTime(entry.at)}</time>
-              </td>
-              <td className="max-w-[14rem] py-2.5 pr-3">
+              </TableCell>
+              <TableCell className="max-w-[14rem] py-2.5 pr-3">
                 {this.renderUser(entry.userName, entry.userId, entry.userEmail)}
-              </td>
-              <td className="py-2.5 pr-3">
+              </TableCell>
+              <TableCell className="py-2.5 pr-3">
                 {this.renderChip(
                   `template.${entry.action}`,
                   t.history.actions[entry.action],
                 )}
-              </td>
-              <td className="max-w-[16rem] py-2.5 pr-3">
+              </TableCell>
+              <TableCell className="max-w-[16rem] py-2.5 pr-3">
                 <span className="block truncate font-semibold text-foreground">
                   {entry.name}
                 </span>
@@ -500,15 +431,15 @@ export class LogsPageView extends Component<LogsPageViewProps> {
                     </Link>
                   )}
                 </span>
-              </td>
-              <td className="py-2.5 pr-3 text-muted">
+              </TableCell>
+              <TableCell className="py-2.5 pr-3 text-muted">
                 <ul className="flex flex-col gap-0.5">
                   {this.changesOf(entry).map((change) => (
                     <li key={change}>{change}</li>
                   ))}
                 </ul>
-              </td>
-              <td className="whitespace-nowrap py-2.5 text-right">
+              </TableCell>
+              <TableCell className="whitespace-nowrap py-2.5 text-right">
                 <Link
                   className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
                   href={`/analysis${entry.query}`}
@@ -516,11 +447,11 @@ export class LogsPageView extends Component<LogsPageViewProps> {
                   <ExternalLink size={13} />
                   {t.history.open}
                 </Link>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     );
   }
 
@@ -572,7 +503,13 @@ export class LogsPageView extends Component<LogsPageViewProps> {
       <div className="flex flex-col gap-4">
         {this.renderTabs()}
         <Panel>
-          {this.renderFilters()}
+          <LogsFilterForm
+            key={JSON.stringify([this.props.tab, this.props.filter])}
+            filter={this.props.filter}
+            language={this.props.language}
+            tab={this.props.tab}
+            users={this.props.users}
+          />
           {filter.viewId ? (
             <p className="flex flex-wrap items-center gap-2 rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent">
               {t.history.showingOne(viewName ?? `#${filter.viewId}`)}

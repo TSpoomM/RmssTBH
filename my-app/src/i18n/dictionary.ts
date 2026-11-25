@@ -7,6 +7,7 @@ import { charts } from "./sections/charts";
 import { quality } from "./sections/quality";
 import { analysis } from "./sections/analysis";
 import { login } from "./sections/login";
+import { exportTexts } from "./sections/exports";
 
 // The text lives in ./sections and ./pages, Thai and English side by side;
 // this file only puts the pieces together.
@@ -17,6 +18,7 @@ const th = {
   ...quality.th,
   ...analysis.th,
   ...login.th,
+  ...exportTexts.th,
   pages: pages.th,
 };
 
@@ -29,6 +31,7 @@ const en: Dictionary = {
   ...quality.en,
   ...analysis.en,
   ...login.en,
+  ...exportTexts.en,
   pages: pages.en,
 };
 

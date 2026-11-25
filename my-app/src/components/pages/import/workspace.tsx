@@ -27,6 +27,7 @@ import {
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
+import { Toast } from "@/src/components/ui/toast";
 import { getDictionary } from "@/src/i18n/dictionary";
 
 type ImportWorkspaceProps = {
@@ -47,11 +48,9 @@ type ImportWorkspaceState = {
   pending: boolean;
   uploadPhase: UploadPhase | null;
   uploadProgress: number;
-  uploadError: string;
   uploadFileName: string;
   processedRows: number;
   totalRows: number;
-  skippedRows: number;
   cleaningOpen: boolean;
 };
 
@@ -70,11 +69,9 @@ export class ImportWorkspace extends Component<
     pending: false,
     uploadPhase: null,
     uploadProgress: 0,
-    uploadError: "",
     uploadFileName: "",
     processedRows: 0,
     totalRows: 0,
-    skippedRows: 0,
     cleaningOpen: false,
   };
   private fileRef = createRef<HTMLInputElement>();
@@ -102,22 +99,48 @@ export class ImportWorkspace extends Component<
     URL.revokeObjectURL(url);
   };
 
+  // The import finished: the modal shows its steps done, and a toast says
+  // so, with any rows skipped as duplicates.
+  private finishUpload(skippedRows: number) {
+    const t = this.getText().progress;
+
+    this.setState({
+      pending: false,
+      uploadPhase: "success",
+      uploadProgress: 100,
+    });
+    Toast.alert({
+      status: "success",
+      title: t.success,
+      description:
+        skippedRows > 0 ? t.skipped(skippedRows.toLocaleString()) : undefined,
+    });
+  }
+
+  // The import stopped: the modal marks the step it stopped at, and a toast
+  // says why.
+  private failUpload(error: string, progress?: number) {
+    this.setState((state) => ({
+      pending: false,
+      uploadPhase: "error",
+      uploadProgress: progress ?? state.uploadProgress,
+    }));
+    Toast.alert({
+      status: "danger",
+      title: this.getText().progress.error,
+      description: error,
+    });
+  }
+
   // The route answers with one JSON progress event per line.
   private handleProgressEvent(event: ImportProgressEvent) {
     if (event.stage === "complete") {
-      this.setState({
-        pending: false,
-        uploadPhase: "success",
-        uploadProgress: 100,
-        skippedRows: event.skippedRows ?? 0,
-      });
+      this.finishUpload(event.skippedRows ?? 0);
     } else if (event.stage === "error") {
-      this.setState({
-        pending: false,
-        uploadPhase: "error",
-        uploadProgress: event.percent,
-        uploadError: event.error ?? this.getText().progress.networkError,
-      });
+      this.failUpload(
+        event.error ?? this.getText().progress.networkError,
+        event.percent,
+      );
     } else {
       // Every other stage is a progress update.
       const progress = event as ImportProgress;
@@ -163,10 +186,8 @@ export class ImportWorkspace extends Component<
       pending: true,
       uploadPhase: "uploading",
       uploadProgress: 0,
-      uploadError: "",
       uploadFileName: file.name,
       processedRows: 0,
-      skippedRows: 0,
       totalRows: 0,
     });
 
@@ -219,18 +240,9 @@ export class ImportWorkspace extends Component<
       } catch {
         // The response was not JSON.
       }
-      this.setState({
-        pending: false,
-        uploadPhase: "error",
-        uploadError: `${error} (HTTP ${request.status})`,
-      });
+      this.failUpload(`${error} (HTTP ${request.status})`);
     };
-    request.onerror = () =>
-      this.setState({
-        pending: false,
-        uploadPhase: "error",
-        uploadError: t.progress.networkError,
-      });
+    request.onerror = () => this.failUpload(t.progress.networkError);
     request.send(form);
   };
 
@@ -392,13 +404,11 @@ export class ImportWorkspace extends Component<
         {this.renderModeSwitch()}
         {uploadPhase ? (
           <UploadProgressModal
-            error={this.state.uploadError}
             fileName={this.state.uploadFileName}
             language={language}
             phase={uploadPhase}
             processedRows={this.state.processedRows}
             progress={this.state.uploadProgress}
-            skippedRows={this.state.skippedRows}
             totalRows={this.state.totalRows}
             onClose={this.closeUploadModal}
           />

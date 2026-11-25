@@ -10,7 +10,7 @@ import { Component, PureComponent, createRef } from "react";
 import { FileDown, ImageDown, X } from "lucide-react";
 
 import { AnalysisChartView } from "@/src/components/pages/analysis/chartView";
-import { FitBox } from "@/src/components/pages/report/fitBox";
+import { FitBox } from "@/src/components/pages/slides/fitBox";
 import { CanvasPageView } from "@/src/components/pages/analysis/canvas/pageView";
 import { countPages, layoutCharts } from "@/src/core/domain/analysis/canvas";
 import {
@@ -24,6 +24,7 @@ import {
   saveBlob,
   slidesToImages,
 } from "@/src/lib/export/slideFiles";
+import { Button } from "@/src/components/ui/button";
 
 // A PowerPoint widescreen slide (13.333 × 7.5 in) at 96 pixels an inch, so
 // a page of the PDF is exactly one slide.
@@ -145,7 +146,7 @@ const boardGap = 14;
 export class SlideStack extends PureComponent<SlideStackProps> {
   private renderFooter(page: number, total: number) {
     const { filterText, generatedAt, language, name } = this.props;
-    const t = getDictionary(language).pages.reports.slides;
+    const t = getDictionary(language).exports.slides;
 
     return (
       <footer className="flex items-center justify-between gap-6 border-t border-[#d5e2da] pt-3 text-[13px] text-[#5a7063]">
@@ -162,7 +163,7 @@ export class SlideStack extends PureComponent<SlideStackProps> {
 
   private renderCover(total: number) {
     const { filterText, generatedAt, items, language, name } = this.props;
-    const t = getDictionary(language).pages.reports.slides;
+    const t = getDictionary(language).exports.slides;
 
     return (
       <section className="slide flex flex-col justify-between bg-[#f4f7f5] px-[72px] py-[64px]">
@@ -216,7 +217,7 @@ export class SlideStack extends PureComponent<SlideStackProps> {
             />
           ) : (
             <p className="grid h-[520px] place-items-center text-lg text-[#5a7063]">
-              {getDictionary(language).pages.reports.excel.empty}
+              {getDictionary(language).exports.excel.empty}
             </p>
           )}
         </FitBox>
@@ -230,7 +231,7 @@ export class SlideStack extends PureComponent<SlideStackProps> {
   // numbered card, in a grid filling the frame.
   private renderBoard() {
     const { generatedAt, filterText, items, language, name } = this.props;
-    const t = getDictionary(language).pages.reports.slides;
+    const t = getDictionary(language).exports.slides;
     const shown = items.flatMap((item) => {
       const metric = resolveWidgetMetric(item.widget);
 
@@ -300,7 +301,7 @@ export class SlideStack extends PureComponent<SlideStackProps> {
                   />
                 ) : (
                   <p className="grid h-full place-items-center text-sm text-[#5a7063]">
-                    {getDictionary(language).pages.reports.excel.empty}
+                    {getDictionary(language).exports.excel.empty}
                   </p>
                 )}
               </FitBox>
@@ -351,7 +352,7 @@ export class SlideStack extends PureComponent<SlideStackProps> {
 
   render() {
     const { canvas, items, language } = this.props;
-    const t = getDictionary(language).pages.reports.slides;
+    const t = getDictionary(language).exports.slides;
     const total = items.length + 1;
 
     if (canvas) return this.renderCanvas(canvas);
@@ -425,7 +426,7 @@ export class SlideDeck extends Component<SlideDeckProps, SlideDeckState> {
 
   render() {
     const { items, language } = this.props;
-    const t = getDictionary(language).pages.reports.slides;
+    const t = getDictionary(language).exports.slides;
 
     return (
       // Slides print in the light theme whatever the page's theme is.
@@ -437,7 +438,7 @@ export class SlideDeck extends Component<SlideDeckProps, SlideDeckState> {
         <div className="slide-toolbar sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[#c9d8cf] bg-white/95 px-6 py-3 backdrop-blur">
           <p className="max-w-[760px] text-sm text-[#3d5247]">{t.hint}</p>
           <div className="flex gap-2">
-            <button
+            <Button.Native
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#126b45] px-4 text-sm font-bold text-[#126b45] hover:bg-[#eef4f0] disabled:opacity-60"
               disabled={Boolean(this.state.progress) || !items.length}
               type="button"
@@ -447,23 +448,23 @@ export class SlideDeck extends Component<SlideDeckProps, SlideDeckState> {
               {this.state.progress
                 ? t.imagesProgress(this.state.progress)
                 : t.images}
-            </button>
-            <button
+            </Button.Native>
+            <Button.Native
               className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#126b45] px-4 text-sm font-bold text-white hover:opacity-90"
               type="button"
               onClick={() => window.print()}
             >
               <FileDown size={16} />
               {t.print}
-            </button>
-            <button
+            </Button.Native>
+            <Button.Native
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#c9d8cf] px-4 text-sm font-bold text-[#3d5247] hover:bg-[#eef4f0]"
               type="button"
               onClick={() => window.close()}
             >
               <X size={16} />
               {t.close}
-            </button>
+            </Button.Native>
           </div>
         </div>
         <div

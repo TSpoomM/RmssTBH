@@ -12,11 +12,17 @@ const db = vi.hoisted(() => ({
   },
 }));
 const factories = vi.hoisted(() => vi.fn());
+// Whether the signed-in user may change grades (an admin).
+const access = vi.hoisted(() => ({ canManage: true }));
 
 vi.mock("@/src/lib/db", () => ({
   dbPool: { query: db.query, getConnection: async () => db.connection },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/src/lib/auth/access", () => ({
+  hasPermission: async () => access.canManage,
+}));
+vi.mock("@/src/lib/activity", () => ({ logActivity: async () => {} }));
 vi.mock("@/src/core/services/dashboard/purchasing", () => ({
   PurchasingSummaryService: class {
     getFilterOptions = factories;
@@ -31,6 +37,7 @@ import {
 import { saveCustomerGrade } from "@/src/app/(pages)/storage/actions";
 
 beforeEach(() => {
+  access.canManage = true;
   db.query.mockReset();
   db.connection.query.mockReset();
   factories.mockResolvedValue({
@@ -182,5 +189,17 @@ describe("saveCustomerGrade", () => {
       ok: false,
       error: "This customer already has a grade with this name",
     });
+  });
+
+  it("refuses a user who is not an admin, before touching anything", async () => {
+    access.canManage = false;
+    factories.mockClear();
+
+    expect(await saveCustomerGrade(input, "en")).toEqual({
+      ok: false,
+      error: "Only admins can change customer grades",
+    });
+    expect(factories).not.toHaveBeenCalled();
+    expect(db.connection.query).not.toHaveBeenCalled();
   });
 });

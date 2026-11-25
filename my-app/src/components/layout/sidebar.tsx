@@ -23,6 +23,7 @@ import {
 } from "@/src/lib/dashboard/filter";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { logout } from "@/src/app/login/actions";
+import { canOpenPage, type Role } from "@/src/lib/auth/roles";
 
 type SidebarProps = {
   language: LanguageMode;
@@ -30,7 +31,8 @@ type SidebarProps = {
   filterQuery: string;
   setLanguage: (language: LanguageMode) => void;
   user: SessionUser | null;
-  canViewLogs: boolean;
+  /** The signed-in user's role: the menu shows only what it may open. */
+  role: Role | null;
 };
 
 type SidebarState = {
@@ -142,7 +144,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
           const items = siteConfig.navItems.filter(
             (item: MenuItem) =>
               (item.group ?? "dashboard") === group &&
-              (item.key !== "logs" || this.props.canViewLogs),
+              canOpenPage(this.props.role, item.key),
           );
 
           if (items.length === 0) {
@@ -413,12 +415,12 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
 }
 
 export function Sidebar({
-  canViewLogs,
   initialLanguage,
+  role,
   user,
 }: {
-  canViewLogs: boolean;
   initialLanguage: LanguageMode;
+  role: Role | null;
   user: SessionUser | null;
 }) {
   const pathname = usePathname();
@@ -430,10 +432,10 @@ export function Sidebar({
 
   return (
     <SidebarComponent
-      canViewLogs={canViewLogs}
       filterQuery={filterQuery}
       language={language}
       pathname={pathname}
+      role={role}
       setLanguage={setLanguage}
       user={user}
     />

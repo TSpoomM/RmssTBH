@@ -1,18 +1,10 @@
 import type { RowDataPacket } from "mysql2";
-import type {
-  DrcMonthCell,
-  DrcReport,
-  SourcingReport,
-  VolumeDrc,
-} from "@/src/core/models/report";
+import type { SourcingReport, VolumeDrc } from "@/src/core/models/report";
 
 import { MaterialQueryService } from "@/src/core/services/dashboard/materialQuery";
 import {
   drcQuantityColumnName,
   drcWeightColumnName,
-  factoryCodeExpression,
-  factoryLabelExpression,
-  monthExpression,
   provinceExpression,
   provinceLocalExpression,
   regionExpression,
@@ -33,8 +25,6 @@ type GroupRow = VolumeDrcRow & {
   label: string | null;
   extra: string | null;
 };
-
-type MonthRow = GroupRow & { month: string };
 
 // The summary's %DRC lines, weighted by their quantity (in percent).
 const drcPercent = `SUM(\`${drcWeightColumnName}\`) / NULLIF(SUM(\`${drcQuantityColumnName}\`), 0)`;
@@ -87,39 +77,6 @@ export class SourcingReportService extends MaterialQueryService {
         region: row.extra,
         ...volumeDrc(row),
       })),
-    };
-  }
-
-  private async monthly(key: string, label: string): Promise<DrcMonthCell[]> {
-    const [rows] = await this.query<MonthRow[]>(`
-      SELECT ${monthExpression} AS month, ${key} AS groupKey,
-        ${label} AS label, ${measures}
-      FROM ${sourceToken}
-      GROUP BY month, groupKey
-      HAVING month IS NOT NULL
-      ORDER BY month
-    `);
-
-    return rows.map((row) => ({
-      month: row.month,
-      key: row.groupKey,
-      label: row.label,
-      ...volumeDrc(row),
-    }));
-  }
-
-  async getMonthlyDrc(): Promise<DrcReport> {
-    const [total, branches, regions] = await Promise.all([
-      this.monthly("NULL", "NULL"),
-      this.monthly(factoryCodeExpression, factoryLabelExpression),
-      this.monthly(regionExpression, "NULL"),
-    ]);
-
-    return {
-      months: total.map((row) => row.month),
-      total,
-      branches,
-      regions,
     };
   }
 }

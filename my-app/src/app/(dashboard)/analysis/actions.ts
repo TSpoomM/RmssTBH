@@ -14,6 +14,7 @@ import {
 import { getDictionary } from "@/src/i18n/dictionary";
 import { sanitizeAnalysisQuery } from "@/src/lib/analysisQuery";
 import { logActivity } from "@/src/lib/activity";
+import { hasPermission } from "@/src/lib/auth/access";
 import { ensureViewActor } from "@/src/lib/viewOwner";
 
 export type AnalysisViewActionResult =
@@ -60,7 +61,6 @@ const readInput = (
 
 const revalidate = () => {
   revalidatePath("/analysis");
-  revalidatePath("/reports");
 };
 
 /** A new template by the signed-in user, shared or their own. */
@@ -74,6 +74,12 @@ export async function createAnalysisView(
   const input = readInput(name, search, scope, t);
 
   if ("error" in input) return { ok: false, error: input.error };
+  const canManageShared = await hasPermission("manageSharedTemplates");
+
+  // Shared templates are everyone's: admins and above make and change them.
+  if (input.scope === "shared" && !canManageShared) {
+    return { ok: false, error: t.sharedAdminOnly };
+  }
 
   try {
     const actor = await ensureViewActor();
@@ -114,10 +120,21 @@ export async function updateAnalysisView(
     return { ok: false, error: t.viewNotFound };
   }
   if ("error" in input) return { ok: false, error: input.error };
+  const canManageShared = await hasPermission("manageSharedTemplates");
+
+  // Shared templates are everyone's: admins and above make and change them.
+  if (input.scope === "shared" && !canManageShared) {
+    return { ok: false, error: t.sharedAdminOnly };
+  }
 
   try {
     const actor = await ensureViewActor();
-    const found = await new AnalysisViewService().update(id, input, actor);
+    const found = await new AnalysisViewService().update(
+      id,
+      input,
+      actor,
+      canManageShared,
+    );
 
     if (!found) return { ok: false, error: t.notYours };
     revalidate();
@@ -149,7 +166,11 @@ export async function deleteAnalysisView(
 
   try {
     const actor = await ensureViewActor();
-    const deleted = await new AnalysisViewService().delete(id, actor);
+    const deleted = await new AnalysisViewService().delete(
+      id,
+      actor,
+      await hasPermission("manageSharedTemplates"),
+    );
 
     if (!deleted) return { ok: false, error: t.notYours };
     revalidate();

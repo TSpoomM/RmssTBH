@@ -147,6 +147,16 @@ const th = {
     noMatch: "ไม่พบ Batch ที่ค้นหา",
     failed: "โหลดรายการไม่สำเร็จ",
   },
+  // Answers from the upload route (/api/import).
+  route: {
+    notSameOrigin: "คำขอไม่ได้มาจากหน้าเว็บนี้",
+    forbidden: "นำเข้าข้อมูลได้เฉพาะ admin",
+    unreadable: "อ่านไฟล์ที่อัปโหลดไม่ได้",
+    noFile: "กรุณาเลือกไฟล์ CSV หรือ Excel",
+    noCommitName: "กรุณาใส่ชื่อ commit",
+    badMode: "โหมดนำเข้าไม่ถูกต้อง",
+    failed: "นำเข้าข้อมูลไม่สำเร็จ",
+  },
 };
 
 const en: typeof th = {
@@ -295,6 +305,15 @@ const en: typeof th = {
     more: (shown, total) => `Show more (${shown} / ${total})`,
     noMatch: "No matching batch",
     failed: "Could not load batches",
+  },
+  route: {
+    notSameOrigin: "The request did not come from this site",
+    forbidden: "Only admins can import data",
+    unreadable: "Could not read the uploaded file",
+    noFile: "Choose a CSV or Excel file",
+    noCommitName: "Enter a commit name",
+    badMode: "Unknown import mode",
+    failed: "Import failed",
   },
 };
 

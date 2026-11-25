@@ -6,9 +6,9 @@ export type PageKey =
   | "risk"
   | "storage"
   | "analysis"
-  | "reports"
   | "import"
   | "logs"
+  | "roles"
   | "sandbox";
 
 export type PageGroup = "dashboard" | "tools";

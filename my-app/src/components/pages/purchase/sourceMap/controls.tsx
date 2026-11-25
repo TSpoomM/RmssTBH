@@ -24,6 +24,7 @@ import {
 
 import { SegmentedControl } from "@/src/components/ui/segmented";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { Button } from "@/src/components/ui/button";
 
 /** The map, or a stacked bar chart of the largest areas at the same level. */
 export type SourceMapDisplay = "map" | "chart";
@@ -115,7 +116,7 @@ export class SourceMapToolbar extends Component<SourceMapToolbarProps> {
         </div>
         {isMap ? (
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button.Native
               aria-pressed={this.props.showTopPins}
               className={
                 this.props.showTopPins
@@ -138,8 +139,8 @@ export class SourceMapToolbar extends Component<SourceMapToolbarProps> {
                     : "border-current bg-transparent",
                 )}
               />
-            </button>
-            <button
+            </Button.Native>
+            <Button.Native
               className={toolButtonClass}
               title={t.mapRecenterHint}
               type="button"
@@ -147,15 +148,15 @@ export class SourceMapToolbar extends Component<SourceMapToolbarProps> {
             >
               <LocateFixed size={15} strokeWidth={2.3} />
               {t.mapRecenter}
-            </button>
-            <button
+            </Button.Native>
+            <Button.Native
               className={toolButtonClass}
               type="button"
               onClick={this.props.onShowCountry}
             >
               <ZoomOut size={15} strokeWidth={2.3} />
               {t.mapShowCountry}
-            </button>
+            </Button.Native>
           </div>
         ) : null}
       </div>
@@ -243,7 +244,7 @@ export class SourceMapLevelStatus extends Component<SourceMapLevelStatusProps> {
           {scope ? (
             <span className="inline-flex items-center gap-1 rounded-md border border-accent/50 bg-surface py-0.5 pr-0.5 pl-2 text-xs font-semibold text-foreground">
               {t.mapScope(scope)}
-              <button
+              <Button.Native
                 aria-label={t.mapScopeClear}
                 className="grid size-5 place-items-center rounded text-muted hover:bg-accent-soft hover:text-accent"
                 title={t.mapScopeClear}
@@ -251,7 +252,7 @@ export class SourceMapLevelStatus extends Component<SourceMapLevelStatusProps> {
                 onClick={this.props.onClearScope}
               >
                 <X size={12} strokeWidth={2.6} />
-              </button>
+              </Button.Native>
             </span>
           ) : null}
         </div>

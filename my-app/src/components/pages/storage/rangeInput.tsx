@@ -3,6 +3,8 @@
 import { Component } from "react";
 import clsx from "clsx";
 
+import { Input } from "@/src/components/ui/input";
+
 type RangeInputProps = {
   label: string;
   min: string;
@@ -100,7 +102,9 @@ export class RangeInput extends Component<RangeInputProps> {
 
     return (
       <label className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[0.6111rem] font-semibold text-muted">{caption}</span>
+        <span className="text-[0.6111rem] font-semibold text-muted">
+          {caption}
+        </span>
         <span className="flex h-9 items-center overflow-hidden rounded-lg border border-separator bg-field-background transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25">
           <span
             aria-hidden
@@ -108,7 +112,7 @@ export class RangeInput extends Component<RangeInputProps> {
           >
             {sign}
           </span>
-          <input
+          <Input.Native
             aria-label={`${label} ${caption}`}
             className="h-full w-full min-w-0 bg-transparent px-2.5 text-sm tabular-nums outline-none placeholder:text-muted/60 disabled:cursor-not-allowed"
             disabled={isDisabled}
@@ -141,7 +145,7 @@ export class RangeInput extends Component<RangeInputProps> {
         <span className="min-w-0 flex-1 truncate font-semibold text-muted">
           {toleranceLabel}
         </span>
-        <input
+        <Input.Native
           aria-label={`${label} ${toleranceLabel ?? "±"}`}
           className="h-7 w-16 shrink-0 rounded-md border border-separator bg-field-background px-2 text-right text-sm tabular-nums outline-none placeholder:text-muted/60 focus:border-warning focus:ring-2 focus:ring-warning/25 disabled:cursor-not-allowed"
           disabled={isDisabled || isOff}

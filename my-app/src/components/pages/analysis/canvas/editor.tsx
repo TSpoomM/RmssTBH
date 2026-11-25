@@ -4,7 +4,6 @@ import type {
   AnalysisCanvasModel,
   AnalysisCanvasTheme,
   AnalysisFrame,
-  AnalysisTextAlign,
   AnalysisTextBox,
   AnalysisTextStyle,
   AnalysisWidgetModel,
@@ -16,48 +15,34 @@ import {
   Component,
   createRef,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from "react";
-import clsx from "clsx";
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  ArrowDown,
-  ArrowUp,
-  BringToFront,
-  ChartColumn,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Heading1,
-  Heading2,
-  LayoutGrid,
-  MessageSquareText,
-  PencilLine,
-  Pilcrow,
-  Plus,
-  Settings2,
-  Trash2,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 
 import {
-  CanvasPageView,
-  canvasThemeLooks,
+  arrangePages,
+  bringToFront,
+  dragFrame,
+  duplicateIn,
+  removeFrom,
+  removePageFrom,
+  sameFrame,
+  swapPagesIn,
+  withFrame,
+  type CanvasLayout,
+} from "@/src/components/pages/analysis/canvas/layout";
+import { CanvasPageSection } from "@/src/components/pages/analysis/canvas/pageSection";
+import {
   contentMinFrame,
   type CanvasDragMode,
   type CanvasPageChart,
+  type CanvasPageEditor,
   type CanvasPageText,
   type CanvasSelection,
 } from "@/src/components/pages/analysis/canvas/pageView";
+import { CanvasToolbar } from "@/src/components/pages/analysis/canvas/toolbar";
 import {
-  arrangePage,
-  canvasPage,
   canvasPixels,
   canvasStep,
-  canvasThemes,
   clampFrame,
   countPages,
   fitResize,
@@ -69,13 +54,9 @@ import {
   minTextSize,
   nearestFreeFrame,
   newTextSize,
-  shiftAfterRemovedPage,
-  swapPages,
 } from "@/src/core/domain/analysis/canvas";
 import { maxAnalysisWidgets } from "@/src/core/domain/analysis/widgets";
 import { Button } from "@/src/components/ui/button";
-import { SegmentedControl } from "@/src/components/ui/segmented";
-import { Select } from "@/src/components/ui/select";
 import { getDictionary } from "@/src/i18n/dictionary";
 
 type AnalysisCanvasEditorProps = {
@@ -130,54 +111,8 @@ type AnalysisCanvasEditorState = {
   isToolbarFolded: boolean;
 };
 
-const textStyleIcons: Record<AnalysisTextStyle, LucideIcon> = {
-  title: Heading1,
-  heading: Heading2,
-  body: Pilcrow,
-  note: MessageSquareText,
-};
-
-const alignIcons: Record<AnalysisTextAlign, LucideIcon> = {
-  left: AlignLeft,
-  center: AlignCenter,
-  right: AlignRight,
-};
-
 // Where the toolbar's folded state is kept between visits.
 const toolbarFoldedKey = "rmss.analysisCanvas.toolbarFolded";
-
-// A box moved or pulled by (dx, dy) steps, kept on the page and no smaller
-// than `min`; an edge pulled past the page's stops at it.
-const dragFrame = (
-  start: AnalysisFrame,
-  mode: CanvasDragMode,
-  dx: number,
-  dy: number,
-  min: { w: number; h: number },
-): AnalysisFrame => {
-  if (mode === "move") {
-    return clampFrame({ ...start, x: start.x + dx, y: start.y + dy }, min);
-  }
-  let { x, y, w, h } = start;
-
-  if (mode.includes("e")) w = Math.min(start.w + dx, canvasPage.width - x);
-  if (mode.includes("s")) h = Math.min(start.h + dy, canvasPage.height - y);
-  if (mode.includes("w")) {
-    x = Math.max(start.x + dx, 0);
-    x = Math.min(x, start.x + start.w - min.w);
-    w = start.x + start.w - x;
-  }
-  if (mode.includes("n")) {
-    y = Math.max(start.y + dy, 0);
-    y = Math.min(y, start.y + start.h - min.h);
-    h = start.y + start.h - y;
-  }
-
-  return clampFrame({ page: start.page, x, y, w, h }, min);
-};
-
-const sameFrame = (a: AnalysisFrame, b: AnalysisFrame) =>
-  a.page === b.page && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 /**
  * The analysis page as 16:9 pages, laid out like a slide editor: charts
@@ -335,16 +270,24 @@ export class AnalysisCanvasEditor extends Component<
     );
   }
 
-  private setFrame(selection: CanvasSelection, frame: AnalysisFrame) {
-    const frames = [...this.getFrames()];
-    const texts = [...this.props.canvas.texts];
+  // The layout as it is: every chart with its box, the texts and charts.
+  private getLayout(): CanvasLayout {
+    return {
+      frames: this.getFrames(),
+      texts: this.props.canvas.texts,
+      widgets: this.props.items.map((item) => item.widget),
+    };
+  }
 
-    if (selection.kind === "chart") {
-      frames[selection.index] = frame;
-    } else {
-      texts[selection.index] = { ...texts[selection.index], frame };
-    }
-    this.commit(frames, texts);
+  private commitLayout(
+    { frames, texts, widgets }: CanvasLayout,
+    changes: Partial<AnalysisCanvasModel> = {},
+  ) {
+    this.commit(frames, texts, changes, widgets);
+  }
+
+  private setFrame(selection: CanvasSelection, frame: AnalysisFrame) {
+    this.commitLayout(withFrame(this.getLayout(), selection, frame));
   }
 
   // Saves a text being typed before anything else is picked: it is saved as
@@ -720,7 +663,7 @@ export class AnalysisCanvasEditor extends Component<
     }
   };
 
-  private addText(style: AnalysisTextStyle) {
+  private addText = (style: AnalysisTextStyle) => {
     const { texts } = this.props.canvas;
 
     if (texts.length >= maxCanvasTexts) return;
@@ -745,72 +688,32 @@ export class AnalysisCanvasEditor extends Component<
       selected: { kind: "text", index: next.length - 1 },
       editingText: next.length - 1,
     });
-  }
+  };
 
-  private changeText(index: number, changes: Partial<AnalysisTextBox>) {
+  private changeText = (index: number, changes: Partial<AnalysisTextBox>) => {
     const texts = [...this.props.canvas.texts];
 
     texts[index] = { ...texts[index], ...changes };
     this.commit(this.getFrames(), texts);
-  }
+  };
 
-  private duplicate(selection: CanvasSelection) {
-    const frames = this.getFrames();
-    const { texts } = this.props.canvas;
-    const offset = (frame: AnalysisFrame) =>
-      clampFrame(
-        { ...frame, x: frame.x + 3, y: frame.y + 3 },
-        selection.kind === "chart" ? minChartSize : minTextSize,
-      );
+  private duplicate = (selection: CanvasSelection) => {
+    const edit = duplicateIn(this.getLayout(), selection);
 
-    if (selection.kind === "chart") {
-      const widgets = this.props.items.map((item) => item.widget);
-
-      if (widgets.length >= maxAnalysisWidgets) return;
-      const copy = offset(frames[selection.index]);
-
-      this.commit(
-        [...frames, nearestFreeFrame(copy, frames) ?? copy],
-        texts,
-        {},
-        [...widgets, structuredClone(widgets[selection.index])],
-      );
-      this.setState({ selected: { kind: "chart", index: widgets.length } });
-    } else {
-      if (texts.length >= maxCanvasTexts) return;
-      const text = texts[selection.index];
-
-      this.commit(frames, [...texts, { ...text, frame: offset(text.frame) }]);
-      this.setState({ selected: { kind: "text", index: texts.length } });
-    }
-  }
+    if (!edit) return;
+    this.commitLayout(edit.layout);
+    this.setState({ selected: edit.selected });
+  };
 
   // Last in the list is drawn on top.
-  private toFront(selection: CanvasSelection) {
-    const frames = this.getFrames();
-    const { texts } = this.props.canvas;
-    const last = <T,>(list: T[]) => [
-      ...list.filter((_, index) => index !== selection.index),
-      list[selection.index],
-    ];
+  private toFront = (selection: CanvasSelection) => {
+    const edit = bringToFront(this.getLayout(), selection);
 
-    if (selection.kind === "chart") {
-      this.commit(
-        last(frames),
-        texts,
-        {},
-        last(this.props.items.map((item) => item.widget)),
-      );
-      this.setState({
-        selected: { kind: "chart", index: this.props.items.length - 1 },
-      });
-    } else {
-      this.commit(frames, last(texts));
-      this.setState({ selected: { kind: "text", index: texts.length - 1 } });
-    }
-  }
+    this.commitLayout(edit.layout);
+    this.setState({ selected: edit.selected });
+  };
 
-  private moveToPage(selection: CanvasSelection, page: number) {
+  private moveToPage = (selection: CanvasSelection, page: number) => {
     const frame = this.frameOf(selection);
 
     if (!frame) return;
@@ -820,29 +723,12 @@ export class AnalysisCanvasEditor extends Component<
     this.setFrame(selection, this.placeClear(selection, moved, moved));
     this.setState({ page });
     this.scrollToPage(page);
-  }
+  };
 
-  private remove(selection: CanvasSelection) {
-    const frames = this.getFrames();
-    const { texts } = this.props.canvas;
-
-    if (selection.kind === "chart") {
-      this.commit(
-        frames.filter((_, index) => index !== selection.index),
-        texts,
-        {},
-        this.props.items
-          .map((item) => item.widget)
-          .filter((_, index) => index !== selection.index),
-      );
-    } else {
-      this.commit(
-        frames,
-        texts.filter((_, index) => index !== selection.index),
-      );
-    }
+  private remove = (selection: CanvasSelection) => {
+    this.commitLayout(removeFrom(this.getLayout(), selection));
     this.setState({ selected: null, editingText: null });
-  }
+  };
 
   // ---- Page actions ------------------------------------------------------
 
@@ -854,18 +740,9 @@ export class AnalysisCanvasEditor extends Component<
     );
   }
 
-  private arrange(pages: number[]) {
-    let frames: (AnalysisFrame | undefined)[] = this.getFrames();
-    let texts = this.props.canvas.texts;
-
-    pages.forEach((page) => {
-      const next = arrangePage(page, frames, texts);
-
-      frames = next.chartFrames;
-      texts = next.texts;
-    });
-    this.commit(frames as AnalysisFrame[], texts);
-  }
+  private arrange = (pages: number[]) => {
+    this.commitLayout(arrangePages(this.getLayout(), pages));
+  };
 
   private addPage() {
     const pages = this.getPageCount();
@@ -878,7 +755,7 @@ export class AnalysisCanvasEditor extends Component<
     this.scrollToPage(pages);
   }
 
-  private removePage(page: number) {
+  private removePage = (page: number) => {
     if (this.state.confirmRemove !== page) {
       window.clearTimeout(this.confirmTimer);
       this.setState({ confirmRemove: page });
@@ -889,206 +766,27 @@ export class AnalysisCanvasEditor extends Component<
 
       return;
     }
-    const frames = this.getFrames();
-    const keep = frames.map((frame) => shiftAfterRemovedPage(frame, page));
-    const widgets = this.props.items.map((item) => item.widget);
-
-    this.commit(
-      keep.filter((frame): frame is AnalysisFrame => frame !== null),
-      this.props.canvas.texts.flatMap((text) => {
-        const frame = shiftAfterRemovedPage(text.frame, page);
-
-        return frame ? [{ ...text, frame }] : [];
-      }),
-      { pages: Math.max(this.getPageCount() - 1, 1) },
-      widgets.filter((_, index) => keep[index] !== null),
-    );
+    this.commitLayout(removePageFrom(this.getLayout(), page), {
+      pages: Math.max(this.getPageCount() - 1, 1),
+    });
     this.setState({
       confirmRemove: null,
       selected: null,
       page: Math.max(page - 1, 0),
     });
-  }
+  };
 
-  private movePage(page: number, to: number) {
-    this.commit(
-      this.getFrames().map((frame) => swapPages(frame, page, to)),
-      this.props.canvas.texts.map((text) => ({
-        ...text,
-        frame: swapPages(text.frame, page, to),
-      })),
-    );
+  private movePage = (page: number, to: number) => {
+    this.commitLayout(swapPagesIn(this.getLayout(), page, to));
     this.setState({ page: to });
     this.scrollToPage(to);
-  }
+  };
 
-  private setTheme(theme: AnalysisCanvasTheme) {
+  private setTheme = (theme: AnalysisCanvasTheme) => {
     this.commit(this.getFrames(), this.props.canvas.texts, { theme });
-  }
+  };
 
-  // ---- Rendering ---------------------------------------------------------
-
-  // A toolbar button, the app's own (small, outlined, icon first).
-  private renderTool(
-    label: string,
-    Icon: LucideIcon,
-    onPress: () => void,
-    options: { disabled?: boolean; title?: string; danger?: boolean } = {},
-  ) {
-    return (
-      <Button
-        aria-label={options.title ?? label}
-        borderRadius="lg"
-        className="h-9 gap-1.5 px-3 text-sm font-semibold"
-        isDisabled={options.disabled}
-        size="sm"
-        startContent={<Icon size={15} strokeWidth={2.2} />}
-        variant={options.danger ? "danger-soft" : "outline"}
-        onPress={onPress}
-      >
-        {label}
-      </Button>
-    );
-  }
-
-  // An icon-only toolbar button with its label as the tooltip.
-  private renderIconTool(
-    label: string,
-    Icon: LucideIcon,
-    onPress: () => void,
-    disabled = false,
-  ) {
-    return (
-      <Button
-        isIconOnly
-        aria-label={label}
-        borderRadius="lg"
-        className="size-9 min-w-9"
-        isDisabled={disabled}
-        size="sm"
-        variant="ghost"
-        onPress={onPress}
-      >
-        <Icon size={16} />
-      </Button>
-    );
-  }
-
-  // A labelled group of controls; the label stays above them.
-  private renderGroup(label: string, children: ReactNode) {
-    return (
-      <div className="flex min-w-0 flex-col items-center gap-1.5">
-        <span className="text-[0.6111rem] font-bold tracking-wide text-muted uppercase">
-          {label}
-        </span>
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {children}
-        </div>
-      </div>
-    );
-  }
-
-  private renderPagePicker(selection: CanvasSelection) {
-    const t = getDictionary(this.props.language).analysis.canvas;
-    const frame = this.frameOf(selection);
-    const pages = this.getPageCount();
-
-    return (
-      <Select
-        bordered
-        aria-label={t.moveToPage}
-        borderColor="separator"
-        borderRadius="lg"
-        className="w-36"
-        options={Array.from({ length: pages }, (_, page) => ({
-          id: String(page),
-          label: t.page(page + 1, pages),
-        }))}
-        selectedKey={String(frame?.page ?? 0)}
-        triggerClassName="h-9 bg-field-background text-sm font-semibold"
-        onSelectionChange={(key) => this.moveToPage(selection, Number(key))}
-      />
-    );
-  }
-
-  private renderSelectionTools() {
-    const { language } = this.props;
-    const t = getDictionary(language).analysis.canvas;
-    const { selected } = this.state;
-
-    if (!selected) {
-      return <p className="text-center text-xs text-muted">{t.hint}</p>;
-    }
-    const common = (
-      <>
-        {this.renderTool(t.duplicate, Copy, () => this.duplicate(selected))}
-        {this.renderTool(t.toFront, BringToFront, () => this.toFront(selected))}
-        {this.renderPagePicker(selected)}
-        {this.renderTool(t.remove, Trash2, () => this.remove(selected), {
-          danger: true,
-        })}
-        {this.renderIconTool(t.deselect, X, () =>
-          this.setState({ selected: null, editingText: null }),
-        )}
-      </>
-    );
-
-    if (selected.kind === "chart") {
-      return (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="text-xs font-bold text-muted">{t.chart}</span>
-          {this.props.onEditChart
-            ? this.renderTool(t.editChart, Settings2, () =>
-                this.props.onEditChart?.(selected.index),
-              )
-            : null}
-          {common}
-        </div>
-      );
-    }
-    const text = this.props.canvas.texts[selected.index];
-
-    if (!text) return null;
-
-    return (
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <span className="text-xs font-bold text-muted">{t.text}</span>
-        <SegmentedControl
-          aria-label={t.text}
-          options={(Object.keys(textStyleIcons) as AnalysisTextStyle[]).map(
-            (style) => ({
-              id: style,
-              label: t.textStyles[style],
-              icon: textStyleIcons[style],
-            }),
-          )}
-          size="sm"
-          value={text.style}
-          onChange={(style) => this.changeText(selected.index, { style })}
-        />
-        <SegmentedControl
-          iconOnly
-          aria-label={t.aligns.left}
-          options={(Object.keys(alignIcons) as AnalysisTextAlign[]).map(
-            (align) => ({
-              id: align,
-              label: t.aligns[align],
-              icon: alignIcons[align],
-            }),
-          )}
-          size="sm"
-          value={text.align}
-          onChange={(align) => this.changeText(selected.index, { align })}
-        />
-        {this.renderTool(t.editText, PencilLine, () => this.open(selected))}
-        {common}
-      </div>
-    );
-  }
-
-  // Three groups side by side, centred: what can be added, the look, and
-  // the layout; under them, what can be done to the selection.
-  private setToolbarFolded(isToolbarFolded: boolean) {
+  private setToolbarFolded = (isToolbarFolded: boolean) => {
     this.setState({ isToolbarFolded });
     try {
       window.localStorage.setItem(
@@ -1098,112 +796,15 @@ export class AnalysisCanvasEditor extends Component<
     } catch {
       // Not remembered; it still folds now.
     }
-  }
+  };
 
-  // Folded: one slim row with what is selected and a button to open it.
-  private renderFoldedToolbar() {
-    const t = getDictionary(this.props.language).analysis.canvas;
-    const { selected } = this.state;
+  // ---- Rendering ---------------------------------------------------------
 
-    return (
-      <div className="sticky top-2 z-30 flex items-center justify-between gap-3 rounded-xl border border-separator/80 bg-surface/95 py-1.5 pr-1.5 pl-4 shadow-[0_4px_14px_rgba(15,36,23,0.08)] backdrop-blur">
-        <p className="min-w-0 truncate text-xs text-muted">
-          {selected
-            ? `${selected.kind === "chart" ? t.chart : t.text} · ${t.foldedSelected}`
-            : t.hint}
-        </p>
-        <Button
-          borderRadius="lg"
-          className="h-8 shrink-0 gap-1.5 px-3 text-sm font-semibold"
-          endContent={<ChevronDown size={15} />}
-          size="sm"
-          variant="outline"
-          onPress={() => this.setToolbarFolded(false)}
-        >
-          {t.showToolbar}
-        </Button>
-      </div>
-    );
-  }
-
-  private renderToolbar() {
-    if (this.state.isToolbarFolded) return this.renderFoldedToolbar();
-    const { canvas, items, language } = this.props;
-    const t = getDictionary(language).analysis.canvas;
-    const pages = this.getPageCount();
-    const page = Math.min(this.state.page, pages - 1);
-    const textsFull = canvas.texts.length >= maxCanvasTexts;
-
-    return (
-      <div className="sticky top-2 z-30 flex flex-col gap-3 rounded-2xl border border-separator/80 bg-surface/95 px-4 py-3 shadow-[0_6px_20px_rgba(15,36,23,0.08)] backdrop-blur">
-        <div className="absolute top-2 right-2">
-          {this.renderIconTool(t.hideToolbar, ChevronUp, () =>
-            this.setToolbarFolded(true),
-          )}
-        </div>
-        <div className="flex flex-wrap items-start justify-center gap-x-8 gap-y-3">
-          {this.renderGroup(
-            t.insertOn(page + 1),
-            <>
-              {this.props.onAddChart
-                ? this.renderTool(
-                    t.addChart,
-                    ChartColumn,
-                    () => this.props.onAddChart?.(page),
-                    { disabled: items.length >= maxAnalysisWidgets },
-                  )
-                : null}
-              {(Object.keys(textStyleIcons) as AnalysisTextStyle[]).map(
-                (style) => (
-                  <span key={style}>
-                    {this.renderTool(
-                      t.textStyles[style],
-                      textStyleIcons[style],
-                      () => this.addText(style),
-                      { disabled: textsFull },
-                    )}
-                  </span>
-                ),
-              )}
-            </>,
-          )}
-          {this.renderGroup(
-            t.theme,
-            <SegmentedControl
-              aria-label={t.theme}
-              options={canvasThemes.map((theme) => ({
-                id: theme,
-                label: t.themes[theme],
-                swatch: `linear-gradient(135deg, ${canvasThemeLooks[theme].mark} 50%, ${canvasThemeLooks[theme].page} 50%)`,
-              }))}
-              value={canvas.theme}
-              onChange={(theme) => this.setTheme(theme)}
-            />,
-          )}
-          {this.renderGroup(
-            t.layout,
-            this.renderTool(
-              t.arrangeAll,
-              LayoutGrid,
-              () =>
-                this.arrange(
-                  Array.from({ length: pages }, (_, index) => index),
-                ),
-              { title: t.arrangeHint },
-            ),
-          )}
-        </div>
-        <div className="flex min-h-9 items-center justify-center border-t border-separator/60 pt-3">
-          {this.renderSelectionTools()}
-        </div>
-      </div>
-    );
-  }
-
-  private renderPage(page: number, pages: number) {
-    const { canvas, isPending, items, language } = this.props;
-    const { confirmRemove, drag, editingText, scale, selected } = this.state;
-    const t = getDictionary(language).analysis.canvas;
+  // The charts and texts on a page, as drawn now: a box being dragged is
+  // drawn on the page it is over.
+  private pageContent(page: number) {
+    const { canvas, items } = this.props;
+    const { drag } = this.state;
     const frames = this.getFrames();
     const live = (selection: CanvasSelection, frame: AnalysisFrame) =>
       drag &&
@@ -1211,7 +812,6 @@ export class AnalysisCanvasEditor extends Component<
       drag.selection.index === selection.index
         ? drag.frame
         : frame;
-    // A box being dragged is drawn on the page it is over now.
     const charts: CanvasPageChart[] = items.flatMap((item, index) => {
       const frame = frames[index]
         ? live({ kind: "chart", index }, frames[index])
@@ -1234,142 +834,126 @@ export class AnalysisCanvasEditor extends Component<
 
       return frame.page === page ? [{ index, text, frame }] : [];
     });
-    const isCurrent = Math.min(this.state.page, pages - 1) === page;
 
-    return (
-      <section
-        key={page}
-        aria-label={t.page(page + 1, pages)}
-        className="flex flex-col gap-2"
-        data-canvas-page={page}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            className={clsx(
-              "rounded-full px-3 py-1 text-xs font-bold transition-colors",
-              isCurrent
-                ? "bg-accent text-accent-foreground"
-                : "bg-surface-secondary text-muted hover:text-foreground",
-            )}
-            type="button"
-            onClick={() => this.selectPage(page)}
-          >
-            {t.page(page + 1, pages)}
-          </button>
-          <div className="flex flex-wrap items-center gap-1">
-            {this.renderTool(
-              t.arrange,
-              LayoutGrid,
-              () => this.arrange([page]),
-              {
-                title: t.arrangeHint,
-                disabled: !charts.length && !texts.length,
-              },
-            )}
-            {this.renderIconTool(
-              t.pageUp,
-              ArrowUp,
-              () => this.movePage(page, page - 1),
-              page === 0,
-            )}
-            {this.renderIconTool(
-              t.pageDown,
-              ArrowDown,
-              () => this.movePage(page, page + 1),
-              page === pages - 1,
-            )}
-            {pages > 1
-              ? this.renderTool(
-                  confirmRemove === page ? t.removePageConfirm : t.removePage,
-                  Trash2,
-                  () => this.removePage(page),
-                  { danger: true, title: t.removePageHint },
-                )
-              : null}
-          </div>
-        </div>
-        <div
-          className={clsx(
-            "relative overflow-hidden rounded-xl shadow-[0_8px_28px_rgba(15,36,23,0.14)] transition-shadow",
-            isCurrent ? "ring-2 ring-accent/70" : "ring-1 ring-separator",
-          )}
-          data-canvas-surface={page}
-          style={{
-            width: canvasPixels.width * scale,
-            height: canvasPixels.height * scale,
-          }}
-          onPointerDownCapture={() => {
-            if (this.state.page !== page) this.selectPage(page);
-          }}
-        >
-          <div
-            className="origin-top-left"
-            style={{ transform: `scale(${scale})` }}
-          >
-            <CanvasPageView
-              charts={charts}
-              editor={{
-                scale,
-                selected,
-                editingText,
-                landing:
-                  drag?.moved && drag.landing !== undefined
-                    ? {
-                        // Drawn on its own page, and only when it is not
-                        // where the card is drawn already.
-                        frame:
-                          drag.landing &&
-                          drag.landing.page === page &&
-                          !sameFrame(drag.landing, drag.frame)
-                            ? drag.landing
-                            : null,
-                        blocked: drag.landing === null,
-                        noRoom: t.noRoom,
-                      }
-                    : undefined,
-                onPointerDown: this.handlePointerDown,
-                onDoubleClick: this.open,
-                onTextCommit: this.handleTextCommit,
-                onContentSize: this.handleContentSize,
-                onBackground: (onPage) => {
-                  this.finishTyping();
-                  this.setState({
-                    selected: null,
-                    editingText: null,
-                    page: onPage,
-                  });
-                },
-              }}
-              emptyText={t.emptyPage}
-              isPending={isPending}
-              language={language}
-              page={page}
-              texts={texts}
-              theme={canvas.theme}
-            />
-          </div>
-        </div>
-      </section>
-    );
+    return { charts, texts };
   }
 
-  render() {
+  // What a page lets the person do to its charts and texts.
+  private pageEditor(page: number): CanvasPageEditor {
     const t = getDictionary(this.props.language).analysis.canvas;
+    const { drag, editingText, scale, selected } = this.state;
+
+    return {
+      scale,
+      selected,
+      editingText,
+      landing:
+        drag?.moved && drag.landing !== undefined
+          ? {
+              // Drawn on its own page, and only when it is not where the
+              // card is drawn already.
+              frame:
+                drag.landing &&
+                drag.landing.page === page &&
+                !sameFrame(drag.landing, drag.frame)
+                  ? drag.landing
+                  : null,
+              blocked: drag.landing === null,
+              noRoom: t.noRoom,
+            }
+          : undefined,
+      onPointerDown: this.handlePointerDown,
+      onDoubleClick: this.open,
+      onTextCommit: this.handleTextCommit,
+      onContentSize: this.handleContentSize,
+      onBackground: (onPage) => {
+        this.finishTyping();
+        this.setState({
+          selected: null,
+          editingText: null,
+          page: onPage,
+        });
+      },
+    };
+  }
+
+  private handlePressPage = (page: number) => {
+    if (this.state.page !== page) this.selectPage(page);
+  };
+
+  private handleSelectPage = (page: number) => this.selectPage(page);
+
+  private handleArrangePage = (page: number) => this.arrange([page]);
+
+  render() {
+    const { canvas, isPending, items, language } = this.props;
+    const { confirmRemove, isToolbarFolded, scale, selected } = this.state;
+    const t = getDictionary(language).analysis.canvas;
     const pages = this.getPageCount();
+    const current = Math.min(this.state.page, pages - 1);
 
     return (
       <div
         ref={this.rootRef}
-        aria-busy={this.props.isPending}
+        aria-busy={isPending}
         aria-label={t.label}
         className="mx-auto flex w-full max-w-[71.1111rem] min-w-0 flex-col gap-4"
         role="region"
       >
-        {this.renderToolbar()}
+        <CanvasToolbar
+          canAddChart={items.length < maxAnalysisWidgets}
+          canAddText={canvas.texts.length < maxCanvasTexts}
+          canvas={canvas}
+          isFolded={isToolbarFolded}
+          language={language}
+          page={current}
+          pages={pages}
+          selected={selected}
+          selectedPage={(selected && this.frameOf(selected)?.page) ?? 0}
+          onAddChart={this.props.onAddChart}
+          onAddText={this.addText}
+          onArrangeAll={() =>
+            this.arrange(Array.from({ length: pages }, (_, index) => index))
+          }
+          onChangeText={this.changeText}
+          onDeselect={() =>
+            this.setState({ selected: null, editingText: null })
+          }
+          onDuplicate={this.duplicate}
+          onEditChart={this.props.onEditChart}
+          onFold={this.setToolbarFolded}
+          onMoveToPage={this.moveToPage}
+          onOpen={this.open}
+          onRemove={this.remove}
+          onTheme={this.setTheme}
+          onToFront={this.toFront}
+        />
         <div ref={this.pagesRef} className="flex min-w-0 flex-col gap-6">
-          {Array.from({ length: pages }, (_, page) =>
-            this.renderPage(page, pages),
-          )}
+          {Array.from({ length: pages }, (_, page) => {
+            const { charts, texts } = this.pageContent(page);
+
+            return (
+              <CanvasPageSection
+                key={page}
+                charts={charts}
+                editor={this.pageEditor(page)}
+                isConfirmingRemove={confirmRemove === page}
+                isCurrent={current === page}
+                isPending={isPending}
+                language={language}
+                page={page}
+                pages={pages}
+                scale={scale}
+                texts={texts}
+                theme={canvas.theme}
+                onArrange={this.handleArrangePage}
+                onMovePage={this.movePage}
+                onPressPage={this.handlePressPage}
+                onRemovePage={this.removePage}
+                onSelectPage={this.handleSelectPage}
+              />
+            );
+          })}
         </div>
         {pages < maxCanvasPages ? (
           <Button

@@ -10,6 +10,7 @@ import {
   deleteSession,
   getSession,
 } from "@/src/lib/auth/session";
+import { isSitePath } from "@/src/lib/sitePath";
 import { claimBrowserOwner } from "@/src/lib/viewOwner";
 
 /** Why signing in failed; the form says it in the page's language. */
@@ -23,9 +24,9 @@ const field = (formData: FormData, name: string) => {
   return typeof value === "string" ? value.slice(0, maxFieldLength) : "";
 };
 
-// Only a page of this site, never another site ("//host" or "/\host").
+// Only a page of this site, never another site (see isSitePath).
 const safeNext = (value: string) =>
-  /^\/(?![/\\])/.test(value) && !value.startsWith("/login") ? value : "/";
+  isSitePath(value) && !value.startsWith("/login") ? value : "/";
 
 export async function login(
   _previous: LoginState,

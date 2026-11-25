@@ -52,8 +52,27 @@ const FileInput = forwardRef<
 
 FileInput.displayName = "FileInput";
 
+// For fields whose compact, custom look is part of where they sit (a value
+// inside a range pill, text typed in place on a canvas), keep the native
+// element and its styling, as `Button.Native` does for buttons.
+const NativeInput = forwardRef<
+  HTMLInputElement,
+  ComponentPropsWithRef<"input">
+>((props, ref) => <input ref={ref} {...props} />);
+
+NativeInput.displayName = "NativeInput";
+
+const NativeTextArea = forwardRef<
+  HTMLTextAreaElement,
+  ComponentPropsWithRef<"textarea">
+>((props, ref) => <textarea ref={ref} {...props} />);
+
+NativeTextArea.displayName = "NativeTextArea";
+
 export class Input extends Component<InputProps> {
   static readonly File = FileInput;
+  static readonly Native = NativeInput;
+  static readonly NativeTextArea = NativeTextArea;
   render() {
     const {
       className,

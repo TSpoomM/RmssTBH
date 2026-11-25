@@ -17,6 +17,7 @@ import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { SegmentedControl } from "@/src/components/ui/segmented";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { integerFormatter } from "@/src/lib/formatters";
+import { Button } from "@/src/components/ui/button";
 
 export type ShareOwner = {
   key: string;
@@ -168,7 +169,7 @@ export class TopShareDrilldown extends Component<
 
             return (
               <li key={owner.key}>
-                <button
+                <Button.Native
                   aria-current={isSelected ? "true" : undefined}
                   className={clsx(
                     "flex w-full flex-col gap-1.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
@@ -219,7 +220,7 @@ export class TopShareDrilldown extends Component<
                       {integerFormatter.format(owner.totalVolumeTon)} {tonUnit}
                     </span>
                   </span>
-                </button>
+                </Button.Native>
               </li>
             );
           })}

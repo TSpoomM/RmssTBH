@@ -12,8 +12,7 @@ import {
   ActivityLogService,
   TemplateHistoryService,
 } from "@/src/core/services/activity/log";
-import { canViewLogs } from "@/src/lib/auth/access";
-import { getSession } from "@/src/lib/auth/session";
+import { hasPermission } from "@/src/lib/auth/access";
 import { getServerLanguage } from "@/src/lib/language/server";
 
 type PageProps = {
@@ -29,13 +28,13 @@ const historyActions = ["create", "update", "delete"];
 
 // Who did what: the activity log, or the analysis templates' history.
 export default async function LogsPage({ searchParams }: PageProps) {
-  const [language, params, user] = await Promise.all([
+  const [language, params, canView] = await Promise.all([
     getServerLanguage(),
     searchParams,
-    getSession(),
+    hasPermission("viewLogs"),
   ]);
 
-  if (!canViewLogs(user)) notFound();
+  if (!canView) notFound();
   const tab: LogsTab = one(params.tab) === "history" ? "history" : "activity";
   const action = one(params.action);
   const viewId = Number(one(params.view));

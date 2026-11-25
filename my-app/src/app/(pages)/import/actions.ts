@@ -12,11 +12,15 @@ import { revalidatePath } from "next/cache";
 import { DataCleaningService } from "@/src/core/services/import/cleaning";
 import { MaterialImportService } from "@/src/core/services/import/materials";
 import { logActivity } from "@/src/lib/activity";
+import { requirePermission } from "@/src/lib/auth/access";
 import { warmDashboardCache } from "@/src/lib/cacheWarmup";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
 
 export async function getDataCleaningPreview(): Promise<DataCleaningPreviewResult> {
   try {
+    // Admins only; anyone can call a server action.
+    await requirePermission("importData");
+
     return { ok: true, preview: await new DataCleaningService().preview() };
   } catch (error) {
     console.error("getDataCleaningPreview failed", error);
@@ -38,6 +42,8 @@ export async function getDataCleaningGroups(
   kind: DataCleaningGroupKind,
 ): Promise<DataCleaningGroupsResult> {
   try {
+    // Admins only; anyone can call a server action.
+    await requirePermission("importData");
     if (!groupKinds.includes(kind))
       throw new UserError("ประเภทกลุ่มไม่ถูกต้อง");
 
@@ -54,6 +60,8 @@ export async function getDataCleaningGroups(
 
 export async function cleanCancelledLines(): Promise<ImportActionResult> {
   try {
+    // Admins only; anyone can call a server action.
+    await requirePermission("importData");
     const count = await new DataCleaningService().clean();
 
     await logActivity("import.clean", { detail: `${count} rows` });
@@ -76,6 +84,8 @@ export async function deleteImportBatches(
   ids: number[],
 ): Promise<ImportActionResult> {
   try {
+    // Admins only; anyone can call a server action.
+    await requirePermission("importData");
     const count = await new MaterialImportService().delete(ids);
 
     await logActivity("import.delete", {

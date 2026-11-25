@@ -17,6 +17,7 @@ import {
 import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { logActivity } from "@/src/lib/activity";
+import { hasPermission } from "@/src/lib/auth/access";
 import {
   parseStorageLimits,
   parseStorageTolerances,
@@ -39,6 +40,11 @@ export async function saveCustomerGrade(
   language: LanguageMode,
 ): Promise<CustomerGradeActionResult> {
   const t = getDictionary(language).pages.storage.actions;
+
+  // Admins only; anyone can call a server action.
+  if (!(await hasPermission("manageGrades"))) {
+    return { ok: false, error: t.forbidden };
+  }
   // Anyone can call a server action, so the arguments are checked, not trusted.
   const { id, customer, grade, factoryCodes, limits, tolerances, priorities } =
     (input ?? {}) as Partial<Record<keyof CustomerGradeInput, unknown>>;
@@ -97,6 +103,11 @@ export async function deleteCustomerGrade(
   language: LanguageMode,
 ): Promise<CustomerGradeActionResult> {
   const t = getDictionary(language).pages.storage.actions;
+
+  // Admins only; anyone can call a server action.
+  if (!(await hasPermission("manageGrades"))) {
+    return { ok: false, error: t.forbidden };
+  }
 
   if (!isId(id)) return { ok: false, error: t.notFound };
 

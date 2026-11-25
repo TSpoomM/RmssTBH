@@ -9,7 +9,6 @@ import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, createRef } from "react";
 import { createPortal } from "react-dom";
-import { Modal } from "@heroui/react";
 import {
   FileSpreadsheet,
   ImageDown,
@@ -27,7 +26,7 @@ import {
   slideHeight,
   slideStyles,
   slideWidth,
-} from "@/src/components/pages/report/slideDeck";
+} from "@/src/components/pages/slides/slideDeck";
 import { Button } from "@/src/components/ui/button";
 import { SegmentedControl } from "@/src/components/ui/segmented";
 import { canvasTitle } from "@/src/core/domain/analysis/canvas";
@@ -38,6 +37,7 @@ import {
   slidesToImages,
   slidesToPdf,
 } from "@/src/lib/export/slideFiles";
+import { Modal } from "@/src/components/ui/modal";
 
 /** What the page is exported as. */
 export type AnalysisExportKind = "image" | "pdf" | "excel";
@@ -148,7 +148,7 @@ export class AnalysisExportPreview extends Component<
       };
       const base = safeFileName(
         canvasTitle(canvas.texts) ??
-          getDictionary(language).pages.reports.slides.analysisTitle,
+          getDictionary(language).exports.slides.analysisTitle,
       );
 
       if (kind === "pdf") {

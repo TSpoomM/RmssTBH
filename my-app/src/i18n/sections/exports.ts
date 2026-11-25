@@ -1,14 +1,7 @@
-// The reports page and the Excel reports it exports. English is typed by the
-// Thai text, so a missing key fails to compile.
+// Text of the analysis page's exports: its 16:9 slides (images and PDF) and
+// its Excel files. English is typed by the Thai text, so a missing key fails
+// to compile.
 const th = {
-  title: "รายงาน",
-  description:
-    "ดาวน์โหลดรายงาน Excel พร้อมกราฟ ตามตัวกรองด้านบน (สาขา วัตถุดิบ ผู้ขาย พื้นที่ และช่วงวันที่)",
-  download: "ดาวน์โหลด Excel",
-  pdf: "PDF สไลด์ 16:9",
-  images: "รูปภาพ 16:9",
-  imagesHint: "ทุกกราฟของรายงานรวมในรูปเดียว PNG 1920×1080 (16:9)",
-  pdfHint: "PDF แนวนอนขนาดสไลด์ PowerPoint (16:9): หน้าปก แล้วกราฟละหนึ่งหน้า",
   slides: {
     print: "บันทึกเป็น PDF",
     images: "ดาวน์โหลดรูปภาพ 16:9",
@@ -22,69 +15,10 @@ const th = {
     page: (page: number, total: number) => `${page} / ${total}`,
     empty: "ไม่มีกราฟในรายงานนี้",
   },
-  allFilters: "ใช้ตัวกรองทั้งหมด",
-  allYears: "ใช้ตัวกรองยกเว้นช่วงวันที่ เพราะเปรียบเทียบทุกปี",
-  largeFile: "ไฟล์อาจใหญ่และใช้เวลาสักครู่ถ้าไม่ได้กรองข้อมูล",
-  templates: {
-    title: "รายงานที่สร้างเอง",
-    description:
-      "แม่แบบรายงานที่สร้างในหน้า “สร้างมุมมองของคุณ” ดาวน์โหลดเป็น Excel ได้ทันทีตามตัวกรองด้านบน",
-    meta: (charts: number, date: string) =>
-      `${charts} กราฟ · แก้ไขล่าสุด ${date}`,
-    more: (count: number) => `และอีก ${count} กราฟ`,
-    edit: "แก้ไข",
-    create: "สร้างแม่แบบรายงานใหม่",
-    createHint:
-      "เพิ่มกราฟที่ต้องการ ตั้งชื่อ แล้วกด “บันทึกเป็นรายงาน” รายงานจะมาอยู่ที่หน้านี้",
-  },
-  preview: {
-    open: "ดูบนเว็บ",
-    title: (name: string) => `ดูรายงาน: ${name}`,
-    templateHint:
-      "กราฟชุดเดียวกับที่จะอยู่ในไฟล์ Excel ตามตัวกรองด้านบน ตรวจดูก่อนแล้วค่อยดาวน์โหลด",
-    standardHint:
-      "ข้อมูลหลักของรายงานนี้ตามตัวกรองด้านบน ไฟล์ Excel จะมีตารางละเอียดเพิ่มเติม",
-    close: "ปิด",
-  },
-  standardTitle: "รายงานมาตรฐาน",
-  standardDescription: "รายงาน Excel สำเร็จรูปของระบบ",
-  reports: {
-    intake: {
-      title: "RM Intake – ปริมาณการรับยาง",
-      description:
-        "รายเดือนย้อนหลังทุกปี ค่าเฉลี่ยและ Median ของปีก่อนหน้า ปีปัจจุบันแยก Non-TNR / TNR / FSC และรายสัปดาห์",
-    },
-    sourcing: {
-      title: "Sourcing & DRC",
-      description:
-        "ปริมาณและ %DRC แยกตามภาค, Top 10 Supplier, Top 10 แหล่งที่มา (จังหวัด) พร้อมรายการทั้งหมด",
-    },
-    branches: {
-      title: "ปริมาณรายสาขา × รายเดือน",
-      description:
-        "ปริมาณรับยางของแต่ละสาขา รายเดือน แยกปี พร้อม % เทียบปีก่อน",
-    },
-    drc: {
-      title: "%DRC รายเดือน",
-      description: "%DRC ถ่วงด้วยปริมาณ รายเดือน แยกตามสาขาและตามภาค",
-    },
-    quality: {
-      title: "คุณภาพจากแล็บ",
-      description:
-        "ค่าเฉลี่ย DRC, Dirt, N2, P0, P30, PRI, MV, Ash แยกตามภาค จังหวัด และ Supplier",
-    },
-    lines: {
-      title: "ข้อมูลดิบ",
-      description:
-        "รายการรับยางทุกบรรทัดตามตัวกรอง พร้อมประเภทยาง Group RM พื้นที่ และภาค สำหรับทำ Pivot เอง",
-    },
-  },
   excel: {
     filter: (text: string) => `ตัวกรอง: ${text}`,
     noFilter: "ทั้งหมด",
-    allYearsNote: "ทุกปี (ไม่ใช้ช่วงวันที่)",
     generatedAt: (date: string) => `สร้างเมื่อ ${date}`,
-    dataUntil: (date: string) => `ข้อมูลถึง ${date}`,
     filterLabels: {
       factoryCodes: "สาขา",
       materialDescriptions: "วัตถุดิบ",
@@ -166,25 +100,6 @@ const th = {
       supplierChart: "Top 10 Supplier (กก.)",
       provinceChart: "Top 10 แหล่งที่มา (กก.)",
     },
-    branches: {
-      sheet: "รายสาขา",
-      title: "ปริมาณรับยางรายสาขา × รายเดือน (ตัน)",
-      branch: "สาขา",
-      year: "ปี",
-      yoy: (previous: number, current: number) =>
-        `% ${current} เทียบ ${previous}`,
-      totals: "ยอดรวมรายปีของแต่ละสาขา (ตัน)",
-      chart: "ปริมาณรวมรายสาขา แยกปี (ตัน)",
-    },
-    monthlyDrc: {
-      sheet: "%DRC รายเดือน",
-      title: "%DRC รายเดือน",
-      month: "เดือน",
-      byBranch: "%DRC แยกตามสาขา",
-      byRegion: "%DRC แยกตามภาค",
-      branchChart: "%DRC รายเดือน แยกตามสาขา",
-      regionChart: "%DRC รายเดือน แยกตามภาค",
-    },
     quality: {
       sheet: "คุณภาพ",
       title: "คุณภาพจากแล็บ",
@@ -220,15 +135,6 @@ const th = {
 };
 
 const en: typeof th = {
-  title: "Reports",
-  description:
-    "Download Excel reports with charts, using the filter above (branch, material, vendor, area and dates)",
-  download: "Download Excel",
-  pdf: "PDF slides 16:9",
-  images: "16:9 images",
-  imagesHint: "Every chart of the report on one 1920×1080 (16:9) PNG image",
-  pdfHint:
-    "A landscape PDF at PowerPoint slide size (16:9): a cover, then one chart a page",
   slides: {
     print: "Save as PDF",
     images: "Download 16:9 images",
@@ -242,68 +148,10 @@ const en: typeof th = {
     page: (page, total) => `${page} / ${total}`,
     empty: "This report has no charts",
   },
-  allFilters: "Uses every filter",
-  allYears: "Uses every filter except the dates, as it compares all years",
-  largeFile: "May be large and take a moment without a filter",
-  templates: {
-    title: "Your report templates",
-    description:
-      "Report templates built on the “Build your view” page, downloaded as Excel under the filter above",
-    meta: (charts, date) => `${charts} charts · updated ${date}`,
-    more: (count) => `and ${count} more`,
-    edit: "Edit",
-    create: "Create a report template",
-    createHint:
-      "Add the charts you need, name it and press “Save as report”; it appears on this page",
-  },
-  preview: {
-    open: "View on the web",
-    title: (name) => `Report: ${name}`,
-    templateHint:
-      "The same charts the Excel file will hold, under the filter above; check them before downloading",
-    standardHint:
-      "The main figures of this report under the filter above; the Excel file adds its detailed tables",
-    close: "Close",
-  },
-  standardTitle: "Standard reports",
-  standardDescription: "The system's ready-made Excel reports",
-  reports: {
-    intake: {
-      title: "RM Intake",
-      description:
-        "Monthly volume for every year, the previous years' average and median, the current year by Non-TNR / TNR / FSC, and weekly volume",
-    },
-    sourcing: {
-      title: "Sourcing & DRC",
-      description:
-        "Volume and %DRC by region, top 10 suppliers and top 10 sources (provinces), with full lists",
-    },
-    branches: {
-      title: "Branch × month volume",
-      description:
-        "Each branch's monthly volume by year, with the change from the year before",
-    },
-    drc: {
-      title: "Monthly %DRC",
-      description: "Quantity-weighted %DRC by month, by branch and by region",
-    },
-    quality: {
-      title: "Lab quality",
-      description:
-        "Average DRC, Dirt, N2, P0, P30, PRI, MV and Ash by region, province and supplier",
-    },
-    lines: {
-      title: "Raw data",
-      description:
-        "Every filtered purchase line with rubber type, Group RM, area and region, for your own pivots",
-    },
-  },
   excel: {
     filter: (text) => `Filter: ${text}`,
     noFilter: "All data",
-    allYearsNote: "All years (dates not applied)",
     generatedAt: (date) => `Created ${date}`,
-    dataUntil: (date) => `Data until ${date}`,
     filterLabels: {
       factoryCodes: "Branch",
       materialDescriptions: "Material",
@@ -385,24 +233,6 @@ const en: typeof th = {
       supplierChart: "Top 10 suppliers (kg)",
       provinceChart: "Top 10 sourcing (kg)",
     },
-    branches: {
-      sheet: "Branches",
-      title: "Branch × month volume (MT)",
-      branch: "Branch",
-      year: "Year",
-      yoy: (previous, current) => `% ${current} vs ${previous}`,
-      totals: "Yearly total by branch (MT)",
-      chart: "Total volume by branch and year (MT)",
-    },
-    monthlyDrc: {
-      sheet: "Monthly DRC",
-      title: "Monthly %DRC",
-      month: "Month",
-      byBranch: "%DRC by branch",
-      byRegion: "%DRC by region",
-      branchChart: "Monthly %DRC by branch",
-      regionChart: "Monthly %DRC by region",
-    },
     quality: {
       sheet: "Quality",
       title: "Lab quality",
@@ -437,4 +267,7 @@ const en: typeof th = {
   },
 };
 
-export const reportsPage = { th, en };
+export const exportTexts = {
+  th: { exports: th },
+  en: { exports: en },
+};

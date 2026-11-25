@@ -65,6 +65,8 @@ type AnalysisSavedViewsProps = AnalysisSavedViewActions & {
   isDisabled: boolean;
   language: LanguageMode;
   savedViews: AnalysisViewModel[];
+  /** Admins and above make and change shared templates. */
+  canManageShared: boolean;
 };
 
 // Only the page's filter, as a query.
@@ -353,6 +355,7 @@ export class AnalysisSavedViews extends Component<
     return (
       <TemplateDialog
         active={dialog === "create" ? undefined : active}
+        canManageShared={this.props.canManageShared}
         language={this.props.language}
         mode={dialog}
         newName={
@@ -463,9 +466,7 @@ export class AnalysisSavedViews extends Component<
                   "border-danger text-danger hover:border-danger hover:text-danger",
               )}
               isDisabled={isBusy || !active.canEdit}
-              title={
-                active.canEdit ? t.deleteTitle(active.name) : t.readOnly
-              }
+              title={active.canEdit ? t.deleteTitle(active.name) : t.readOnly}
               type="button"
               variant="outline"
               onClick={this.handleDelete}

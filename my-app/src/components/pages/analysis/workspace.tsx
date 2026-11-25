@@ -11,10 +11,9 @@ import type {
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import { ChevronDown, Download, Plus } from "lucide-react";
+import { ChevronDown, Download, Plus, Sheet } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
-
 import {
   AnalysisSavedViews,
   type AnalysisSavedViewActions,
@@ -62,6 +61,8 @@ type AnalysisWorkspaceProps = AnalysisSavedViewActions & {
   items: AnalysisWidgetView[];
   language: LanguageMode;
   savedViews: AnalysisViewModel[];
+  /** Admins and above make and change shared templates. */
+  canManageShared: boolean;
 };
 
 type WorkspaceComponentProps = AnalysisWorkspaceProps & {
@@ -289,7 +290,7 @@ class WorkspaceComponent extends Component<
           }
         }}
       >
-        <button
+        <Button.Native
           aria-expanded={isExportMenuOpen}
           aria-haspopup="menu"
           className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-accent px-4 text-sm font-bold text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
@@ -300,7 +301,7 @@ class WorkspaceComponent extends Component<
           <Download size={17} />
           {t.button}
           <ChevronDown size={15} />
-        </button>
+        </Button.Native>
         {isExportMenuOpen ? (
           <div
             className="absolute top-full left-0 z-40 mt-1.5 flex w-72 flex-col gap-0.5 rounded-xl border border-separator bg-surface p-1.5 shadow-[0_12px_32px_rgba(15,36,23,0.16)]"
@@ -310,7 +311,7 @@ class WorkspaceComponent extends Component<
               const Icon = exportKindIcons[kind];
 
               return (
-                <button
+                <Button.Native
                   key={kind}
                   className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-accent-soft"
                   role="menuitem"
@@ -331,9 +332,28 @@ class WorkspaceComponent extends Component<
                       {t.kinds[kind].menuHint}
                     </span>
                   </span>
-                </button>
+                </Button.Native>
               );
             })}
+            {/* Not a view of the charts: every line, under the page's filter. */}
+            <div className="my-1 h-px bg-separator/70" role="separator" />
+            <a
+              download
+              className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-accent-soft"
+              href={`/api/export/lines${this.props.currentSearch ? `?${this.props.currentSearch}` : ""}`}
+              role="menuitem"
+              onClick={() => this.setState({ isExportMenuOpen: false })}
+            >
+              <Sheet className="mt-0.5 shrink-0 text-accent" size={18} />
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-foreground">
+                  {t.rawData.label}
+                </span>
+                <span className="block text-xs text-muted">
+                  {t.rawData.menuHint}
+                </span>
+              </span>
+            </a>
           </div>
         ) : null}
       </div>
@@ -349,6 +369,7 @@ class WorkspaceComponent extends Component<
       items,
       language,
       savedViews,
+      canManageShared,
     } = this.props;
     const { editor, exportKind, presetPickerKey } = this.state;
     const t = getDictionary(language).analysis;
@@ -397,6 +418,7 @@ class WorkspaceComponent extends Component<
           </div>
 
           <AnalysisSavedViews
+            canManageShared={canManageShared}
             currentSearch={currentSearch}
             deleteView={this.props.deleteView}
             isDisabled={isPending}

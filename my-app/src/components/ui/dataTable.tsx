@@ -4,6 +4,14 @@ import { Component, type ReactNode } from "react";
 import clsx from "clsx";
 
 import { Button } from "@/src/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/src/components/ui/table";
 
 export type TableSort = {
   key: string;
@@ -107,83 +115,81 @@ export class DataTable<T> extends Component<
     );
 
     return (
-      <div className="min-w-0 overflow-x-auto">
-        <table
-          className={clsx(
-            "w-full border-collapse text-left",
-            className ?? "text-sm",
-          )}
-          style={minWidth ? { minWidth } : undefined}
-        >
-          <thead>
-            <tr className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
-              {columns.map((column) => {
-                const direction =
-                  this.state.sort?.key === column.key
-                    ? this.state.sort.direction
-                    : undefined;
+      <Table
+        className={clsx(
+          "w-full border-collapse text-left",
+          className ?? "text-sm",
+        )}
+        style={minWidth ? { minWidth } : undefined}
+      >
+        <TableHead>
+          <TableRow className="bg-[var(--table-header)] text-[var(--table-header-foreground)]">
+            {columns.map((column) => {
+              const direction =
+                this.state.sort?.key === column.key
+                  ? this.state.sort.direction
+                  : undefined;
 
-                return (
-                  <th
-                    key={column.key}
-                    aria-sort={direction ?? "none"}
+              return (
+                <TableHeaderCell
+                  key={column.key}
+                  aria-sort={direction ?? "none"}
+                  className={clsx(
+                    "border border-separator font-bold",
+                    defaultHeaderClassName ?? "px-3 py-2",
+                    column.headerClassName,
+                  )}
+                >
+                  <Button.Native
                     className={clsx(
-                      "border border-separator font-bold",
-                      defaultHeaderClassName ?? "px-3 py-2",
-                      column.headerClassName,
+                      "flex w-full items-center gap-1.5 text-inherit hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current",
+                      column.align === "center"
+                        ? "justify-center text-center"
+                        : column.align === "right"
+                          ? "justify-end text-right"
+                          : "justify-start text-left",
                     )}
+                    type="button"
+                    onClick={() => this.handleSort(column.key)}
                   >
-                    <Button.Native
-                      className={clsx(
-                        "flex w-full items-center gap-1.5 text-inherit hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current",
-                        column.align === "center"
-                          ? "justify-center text-center"
-                          : column.align === "right"
-                            ? "justify-end text-right"
-                            : "justify-start text-left",
-                      )}
-                      type="button"
-                      onClick={() => this.handleSort(column.key)}
-                    >
-                      <span>{column.label}</span>
-                      <span aria-hidden="true" className="text-xs opacity-80">
-                        {direction === "ascending"
-                          ? "↑"
-                          : direction === "descending"
-                            ? "↓"
-                            : "↕"}
-                      </span>
-                    </Button.Native>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {visibleRows.map((row, index) => (
-              <tr
-                key={rowKey(row, index)}
-                className={
-                  index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
-                }
-              >
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={clsx(
-                      "border border-separator",
-                      defaultCellClassName ?? "px-3 py-2",
-                      column.cellClassName,
-                    )}
-                  >
-                    {column.render(row, index)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                    <span>{column.label}</span>
+                    <span aria-hidden="true" className="text-xs opacity-80">
+                      {direction === "ascending"
+                        ? "↑"
+                        : direction === "descending"
+                          ? "↓"
+                          : "↕"}
+                    </span>
+                  </Button.Native>
+                </TableHeaderCell>
+              );
+            })}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {visibleRows.map((row, index) => (
+            <TableRow
+              key={rowKey(row, index)}
+              className={
+                index % 2 === 0 ? "bg-surface-secondary/60" : "bg-surface"
+              }
+            >
+              {columns.map((column) => (
+                <TableCell
+                  key={column.key}
+                  className={clsx(
+                    "border border-separator",
+                    defaultCellClassName ?? "px-3 py-2",
+                    column.cellClassName,
+                  )}
+                >
+                  {column.render(row, index)}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     );
   }
 }

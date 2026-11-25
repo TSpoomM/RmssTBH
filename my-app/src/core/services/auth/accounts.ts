@@ -31,7 +31,10 @@ const sameHash = (stored: string, given: string) => {
  */
 export class AccountService {
   /** The user with this username and password, or null. */
-  async verify(username: string, password: string): Promise<SessionUser | null> {
+  async verify(
+    username: string,
+    password: string,
+  ): Promise<SessionUser | null> {
     const [rows] = await dbPool.query<AccountRow[]>(
       `
         SELECT

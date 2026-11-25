@@ -1,5 +1,6 @@
 import "@/src/styles/globals.css";
 import { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import clsx from "clsx";
 
 import { Providers } from "./providers";
@@ -9,8 +10,8 @@ import { fontSans } from "@/src/config/fonts";
 import { AppShell } from "@/src/components/layout/appShell";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { getServerLanguage } from "@/src/lib/language/server";
-import { getSession } from "@/src/lib/auth/session";
-import { canViewLogs } from "@/src/lib/auth/access";
+import { getAccess } from "@/src/lib/auth/access";
+import { nonceHeader } from "@/src/lib/csp";
 
 export async function generateMetadata(): Promise<Metadata> {
   const language = await getServerLanguage();
@@ -39,10 +40,12 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [language, user] = await Promise.all([
+  const [language, access] = await Promise.all([
     getServerLanguage(),
-    getSession(),
+    getAccess(),
   ]);
+  // This response's nonce (see proxy.ts): the theme's inline script needs it.
+  const nonce = (await headers()).get(nonceHeader) ?? undefined;
 
   return (
     <html suppressHydrationWarning lang={language}>
@@ -53,11 +56,13 @@ export default async function RootLayout({
           fontSans.variable,
         )}
       >
-        <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>
+        <Providers
+          themeProps={{ attribute: "class", defaultTheme: "light", nonce }}
+        >
           <AppShell
-            canViewLogs={canViewLogs(user)}
             initialLanguage={language}
-            user={user}
+            role={access?.role ?? null}
+            user={access?.user ?? null}
           >
             {children}
           </AppShell>

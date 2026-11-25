@@ -1,10 +1,11 @@
-import type { RowDataPacket } from "mysql2";
+import type { RowDataPacket, SqlValue } from "mysql2";
 import type {
   DashboardFilter,
   DashboardFilterOptions,
   AreaFilterOption,
 } from "@/src/core/models/filter";
 
+import { format } from "mysql2";
 import { cache } from "react";
 
 import { ensureMaterialSummary, readMaterialRevision } from "./summaryTables";
@@ -67,40 +68,37 @@ export const getMaterialRevision = cache(() => readMaterialRevision(dbPool));
 export class MaterialQueryService {
   constructor(protected readonly filter: DashboardFilter = {}) {}
 
+  /**
+   * Runs `sql`, with each `sourceToken` in it replaced by the filtered
+   * source. `sql` takes `params` first, while it holds only the caller's own
+   * `?` placeholders; the source, with the filter's values already escaped
+   * in, goes in after. The result is sent whole, never formatted again, so a
+   * `?` inside any value stays text.
+   */
   protected async query<T extends RowDataPacket[]>(
     sql: string,
     params: unknown[] = [],
   ) {
-    const { source, sourceParams } = await this.getFilteredSource();
-    const segments = sql.split(sourceToken);
-    const orderedParams: unknown[] = [];
-    let paramIndex = 0;
-
-    segments.forEach((segment, index) => {
-      const placeholderCount = (segment.match(/\?/g) ?? []).length;
-
-      orderedParams.push(
-        ...params.slice(paramIndex, paramIndex + placeholderCount),
-      );
-      paramIndex += placeholderCount;
-
-      if (index < segments.length - 1) {
-        orderedParams.push(...sourceParams);
-      }
-    });
-
-    const finalSql = segments.join(source);
-
+    // Such a value, once escaped, would have the source put inside it.
+    if (
+      params.some(
+        (param) => typeof param === "string" && param.includes(sourceToken),
+      )
+    ) {
+      throw new Error("A query value holds the source token");
+    }
+    const source = await this.getFilteredSource();
+    // The same values `dbPool.query` took before, escaped the same way.
+    const finalSql = format(sql, params as SqlValue[])
+      .split(sourceToken)
+      .join(source);
     const revision = await getMaterialRevision();
 
-    return cached(
-      JSON.stringify([revision, finalSql, orderedParams]),
-      async () => {
-        await ensureMaterialSummary(revision);
+    return cached(JSON.stringify([revision, finalSql]), async () => {
+      await ensureMaterialSummary(revision);
 
-        return dbPool.query<T>(finalSql, orderedParams);
-      },
-    );
+      return dbPool.query<T>(finalSql);
+    });
   }
 
   // The rows the dashboard filter applies to: the summary, whose key columns
@@ -109,7 +107,8 @@ export class MaterialQueryService {
     return `\`${summaryTableName}\``;
   }
 
-  protected async getFilteredSource() {
+  /** The base source narrowed to the dashboard filter, values included. */
+  protected async getFilteredSource(): Promise<string> {
     const conditions: string[] = [];
     const sourceParams: string[] = [];
     const {
@@ -203,14 +202,12 @@ export class MaterialQueryService {
 
     const baseSource = await this.getBaseSource();
 
-    if (conditions.length === 0) {
-      return { source: baseSource, sourceParams };
-    }
+    if (conditions.length === 0) return baseSource;
+    // Escaped as mysql2 escapes a query's values. Only the conditions are
+    // formatted, so a `?` in the base source is never taken for a value.
+    const where = format(conditions.join(" AND "), sourceParams);
 
-    return {
-      source: `(SELECT * FROM ${baseSource} WHERE ${conditions.join(" AND ")}) AS \`${materialTableName}\``,
-      sourceParams,
-    };
+    return `(SELECT * FROM ${baseSource} WHERE ${where}) AS \`${materialTableName}\``;
   }
 
   // The Thai name of every area, by its English names; see `AreaNamer`.

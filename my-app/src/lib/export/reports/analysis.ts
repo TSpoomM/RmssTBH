@@ -182,7 +182,7 @@ const writeWidget = (
       t.widgetFilter(
         [
           Object.keys(ownFilter).length
-            ? describeFilter(ownFilter, text, language, factoryLabels, false)
+            ? describeFilter(ownFilter, text, language, factoryLabels)
             : null,
           period,
         ]

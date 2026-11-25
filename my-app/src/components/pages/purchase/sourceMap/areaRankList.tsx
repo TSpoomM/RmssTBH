@@ -6,6 +6,7 @@ import { Component } from "react";
 import clsx from "clsx";
 
 import { integerFormatter, percentFormatter } from "@/src/lib/formatters";
+import { Button } from "@/src/components/ui/button";
 
 /** One row of a ranked list: an area (or rubber type) and its volume. */
 export type AreaRankItem = {
@@ -120,7 +121,7 @@ export class AreaRankList extends Component<AreaRankListProps> {
         {items.map((item, index) => (
           <li key={item.key}>
             {item.onSelect ? (
-              <button
+              <Button.Native
                 aria-current={item.isSelected ? "true" : undefined}
                 className={clsx(
                   "flex w-full min-w-0 flex-col gap-1.5 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
@@ -132,7 +133,7 @@ export class AreaRankList extends Component<AreaRankListProps> {
                 onClick={item.onSelect}
               >
                 {this.renderContent(item, index)}
-              </button>
+              </Button.Native>
             ) : (
               <div
                 className={clsx(

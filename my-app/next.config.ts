@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
-// Sent with every response. A full Content-Security-Policy would need nonces
-// for Next's inline scripts and Highcharts' inline styles, so only framing is
-// restricted there.
+// Sent with every response. Pages also get their full
+// Content-Security-Policy, with a nonce per response, from proxy.ts
+// (src/lib/csp.ts); this one covers everything else.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -18,8 +18,15 @@ const securityHeaders = [
   },
 ];
 
+// Hosts other than localhost that may open `yarn dev` (such as this
+// machine's address on the office network), comma separated.
+const allowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["10.3.8.126"],
+  allowedDevOrigins,
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

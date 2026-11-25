@@ -10,6 +10,7 @@ import { drcToneClass } from "@/src/components/pages/drc/format";
 import { MaterialLabel } from "@/src/components/ui/materialLabel";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { integerFormatter, percentFormatter } from "@/src/lib/formatters";
+import { Button } from "@/src/components/ui/button";
 
 type DrcEntityListProps = {
   language: LanguageMode;
@@ -43,7 +44,7 @@ export class DrcEntityList extends Component<DrcEntityListProps> {
 
           return (
             <li key={entity.name}>
-              <button
+              <Button.Native
                 aria-current={isSelected ? "true" : undefined}
                 className={clsx(
                   "flex w-full flex-col gap-1.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
@@ -99,7 +100,7 @@ export class DrcEntityList extends Component<DrcEntityListProps> {
                     {integerFormatter.format(entity.totalVolumeTon)} {tonUnit}
                   </span>
                 </span>
-              </button>
+              </Button.Native>
             </li>
           );
         })}

@@ -16,6 +16,7 @@ export const activityActions = [
   "import.clean",
   "storage.save",
   "storage.delete",
+  "role.update",
 ] as const;
 
 export type ActivityAction = (typeof activityActions)[number];

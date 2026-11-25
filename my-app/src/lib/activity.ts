@@ -22,13 +22,32 @@ export type ActivityContext = {
   path: string;
 };
 
-/** The client's address, as the proxy in front of the server passes it on. */
-export const requestIp = (headerList: Headers) =>
-  (
-    headerList.get("x-forwarded-for")?.split(",")[0] ??
-    headerList.get("x-real-ip") ??
-    ""
-  ).trim();
+// How many reverse proxies stand in front of the server (TRUSTED_PROXY_HOPS,
+// default 1). Each appends the address it was reached from to
+// X-Forwarded-For, so the client is that many entries from the right;
+// anything further left is whatever the client sent, and may be made up.
+const trustedProxyHops = () => {
+  const hops = Number(process.env.TRUSTED_PROXY_HOPS ?? 1);
+
+  return Number.isInteger(hops) && hops >= 1 ? hops : 1;
+};
+
+/**
+ * The client's address, as the nearest trusted proxy passes it on: never
+ * the leftmost X-Forwarded-For entry, which the client can set itself.
+ */
+export const requestIp = (headerList: Headers) => {
+  const chain = (headerList.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  if (chain.length) {
+    return chain[Math.max(chain.length - trustedProxyHops(), 0)];
+  }
+
+  return (headerList.get("x-real-ip") ?? "").trim();
+};
 
 const refererPath = (headerList: Headers) => {
   try {

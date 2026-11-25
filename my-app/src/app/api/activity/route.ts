@@ -3,6 +3,8 @@ import type { ActivityRecord } from "@/src/core/services/activity/log";
 import { ActivityLogService } from "@/src/core/services/activity/log";
 import { requestIp } from "@/src/lib/activity";
 import { getSession } from "@/src/lib/auth/session";
+import { isSameOrigin } from "@/src/lib/sameOrigin";
+import { isSitePath } from "@/src/lib/sitePath";
 
 export const runtime = "nodejs";
 
@@ -22,21 +24,6 @@ type ClientEvent = {
 };
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
-
-// Only from a page of this site, so another site cannot write to the log
-// on behalf of someone who has this app open.
-const isSameOrigin = (request: Request) => {
-  const origin = request.headers.get("origin");
-  const host =
-    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-
-  if (!origin) return true;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-};
 
 /**
  * Pages opened and things clicked, from the browser (see
@@ -68,7 +55,8 @@ export async function POST(request: Request) {
       now - (Number.isFinite(age) ? Math.min(Math.max(age, 0), maxAgeMs) : 0),
     );
 
-    if (!path.startsWith("/")) return [];
+    // A page of this site only: the logs page links to it.
+    if (!isSitePath(path)) return [];
     if (event.type === "view") {
       return [{ user, action: "page.view", path, ip, at }];
     }

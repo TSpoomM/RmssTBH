@@ -1,8 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const mock = vi.hoisted(() => ({ fail: null as Error | null }));
+const mock = vi.hoisted(() => ({
+  fail: null as Error | null,
+  language: "th" as "th" | "en",
+  canImport: true,
+}));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+// The page's language, from its cookie in a real request.
+vi.mock("@/src/lib/language/server", () => ({
+  getServerLanguage: async () => mock.language,
+}));
+// The signed-in user's role, from the session and tb_user_roles.
+vi.mock("@/src/lib/auth/access", () => ({
+  hasPermission: async () => mock.canImport,
+}));
 vi.mock("@/src/core/services/import/materials", () => ({
   MaterialImportService: class {
     async importFile(
@@ -70,6 +82,18 @@ const request = (mode?: string) => {
 describe("import progress stream", () => {
   afterEach(() => {
     mock.fail = null;
+    mock.language = "th";
+    mock.canImport = true;
+  });
+
+  it("refuses a user who is not an admin", async () => {
+    mock.canImport = false;
+    const response = await POST(request());
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: "นำเข้าข้อมูลได้เฉพาะ admin",
+    });
   });
 
   it("reports each processing stage and finishes at 100%", async () => {
@@ -185,6 +209,25 @@ describe("import progress stream", () => {
     expect(events.at(-1)).toMatchObject({
       stage: "error",
       error: "โหมดนำเข้าไม่ถูกต้อง",
+    });
+  });
+
+  it("answers in the page's language", async () => {
+    mock.language = "en";
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const response = await POST(request("other"));
+    const events = (await response.text())
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+
+    consoleError.mockRestore();
+
+    expect(events.at(-1)).toMatchObject({
+      stage: "error",
+      error: "Unknown import mode",
     });
   });
 });

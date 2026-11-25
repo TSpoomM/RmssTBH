@@ -20,6 +20,14 @@ import clsx from "clsx";
 import { thaiRegionLabel } from "@/src/core/domain/areas/regions";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { integerFormatter } from "@/src/lib/formatters";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/src/components/ui/table";
 
 const ReportChart = dynamic<ReportChartProps>(
   () =>
@@ -32,7 +40,7 @@ const ReportChart = dynamic<ReportChartProps>(
 // The parts of the Excel reports, drawn as the reports' own dashboards draw
 // them: green-headed tables with totals, cards, and combined charts.
 
-type ReportText = ReturnType<typeof getDictionary>["pages"]["reports"]["excel"];
+type ReportText = ReturnType<typeof getDictionary>["exports"]["excel"];
 
 const tons = (value: number | null | undefined) =>
   value === null || value === undefined ? "" : integerFormatter.format(value);
@@ -62,11 +70,11 @@ const ReportTable = ({
     className="min-w-0 overflow-auto rounded-lg border border-separator/70"
     style={height ? { maxHeight: height } : undefined}
   >
-    <table className="w-full border-collapse text-xs tabular-nums">
-      <thead className="sticky top-0 z-10">
-        <tr>
+    <Table bare className="w-full border-collapse text-xs tabular-nums">
+      <TableHead className="sticky top-0 z-10">
+        <TableRow>
           {headers.map((header, index) => (
-            <th
+            <TableHeaderCell
               key={index}
               className={clsx(
                 "bg-[var(--table-header)] px-2 py-1.5 font-bold whitespace-nowrap text-[var(--table-header-foreground)]",
@@ -75,13 +83,13 @@ const ReportTable = ({
               scope="col"
             >
               {header}
-            </th>
+            </TableHeaderCell>
           ))}
-        </tr>
-      </thead>
-      <tbody>
+        </TableRow>
+      </TableHead>
+      <TableBody>
         {rows.map((row, rowIndex) => (
-          <tr
+          <TableRow
             key={rowIndex}
             className={clsx(
               "border-b border-separator/50",
@@ -92,7 +100,7 @@ const ReportTable = ({
             )}
           >
             {row.cells.map((cell, index) => (
-              <td
+              <TableCell
                 key={index}
                 className={clsx(
                   "px-2 py-1 whitespace-nowrap",
@@ -100,12 +108,12 @@ const ReportTable = ({
                 )}
               >
                 {cell}
-              </td>
+              </TableCell>
             ))}
-          </tr>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   </div>
 );
 
@@ -477,7 +485,7 @@ export class AnalysisReportPart extends Component<{
 }> {
   render() {
     const { compact, dataset, height, language, metric } = this.props;
-    const text = getDictionary(language).pages.reports.excel;
+    const text = getDictionary(language).exports.excel;
     const props = { compact, height, language, text };
     const { report } = dataset;
 

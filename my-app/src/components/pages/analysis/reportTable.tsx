@@ -15,6 +15,15 @@ import clsx from "clsx";
 import { getMetricUnitText } from "@/src/components/pages/analysis/metricPresentation";
 import { isTimeDimension } from "@/src/core/domain/analysis/builder";
 import { getDictionary } from "@/src/i18n/dictionary";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFoot,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/src/components/ui/table";
 
 type AnalysisReportTableProps = {
   dataset: AnalysisRankingDataset | AnalysisSeriesDataset;
@@ -112,13 +121,13 @@ export class AnalysisReportTable extends Component<AnalysisReportTableProps> {
         className="min-w-0 overflow-auto rounded-xl border border-separator/80"
         style={{ maxHeight: this.props.height }}
       >
-        <table className="w-full border-collapse text-sm">
-          <thead className="sticky top-0 z-[1]">{head}</thead>
-          <tbody>{body}</tbody>
-          <tfoot className="sticky bottom-0 z-[1] bg-surface font-bold shadow-[0_-2px_0_color-mix(in_srgb,var(--accent)_50%,transparent)] [&_tr]:bg-accent-soft/70">
+        <Table bare className="w-full border-collapse text-sm">
+          <TableHead sticky>{head}</TableHead>
+          <TableBody>{body}</TableBody>
+          <TableFoot className="sticky bottom-0 z-[1] bg-surface font-bold shadow-[0_-2px_0_color-mix(in_srgb,var(--accent)_50%,transparent)] [&_tr]:bg-accent-soft/70">
             {foot}
-          </tfoot>
-        </table>
+          </TableFoot>
+        </Table>
       </div>
     );
   }
@@ -139,37 +148,45 @@ export class AnalysisReportTable extends Component<AnalysisReportTableProps> {
       metric.unit,
     );
     const footRow = (label: string, value: number | null, share?: string) => (
-      <tr key={label}>
-        <td className="px-3 py-1.5" colSpan={2}>
+      <TableRow key={label}>
+        <TableCell className="px-3 py-1.5" colSpan={2}>
           {label}
-        </td>
-        <td className={cellClassName}>{format(value)}</td>
-        {total ? <td className={cellClassName}>{share ?? ""}</td> : null}
-      </tr>
+        </TableCell>
+        <TableCell className={cellClassName}>{format(value)}</TableCell>
+        {total ? (
+          <TableCell className={cellClassName}>{share ?? ""}</TableCell>
+        ) : null}
+      </TableRow>
     );
 
     return this.renderTable(
-      <tr>
-        <th className={clsx(headBase, "w-10 text-center")}>#</th>
-        <th className={nameHeadClassName}>{this.getItemLabel()}</th>
-        <th className={headClassName}>{valueName}</th>
-        {total ? <th className={headClassName}>{t.share}</th> : null}
-      </tr>,
+      <TableRow>
+        <TableHeaderCell className={clsx(headBase, "w-10 text-center")}>
+          #
+        </TableHeaderCell>
+        <TableHeaderCell className={nameHeadClassName}>
+          {this.getItemLabel()}
+        </TableHeaderCell>
+        <TableHeaderCell className={headClassName}>{valueName}</TableHeaderCell>
+        {total ? (
+          <TableHeaderCell className={headClassName}>{t.share}</TableHeaderCell>
+        ) : null}
+      </TableRow>,
       dataset.items.map((item, index) => {
         const share = total ? item.value / total : null;
 
         return (
-          <tr
+          <TableRow
             key={`${item.name}-${index}`}
             className="border-t border-separator/60 even:bg-surface-secondary/50"
           >
-            <td className="px-3 py-1.5 text-center text-xs text-muted tabular-nums">
+            <TableCell className="px-3 py-1.5 text-center text-xs text-muted tabular-nums">
               {index + 1}
-            </td>
-            <td className="max-w-[18rem] truncate px-3 py-1.5 font-semibold">
+            </TableCell>
+            <TableCell className="max-w-[18rem] truncate px-3 py-1.5 font-semibold">
               {item.name}
-            </td>
-            <td className={clsx(cellClassName, "relative")}>
+            </TableCell>
+            <TableCell className={clsx(cellClassName, "relative")}>
               {/* A bar behind the number, as long as its share of the largest. */}
               <span
                 aria-hidden
@@ -179,18 +196,18 @@ export class AnalysisReportTable extends Component<AnalysisReportTableProps> {
                 }}
               />
               <span className="relative">{format(item.value)}</span>
-            </td>
+            </TableCell>
             {total ? (
-              <td className={cellClassName}>
+              <TableCell className={cellClassName}>
                 {share === null
                   ? "–"
                   : `${(share * 100).toLocaleString(locales[language], {
                       maximumFractionDigits: 1,
                       minimumFractionDigits: 1,
                     })}%`}
-              </td>
+              </TableCell>
             ) : null}
-          </tr>
+          </TableRow>
         );
       }),
       <>
@@ -226,19 +243,19 @@ export class AnalysisReportTable extends Component<AnalysisReportTableProps> {
       label: string,
       pick: (values: (number | null)[], adds: boolean) => number | null,
     ) => (
-      <tr key={label}>
-        <td className="px-3 py-1.5">{label}</td>
+      <TableRow key={label}>
+        <TableCell className="px-3 py-1.5">{label}</TableCell>
         {dataset.series.map((entry) => (
-          <td key={entry.name} className={cellClassName}>
+          <TableCell key={entry.name} className={cellClassName}>
             {formatValue(
               pick(entry.data, addsUp(entry)),
               unitOf(entry),
               language,
             )}
-          </td>
+          </TableCell>
         ))}
         {rowTotal ? (
-          <td className={cellClassName}>
+          <TableCell className={cellClassName}>
             {formatValue(
               pick(
                 dataset.categories.map((_, index) => rowTotal(index)),
@@ -247,44 +264,46 @@ export class AnalysisReportTable extends Component<AnalysisReportTableProps> {
               metric.unit,
               language,
             )}
-          </td>
+          </TableCell>
         ) : null}
-      </tr>
+      </TableRow>
     );
 
     return this.renderTable(
-      <tr>
-        <th className={nameHeadClassName}>{this.getItemLabel()}</th>
+      <TableRow>
+        <TableHeaderCell className={nameHeadClassName}>
+          {this.getItemLabel()}
+        </TableHeaderCell>
         {dataset.series.map((entry) => (
-          <th key={entry.name} className={headClassName}>
+          <TableHeaderCell key={entry.name} className={headClassName}>
             {isSplit ? entry.name : this.unitLabel(entry.name, unitOf(entry))}
-          </th>
+          </TableHeaderCell>
         ))}
         {rowTotal ? (
-          <th className={headClassName}>
+          <TableHeaderCell className={headClassName}>
             {metric.additive ? t.total : t.average}
-          </th>
+          </TableHeaderCell>
         ) : null}
-      </tr>,
+      </TableRow>,
       dataset.categories.map((category, index) => (
-        <tr
+        <TableRow
           key={`${category}-${index}`}
           className="border-t border-separator/60 even:bg-surface-secondary/50"
         >
-          <td className="px-3 py-1.5 font-semibold whitespace-nowrap">
+          <TableCell className="px-3 py-1.5 font-semibold whitespace-nowrap">
             {category}
-          </td>
+          </TableCell>
           {dataset.series.map((entry) => (
-            <td key={entry.name} className={cellClassName}>
+            <TableCell key={entry.name} className={cellClassName}>
               {formatValue(entry.data[index], unitOf(entry), language)}
-            </td>
+            </TableCell>
           ))}
           {rowTotal ? (
-            <td className={clsx(cellClassName, "font-bold")}>
+            <TableCell className={clsx(cellClassName, "font-bold")}>
               {formatValue(rowTotal(index), metric.unit, language)}
-            </td>
+            </TableCell>
           ) : null}
-        </tr>
+        </TableRow>
       )),
       <>
         {dataset.series.some(addsUp)
@@ -314,41 +333,41 @@ export class AnalysisReportTable extends Component<AnalysisReportTableProps> {
       label: string,
       pick: (values: (number | null)[]) => number | null,
     ) => (
-      <tr key={label}>
-        <td className="px-3 py-1.5">{label}</td>
+      <TableRow key={label}>
+        <TableCell className="px-3 py-1.5">{label}</TableCell>
         {dataset.categories.map((category, index) => (
-          <td key={category} className={cellClassName}>
+          <TableCell key={category} className={cellClassName}>
             {format(pick(columnValues(index)))}
-          </td>
+          </TableCell>
         ))}
-        <td className={cellClassName}>
+        <TableCell className={cellClassName}>
           {format(pick(dataset.series.map((entry) => rowTotal(entry.data))))}
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
     );
 
     return this.renderTable(
-      <tr>
-        <th className={nameHeadClassName} />
+      <TableRow>
+        <TableHeaderCell className={nameHeadClassName} />
         {dataset.categories.map((category) => (
-          <th key={category} className={headClassName}>
+          <TableHeaderCell key={category} className={headClassName}>
             {category}
-          </th>
+          </TableHeaderCell>
         ))}
-        <th className={headClassName}>
+        <TableHeaderCell className={headClassName}>
           {metric.additive ? t.total : t.average}
-        </th>
-      </tr>,
+        </TableHeaderCell>
+      </TableRow>,
       dataset.series.map((entry) => (
-        <tr
+        <TableRow
           key={entry.name}
           className="border-t border-separator/60 even:bg-surface-secondary/50"
         >
-          <td className="px-3 py-1.5 font-semibold whitespace-nowrap">
+          <TableCell className="px-3 py-1.5 font-semibold whitespace-nowrap">
             {entry.name}
-          </td>
+          </TableCell>
           {entry.data.map((value, index) => (
-            <td
+            <TableCell
               key={index}
               className={cellClassName}
               style={
@@ -362,12 +381,12 @@ export class AnalysisReportTable extends Component<AnalysisReportTableProps> {
               }
             >
               {format(value)}
-            </td>
+            </TableCell>
           ))}
-          <td className={clsx(cellClassName, "font-bold")}>
+          <TableCell className={clsx(cellClassName, "font-bold")}>
             {format(rowTotal(entry.data))}
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       )),
       <>
         {metric.additive ? footRow(t.total, (values) => sum(values)) : null}

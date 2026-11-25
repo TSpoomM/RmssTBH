@@ -8,12 +8,20 @@ import type { ImportPageActions } from "@/src/core/models/import";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
-import { CircleAlert, LoaderCircle, Search } from "lucide-react";
+import { LoaderCircle, Search } from "lucide-react";
 
 import { Input } from "@/src/components/ui/input";
-
 import { Button } from "@/src/components/ui/button";
 import { getDictionary } from "@/src/i18n/dictionary";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/src/components/ui/table";
+import { Toast } from "@/src/components/ui/toast";
 
 type DataCleaningGroupsProps = {
   kind: DataCleaningGroupKind;
@@ -52,6 +60,14 @@ export class DataCleaningGroups extends Component<
     this.mounted = true;
     void this.props.getDataCleaningGroups(this.props.kind).then((result) => {
       if (!this.mounted) return;
+      if (!result.ok) {
+        Toast.alert({
+          status: "danger",
+          title: getDictionary(this.props.language).pages.import.cleaningGroups
+            .failed,
+          description: result.error,
+        });
+      }
       this.setState({
         load: result.ok
           ? { phase: "ready", groups: result.groups }
@@ -120,70 +136,80 @@ export class DataCleaningGroups extends Component<
             {this.format(group.netGrossWeight)}
           </span>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs tabular-nums">
-            <thead className="text-muted">
-              <tr className="text-left">
-                <th className="px-3 py-1.5 font-medium">{t.date}</th>
-                <th className="px-3 py-1.5 font-medium">{t.enteredAt}</th>
-                <th className="px-3 py-1.5 font-medium">{t.vendor}</th>
-                <th className="px-3 py-1.5 text-right font-medium">Qty</th>
-                <th className="px-3 py-1.5 text-right font-medium">Gross</th>
-                <th className="px-3 py-1.5 text-right font-medium">%DRC</th>
-                <th className="px-3 py-1.5 text-right font-medium">
-                  {t.status}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-separator/50">
-              {group.lines.map((line) => (
-                <tr
-                  key={line.id}
-                  className={line.removed ? "text-muted" : undefined}
+        <Table className="w-full text-xs tabular-nums">
+          <TableHead className="text-muted">
+            <TableRow className="text-left">
+              <TableHeaderCell className="px-3 py-1.5 font-medium">
+                {t.date}
+              </TableHeaderCell>
+              <TableHeaderCell className="px-3 py-1.5 font-medium">
+                {t.enteredAt}
+              </TableHeaderCell>
+              <TableHeaderCell className="px-3 py-1.5 font-medium">
+                {t.vendor}
+              </TableHeaderCell>
+              <TableHeaderCell className="px-3 py-1.5 text-right font-medium">
+                Qty
+              </TableHeaderCell>
+              <TableHeaderCell className="px-3 py-1.5 text-right font-medium">
+                Gross
+              </TableHeaderCell>
+              <TableHeaderCell className="px-3 py-1.5 text-right font-medium">
+                %DRC
+              </TableHeaderCell>
+              <TableHeaderCell className="px-3 py-1.5 text-right font-medium">
+                {t.status}
+              </TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody className="divide-y divide-separator/50">
+            {group.lines.map((line) => (
+              <TableRow
+                key={line.id}
+                className={line.removed ? "text-muted" : undefined}
+              >
+                <TableCell className="whitespace-nowrap px-3 py-1.5">
+                  {line.documentDate ?? "-"}
+                </TableCell>
+                <TableCell className="whitespace-nowrap px-3 py-1.5">
+                  {line.enteredAt ?? "-"}
+                </TableCell>
+                <TableCell
+                  className="max-w-40 truncate px-3 py-1.5"
+                  title={line.vendorName ?? undefined}
                 >
-                  <td className="whitespace-nowrap px-3 py-1.5">
-                    {line.documentDate ?? "-"}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-1.5">
-                    {line.enteredAt ?? "-"}
-                  </td>
-                  <td
-                    className="max-w-40 truncate px-3 py-1.5"
-                    title={line.vendorName ?? undefined}
+                  {line.vendorName ?? "-"}
+                </TableCell>
+                <TableCell
+                  className={`px-3 py-1.5 text-right ${line.quantity < 0 ? "text-danger" : ""}`}
+                >
+                  {this.format(line.quantity)}
+                </TableCell>
+                <TableCell
+                  className={`px-3 py-1.5 text-right ${line.grossWeight < 0 ? "text-danger" : ""}`}
+                >
+                  {this.format(line.grossWeight)}
+                </TableCell>
+                <TableCell className="px-3 py-1.5 text-right">
+                  {line.grossWeight
+                    ? this.format((line.quantity * 100) / line.grossWeight, 2)
+                    : "-"}
+                </TableCell>
+                <TableCell className="px-3 py-1.5 text-right">
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-semibold ${
+                      line.removed
+                        ? "bg-danger-soft text-danger"
+                        : "bg-success-soft text-success"
+                    }`}
                   >
-                    {line.vendorName ?? "-"}
-                  </td>
-                  <td
-                    className={`px-3 py-1.5 text-right ${line.quantity < 0 ? "text-danger" : ""}`}
-                  >
-                    {this.format(line.quantity)}
-                  </td>
-                  <td
-                    className={`px-3 py-1.5 text-right ${line.grossWeight < 0 ? "text-danger" : ""}`}
-                  >
-                    {this.format(line.grossWeight)}
-                  </td>
-                  <td className="px-3 py-1.5 text-right">
-                    {line.grossWeight
-                      ? this.format((line.quantity * 100) / line.grossWeight, 2)
-                      : "-"}
-                  </td>
-                  <td className="px-3 py-1.5 text-right">
-                    <span
-                      className={`rounded-full px-2 py-0.5 font-semibold ${
-                        line.removed
-                          ? "bg-danger-soft text-danger"
-                          : "bg-success-soft text-success"
-                      }`}
-                    >
-                      {line.removed ? t.removed : t.kept}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    {line.removed ? t.removed : t.kept}
+                  </span>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     );
   }
@@ -257,15 +283,6 @@ export class DataCleaningGroups extends Component<
             >
               <LoaderCircle className="animate-spin text-accent" size={16} />
               {t.loading}
-            </p>
-          ) : null}
-          {load.phase === "error" ? (
-            <p
-              className="flex items-start gap-2 text-sm text-danger"
-              role="alert"
-            >
-              <CircleAlert className="mt-0.5 shrink-0" size={16} />
-              {t.failed}: {load.error}
             </p>
           ) : null}
           {load.phase === "ready" ? this.renderReady(load.groups) : null}

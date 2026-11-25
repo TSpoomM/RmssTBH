@@ -4,7 +4,7 @@ import {
   buildIntakeReport,
   intakeWeeks,
   median,
-} from "@/src/core/domain/reports/intake";
+} from "@/src/core/domain/analysis/intake";
 import {
   rawMaterialGroupOf,
   rubberTypeOf,

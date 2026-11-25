@@ -7,7 +7,6 @@ import { Component, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BadgeCheck,
-  CircleAlert,
   Factory,
   LoaderCircle,
   RotateCcw,
@@ -34,13 +33,15 @@ import {
   buildStorageQuery,
   storageLimitParamKey,
 } from "@/src/lib/storageQuery";
+import { Toast } from "@/src/components/ui/toast";
 
 type StorageFilterBarProps = {
   factories: { value: string; label: string }[];
   grades: CustomerGradeModel[];
   language: LanguageMode;
   search: StorageSearch;
-  onManage: () => void;
+  /** Opens the customer grades; none for a role that may not change them. */
+  onManage?: () => void;
 };
 
 type StorageFilterBarViewProps = StorageFilterBarProps & {
@@ -54,7 +55,7 @@ type FilterDraft = Omit<StorageSearch, "limits" | "tolerances"> & {
   tolerances: Record<string, string>;
 };
 
-type StorageFilterBarState = { draft: FilterDraft; error: string };
+type StorageFilterBarState = { draft: FilterDraft };
 
 // Keys of the "all" choice in the single selects.
 const anyKey = "__any";
@@ -91,7 +92,6 @@ class StorageFilterBarView extends Component<
 > {
   state: StorageFilterBarState = {
     draft: toDraft(this.props.search),
-    error: "",
   };
 
   // The URL changed (a search was applied, or the page navigated back), so
@@ -101,7 +101,7 @@ class StorageFilterBarView extends Component<
       buildStorageQuery(previous.search) !==
       buildStorageQuery(this.props.search)
     ) {
-      this.setState({ draft: toDraft(this.props.search), error: "" });
+      this.setState({ draft: toDraft(this.props.search) });
     }
   }
 
@@ -110,10 +110,7 @@ class StorageFilterBarView extends Component<
   }
 
   private setDraft(change: Partial<FilterDraft>) {
-    this.setState(({ draft }) => ({
-      draft: { ...draft, ...change },
-      error: "",
-    }));
+    this.setState(({ draft }) => ({ draft: { ...draft, ...change } }));
   }
 
   private selectCustomer = (key: string) => {
@@ -165,12 +162,18 @@ class StorageFilterBarView extends Component<
     );
 
     if (!limits) {
-      this.setState({ error: this.getText().filter.invalidLimit });
+      Toast.alert({
+        status: "danger",
+        title: this.getText().filter.invalidLimit,
+      });
 
       return;
     }
     if (!tolerances) {
-      this.setState({ error: this.getText().actions.invalidTolerance });
+      Toast.alert({
+        status: "danger",
+        title: this.getText().actions.invalidTolerance,
+      });
 
       return;
     }
@@ -341,25 +344,26 @@ class StorageFilterBarView extends Component<
 
   render() {
     const { isPending, onManage } = this.props;
-    const { error } = this.state;
     const t = this.getText().filter;
 
     return (
       <Panel>
         <PanelHeader
           actions={
-            <Button
-              bordered
-              borderColor="separator"
-              borderRadius="xl"
-              className="text-accent"
-              startContent={<Settings2 size={16} />}
-              type="button"
-              variant="outline"
-              onPress={onManage}
-            >
-              {t.manage}
-            </Button>
+            onManage ? (
+              <Button
+                bordered
+                borderColor="separator"
+                borderRadius="xl"
+                className="text-accent"
+                startContent={<Settings2 size={16} />}
+                type="button"
+                variant="outline"
+                onPress={onManage}
+              >
+                {t.manage}
+              </Button>
+            ) : null
           }
           description={t.hint}
           title={t.title}
@@ -374,14 +378,7 @@ class StorageFilterBarView extends Component<
           {this.renderSelects()}
           {this.renderQuality()}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 text-sm">
-              {error ? (
-                <p className="flex items-start gap-2 text-danger" role="alert">
-                  <CircleAlert className="mt-0.5 shrink-0" size={18} />
-                  {error}
-                </p>
-              ) : null}
-            </div>
+            <div className="min-w-0 flex-1 text-sm" />
             <div className="flex gap-3">
               <Button
                 bordered

@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+
 import {
   cleanCancelledLines,
   deleteImportBatches,
@@ -15,6 +17,7 @@ import { PageHeader } from "@/src/components/layout/pageHeader";
 import { MaterialImportService } from "@/src/core/services/import/materials";
 import { MergedBatchImportService } from "@/src/core/services/import/mergedBatches";
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocations";
+import { hasPermission } from "@/src/lib/auth/access";
 import { getServerLanguage } from "@/src/lib/language/server";
 
 type PageProps = { searchParams: Promise<{ page?: string; mode?: string }> };
@@ -64,10 +67,13 @@ const loadMode = async (mode: ImportMode, page: number) => {
 };
 
 export default async function ImportPage({ searchParams }: PageProps) {
-  const [{ page, mode: modeParam }, language] = await Promise.all([
+  const [{ page, mode: modeParam }, language, canImport] = await Promise.all([
     searchParams,
     getServerLanguage(),
+    hasPermission("importData"),
   ]);
+
+  if (!canImport) notFound();
   const mode = importModes.find((item) => item === modeParam) ?? "materials";
   const { columns, ...data } = await loadMode(mode, Number(page ?? 1));
 

@@ -14,6 +14,7 @@ import {
 } from "@/src/lib/dashboard/filter";
 import { getServerLanguage } from "@/src/lib/language/server";
 import { readViewOwner } from "@/src/lib/viewOwner";
+import { hasPermission } from "@/src/lib/auth/access";
 
 export const dynamic = "force-dynamic";
 
@@ -22,15 +23,16 @@ export default async function AnalysisPage({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const [language, owner] = await Promise.all([
+  const [language, owner, canManageShared] = await Promise.all([
     getServerLanguage(),
     readViewOwner(),
+    hasPermission("manageSharedTemplates"),
   ]);
   const params = await searchParams;
   const filter = parseFilterRecord(params);
   // Only the data on screen is queried, once per distinct metric and settings.
   const [savedViews, options, items] = await Promise.all([
-    new AnalysisViewService().listOrNone(owner, language),
+    new AnalysisViewService().listOrNone(owner, language, canManageShared),
     new AnalysisMetricService().getFilterOptionsOrNone(),
     AnalysisMetricService.loadWidgets(
       parseAnalysisWidgets(params[widgetParamKey]),
@@ -41,6 +43,7 @@ export default async function AnalysisPage({
 
   return (
     <AnalysisPageView
+      canManageShared={canManageShared}
       choices={{
         factories: options?.factories ?? [],
         materials: options?.materials ?? [],

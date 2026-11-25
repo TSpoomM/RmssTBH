@@ -77,7 +77,7 @@ export class LineExportService extends MaterialQueryService {
   async *lines(): AsyncGenerator<LineExportRow> {
     // The areas come from the batch table, copied in by the summary rebuild.
     await ensureMaterialSummary(await getMaterialRevision());
-    const { source, sourceParams } = await this.getFilteredSource();
+    const source = await this.getFilteredSource();
     const sql = `
       SELECT ${lineExportColumns.map(quote).join(", ")},
         ${lineDrcExpression} AS lineDrc,
@@ -93,7 +93,7 @@ export class LineExportService extends MaterialQueryService {
       ORDER BY ${quote(documentDateColumnName)}, rmss_record_id
     `;
     const stream = dbPool.pool
-      .query({ sql, values: sourceParams, dateStrings: true })
+      .query({ sql, dateStrings: true })
       .stream({ highWaterMark: 1000 });
 
     try {

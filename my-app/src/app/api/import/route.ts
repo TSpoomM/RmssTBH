@@ -6,7 +6,11 @@ import { MaterialImportService } from "@/src/core/services/import/materials";
 import { MergedBatchImportService } from "@/src/core/services/import/mergedBatches";
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocations";
 import { readActivityContext, writeActivity } from "@/src/lib/activity";
+import { getDictionary } from "@/src/i18n/dictionary";
 import { warmDashboardCache } from "@/src/lib/cacheWarmup";
+import { getServerLanguage } from "@/src/lib/language/server";
+import { hasPermission } from "@/src/lib/auth/access";
+import { isSameOrigin } from "@/src/lib/sameOrigin";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
 
 export const runtime = "nodejs";
@@ -14,30 +18,15 @@ export const runtime = "nodejs";
 // TODO: put a size limit back (it was 50 MB, answered with 413). Files are
 // read whole into memory, so a very large upload uses that much memory.
 
-/**
- * Whether the request comes from a page of this site. Browsers always send
- * Origin with a cross-site POST, so another site cannot submit a file here
- * on behalf of someone who has this app open (server actions check the same).
- */
-const isSameOrigin = (request: Request) => {
-  const origin = request.headers.get("origin");
-  const host =
-    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-
-  if (!origin) return true;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-};
-
 export async function POST(request: Request) {
-  if (!isSameOrigin(request))
-    return Response.json(
-      { error: "คำขอไม่ได้มาจากหน้าเว็บนี้" },
-      { status: 403 },
-    );
+  const t = getDictionary(await getServerLanguage()).pages.import.route;
+
+  if (!isSameOrigin(request)) {
+    return Response.json({ error: t.notSameOrigin }, { status: 403 });
+  }
+  if (!(await hasPermission("importData"))) {
+    return Response.json({ error: t.forbidden }, { status: 403 });
+  }
   let form: FormData;
 
   try {
@@ -45,10 +34,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Reading import upload failed", error);
 
-    return Response.json(
-      { error: "อ่านไฟล์ที่อัปโหลดไม่ได้" },
-      { status: 400 },
-    );
+    return Response.json({ error: t.unreadable }, { status: 400 });
   }
   // Who uploads, read now: the upload goes on after the response starts.
   const activity = await readActivityContext().catch(() => null);
@@ -68,8 +54,7 @@ export async function POST(request: Request) {
           const mode = form.get("mode") ?? "materials";
           let skippedRows: number | undefined;
 
-          if (!(file instanceof File))
-            throw new UserError("กรุณาเลือกไฟล์ CSV หรือ Excel");
+          if (!(file instanceof File)) throw new UserError(t.noFile);
 
           if (mode === "storage") {
             await new StorageLocationImportService().importFile(file, emit);
@@ -81,14 +66,14 @@ export async function POST(request: Request) {
             await new MergedBatchImportService(mode).importFile(file, emit);
           } else if (mode === "materials") {
             if (typeof commitName !== "string")
-              throw new UserError("กรุณาใส่ชื่อ commit");
+              throw new UserError(t.noCommitName);
             ({ skippedRows } = await new MaterialImportService().importFile(
               file,
               commitName,
               emit,
             ));
           } else {
-            throw new UserError("โหมดนำเข้าไม่ถูกต้อง");
+            throw new UserError(t.badMode);
           }
           try {
             revalidatePath("/import");
@@ -116,7 +101,7 @@ export async function POST(request: Request) {
           emit({
             stage: "error",
             percent,
-            error: publicErrorMessage(error, "นำเข้าข้อมูลไม่สำเร็จ"),
+            error: publicErrorMessage(error, t.failed),
           });
         } finally {
           controller.close();

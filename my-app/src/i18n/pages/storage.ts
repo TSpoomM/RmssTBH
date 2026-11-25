@@ -159,6 +159,7 @@ const th = {
     deleted: "ลบ grade แล้ว",
   },
   actions: {
+    forbidden: "แก้เกรดลูกค้าได้เฉพาะ admin",
     customerRequired: "กรุณาใส่ชื่อ Customer",
     gradeRequired: "กรุณาใส่ชื่อ grade",
     factoryRequired:
@@ -332,6 +333,7 @@ const en: typeof th = {
     deleted: "Grade deleted",
   },
   actions: {
+    forbidden: "Only admins can change customer grades",
     customerRequired: "Enter a customer name",
     gradeRequired: "Enter a grade name",
     factoryRequired: "Approve at least one factory found in the purchase data",

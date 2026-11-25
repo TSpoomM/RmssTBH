@@ -17,6 +17,7 @@ import { ChevronRight, MapPin, X } from "lucide-react";
 
 import { getDictionary } from "@/src/i18n/dictionary";
 import { integerFormatter } from "@/src/lib/formatters";
+import { Button } from "@/src/components/ui/button";
 
 const SourceMapRenderer = dynamic(
   () =>
@@ -127,13 +128,13 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
                     />
                   ) : null}
                   {crumb.onClick ? (
-                    <button
+                    <Button.Native
                       className="truncate rounded px-1 font-semibold text-muted underline-offset-2 hover:bg-accent-soft hover:text-accent hover:underline"
                       type="button"
                       onClick={crumb.onClick}
                     >
                       {crumb.label}
-                    </button>
+                    </Button.Native>
                   ) : (
                     <span
                       aria-current="location"
@@ -162,7 +163,7 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
                 {dictionary.charts.tonUnit}
               </span>
             </nav>
-            <button
+            <Button.Native
               aria-label={t.mapShowCountry}
               className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-accent-soft hover:text-accent"
               title={t.mapShowCountry}
@@ -170,7 +171,7 @@ export class SourceMapFrame extends Component<SourceMapFrameProps> {
               onClick={this.props.onShowCountry}
             >
               <X size={15} strokeWidth={2.4} />
-            </button>
+            </Button.Native>
           </div>
         ) : null}
       </div>

@@ -25,9 +25,9 @@ const th = {
       risk: "ความเสี่ยง",
       storage: "แนะนำบ่อ",
       analysis: "สร้างมุมมองของคุณ",
-      reports: "รายงาน",
       import: "นำเข้าข้อมูล",
       logs: "บันทึกการใช้งาน",
+      roles: "สิทธิ์ผู้ใช้",
       sandbox: "ทดลอง",
     } satisfies Record<PageKey, string>,
   },
@@ -39,6 +39,10 @@ const th = {
   },
   select: {
     multiple: (count: number) => `เลือก ${count} รายการ`,
+  },
+  errorPage: {
+    title: "เกิดข้อผิดพลาด",
+    retry: "ลองอีกครั้ง",
   },
 };
 
@@ -66,9 +70,9 @@ const en: typeof th = {
       risk: "Risk",
       storage: "Suggest Storage",
       analysis: "Custom Your Views",
-      reports: "Reports",
       import: "Import data",
       logs: "Activity logs",
+      roles: "User roles",
       sandbox: "Sandbox",
     },
   },
@@ -80,6 +84,10 @@ const en: typeof th = {
   },
   select: {
     multiple: (count) => `${count} selected`,
+  },
+  errorPage: {
+    title: "Something went wrong",
+    retry: "Try again",
   },
 };
 

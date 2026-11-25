@@ -1,15 +1,14 @@
-import type { RowDataPacket } from "mysql2";
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { Pool } from "mysql2/promise";
 import type { AnalysisViewService as AnalysisViewServiceType } from "../../core/services/analysis/views";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { analysisReportTemplates } from "@/src/core/domain/analysis/presets";
-
-// Report templates: shared and personal, each changed or deleted only by
-// its maker, and the built-ins read-only. Writes rows of its own and
-// removes them again, so it leaves the table as it found it. Needs a real
-// database; skipped where DB_HOST isn't set.
+// Report templates: a personal one changed or deleted only by its maker; a
+// shared one, including the reports that started as built-ins, only by
+// admins and above. Writes rows of its own and removes them again, so it
+// leaves the table as it found it. Needs a real database; skipped where
+// DB_HOST isn't set.
 const hasDb = Boolean(process.env.DB_HOST);
 // Users no real employee id will ever be.
 const maker = { fsId: "vitest-maker", name: "Vitest Maker", email: "" };
@@ -18,6 +17,7 @@ const stranger = {
   name: "Vitest Stranger",
   email: "",
 };
+const admin = { fsId: "vitest-admin", name: "Vitest Admin", email: "" };
 const prefix = `vitest-${Date.now()}`;
 
 describe.skipIf(!hasDb)("AnalysisViewService — report templates", () => {
@@ -35,11 +35,11 @@ describe.skipIf(!hasDb)("AnalysisViewService — report templates", () => {
   });
 
   afterAll(async () => {
-    const users = [maker.fsId, stranger.fsId];
+    const users = [maker.fsId, stranger.fsId, admin.fsId];
 
     await dbPool.query(
-      "DELETE FROM `tb_analysis_views` WHERE `name` LIKE ? OR `owner` IN (?) OR `created_by` IN (?)",
-      [`${prefix}%`, users, users],
+      "DELETE FROM `tb_analysis_views` WHERE `name` LIKE ? OR `owner` IN (?) OR `created_by` IN (?) OR `template_key` LIKE ?",
+      [`${prefix}%`, users, users, `${prefix}%`],
     );
     await dbPool.query(
       "DELETE FROM `tb_analysis_view_history` WHERE `user_id` IN (?)",
@@ -48,8 +48,12 @@ describe.skipIf(!hasDb)("AnalysisViewService — report templates", () => {
     await dbPool.end();
   });
 
-  const find = async (user: { fsId: string } | null, id: number) =>
-    (await service.list(user?.fsId ?? null, "th")).find(
+  const find = async (
+    user: { fsId: string } | null,
+    id: number,
+    canManageShared = false,
+  ) =>
+    (await service.list(user?.fsId ?? null, "th", canManageShared)).find(
       (view) => view.id === id,
     );
 
@@ -73,63 +77,71 @@ describe.skipIf(!hasDb)("AnalysisViewService — report templates", () => {
       canEdit: true,
     });
     expect(await find(stranger, id)).toBeUndefined();
-    // Someone else can neither change nor delete it.
+    // Someone else, even an admin, can neither change nor delete it.
     expect(
       await service.update(
         id,
         { name: `${prefix} taken`, query: "?w=b", scope: "shared" },
-        stranger,
+        admin,
+        true,
       ),
     ).toBe(false);
-    expect(await service.delete(id, stranger)).toBe(false);
+    expect(await service.delete(id, admin, true)).toBe(false);
     expect((await find(maker, id))?.name).toBe(`${prefix} mine`);
   });
 
-  it("lets everyone open a shared template, but only its maker change it", async () => {
+  it("lets everyone open a shared template, but only admins change it", async () => {
     const id = await service.create(
       { name: `${prefix} ours`, query: "?w=a", scope: "shared" },
       maker,
     );
 
-    expect(await find(stranger, id)).toMatchObject({
-      scope: "shared",
-      isMine: false,
-      canEdit: false,
-    });
-    expect(
-      await service.update(
-        id,
-        { name: `${prefix} hijacked`, query: "?w=b", scope: "personal" },
-        stranger,
-      ),
-    ).toBe(false);
-    expect(await service.delete(id, stranger)).toBe(false);
+    // Not an admin: neither its maker nor anyone else.
+    for (const user of [maker, stranger]) {
+      expect(await find(user, id)).toMatchObject({
+        scope: "shared",
+        canEdit: false,
+      });
+      expect(
+        await service.update(
+          id,
+          { name: `${prefix} hijacked`, query: "?w=b", scope: "shared" },
+          user,
+        ),
+      ).toBe(false);
+      expect(await service.delete(id, user)).toBe(false);
+    }
     expect((await find(stranger, id))?.name).toBe(`${prefix} ours`);
 
-    // Its maker may change it, and make it personal (others lose it).
+    // An admin may change it; made personal, it stays shared instead of
+    // becoming the admin's own.
+    expect(await find(admin, id, true)).toMatchObject({ canEdit: true });
     expect(
       await service.update(
         id,
-        { name: `${prefix} back`, query: "?w=c", scope: "personal" },
-        maker,
+        { name: `${prefix} changed`, query: "?w=c", scope: "personal" },
+        admin,
+        true,
       ),
     ).toBe(true);
-    expect(await find(stranger, id)).toBeUndefined();
-    expect(await service.delete(id, maker)).toBe(true);
+    expect(await find(stranger, id)).toMatchObject({
+      name: `${prefix} changed`,
+      scope: "shared",
+    });
+    expect(await service.delete(id, admin, true)).toBe(true);
     expect(await find(maker, id)).toBeUndefined();
 
-    // Its history: made, changed, deleted, each by its maker; the refused
-    // changes left nothing.
+    // Its history: made by its maker, changed and deleted by the admin; the
+    // refused changes left nothing.
     expect(await historyOf(id)).toMatchObject([
       { action: "create", name: `${prefix} ours`, userId: maker.fsId },
       {
         action: "update",
-        name: `${prefix} back`,
+        name: `${prefix} changed`,
         previousName: `${prefix} ours`,
-        previousScope: "shared",
-        userId: maker.fsId,
+        userId: admin.fsId,
       },
-      { action: "delete", name: `${prefix} back`, userId: maker.fsId },
+      { action: "delete", name: `${prefix} changed`, userId: admin.fsId },
     ]);
   });
 
@@ -139,56 +151,55 @@ describe.skipIf(!hasDb)("AnalysisViewService — report templates", () => {
       query: "?w=a",
       scope: "shared" as const,
     };
-    const id = await service.create(input, maker);
+    const id = await service.create(input, admin);
 
-    expect(await service.update(id, input, maker)).toBe(true);
+    expect(await service.update(id, input, admin, true)).toBe(true);
     expect(await historyOf(id)).toHaveLength(1);
   });
 
-  it("gives a shared template saved before sign-in to the first who saves it", async () => {
-    const id = await service.create(
-      { name: `${prefix} old`, query: "?w=a", scope: "shared" },
-      maker,
+  it("treats a report that started as a built-in as a shared template", async () => {
+    // A row of a made-up built-in, as the real ones are stored.
+    const [result] = await dbPool.query<ResultSetHeader>(
+      "INSERT INTO `tb_analysis_views` (`name`, `query`, `scope`, `owner`, `created_by`, `template_key`) VALUES (?, '?w=a', 'shared', '', ?, ?)",
+      [`${prefix} report`, maker.fsId, `${prefix}-report`],
     );
+    const id = result.insertId;
 
-    // As saved before makers were recorded.
-    await dbPool.query(
-      "UPDATE `tb_analysis_views` SET `created_by` = '' WHERE `id` = ?",
-      [id],
-    );
-    expect(await find(stranger, id)).toMatchObject({ canEdit: true });
     expect(
       await service.update(
         id,
-        { name: `${prefix} claimed`, query: "?w=b", scope: "shared" },
+        { name: `${prefix} edited`, query: "?w=b", scope: "shared" },
         stranger,
       ),
-    ).toBe(true);
-    expect(await find(stranger, id)).toMatchObject({ isMine: true });
-    expect(await find(maker, id)).toMatchObject({ canEdit: false });
-  });
-
-  it("keeps the built-ins read-only", async () => {
-    const builtIn = (await service.list(maker.fsId, "th")).find(
-      (view) => view.id < 0 && view.templateId,
-    );
-
-    if (!builtIn) return;
-    expect(builtIn.canEdit).toBe(false);
+    ).toBe(false);
+    // An admin may change it, but not make it personal: everyone has it.
     expect(
       await service.update(
-        builtIn.id,
-        { name: `${prefix} edited`, query: "?w=x", scope: "shared" },
-        maker,
+        id,
+        { name: `${prefix} edited`, query: "?w=b", scope: "personal" },
+        admin,
+        true,
       ),
-    ).toBe(false);
-    expect(await service.delete(builtIn.id, maker)).toBe(false);
-    expect(
-      (await service.list(stranger.fsId, "th")).filter(
-        (view) => view.templateId === builtIn.templateId,
-      ),
-    ).toHaveLength(1);
-    expect(analysisReportTemplates.length).toBeGreaterThan(0);
+    ).toBe(true);
+    const [[row]] = await dbPool.query<RowDataPacket[]>(
+      "SELECT `name`, `query`, `scope`, `hidden` FROM `tb_analysis_views` WHERE `id` = ?",
+      [id],
+    );
+
+    expect(row).toMatchObject({
+      name: `${prefix} edited`,
+      query: "?w=b",
+      scope: "shared",
+      hidden: 0,
+    });
+    // Deleting it hides it: without its row the built-in would show again.
+    expect(await service.delete(id, admin, true)).toBe(true);
+    const [[hidden]] = await dbPool.query<RowDataPacket[]>(
+      "SELECT `hidden` FROM `tb_analysis_views` WHERE `id` = ?",
+      [id],
+    );
+
+    expect(hidden).toMatchObject({ hidden: 1 });
   });
 
   it("refuses a name already taken where the template lives", async () => {
