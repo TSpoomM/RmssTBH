@@ -5,7 +5,7 @@ import type {
 } from "@/src/core/models/analysis";
 import type { LanguageMode } from "@/src/lib/navigation";
 
-import { getPresetLabel } from "@/src/components/analysis/presetPresentation";
+import { getPresetLabel } from "@/src/components/pages/analysis/presetPresentation";
 import { analysisReportTemplates } from "@/src/core/domain/analysis/presets";
 import { presetToWidgets } from "@/src/core/domain/analysis/widgets";
 import { buildAnalysisQuery } from "@/src/lib/analysisQuery";

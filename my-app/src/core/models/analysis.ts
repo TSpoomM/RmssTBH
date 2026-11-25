@@ -49,7 +49,7 @@ export type AnalysisChartType =
   | "report"
   // Bars of one value with a second value as a line on its own axis.
   | "combo"
-  // Drawn by the free chart (see components/analysis/freeChartRenderer):
+  // Drawn by the free chart (see components/pages/analysis/freeChartRenderer):
   // any data, the way a spreadsheet draws a range.
   | "area"
   | "stacked"

@@ -35,7 +35,7 @@ import {
   getSummaryLabel,
   getWidgetTitle,
   describeWidgetPeriod,
-} from "@/src/components/analysis/metricPresentation";
+} from "@/src/components/pages/analysis/metricPresentation";
 import { resolveWidgetMetric } from "@/src/core/domain/analysis/widgets";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { thaiRegionLabel } from "@/src/core/domain/areas/regions";

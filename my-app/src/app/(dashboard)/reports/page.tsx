@@ -2,10 +2,10 @@ import type { AnalysisWidgetModel } from "@/src/core/models/analysis";
 import type {
   ReportPreview,
   ReportTemplateCard,
-} from "@/src/components/report/pageView";
+} from "@/src/components/pages/report/pageView";
 
-import { ReportsPageView } from "@/src/components/report/pageView";
-import { getWidgetTitle } from "@/src/components/analysis/metricPresentation";
+import { ReportsPageView } from "@/src/components/pages/report/pageView";
+import { getWidgetTitle } from "@/src/components/pages/analysis/metricPresentation";
 import { analysisReportTemplates } from "@/src/core/domain/analysis/presets";
 import {
   presetToWidgets,

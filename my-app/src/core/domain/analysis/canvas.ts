@@ -10,7 +10,7 @@ import type {
 // The canvas of the analysis page: 16:9 pages (a PowerPoint slide, 1280 ×
 // 720 pixels) on which charts and words are placed freely, in steps of 10
 // pixels. Laying elements out, keeping them on the page, and the order they
-// read in (for Excel) are here; drawing them is in components/analysis/canvas.
+// read in (for Excel) are here; drawing them is in components/pages/analysis/canvas.
 
 /** One step of the canvas, in pixels of a page. */
 export const canvasStep = 10;

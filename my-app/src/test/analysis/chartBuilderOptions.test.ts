@@ -7,7 +7,7 @@ import {
   getChartAxes,
   getChartMetricId,
   getChartTypes,
-} from "@/src/components/analysis/chartBuilderOptions";
+} from "@/src/components/pages/analysis/chartBuilderOptions";
 
 describe("chart builder", () => {
   it("offers every existing metric through a value and comparison", () => {

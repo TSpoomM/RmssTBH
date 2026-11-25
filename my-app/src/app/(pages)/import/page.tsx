@@ -10,7 +10,7 @@ import {
   type ImportMode,
   type ImportPageActions,
 } from "@/src/core/models/import";
-import { ImportWorkspace } from "@/src/components/import/workspace";
+import { ImportWorkspace } from "@/src/components/pages/import/workspace";
 import { PageHeader } from "@/src/components/layout/pageHeader";
 import { MaterialImportService } from "@/src/core/services/import/materials";
 import { MergedBatchImportService } from "@/src/core/services/import/mergedBatches";

@@ -1,4 +1,4 @@
-import { QualityPageView } from "@/src/components/quality/pageView";
+import { QualityPageView } from "@/src/components/pages/quality/pageView";
 import { QualityRiskService } from "@/src/core/services/dashboard/qualityRisk";
 import { QualityTrendService } from "@/src/core/services/dashboard/qualityTrend";
 import { TestingOverviewService } from "@/src/core/services/dashboard/testingOverview";

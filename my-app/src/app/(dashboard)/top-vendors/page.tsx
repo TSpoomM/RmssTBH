@@ -1,4 +1,4 @@
-import { TopVendorsPageView } from "@/src/components/topRank/pageView";
+import { TopVendorsPageView } from "@/src/components/pages/topRank/pageView";
 import { ShareDrilldownService } from "@/src/core/services/dashboard/shareDrilldown";
 import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";
 import { VendorSummaryService } from "@/src/core/services/dashboard/vendors";

@@ -1,4 +1,4 @@
-import { RiskPageView } from "@/src/components/risk/pageView";
+import { RiskPageView } from "@/src/components/pages/risk/pageView";
 import { VendorSummaryService } from "@/src/core/services/dashboard/vendors";
 import {
   parseDashboardFilter,

@@ -2,7 +2,7 @@ import type { SourceAreaVolumeModel } from "@/src/core/models/purchasing";
 
 import { describe, expect, it } from "vitest";
 
-import { SourceMapData } from "@/src/components/purchase/sourceMap/data";
+import { SourceMapData } from "@/src/components/pages/purchase/sourceMap/data";
 import { areaNameKey } from "@/src/core/domain/areas/names";
 
 const row = (

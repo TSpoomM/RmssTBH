@@ -1,4 +1,4 @@
-import { DrcPageView } from "@/src/components/drc/pageView";
+import { DrcPageView } from "@/src/components/pages/drc/pageView";
 import { DrcSummaryService } from "@/src/core/services/dashboard/drc";
 import { DrcDrilldownService } from "@/src/core/services/dashboard/drcDrilldown";
 import {

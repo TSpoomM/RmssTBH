@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { LoginPageView } from "@/src/components/login/pageView";
+import { LoginPageView } from "@/src/components/pages/login/pageView";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { getServerLanguage } from "@/src/lib/language/server";
 

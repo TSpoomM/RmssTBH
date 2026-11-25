@@ -1,6 +1,6 @@
 import type { AnalysisWidgetModel } from "@/src/core/models/analysis";
 
-import { SlideDeck } from "@/src/components/report/slideDeck";
+import { SlideDeck } from "@/src/components/pages/report/slideDeck";
 import { analysisReportTemplates } from "@/src/core/domain/analysis/presets";
 import { presetToWidgets } from "@/src/core/domain/analysis/widgets";
 import { reportKeys, type ReportKey } from "@/src/core/models/report";

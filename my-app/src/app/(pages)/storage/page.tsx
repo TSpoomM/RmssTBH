@@ -2,7 +2,7 @@ import type { CustomerGradeActions } from "@/src/core/models/storage";
 
 import { deleteCustomerGrade, saveCustomerGrade } from "./actions";
 
-import { StoragePageView } from "@/src/components/storage/pageView";
+import { StoragePageView } from "@/src/components/pages/storage/pageView";
 import { CustomerGradeService } from "@/src/core/services/storage/customerGrades";
 import { StorageLocationService } from "@/src/core/services/storage/locations";
 import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";

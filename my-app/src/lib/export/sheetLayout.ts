@@ -11,7 +11,7 @@ import type { LanguageMode } from "@/src/lib/navigation";
 import {
   describeWidgetPeriod,
   getMetricDescription,
-} from "@/src/components/analysis/metricPresentation";
+} from "@/src/components/pages/analysis/metricPresentation";
 import { orderByCanvas } from "@/src/core/domain/analysis/canvas";
 import { resolveWidgetMetric } from "@/src/core/domain/analysis/widgets";
 

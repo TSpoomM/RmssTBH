@@ -4,7 +4,7 @@ import {
   updateAnalysisView,
 } from "./actions";
 
-import { AnalysisPageView } from "@/src/components/analysis/pageView";
+import { AnalysisPageView } from "@/src/components/pages/analysis/pageView";
 import { AnalysisMetricService } from "@/src/core/services/analysis/metrics";
 import { AnalysisViewService } from "@/src/core/services/analysis/views";
 import { parseAnalysisWidgets, widgetParamKey } from "@/src/lib/analysisQuery";

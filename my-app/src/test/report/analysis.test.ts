@@ -17,7 +17,7 @@ import {
   parseSheetPlace,
   serializeSheetPlace,
 } from "@/src/lib/export/sheetLayout";
-import { getWidgetTitle } from "@/src/components/analysis/metricPresentation";
+import { getWidgetTitle } from "@/src/components/pages/analysis/metricPresentation";
 
 const widget = (metricId: string, chartType: string) =>
   createAnalysisWidget(metricId, {

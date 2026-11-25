@@ -2,7 +2,7 @@ import type Highcharts from "highcharts";
 
 import { describe, expect, it } from "vitest";
 
-import { DrcBreakdown } from "@/src/components/drc/breakdown";
+import { DrcBreakdown } from "@/src/components/pages/drc/breakdown";
 import { DrcSummary } from "@/src/core/domain/drc";
 
 const row = (name: string, averageDrc: number, totalVolumeTon: number) => ({
