@@ -6,6 +6,7 @@ import {
   FlaskConical,
   FileSpreadsheet,
   FileUp,
+  ScrollText,
   ShieldCheck,
   ShoppingCart,
   TriangleAlert,
@@ -24,5 +25,6 @@ export const navigationIcons: Record<PageKey, LucideIcon> = {
   analysis: ChartLine,
   reports: FileSpreadsheet,
   import: FileUp,
+  logs: ScrollText,
   sandbox: FlaskConical,
 };

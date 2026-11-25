@@ -13,7 +13,8 @@ import {
 } from "@/src/core/services/analysis/views";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { sanitizeAnalysisQuery } from "@/src/lib/analysisQuery";
-import { ensureViewOwner } from "@/src/lib/viewOwner";
+import { logActivity } from "@/src/lib/activity";
+import { ensureViewActor } from "@/src/lib/viewOwner";
 
 export type AnalysisViewActionResult =
   | { ok: true; id?: number }
@@ -62,7 +63,7 @@ const revalidate = () => {
   revalidatePath("/reports");
 };
 
-/** A new template, shared or this browser's own. */
+/** A new template by the signed-in user, shared or their own. */
 export async function createAnalysisView(
   name: string,
   search: string,
@@ -75,10 +76,14 @@ export async function createAnalysisView(
   if ("error" in input) return { ok: false, error: input.error };
 
   try {
-    const owner = await ensureViewOwner();
-    const id = await new AnalysisViewService().create(input, owner);
+    const actor = await ensureViewActor();
+    const id = await new AnalysisViewService().create(input, actor);
 
     revalidate();
+    await logActivity("template.create", {
+      target: input.name,
+      detail: `#${id} ${input.scope}`,
+    });
 
     return { ok: true, id };
   } catch (error) {
@@ -93,7 +98,7 @@ export async function createAnalysisView(
 
 /**
  * Overwrites a template: its name, its charts (`search`), and who sees it.
- * A built-in template stays shared.
+ * Only its maker may; a built-in no one may.
  */
 export async function updateAnalysisView(
   id: number,
@@ -111,11 +116,15 @@ export async function updateAnalysisView(
   if ("error" in input) return { ok: false, error: input.error };
 
   try {
-    const owner = await ensureViewOwner();
-    const found = await new AnalysisViewService().update(id, input, owner);
+    const actor = await ensureViewActor();
+    const found = await new AnalysisViewService().update(id, input, actor);
 
-    if (!found) return { ok: false, error: t.viewNotFound };
+    if (!found) return { ok: false, error: t.notYours };
     revalidate();
+    await logActivity("template.update", {
+      target: input.name,
+      detail: `#${id} ${input.scope}`,
+    });
 
     return { ok: true, id };
   } catch (error) {
@@ -139,10 +148,12 @@ export async function deleteAnalysisView(
   }
 
   try {
-    const owner = await ensureViewOwner();
+    const actor = await ensureViewActor();
+    const deleted = await new AnalysisViewService().delete(id, actor);
 
-    await new AnalysisViewService().delete(id, owner);
+    if (!deleted) return { ok: false, error: t.notYours };
     revalidate();
+    await logActivity("template.delete", { detail: `#${id}` });
 
     return { ok: true };
   } catch (error) {

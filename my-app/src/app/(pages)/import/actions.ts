@@ -11,6 +11,7 @@ import { revalidatePath } from "next/cache";
 
 import { DataCleaningService } from "@/src/core/services/import/cleaning";
 import { MaterialImportService } from "@/src/core/services/import/materials";
+import { logActivity } from "@/src/lib/activity";
 import { warmDashboardCache } from "@/src/lib/cacheWarmup";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
 
@@ -55,6 +56,7 @@ export async function cleanCancelledLines(): Promise<ImportActionResult> {
   try {
     const count = await new DataCleaningService().clean();
 
+    await logActivity("import.clean", { detail: `${count} rows` });
     revalidatePath("/import");
     revalidatePath("/", "layout");
     warmDashboardCache();
@@ -76,6 +78,10 @@ export async function deleteImportBatches(
   try {
     const count = await new MaterialImportService().delete(ids);
 
+    await logActivity("import.delete", {
+      target: ids.map((id) => `#${id}`).join(", "),
+      detail: `${count} rows`,
+    });
     revalidatePath("/import");
     revalidatePath("/", "layout");
     warmDashboardCache();

@@ -5,7 +5,7 @@ const th = {
     welcome: "ยินดีต้อนรับกลับ",
     subtitle: "ลงชื่อเข้าใช้เพื่อดูข้อมูลการรับยางและคุณภาพวัตถุดิบ",
     username: "ชื่อผู้ใช้",
-    usernamePlaceholder: "กรอกชื่อผู้ใช้หรืออีเมล",
+    usernamePlaceholder: "กรอกชื่อผู้ใช้",
     password: "รหัสผ่าน",
     passwordPlaceholder: "กรอกรหัสผ่าน",
     showPassword: "แสดงรหัสผ่าน",
@@ -13,6 +13,12 @@ const th = {
     remember: "จดจำฉันไว้",
     forgot: "ลืมรหัสผ่าน?",
     submit: "เข้าสู่ระบบ",
+    submitting: "กำลังเข้าสู่ระบบ…",
+    errors: {
+      missing: "กรอกชื่อผู้ใช้และรหัสผ่าน",
+      invalid: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
+      failed: "เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง",
+    },
     help: "มีปัญหาการเข้าใช้งาน? ติดต่อฝ่าย IT",
     brandTitle: "ระบบวิเคระห์ยางอัจฉริยะ",
     brandText:
@@ -31,7 +37,7 @@ const en: typeof th = {
     welcome: "Welcome back",
     subtitle: "Sign in to see rubber intake and raw material quality.",
     username: "Username",
-    usernamePlaceholder: "Enter your username or email",
+    usernamePlaceholder: "Enter your username",
     password: "Password",
     passwordPlaceholder: "Enter your password",
     showPassword: "Show password",
@@ -39,6 +45,12 @@ const en: typeof th = {
     remember: "Remember me",
     forgot: "Forgot password?",
     submit: "Sign in",
+    submitting: "Signing in…",
+    errors: {
+      missing: "Enter your username and password.",
+      invalid: "Wrong username or password.",
+      failed: "Couldn't sign in. Please try again.",
+    },
     help: "Trouble signing in? Contact IT.",
     brandTitle: "Raw Material Smart System",
     brandText:

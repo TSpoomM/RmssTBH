@@ -551,6 +551,9 @@ const th = {
       builtIn: "รวม · แม่แบบมาตรฐาน",
       shared: "รวม · ทุกคนเห็น",
       personal: "ส่วนตัว · เห็นเฉพาะคุณ",
+      byYou: "สร้างโดยคุณ",
+      by: (name: string) => `สร้างโดย ${name}`,
+      readOnly: "แก้ไขหรือลบได้เฉพาะคนที่สร้าง ทำสำเนาเพื่อแก้เป็นของคุณ",
       save: "บันทึก",
       saveTitle: "บันทึกหน้านี้เป็นแม่แบบ หรือบันทึกทับแม่แบบที่เปิดอยู่",
       unsaved: "มีการแก้ไขที่ยังไม่บันทึก",
@@ -574,10 +577,13 @@ const th = {
         name: "ชื่อแม่แบบ",
         namePlaceholder: "ตั้งชื่อแม่แบบ",
         scope: "ใครเห็นแม่แบบนี้",
-        sharedHint: "แม่แบบรวม: ทุกคนเห็นและแก้ไขได้ อยู่ในหน้ารายงานด้วย",
-        personalHint: "แม่แบบส่วนตัว: เห็นเฉพาะคุณบนเบราว์เซอร์นี้",
-        builtInShared:
-          "แม่แบบมาตรฐานเป็นแม่แบบรวมเสมอ ถ้าอยากเก็บไว้ดูคนเดียว ให้บันทึกเป็นแม่แบบใหม่",
+        sharedHint:
+          "แม่แบบรวม: ทุกคนเห็นและเปิดได้ แต่แก้ไขหรือลบได้เฉพาะคุณ อยู่ในหน้ารายงานด้วย",
+        personalHint: "แม่แบบส่วนตัว: เห็นเฉพาะคุณ",
+        notYours: (maker: string | null) =>
+          maker
+            ? `“${maker}” เป็นคนสร้างแม่แบบนี้ จึงบันทึกทับไม่ได้ บันทึกเป็นแม่แบบใหม่ของคุณแทน`
+            : "แม่แบบมาตรฐานแก้ไขไม่ได้ บันทึกเป็นแม่แบบใหม่ของคุณแทน",
         submit: "บันทึก",
         cancel: "ยกเลิก",
       },
@@ -596,6 +602,8 @@ const th = {
       tooLong:
         "รายงานนี้ยาวเกินกว่าที่บันทึกได้ ลองลดข้อความหรือจำนวนกราฟลงเล็กน้อย",
       viewNotFound: "ไม่พบมุมมองที่ต้องการลบ",
+      notYours:
+        "แม่แบบนี้แก้ไขหรือลบได้เฉพาะคนที่สร้าง ลองทำสำเนาเป็นของคุณแทน",
       deleteFailed: "ลบมุมมองไม่สำเร็จ กรุณาลองอีกครั้ง",
       nameTaken: (name: string) =>
         `มีแม่แบบชื่อ “${name}” อยู่แล้ว ลองชื่ออื่น`,
@@ -1159,6 +1167,9 @@ const en: typeof th = {
       builtIn: "Shared · standard template",
       shared: "Shared · everyone sees it",
       personal: "Personal · only you see it",
+      byYou: "made by you",
+      by: (name) => `made by ${name}`,
+      readOnly: "Only its maker can change or delete it; copy it to make your own",
       save: "Save",
       saveTitle: "Save this page as a template, or over the open one",
       unsaved: "Unsaved changes",
@@ -1183,10 +1194,12 @@ const en: typeof th = {
         namePlaceholder: "Name the template",
         scope: "Who sees it",
         sharedHint:
-          "Shared: everyone sees and can edit it; it is on the reports page too",
-        personalHint: "Personal: only you see it, in this browser",
-        builtInShared:
-          "Standard templates are always shared; to keep one to yourself, save it as a new template",
+          "Shared: everyone sees and opens it, but only you can change or delete it; it is on the reports page too",
+        personalHint: "Personal: only you see it",
+        notYours: (maker) =>
+          maker
+            ? `${maker} made this template, so you can't save over it; save it as a new template of your own`
+            : "Standard templates can't be changed; save it as a new template of your own",
         submit: "Save",
         cancel: "Cancel",
       },
@@ -1204,6 +1217,8 @@ const en: typeof th = {
       saveFailed: "Could not save the view. Please try again.",
       tooLong: "This report is too long to save; try fewer texts or charts",
       viewNotFound: "Could not find the view to delete",
+      notYours:
+        "Only the person who made this template can change or delete it; copy it to make your own",
       deleteFailed: "Could not delete the view. Please try again.",
       nameTaken: (name) =>
         `A template called “${name}” already exists; try another name`,

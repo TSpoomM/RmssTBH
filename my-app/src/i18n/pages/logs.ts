@@ -1,0 +1,178 @@
+// The logs page. English is typed by the Thai text, so a missing key fails to compile.
+const th = {
+  title: "บันทึกการใช้งาน",
+  description:
+    "ใครเปิดหน้าไหน กดอะไร และใครสร้างหรือแก้ไข template ในหน้าวิเคราะห์อะไรบ้าง",
+  tabs: {
+    activity: "กิจกรรมทั้งหมด",
+    history: "ประวัติ template",
+  },
+  filters: {
+    user: "ผู้ใช้",
+    allUsers: "ทุกคน",
+    action: "ประเภท",
+    allActions: "ทุกประเภท",
+    from: "ตั้งแต่วันที่",
+    to: "ถึงวันที่",
+    search: "ค้นหา",
+    searchPlaceholder: "ชื่อปุ่ม หน้า ชื่อ template หรือชื่อผู้ใช้",
+    apply: "กรอง",
+    clear: "ล้างตัวกรอง",
+  },
+  columns: {
+    time: "เวลา",
+    user: "ผู้ใช้",
+    action: "การกระทำ",
+    detail: "รายละเอียด",
+    page: "หน้า",
+    template: "Template",
+    changes: "สิ่งที่เปลี่ยน",
+  },
+  actions: {
+    "page.view": "เปิดหน้า",
+    "ui.click": "คลิก",
+    "auth.login": "เข้าสู่ระบบ",
+    "auth.loginFailed": "เข้าสู่ระบบไม่สำเร็จ",
+    "auth.logout": "ออกจากระบบ",
+    "template.create": "สร้าง template",
+    "template.update": "แก้ไข template",
+    "template.delete": "ลบ template",
+    "file.export": "ดาวน์โหลด Excel",
+    "file.import": "นำเข้าไฟล์",
+    "import.delete": "ลบชุดข้อมูลนำเข้า",
+    "import.clean": "ล้างข้อมูลที่ยกเลิก",
+    "storage.save": "บันทึกเกรดลูกค้า",
+    "storage.delete": "ลบเกรดลูกค้า",
+  },
+  detail: {
+    clicked: (label: string) => `“${label}”`,
+    username: (name: string) => `ชื่อผู้ใช้ “${name}”`,
+    withFilter: "พร้อมตัวกรอง",
+    templateHistory: "ดูประวัติ",
+    unknownUser: "ไม่ได้เข้าสู่ระบบ",
+  },
+  history: {
+    actions: {
+      create: "สร้าง",
+      update: "แก้ไข",
+      delete: "ลบ",
+    },
+    scopes: {
+      shared: "แชร์ทุกคน",
+      personal: "ส่วนตัว",
+    },
+    created: (charts: number, scope: string) =>
+      `กราฟ ${charts} รายการ · ${scope}`,
+    deleted: (charts: number) => `ลบตอนมีกราฟ ${charts} รายการ`,
+    renamed: (from: string, to: string) =>
+      `เปลี่ยนชื่อ “${from}” → “${to}”`,
+    rescoped: (from: string, to: string) => `เปลี่ยนจาก${from} → ${to}`,
+    charts: (from: number, to: number) => `กราฟ ${from} → ${to} รายการ`,
+    edited: "แก้ไขกราฟ ตัวกรอง หรือหน้า",
+    texts: (from: number, to: number) => `ข้อความ ${from} → ${to} กล่อง`,
+    open: "เปิดเวอร์ชันนี้",
+    onlyThis: "ดูเฉพาะ template นี้",
+    showingOne: (name: string) => `แสดงเฉพาะประวัติของ “${name}”`,
+    showAll: "ดูทุก template",
+  },
+  empty: "ยังไม่มีบันทึกที่ตรงกับตัวกรอง",
+  previous: "ก่อนหน้า",
+  next: "ถัดไป",
+  range: (from: string, to: string, total: string) =>
+    `${from}–${to} จาก ${total} รายการ`,
+  pages: {
+    login: "หน้าเข้าสู่ระบบ",
+    home: "หน้าแรก",
+    slides: "สไลด์",
+  },
+};
+
+const en: typeof th = {
+  title: "Activity logs",
+  description:
+    "Who opened which page and clicked what, and who made or changed which templates on the analysis page.",
+  tabs: {
+    activity: "All activity",
+    history: "Template history",
+  },
+  filters: {
+    user: "User",
+    allUsers: "Everyone",
+    action: "Type",
+    allActions: "All types",
+    from: "From",
+    to: "To",
+    search: "Search",
+    searchPlaceholder: "Button, page, template or user name",
+    apply: "Filter",
+    clear: "Clear filters",
+  },
+  columns: {
+    time: "Time",
+    user: "User",
+    action: "Action",
+    detail: "Details",
+    page: "Page",
+    template: "Template",
+    changes: "What changed",
+  },
+  actions: {
+    "page.view": "Opened page",
+    "ui.click": "Clicked",
+    "auth.login": "Signed in",
+    "auth.loginFailed": "Sign-in failed",
+    "auth.logout": "Signed out",
+    "template.create": "Created template",
+    "template.update": "Edited template",
+    "template.delete": "Deleted template",
+    "file.export": "Downloaded Excel",
+    "file.import": "Imported file",
+    "import.delete": "Deleted import",
+    "import.clean": "Cleaned cancelled lines",
+    "storage.save": "Saved customer grade",
+    "storage.delete": "Deleted customer grade",
+  },
+  detail: {
+    clicked: (label: string) => `“${label}”`,
+    username: (name: string) => `Username “${name}”`,
+    withFilter: "with filter",
+    templateHistory: "History",
+    unknownUser: "Not signed in",
+  },
+  history: {
+    actions: {
+      create: "Created",
+      update: "Edited",
+      delete: "Deleted",
+    },
+    scopes: {
+      shared: "shared",
+      personal: "personal",
+    },
+    created: (charts: number, scope: string) =>
+      `${charts} chart${charts === 1 ? "" : "s"} · ${scope}`,
+    deleted: (charts: number) =>
+      `Had ${charts} chart${charts === 1 ? "" : "s"} when deleted`,
+    renamed: (from: string, to: string) => `Renamed “${from}” → “${to}”`,
+    rescoped: (from: string, to: string) => `Made ${to} (was ${from})`,
+    charts: (from: number, to: number) => `Charts ${from} → ${to}`,
+    edited: "Edited charts, filter or pages",
+    texts: (from: number, to: number) => `Text boxes ${from} → ${to}`,
+    open: "Open this version",
+    onlyThis: "Only this template",
+    showingOne: (name: string) => `Showing only the history of “${name}”`,
+    showAll: "All templates",
+  },
+  empty: "Nothing logged matches the filters yet.",
+  previous: "Previous",
+  next: "Next",
+  range: (from: string, to: string, total: string) =>
+    `${from}–${to} of ${total}`,
+  pages: {
+    login: "Sign-in page",
+    home: "Home",
+    slides: "Slides",
+  },
+};
+
+export const logsPage = { th, en };

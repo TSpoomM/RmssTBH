@@ -7,6 +7,7 @@ import { storagePage } from "./storage";
 import { analysisPage } from "./analysis";
 import { importPage } from "./import";
 import { reportsPage } from "./reports";
+import { logsPage } from "./logs";
 import { sandboxPage } from "./sandbox";
 
 // Each page's title and text, keyed like the page registry.
@@ -21,6 +22,7 @@ export const pages = {
     analysis: analysisPage.th,
     reports: reportsPage.th,
     import: importPage.th,
+    logs: logsPage.th,
     sandbox: sandboxPage.th,
   },
   en: {
@@ -33,6 +35,7 @@ export const pages = {
     analysis: analysisPage.en,
     reports: reportsPage.en,
     import: importPage.en,
+    logs: logsPage.en,
     sandbox: sandboxPage.en,
   },
 };

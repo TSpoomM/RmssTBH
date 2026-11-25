@@ -26,6 +26,7 @@ import {
   searchParamsToRecord,
 } from "@/src/lib/dashboard/filter";
 import { getServerLanguage } from "@/src/lib/language/server";
+import { logActivity } from "@/src/lib/activity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -97,6 +98,10 @@ export async function GET(
     const [language, options] = await Promise.all([
       getServerLanguage(),
       new MaterialQueryService().getFilterOptions(),
+      logActivity("file.export", {
+        target: key,
+        detail: new URL(request.url).search,
+      }),
     ]);
     const context = createReportContext(
       filter,

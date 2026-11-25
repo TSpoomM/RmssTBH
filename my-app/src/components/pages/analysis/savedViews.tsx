@@ -256,7 +256,7 @@ export class AnalysisSavedViews extends Component<
     }
     this.setState({ isPending: true });
 
-    if (result.target === "overwrite" && active) {
+    if (result.target === "overwrite" && active?.canEdit) {
       const query = sanitizeAnalysisQuery(currentSearch);
       const saved = await this.props.updateView(
         active.id,
@@ -329,12 +329,19 @@ export class AnalysisSavedViews extends Component<
     this.navigate(withViewParam(this.props.currentSearch, null));
   };
 
+  // Who sees it and, for a shared one, who made it.
   private describe(view: AnalysisViewModel) {
     const t = this.getT();
 
     if (view.scope === "personal") return t.personal;
+    if (view.templateId) return t.builtIn;
+    const maker = view.isMine
+      ? t.byYou
+      : view.createdBy
+        ? t.by(view.createdBy)
+        : null;
 
-    return view.templateId ? t.builtIn : t.shared;
+    return maker ? `${t.shared} · ${maker}` : t.shared;
   }
 
   private renderDialog() {
@@ -455,8 +462,10 @@ export class AnalysisSavedViews extends Component<
                 isConfirmingDelete &&
                   "border-danger text-danger hover:border-danger hover:text-danger",
               )}
-              isDisabled={isBusy}
-              title={t.deleteTitle(active.name)}
+              isDisabled={isBusy || !active.canEdit}
+              title={
+                active.canEdit ? t.deleteTitle(active.name) : t.readOnly
+              }
               type="button"
               variant="outline"
               onClick={this.handleDelete}

@@ -16,6 +16,7 @@ import {
 } from "@/src/core/services/storage/customerGrades";
 import { PurchasingSummaryService } from "@/src/core/services/dashboard/purchasing";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { logActivity } from "@/src/lib/activity";
 import {
   parseStorageLimits,
   parseStorageTolerances,
@@ -74,6 +75,10 @@ export async function saveCustomerGrade(
       tolerances: parsedTolerances,
       priorities: parseStoragePriorities(priorities),
     });
+    await logActivity("storage.save", {
+      target: `${customerName} / ${gradeName}`,
+      detail: id ? `#${id} ${codes.join(", ")}` : codes.join(", "),
+    });
     revalidatePath("/storage");
 
     return { ok: true };
@@ -97,6 +102,7 @@ export async function deleteCustomerGrade(
 
   try {
     await new CustomerGradeService().delete(id);
+    await logActivity("storage.delete", { detail: `#${id}` });
     revalidatePath("/storage");
 
     return { ok: true };

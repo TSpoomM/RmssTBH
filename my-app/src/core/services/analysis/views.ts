@@ -1,13 +1,17 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { PoolConnection } from "mysql2/promise";
+import type { TemplateHistoryAction } from "@/src/core/models/activity";
 import type {
   AnalysisViewModel,
   AnalysisViewScope,
 } from "@/src/core/models/analysis";
+import type { SessionUser } from "@/src/lib/auth/token";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { getPresetLabel } from "@/src/components/pages/analysis/presetPresentation";
 import { analysisReportTemplates } from "@/src/core/domain/analysis/presets";
 import { presetToWidgets } from "@/src/core/domain/analysis/widgets";
+import { viewHistoryTableName } from "@/src/core/services/activity/log";
 import { buildAnalysisQuery } from "@/src/lib/analysisQuery";
 import { dbPool } from "@/src/lib/db";
 
@@ -22,6 +26,8 @@ type AnalysisViewRow = RowDataPacket & {
   query: string;
   scope: AnalysisViewScope;
   owner: string;
+  createdBy: string;
+  createdByName: string | null;
   templateKey: string | null;
   hidden: number;
   updatedAt: Date | string | null;
@@ -34,23 +40,108 @@ export type AnalysisViewInput = {
   scope: AnalysisViewScope;
 };
 
-// A built-in template's own id is its place in the list, negative, until
-// someone edits it and it gets a row.
+// A built-in template's own id is its place in the list, negative. Built-ins
+// are read-only; one edited before that rule keeps its row (positive id).
 export const builtInViewId = (index: number) => -(index + 1);
-const builtInAt = (id: number) =>
-  id < 0 ? analysisReportTemplates[-id - 1] : undefined;
-
-// A deleted built-in keeps a row, so it stays deleted; its name is a
-// placeholder no one would type, so it never takes a real name.
-const hiddenName = (templateId: string) => `~hidden:${templateId}`;
 
 const isoDate = (value: Date | string | null) =>
   new Date(value ?? Date.now()).toISOString();
 
+/*
+ * Who may save over, rename or delete a template: its maker (`created_by`,
+ * the user's fs_id), or anyone for a shared one saved before sign-in
+ * existed (no maker yet). Never a built-in. `?` is the user, twice.
+ */
+const editableBy = `
+  \`template_key\` IS NULL
+  AND (\`created_by\` = ? OR (\`created_by\` = '' AND (\`scope\` = 'shared' OR \`owner\` = ?)))
+`;
+
+/** Who saves or deletes a template: the signed-in user. */
+export type ViewActor = Pick<SessionUser, "fsId" | "name" | "email">;
+
+type ViewSnapshot = RowDataPacket & AnalysisViewInput;
+
+const inTransaction = async <T>(
+  work: (connection: PoolConnection) => Promise<T>,
+) => {
+  const connection = await dbPool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+    const result = await work(connection);
+
+    await connection.commit();
+
+    return result;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
+
+// The template as it is, held until the transaction ends, when `user` may
+// change it; null otherwise.
+const lockEditable = async (
+  connection: PoolConnection,
+  id: number,
+  user: string,
+) => {
+  const [rows] = await connection.query<ViewSnapshot[]>(
+    `
+      SELECT \`name\`, \`scope\`, \`query\` FROM \`${analysisViewTableName}\`
+      WHERE \`id\` = ? AND ${editableBy}
+      FOR UPDATE
+    `,
+    [id, user, user],
+  );
+
+  return rows[0] ?? null;
+};
+
+// One version in the template's history: as it became, and for a change,
+// each part that changed as it was before.
+const writeHistory = async (
+  connection: PoolConnection,
+  id: number,
+  action: TemplateHistoryAction,
+  view: AnalysisViewInput,
+  actor: ViewActor,
+  before?: AnalysisViewInput,
+) => {
+  const previous = <K extends keyof AnalysisViewInput>(key: K) =>
+    before && before[key] !== view[key] ? before[key] : null;
+
+  await connection.query(
+    `
+      INSERT INTO \`${viewHistoryTableName}\`
+        (\`view_id\`, \`action\`, \`name\`, \`scope\`, \`query\`,
+         \`previous_name\`, \`previous_scope\`, \`previous_query\`,
+         \`user_id\`, \`user_name\`, \`user_email\`)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+    [
+      id,
+      action,
+      view.name,
+      view.scope,
+      view.query,
+      previous("name"),
+      previous("scope"),
+      previous("query"),
+      actor.fsId,
+      actor.name.slice(0, 255),
+      actor.email.slice(0, 255),
+    ],
+  );
+};
+
 /**
- * Report templates of the custom page. Shared ones (the built-in report
- * templates among them) everyone sees and anyone may edit or delete;
- * personal ones only their owner sees.
+ * Report templates of the custom page. Built-ins and shared ones everyone
+ * sees; personal ones only their maker. Only a template's maker may change
+ * or delete it (see `editableBy`); others save a copy of their own.
  */
 export class AnalysisViewService {
   /**
@@ -58,40 +149,50 @@ export class AnalysisViewService {
    * workspace still works, with only the built-ins to open.
    */
   async listOrNone(
-    owner: string | null,
+    user: string | null,
     language: LanguageMode,
   ): Promise<AnalysisViewModel[]> {
     try {
-      return await this.list(owner, language);
+      return await this.list(user, language);
     } catch (error) {
       console.error("loading saved analysis views failed", error);
 
-      return this.merge([], language);
+      return this.merge([], user, language);
     }
   }
 
   /** The built-ins, then shared and personal templates, each by name. */
   async list(
-    owner: string | null,
+    user: string | null,
     language: LanguageMode,
   ): Promise<AnalysisViewModel[]> {
+    // The maker's name from the employee list, else their username.
     const [rows] = await dbPool.query<AnalysisViewRow[]>(
       `
-        SELECT \`id\`, \`name\`, \`query\`, \`scope\`, \`owner\`,
-          \`template_key\` AS templateKey, \`hidden\`,
-          \`updated_at\` AS updatedAt
-        FROM \`${analysisViewTableName}\`
-        WHERE \`scope\` = 'shared' OR (\`scope\` = 'personal' AND \`owner\` = ?)
-        ORDER BY \`name\` ASC
+        SELECT v.\`id\`, v.\`name\`, v.\`query\`, v.\`scope\`, v.\`owner\`,
+          v.\`created_by\` AS createdBy,
+          COALESCE(
+            (SELECT e.\`Appraisee Name\` FROM \`tb_emp_email\` e
+              WHERE e.\`Code\` = v.\`created_by\` LIMIT 1),
+            (SELECT u.\`userInv\` FROM \`db_tbh_user\` u
+              WHERE CAST(u.\`fs_id\` AS CHAR) = v.\`created_by\` LIMIT 1)
+          ) AS createdByName,
+          v.\`template_key\` AS templateKey, v.\`hidden\`,
+          v.\`updated_at\` AS updatedAt
+        FROM \`${analysisViewTableName}\` v
+        WHERE v.\`scope\` = 'shared'
+          OR (v.\`scope\` = 'personal' AND v.\`owner\` = ?)
+        ORDER BY v.\`name\` ASC
       `,
-      [owner ?? ""],
+      [user ?? ""],
     );
 
-    return this.merge(rows, language);
+    return this.merge(rows, user, language);
   }
 
   private merge(
     rows: AnalysisViewRow[],
+    user: string | null,
     language: LanguageMode,
   ): AnalysisViewModel[] {
     const toView = (row: AnalysisViewRow): AnalysisViewModel => ({
@@ -100,6 +201,14 @@ export class AnalysisViewService {
       query: row.query,
       scope: row.scope,
       templateId: row.templateKey ?? undefined,
+      createdBy: row.createdByName?.trim() || null,
+      isMine: !!user && row.createdBy === user,
+      canEdit:
+        !!user &&
+        !row.templateKey &&
+        (row.createdBy === user ||
+          (row.createdBy === "" &&
+            (row.scope === "shared" || row.owner === user))),
       updatedAt: isoDate(row.updatedAt),
     });
     const builtIns = analysisReportTemplates.flatMap((template, index) => {
@@ -114,6 +223,9 @@ export class AnalysisViewService {
           query: buildAnalysisQuery(presetToWidgets(template.widgets)),
           scope: "shared" as const,
           templateId: template.id,
+          createdBy: null,
+          isMine: false,
+          canEdit: false,
           updatedAt: isoDate(null),
         },
       ];
@@ -128,129 +240,115 @@ export class AnalysisViewService {
     ];
   }
 
-  /** A new template; throws ER_DUP_ENTRY when its name is taken there. */
-  async create(input: AnalysisViewInput, owner: string) {
-    const [result] = await dbPool.query<ResultSetHeader>(
-      `
-        INSERT INTO \`${analysisViewTableName}\`
-          (\`name\`, \`query\`, \`scope\`, \`owner\`)
-        VALUES (?, ?, ?, ?)
-      `,
-      [
-        input.name,
-        input.query,
-        input.scope,
-        input.scope === "personal" ? owner : "",
-      ],
-    );
+  /**
+   * A new template by `actor`; throws ER_DUP_ENTRY when its name is taken
+   * there. Its history starts with it.
+   */
+  async create(input: AnalysisViewInput, actor: ViewActor) {
+    return inTransaction(async (connection) => {
+      const [result] = await connection.query<ResultSetHeader>(
+        `
+          INSERT INTO \`${analysisViewTableName}\`
+            (\`name\`, \`query\`, \`scope\`, \`owner\`, \`created_by\`)
+          VALUES (?, ?, ?, ?, ?)
+        `,
+        [
+          input.name,
+          input.query,
+          input.scope,
+          input.scope === "personal" ? actor.fsId : "",
+          actor.fsId,
+        ],
+      );
 
-    return result.insertId;
+      await writeHistory(connection, result.insertId, "create", input, actor);
+
+      return result.insertId;
+    });
   }
 
   /**
-   * Overwrites a template: its name, charts, and who sees it. A built-in
-   * (negative id) gets its row now and stays shared. False when there is no
-   * such template, or it is someone else's; throws ER_DUP_ENTRY when the
-   * name is taken.
+   * Overwrites a template: its name, charts, and who sees it. False when
+   * there is no such template, or `actor` may not change it (someone
+   * else's, or a built-in); throws ER_DUP_ENTRY when the name is taken. A
+   * template with no maker yet becomes `actor`'s. What changed goes to its
+   * history.
    */
   async update(
     id: number,
     input: AnalysisViewInput,
-    owner: string,
+    actor: ViewActor,
   ): Promise<boolean> {
-    const template = builtInAt(id);
+    if (id <= 0) return false;
 
-    if (template) {
-      const existing = await this.findTemplateRow(template.id);
+    return inTransaction(async (connection) => {
+      const before = await lockEditable(connection, id, actor.fsId);
 
-      if (existing !== null) {
-        return this.update(existing, { ...input, scope: "shared" }, owner);
-      }
-      await dbPool.query(
+      if (!before) return false;
+      await connection.query(
         `
-          INSERT INTO \`${analysisViewTableName}\`
-            (\`name\`, \`query\`, \`scope\`, \`owner\`, \`template_key\`)
-          VALUES (?, ?, 'shared', '', ?)
+          UPDATE \`${analysisViewTableName}\`
+          SET \`name\` = ?, \`query\` = ?, \`hidden\` = 0, \`scope\` = ?,
+            \`owner\` = ?,
+            \`created_by\` = IF(\`created_by\` = '', ?, \`created_by\`)
+          WHERE \`id\` = ?
         `,
-        [input.name, input.query, template.id],
+        [
+          input.name,
+          input.query,
+          input.scope,
+          input.scope === "personal" ? actor.fsId : "",
+          actor.fsId,
+          id,
+        ],
       );
+      const isChanged =
+        before.name !== input.name ||
+        before.scope !== input.scope ||
+        before.query !== input.query;
+
+      if (isChanged) {
+        await writeHistory(connection, id, "update", input, actor, before);
+      }
 
       return true;
-    }
-    const [result] = await dbPool.query<ResultSetHeader>(
-      `
-        UPDATE \`${analysisViewTableName}\`
-        SET \`name\` = ?, \`query\` = ?, \`hidden\` = 0,
-          \`scope\` = IF(\`template_key\` IS NULL, ?, 'shared'),
-          \`owner\` = IF(\`template_key\` IS NULL AND ? = 'personal', ?, '')
-        WHERE \`id\` = ?
-          AND (\`scope\` = 'shared' OR \`owner\` = ?)
-      `,
-      [input.name, input.query, input.scope, input.scope, owner, id, owner],
-    );
-
-    return result.affectedRows > 0 || this.exists(id, owner);
+    });
   }
 
-  /** Deletes a template; a built-in is hidden instead, so it stays gone. */
-  async delete(id: number, owner: string) {
-    const template = builtInAt(id);
+  /**
+   * Deletes a template; false when `actor` may not (see `update`). Its
+   * history keeps it as it was.
+   */
+  async delete(id: number, actor: ViewActor): Promise<boolean> {
+    if (id <= 0) return false;
 
-    if (template) {
-      const existing = await this.findTemplateRow(template.id);
+    return inTransaction(async (connection) => {
+      const before = await lockEditable(connection, id, actor.fsId);
 
-      if (existing === null) {
-        await dbPool.query(
-          `
-            INSERT INTO \`${analysisViewTableName}\`
-              (\`name\`, \`query\`, \`scope\`, \`owner\`, \`template_key\`, \`hidden\`)
-            VALUES (?, '', 'shared', '', ?, 1)
-          `,
-          [hiddenName(template.id), template.id],
-        );
+      if (!before) return false;
+      await connection.query(
+        `DELETE FROM \`${analysisViewTableName}\` WHERE \`id\` = ?`,
+        [id],
+      );
+      await writeHistory(connection, id, "delete", before, actor);
 
-        return;
-      }
-      id = existing;
-    }
-    // A built-in's row: hidden, under a name no one would take.
+      return true;
+    });
+  }
+
+  /**
+   * Hands one owner's personal templates to another: a browser's, saved
+   * before sign-in, to the user who signs in on it. Where the user already
+   * has a template of the same name, the browser's copy stays behind.
+   */
+  async transferOwner(from: string, to: string) {
     await dbPool.query(
       `
-        UPDATE \`${analysisViewTableName}\`
-        SET \`hidden\` = 1, \`name\` = CONCAT('~hidden:', \`template_key\`)
-        WHERE \`id\` = ? AND \`template_key\` IS NOT NULL
+        UPDATE IGNORE \`${analysisViewTableName}\`
+        SET \`owner\` = ?, \`created_by\` = ?
+        WHERE \`scope\` = 'personal' AND \`owner\` = ?
       `,
-      [id],
+      [to, to, from],
     );
-    await dbPool.query(
-      `
-        DELETE FROM \`${analysisViewTableName}\`
-        WHERE \`id\` = ? AND \`template_key\` IS NULL
-          AND (\`scope\` = 'shared' OR \`owner\` = ?)
-      `,
-      [id, owner],
-    );
-  }
-
-  private async findTemplateRow(templateId: string) {
-    const [rows] = await dbPool.query<RowDataPacket[]>(
-      `SELECT \`id\` FROM \`${analysisViewTableName}\` WHERE \`template_key\` = ?`,
-      [templateId],
-    );
-
-    return rows.length ? Number(rows[0].id) : null;
-  }
-
-  // Unchanged rows may count as not affected, so look for the template.
-  private async exists(id: number, owner: string) {
-    const [rows] = await dbPool.query<RowDataPacket[]>(
-      `
-        SELECT 1 FROM \`${analysisViewTableName}\`
-        WHERE \`id\` = ? AND (\`scope\` = 'shared' OR \`owner\` = ?)
-      `,
-      [id, owner],
-    );
-
-    return rows.length > 0;
   }
 }

@@ -8,6 +8,7 @@ export type PageKey =
   | "analysis"
   | "reports"
   | "import"
+  | "logs"
   | "sandbox";
 
 export type PageGroup = "dashboard" | "tools";

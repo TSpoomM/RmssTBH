@@ -2,10 +2,11 @@
 
 import type { LanguageMode } from "@/src/lib/navigation";
 
-import { Component, type FormEvent } from "react";
+import { Component, useActionState } from "react";
 import Image from "next/image";
 import clsx from "clsx";
 import {
+  AlertCircle,
   ArrowRight,
   Eye,
   EyeOff,
@@ -22,11 +23,18 @@ import { Input } from "@/src/components/ui/input";
 import { ThemeSwitch } from "@/src/components/layout/themeSwitch";
 import { siteConfig } from "@/src/config/site";
 import { useLanguagePreference } from "@/src/hooks/language";
+import { login, type LoginState } from "@/src/app/login/actions";
 import { getDictionary } from "@/src/i18n/dictionary";
 
 type LoginViewProps = {
   language: LanguageMode;
   setLanguage: (language: LanguageMode) => void;
+  /** Where to go once signed in. */
+  next: string;
+  /** Signs in with the form's username, password and "remember me". */
+  formAction: (formData: FormData) => void;
+  result: LoginState;
+  isPending: boolean;
 };
 
 type LoginViewState = {
@@ -53,11 +61,6 @@ class LoginView extends Component<LoginViewProps, LoginViewState> {
     this.setState((state) => ({
       isPasswordVisible: !state.isPasswordVisible,
     }));
-  };
-
-  // Design only: signing in isn't wired up yet.
-  private submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
   };
 
   private renderLogo(size: "large" | "small") {
@@ -188,9 +191,20 @@ class LoginView extends Component<LoginViewProps, LoginViewState> {
   private renderForm() {
     const t = getDictionary(this.props.language).login;
     const { isPasswordVisible } = this.state;
+    const { isPending, result } = this.props;
 
     return (
-      <form className="flex flex-col gap-5" onSubmit={this.submit}>
+      <form className="flex flex-col gap-5" action={this.props.formAction}>
+        <input name="next" type="hidden" value={this.props.next} />
+        {result ? (
+          <p
+            className="flex items-start gap-2 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-soft)] px-3 py-2.5 text-sm font-semibold text-[var(--danger)]"
+            role="alert"
+          >
+            <AlertCircle className="mt-0.5 shrink-0" size={16} />
+            {t.errors[result.error]}
+          </p>
+        ) : null}
         <Input
           isRequired
           autoComplete="username"
@@ -240,10 +254,11 @@ class LoginView extends Component<LoginViewProps, LoginViewState> {
               size={18}
             />
           }
+          isDisabled={isPending}
           type="submit"
           variant="primary"
         >
-          {t.submit}
+          {isPending ? t.submitting : t.submit}
         </Button>
       </form>
     );
@@ -302,10 +317,22 @@ class LoginView extends Component<LoginViewProps, LoginViewState> {
 
 export function LoginPageView({
   initialLanguage,
+  next,
 }: {
   initialLanguage: LanguageMode;
+  next: string;
 }) {
   const { language, setLanguage } = useLanguagePreference(initialLanguage);
+  const [result, formAction, isPending] = useActionState(login, null);
 
-  return <LoginView language={language} setLanguage={setLanguage} />;
+  return (
+    <LoginView
+      formAction={formAction}
+      isPending={isPending}
+      language={language}
+      next={next}
+      result={result}
+      setLanguage={setLanguage}
+    />
+  );
 }

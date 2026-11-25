@@ -10,8 +10,18 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: getDictionary(language).login.title };
 }
 
-export default async function LoginPage() {
-  const language = await getServerLanguage();
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [language, params] = await Promise.all([
+    getServerLanguage(),
+    searchParams,
+  ]);
+  // Where the person was going before being sent here; the sign-in action
+  // checks it is a page of this site.
+  const next = typeof params.next === "string" ? params.next : "";
 
-  return <LoginPageView initialLanguage={language} />;
+  return <LoginPageView initialLanguage={language} next={next} />;
 }

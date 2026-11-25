@@ -52,20 +52,16 @@ export class TemplateDialog extends Component<
   constructor(props: TemplateDialogProps) {
     super(props);
     const { active, mode, newName } = props;
-    const target = mode === "save" && active ? "overwrite" : "new";
+    // Only its maker saves over a template; anyone else saves a new one.
+    const target = mode === "save" && active?.canEdit ? "overwrite" : "new";
 
     this.state = {
       target,
       name: target === "overwrite" && active ? active.name : newName,
-      scope: active && mode === "save" ? active.scope : "personal",
+      scope: target === "overwrite" && active ? active.scope : "personal",
       start: mode === "create" ? "blank" : "current",
       isSubmitting: false,
     };
-  }
-
-  // A built-in template is always shared: saved over, it stays so.
-  private isScopeLocked() {
-    return this.state.target === "overwrite" && !!this.props.active?.templateId;
   }
 
   private setTarget = (target: TemplateDialogResult["target"]) => {
@@ -85,7 +81,6 @@ export class TemplateDialog extends Component<
     const isSaved = await this.props.onSubmit({
       ...result,
       name: result.name.trim(),
-      scope: this.isScopeLocked() ? "shared" : result.scope,
     });
 
     if (!isSaved) this.setState({ isSubmitting: false });
@@ -104,8 +99,6 @@ export class TemplateDialog extends Component<
     const { active, language, mode, onCancel } = this.props;
     const { isSubmitting, name, scope, start, target } = this.state;
     const t = getDictionary(language).analysis.savedViews.dialog;
-    const isLocked = this.isScopeLocked();
-    const shownScope = isLocked ? "shared" : scope;
     const title =
       mode === "copy"
         ? t.copyTitle
@@ -122,7 +115,13 @@ export class TemplateDialog extends Component<
                 {title}
               </Modal.Heading>
 
-              {mode === "save" && active
+              {mode === "save" && active && !active.canEdit ? (
+                <p className="rounded-xl bg-[var(--default)] px-3 py-2.5 text-sm text-muted">
+                  {t.notYours(active.templateId ? null : active.createdBy)}
+                </p>
+              ) : null}
+
+              {mode === "save" && active?.canEdit
                 ? this.renderField(
                     t.target,
                     <SegmentedControl
@@ -191,27 +190,19 @@ export class TemplateDialog extends Component<
                             .scopeFilter.shared,
                         icon: Users,
                       },
-                      ...(isLocked
-                        ? []
-                        : [
-                            {
-                              id: "personal" as const,
-                              label:
-                                getDictionary(language).analysis.savedViews
-                                  .scopeFilter.personal,
-                              icon: Lock,
-                            },
-                          ]),
+                      {
+                        id: "personal",
+                        label:
+                          getDictionary(language).analysis.savedViews
+                            .scopeFilter.personal,
+                        icon: Lock,
+                      },
                     ]}
-                    value={shownScope}
+                    value={scope}
                     onChange={(next) => this.setState({ scope: next })}
                   />
                   <p className="text-xs text-muted">
-                    {isLocked
-                      ? t.builtInShared
-                      : shownScope === "shared"
-                        ? t.sharedHint
-                        : t.personalHint}
+                    {scope === "shared" ? t.sharedHint : t.personalHint}
                   </p>
                 </>,
               )}

@@ -51,6 +51,11 @@ class Application {
         group: "tools",
       }),
       new PageModel({
+        key: "logs",
+        href: "/logs",
+        group: "tools",
+      }),
+      new PageModel({
         key: "sandbox",
         href: "/sandbox",
         group: "tools",

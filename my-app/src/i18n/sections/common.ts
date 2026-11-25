@@ -10,6 +10,7 @@ const th = {
     mainNav: "เมนูหลัก",
     expandMenu: "ขยายเมนู",
     collapseMenu: "ย่อเมนู",
+    signOut: "ออกจากระบบ",
     openMenu: "เปิดเมนู",
     closeMenu: "ปิดเมนู",
     groups: {
@@ -26,6 +27,7 @@ const th = {
       analysis: "สร้างมุมมองของคุณ",
       reports: "รายงาน",
       import: "นำเข้าข้อมูล",
+      logs: "บันทึกการใช้งาน",
       sandbox: "ทดลอง",
     } satisfies Record<PageKey, string>,
   },
@@ -49,6 +51,7 @@ const en: typeof th = {
     mainNav: "Main menu",
     expandMenu: "Expand menu",
     collapseMenu: "Collapse menu",
+    signOut: "Sign out",
     openMenu: "Open menu",
     closeMenu: "Close menu",
     groups: {
@@ -65,6 +68,7 @@ const en: typeof th = {
       analysis: "Custom Your Views",
       reports: "Reports",
       import: "Import data",
+      logs: "Activity logs",
       sandbox: "Sandbox",
     },
   },

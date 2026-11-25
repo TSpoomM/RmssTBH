@@ -9,6 +9,8 @@ import { fontSans } from "@/src/config/fonts";
 import { AppShell } from "@/src/components/layout/appShell";
 import { getDictionary } from "@/src/i18n/dictionary";
 import { getServerLanguage } from "@/src/lib/language/server";
+import { getSession } from "@/src/lib/auth/session";
+import { canViewLogs } from "@/src/lib/auth/access";
 
 export async function generateMetadata(): Promise<Metadata> {
   const language = await getServerLanguage();
@@ -37,7 +39,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const language = await getServerLanguage();
+  const [language, user] = await Promise.all([
+    getServerLanguage(),
+    getSession(),
+  ]);
 
   return (
     <html suppressHydrationWarning lang={language}>
@@ -49,7 +54,13 @@ export default async function RootLayout({
         )}
       >
         <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>
-          <AppShell initialLanguage={language}>{children}</AppShell>
+          <AppShell
+            canViewLogs={canViewLogs(user)}
+            initialLanguage={language}
+            user={user}
+          >
+            {children}
+          </AppShell>
         </Providers>
       </body>
     </html>

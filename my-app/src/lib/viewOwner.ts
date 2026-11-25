@@ -1,37 +1,42 @@
 import { cookies } from "next/headers";
 
+import { getSession } from "@/src/lib/auth/session";
+
 /*
- * Whose personal report templates are whose. The app has no accounts yet,
- * so the owner is a browser: a random id in a long-lived cookie, made the
- * first time it saves a personal template. When sign-in arrives, this is
- * the one place to return the signed-in user's id instead.
+ * Whose personal report templates are whose: the signed-in user's, by
+ * their employee id (`fs_id`). Before sign-in existed the owner was a
+ * browser, a random id in a cookie; `claimBrowserOwner` hands those
+ * templates to the first user who signs in on that browser.
  */
 
-const ownerCookieName = "rmss-view-owner";
-const isOwnerId = (value: string | undefined): value is string =>
+const browserOwnerCookieName = "rmss-view-owner";
+const isBrowserOwnerId = (value: string | undefined): value is string =>
   !!value && /^[0-9a-f-]{36}$/.test(value);
 
-/** This browser's owner id, or null if it has never saved one. */
-export const readViewOwner = async () => {
-  const value = (await cookies()).get(ownerCookieName)?.value;
+/** The signed-in user's owner id, or null when no one is signed in. */
+export const readViewOwner = async () => (await getSession())?.fsId ?? null;
 
-  return isOwnerId(value) ? value : null;
+/** The signed-in user, who saves a template. Server Functions only. */
+export const ensureViewActor = async () => {
+  const user = await getSession();
+
+  if (!user) throw new Error("Not signed in");
+
+  return user;
 };
 
-/** This browser's owner id, made now if it has none. Server Functions only. */
-export const ensureViewOwner = async () => {
+/**
+ * This browser's templates from before sign-in, if any, now `owner`'s.
+ * Server Functions only (it clears the old cookie).
+ */
+export const claimBrowserOwner = async (
+  owner: string,
+  transfer: (from: string, to: string) => Promise<void>,
+) => {
   const store = await cookies();
-  const value = store.get(ownerCookieName)?.value;
+  const browserOwner = store.get(browserOwnerCookieName)?.value;
 
-  if (isOwnerId(value)) return value;
-  const owner = crypto.randomUUID();
-
-  store.set(ownerCookieName, owner, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365 * 5,
-  });
-
-  return owner;
+  if (!isBrowserOwnerId(browserOwner)) return;
+  await transfer(browserOwner, owner);
+  store.delete(browserOwnerCookieName);
 };

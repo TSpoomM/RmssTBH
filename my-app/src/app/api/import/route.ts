@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { MaterialImportService } from "@/src/core/services/import/materials";
 import { MergedBatchImportService } from "@/src/core/services/import/mergedBatches";
 import { StorageLocationImportService } from "@/src/core/services/import/storageLocations";
+import { readActivityContext, writeActivity } from "@/src/lib/activity";
 import { warmDashboardCache } from "@/src/lib/cacheWarmup";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
 
@@ -49,6 +50,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  // Who uploads, read now: the upload goes on after the response starts.
+  const activity = await readActivityContext().catch(() => null);
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -94,6 +97,18 @@ export async function POST(request: Request) {
             warmDashboardCache();
           } catch (error) {
             console.error("Refreshing import pages failed", error);
+          }
+          if (activity) {
+            await writeActivity(activity, "file.import", {
+              target: file.name,
+              detail: [
+                mode,
+                typeof commitName === "string" ? commitName : "",
+                `${(file.size / 1024).toFixed(0)} KB`,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            });
           }
           emit({ stage: "complete", percent: 100, skippedRows });
         } catch (error) {

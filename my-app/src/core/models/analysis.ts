@@ -304,6 +304,15 @@ export type AnalysisViewModel = {
   scope: AnalysisViewScope;
   /** The built-in report template it is, as shipped or edited. */
   templateId?: string;
+  /** Who made it, by name; null for a built-in, or a maker not known. */
+  createdBy: string | null;
+  /** Whether the viewer made it. */
+  isMine: boolean;
+  /**
+   * Whether the viewer may save over, rename or delete it: only its maker
+   * may, and no one a built-in. Others save a copy of their own.
+   */
+  canEdit: boolean;
   updatedAt: string;
 };
 

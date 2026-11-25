@@ -2,13 +2,14 @@
 
 import type { LanguageMode } from "@/src/lib/navigation";
 import type { MenuItem } from "@/src/core/models/pages";
+import type { SessionUser } from "@/src/lib/auth/token";
 
 import { Component } from "react";
 import Image from "next/image";
 import NextLink from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import clsx from "clsx";
-import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
 import { ThemeSwitch } from "@/src/components/layout/themeSwitch";
@@ -21,12 +22,15 @@ import {
   searchParamsToRecord,
 } from "@/src/lib/dashboard/filter";
 import { getDictionary } from "@/src/i18n/dictionary";
+import { logout } from "@/src/app/login/actions";
 
 type SidebarProps = {
   language: LanguageMode;
   pathname: string;
   filterQuery: string;
   setLanguage: (language: LanguageMode) => void;
+  user: SessionUser | null;
+  canViewLogs: boolean;
 };
 
 type SidebarState = {
@@ -136,7 +140,9 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
       <nav aria-label={t.mainNav} className="flex flex-col gap-5">
         {navGroups.map((group) => {
           const items = siteConfig.navItems.filter(
-            (item: MenuItem) => (item.group ?? "dashboard") === group,
+            (item: MenuItem) =>
+              (item.group ?? "dashboard") === group &&
+              (item.key !== "logs" || this.props.canViewLogs),
           );
 
           if (items.length === 0) {
@@ -291,6 +297,54 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
     );
   }
 
+  // Who is signed in, at the bottom, with the way out. Collapsed, only the
+  // sign-out button shows, the name in its tooltip.
+  private renderUser(isCollapsed: boolean) {
+    const { user } = this.props;
+    const t = getDictionary(this.props.language).sidebar;
+
+    if (!user) return null;
+    const initial = user.name.trim().charAt(0).toUpperCase() || "?";
+
+    return (
+      <form
+        action={logout}
+        className={clsx(
+          "flex items-center gap-2 border-t border-[var(--sidebar-border)] pt-4",
+          isCollapsed && "flex-col",
+        )}
+      >
+        <span
+          aria-hidden
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--sidebar-hover)] text-sm font-bold text-[var(--sidebar-foreground)]"
+          title={isCollapsed ? user.name : undefined}
+        >
+          {initial}
+        </span>
+        {isCollapsed ? null : (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-[var(--sidebar-foreground)]">
+              {user.name}
+            </span>
+            {user.email ? (
+              <span className="block truncate text-xs text-[var(--sidebar-muted)]">
+                {user.email}
+              </span>
+            ) : null}
+          </span>
+        )}
+        <Button.Native
+          aria-label={t.signOut}
+          className="grid size-10 shrink-0 place-items-center rounded-xl text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-hover)]"
+          title={t.signOut}
+          type="submit"
+        >
+          <LogOut size={18} />
+        </Button.Native>
+      </form>
+    );
+  }
+
   render() {
     const { isCollapsed, isMobileOpen } = this.state;
     const t = getDictionary(this.props.language).sidebar;
@@ -310,6 +364,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
           </div>
           {this.renderControls(isCollapsed)}
           <div className="flex-1">{this.renderNav(isCollapsed)}</div>
+          {this.renderUser(isCollapsed)}
         </aside>
 
         {/* Mobile: top bar + slide-in drawer */}
@@ -348,6 +403,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
               </div>
               {this.renderControls(false)}
               <div className="flex-1">{this.renderNav(false)}</div>
+              {this.renderUser(false)}
             </aside>
           </div>
         ) : null}
@@ -357,9 +413,13 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
 }
 
 export function Sidebar({
+  canViewLogs,
   initialLanguage,
+  user,
 }: {
+  canViewLogs: boolean;
   initialLanguage: LanguageMode;
+  user: SessionUser | null;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -370,10 +430,12 @@ export function Sidebar({
 
   return (
     <SidebarComponent
+      canViewLogs={canViewLogs}
       filterQuery={filterQuery}
       language={language}
       pathname={pathname}
       setLanguage={setLanguage}
+      user={user}
     />
   );
 }

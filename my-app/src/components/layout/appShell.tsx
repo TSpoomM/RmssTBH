@@ -1,9 +1,11 @@
 "use client";
 
 import type { LanguageMode } from "@/src/lib/navigation";
+import type { SessionUser } from "@/src/lib/auth/token";
 
 import { usePathname } from "next/navigation";
 
+import { ActivityTracker } from "@/src/components/layout/activityTracker";
 import { Sidebar } from "@/src/components/layout/sidebar";
 
 // Pages that fill the whole screen on their own, without the sidebar.
@@ -11,21 +13,40 @@ import { Sidebar } from "@/src/components/layout/sidebar";
 const fullScreenPaths = ["/login", "/slides"];
 
 export function AppShell({
+  canViewLogs,
   children,
   initialLanguage,
+  user,
 }: {
+  /** Whether the logs page is in the menu. */
+  canViewLogs: boolean;
   children: React.ReactNode;
   initialLanguage: LanguageMode;
+  /** Who is signed in; null on the login page. */
+  user: SessionUser | null;
 }) {
   const pathname = usePathname();
 
+  // What the signed-in user opens and clicks goes to the activity log.
+  const tracker = user ? <ActivityTracker /> : null;
+
   if (fullScreenPaths.includes(pathname)) {
-    return <>{children}</>;
+    return (
+      <>
+        {tracker}
+        {children}
+      </>
+    );
   }
 
   return (
     <div className="relative flex min-h-screen flex-col lg:flex-row">
-      <Sidebar initialLanguage={initialLanguage} />
+      {tracker}
+      <Sidebar
+        canViewLogs={canViewLogs}
+        initialLanguage={initialLanguage}
+        user={user}
+      />
       <main className="flex min-w-0 flex-1">
         <div className="mx-auto flex w-full max-w-[88.8889rem] px-4 sm:px-6 lg:px-8">
           {children}

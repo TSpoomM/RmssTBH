@@ -14,6 +14,7 @@ import { addCharts } from "@/src/lib/export/charts";
 import { buildAnalysisWorkbook } from "@/src/lib/export/reports/analysis";
 import { createReportContext } from "@/src/lib/export/reports/context";
 import { getServerLanguage } from "@/src/lib/language/server";
+import { logActivity } from "@/src/lib/activity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,6 +33,10 @@ export async function GET(request: Request) {
     const [language, options] = await Promise.all([
       getServerLanguage(),
       new MaterialQueryService().getFilterOptions(),
+      logActivity("file.export", {
+        target: "analysis",
+        detail: canvasTitle(parseAnalysisCanvas(params).texts) ?? "",
+      }),
     ]);
     const factoryLabels = new Map(
       options.factories.map((factory) => [factory.value, factory.label]),
