@@ -1,6 +1,5 @@
 import type { EntitySummary } from "@/src/core/domain/drc";
-
-import Highcharts from "highcharts";
+import type Highcharts from "highcharts";
 
 import { highchartsChartColors } from "@/src/components/charts/column";
 

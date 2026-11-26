@@ -30,22 +30,31 @@ import {
   withFrame,
   type CanvasLayout,
 } from "@/src/components/pages/analysis/canvas/layout";
+import {
+  autoScrollBy,
+  CanvasSurfaces,
+  dropFrame,
+  followDrag,
+  pageContents,
+  startDrag,
+  type DragState,
+} from "@/src/components/pages/analysis/canvas/drag";
+import {
+  canvasKeyCommand,
+  isCanvasKeyTarget,
+} from "@/src/components/pages/analysis/canvas/keys";
 import { CanvasPageSection } from "@/src/components/pages/analysis/canvas/pageSection";
 import {
   contentMinFrame,
   type CanvasDragMode,
-  type CanvasPageChart,
   type CanvasPageEditor,
-  type CanvasPageText,
   type CanvasSelection,
 } from "@/src/components/pages/analysis/canvas/pageView";
 import { CanvasToolbar } from "@/src/components/pages/analysis/canvas/toolbar";
 import {
   canvasPixels,
-  canvasStep,
   clampFrame,
   countPages,
-  fitResize,
   freeFrame,
   layoutCharts,
   maxCanvasPages,
@@ -73,30 +82,6 @@ type AnalysisCanvasEditorProps = {
   onAddChart?: (page: number) => void;
   onEditChart?: (index: number) => void;
 };
-
-type DragState = {
-  selection: CanvasSelection;
-  mode: CanvasDragMode;
-  startX: number;
-  startY: number;
-  start: AnalysisFrame;
-  frame: AnalysisFrame;
-  moved: boolean;
-  /** Where on the box it was grabbed, in steps from its top left. */
-  grabX: number;
-  grabY: number;
-  /**
-   * A card being moved: where it lands when let go (the nearest spot clear
-   * of the other cards), or null when its page has no room — it then goes
-   * back. Undefined for texts and resizes, which land where they are.
-   */
-  landing?: AnalysisFrame | null;
-};
-
-// How close to the top or bottom of the scrolling area a drag scrolls it,
-// and how fast (pixels a frame) at the very edge.
-const autoScrollEdge = 64;
-const autoScrollSpeed = 20;
 
 type AnalysisCanvasEditorState = {
   selected: CanvasSelection | null;
@@ -139,6 +124,7 @@ export class AnalysisCanvasEditor extends Component<
   private contentMins = new Map<string, { w: number; h: number }>();
   private rootRef = createRef<HTMLDivElement>();
   private pagesRef = createRef<HTMLDivElement>();
+  private surfaces = new CanvasSurfaces(this.pagesRef, this.rootRef);
   private observer?: ResizeObserver;
   private confirmTimer?: number;
   // The pointer during a drag, and the loop scrolling the pages while it
@@ -339,7 +325,7 @@ export class AnalysisCanvasEditor extends Component<
       : minChartSize;
   }
 
-  // ---- Dragging ----------------------------------------------------------
+  // ---- Dragging (the steps are in drag.ts) -------------------------------
 
   private handlePointerDown = (
     selection: CanvasSelection,
@@ -351,33 +337,23 @@ export class AnalysisCanvasEditor extends Component<
 
     if (!frame) return;
     event.preventDefault();
-    if (
-      !(selection.kind === "text" && this.state.editingText === selection.index)
-    ) {
-      this.finishTyping();
-    }
-    const unit = canvasStep * this.state.scale;
-    const surface = this.surfaceRect(frame.page);
+    const isTypingIt =
+      selection.kind === "text" && this.state.editingText === selection.index;
 
+    if (!isTypingIt) this.finishTyping();
     this.pointer = { x: event.clientX, y: event.clientY };
     this.setState({
       selected: selection,
       page: frame.page,
-      editingText:
-        this.state.editingText === selection.index && selection.kind === "text"
-          ? this.state.editingText
-          : null,
-      drag: {
+      editingText: isTypingIt ? this.state.editingText : null,
+      drag: startDrag(
         selection,
         mode,
-        startX: event.clientX,
-        startY: event.clientY,
-        start: frame,
         frame,
-        moved: false,
-        grabX: surface ? (event.clientX - surface.left) / unit - frame.x : 0,
-        grabY: surface ? (event.clientY - surface.top) / unit - frame.y : 0,
-      },
+        this.pointer,
+        this.state.scale,
+        this.surfaces.rect(frame.page),
+      ),
     });
     window.addEventListener("pointermove", this.handlePointerMove);
     window.addEventListener("pointerup", this.handlePointerUp);
@@ -393,143 +369,33 @@ export class AnalysisCanvasEditor extends Component<
     }
   };
 
-  // The dragged box under the pointer. Moving, it goes onto whichever page
-  // the pointer is over (staying where it is while the pointer crosses the
-  // gap between pages), held where it was grabbed; resizing, it stays on
-  // its page.
+  // The dragged box under the pointer; the page it is over becomes the
+  // current one (highlighted).
   private followPointer() {
     const { drag, scale } = this.state;
 
     if (!drag) return;
-    const { x: clientX, y: clientY } = this.pointer;
-    const moved =
-      drag.moved ||
-      Math.hypot(clientX - drag.startX, clientY - drag.startY) > 3;
-    const unit = canvasStep * scale;
-    const min = this.minSize(drag.selection, drag.start);
-    let frame: AnalysisFrame;
-
-    if (drag.mode === "move") {
-      const page = this.pageAt(clientY) ?? drag.frame.page;
-      const surface = this.surfaceRect(page);
-
-      // The box follows the pointer freely; a card's landing spot (shown
-      // as an outline) is the nearest one clear of the other cards.
-      frame = surface
-        ? clampFrame(
-            {
-              page,
-              x: Math.round((clientX - surface.left) / unit - drag.grabX),
-              y: Math.round((clientY - surface.top) / unit - drag.grabY),
-              w: drag.start.w,
-              h: drag.start.h,
-            },
-            min,
-          )
-        : drag.frame;
-    } else {
-      frame = dragFrame(
-        drag.start,
-        drag.mode,
-        Math.round((clientX - drag.startX) / unit),
-        Math.round((clientY - drag.startY) / unit),
-        min,
-      );
-      // A card's pulled edge stops at the card next to it.
-      if (drag.selection.kind === "chart") {
-        frame = fitResize(
-          drag.start,
-          frame,
-          drag.mode,
-          this.otherCards(drag.selection),
-          min,
-        );
-      }
-    }
-
-    if (moved !== drag.moved || !sameFrame(frame, drag.frame)) {
-      const landing =
-        drag.mode === "move" && drag.selection.kind === "chart"
-          ? nearestFreeFrame(frame, this.otherCards(drag.selection))
-          : undefined;
-
-      // The page it is over becomes the current one (highlighted).
-      this.setState({
-        drag: { ...drag, frame, moved, landing },
-        page: frame.page,
-      });
-    }
-  }
-
-  // A page's box on screen, as drawn now (scrolled and scaled).
-  private surfaceRect(page: number) {
-    return this.pagesRef.current
-      ?.querySelector(`[data-canvas-surface="${page}"]`)
-      ?.getBoundingClientRect();
-  }
-
-  // The page whose box spans this height on screen, if any.
-  private pageAt(clientY: number) {
-    const surfaces = this.pagesRef.current?.querySelectorAll<HTMLElement>(
-      "[data-canvas-surface]",
+    const next = followDrag(
+      drag,
+      this.pointer,
+      scale,
+      this.minSize(drag.selection, drag.start),
+      this.surfaces,
+      this.otherCards(drag.selection),
     );
 
-    for (const surface of surfaces ?? []) {
-      const rect = surface.getBoundingClientRect();
-
-      if (clientY >= rect.top && clientY <= rect.bottom) {
-        return Number(surface.dataset.canvasSurface);
-      }
-    }
-
-    return null;
-  }
-
-  // What scrolls the pages: the nearest scrolling box around them (the
-  // export preview's), or else the window.
-  private scrollArea(): HTMLElement | null {
-    for (
-      let element = this.rootRef.current?.parentElement ?? null;
-      element;
-      element = element.parentElement
-    ) {
-      const { overflowY } = window.getComputedStyle(element);
-
-      if (
-        /(auto|scroll)/.test(overflowY) &&
-        element.scrollHeight > element.clientHeight
-      ) {
-        return element;
-      }
-    }
-
-    return null;
+    if (next) this.setState({ drag: next, page: next.frame.page });
   }
 
   // While a box is dragged near the top or bottom of the scrolling area,
-  // scroll it — faster nearer the edge — so a page out of sight can be
-  // reached, and keep the box under the pointer.
+  // scroll it so a page out of sight can be reached, and keep the box under
+  // the pointer.
   private autoScroll = () => {
     this.scrollFrame = undefined;
     if (this.state.drag?.mode !== "move") return;
-    const area = this.scrollArea();
-    const top = area ? area.getBoundingClientRect().top : 0;
-    const bottom = area
-      ? area.getBoundingClientRect().bottom
-      : window.innerHeight;
-    const { y } = this.pointer;
-    const speed = (distance: number) =>
-      Math.ceil(autoScrollSpeed * (1 - Math.max(distance, 0) / autoScrollEdge));
-    const by =
-      y < top + autoScrollEdge
-        ? -speed(y - top)
-        : y > bottom - autoScrollEdge
-          ? speed(bottom - y)
-          : 0;
+    const { top, bottom } = this.surfaces.scrollBounds();
 
-    if (by !== 0) {
-      if (area) area.scrollTop += by;
-      else window.scrollBy(0, by);
+    if (this.surfaces.scrollBy(autoScrollBy(this.pointer.y, top, bottom))) {
       this.followPointer();
     }
     this.scrollFrame = window.requestAnimationFrame(this.autoScroll);
@@ -541,13 +407,9 @@ export class AnalysisCanvasEditor extends Component<
     this.stopDragging();
     if (!drag) return;
     this.setState({ drag: null });
-    // A moved card goes to its landing spot, or back where it was.
-    const target =
-      drag.landing === undefined ? drag.frame : (drag.landing ?? drag.start);
+    const target = dropFrame(drag);
 
-    if (drag.moved && !sameFrame(target, drag.start)) {
-      this.setFrame(drag.selection, target);
-    }
+    if (target) this.setFrame(drag.selection, target);
   };
 
   private stopDragging() {
@@ -560,77 +422,72 @@ export class AnalysisCanvasEditor extends Component<
     window.removeEventListener("pointercancel", this.handlePointerUp);
   }
 
-  // ---- Keys --------------------------------------------------------------
+  // ---- Keys (the key map is in keys.ts) ----------------------------------
 
   private handleKeyDown = (event: KeyboardEvent) => {
     const { selected, editingText, drag } = this.state;
     const target = event.target as HTMLElement | null;
-    const root = this.rootRef.current;
 
     if (!selected || editingText !== null || drag) return;
-    // Only while the canvas has the focus, not a field or a dialog.
-    const inCanvas =
-      !target || target === document.body || !!root?.contains(target);
+    if (!isCanvasKeyTarget(target, this.rootRef.current)) return;
+    const command = canvasKeyCommand({
+      key: event.key,
+      shiftKey: event.shiftKey,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      targetTag: target?.tagName,
+    });
 
-    if (!inCanvas || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? "")) {
-      return;
-    }
-    const step = event.shiftKey ? 5 : 1;
-    const nudge = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, -step],
-      ArrowDown: [0, step],
-    }[event.key];
+    if (!command) return;
+    if (command.kind !== "deselect") event.preventDefault();
+    switch (command.kind) {
+      case "nudge":
+        this.nudge(selected, command.dx, command.dy);
+        break;
+      case "page": {
+        const frame = this.frameOf(selected);
+        const to = (frame?.page ?? 0) + command.step;
 
-    const pageStep = { PageUp: -1, PageDown: 1 }[event.key];
-
-    if (pageStep) {
-      const frame = this.frameOf(selected);
-      const to = (frame?.page ?? 0) + pageStep;
-
-      event.preventDefault();
-      if (frame && to >= 0 && to < this.getPageCount()) {
-        this.moveToPage(selected, to);
-      }
-
-      return;
-    }
-
-    if (nudge) {
-      const frame = this.frameOf(selected);
-
-      event.preventDefault();
-      if (frame) {
-        const next = dragFrame(
-          frame,
-          "move",
-          nudge[0],
-          nudge[1],
-          selected.kind === "chart" ? minChartSize : minTextSize,
-        );
-
-        // A card nudged into another stays put.
-        if (
-          selected.kind !== "chart" ||
-          nearestFreeFrame(next, this.otherCards(selected)) === next
-        ) {
-          this.setFrame(selected, next);
+        if (frame && to >= 0 && to < this.getPageCount()) {
+          this.moveToPage(selected, to);
         }
+        break;
       }
-    } else if (event.key === "Delete" || event.key === "Backspace") {
-      event.preventDefault();
-      this.remove(selected);
-    } else if (event.key === "Escape") {
-      this.setState({ selected: null });
-    } else if (event.key === "Enter" && target?.tagName !== "BUTTON") {
-      event.preventDefault();
-      this.open(selected);
-    } else if ((event.ctrlKey || event.metaKey) && event.key === "d") {
-      event.preventDefault();
-      this.duplicate(selected);
+      case "remove":
+        this.remove(selected);
+        break;
+      case "deselect":
+        this.setState({ selected: null });
+        break;
+      case "open":
+        this.open(selected);
+        break;
+      case "duplicate":
+        this.duplicate(selected);
+        break;
     }
   };
+
+  // A box moved by a few steps; a card nudged into another stays put.
+  private nudge(selection: CanvasSelection, dx: number, dy: number) {
+    const frame = this.frameOf(selection);
+
+    if (!frame) return;
+    const next = dragFrame(
+      frame,
+      "move",
+      dx,
+      dy,
+      selection.kind === "chart" ? minChartSize : minTextSize,
+    );
+
+    if (
+      selection.kind !== "chart" ||
+      nearestFreeFrame(next, this.otherCards(selection)) === next
+    ) {
+      this.setFrame(selection, next);
+    }
+  }
 
   // ---- Element actions ---------------------------------------------------
 
@@ -722,7 +579,7 @@ export class AnalysisCanvasEditor extends Component<
     // On a full page a card lands on top as before rather than not moving.
     this.setFrame(selection, this.placeClear(selection, moved, moved));
     this.setState({ page });
-    this.scrollToPage(page);
+    this.surfaces.scrollToPage(page);
   };
 
   private remove = (selection: CanvasSelection) => {
@@ -731,14 +588,6 @@ export class AnalysisCanvasEditor extends Component<
   };
 
   // ---- Page actions ------------------------------------------------------
-
-  private scrollToPage(page: number) {
-    window.requestAnimationFrame(() =>
-      this.pagesRef.current
-        ?.querySelector(`[data-canvas-page="${page}"]`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" }),
-    );
-  }
 
   private arrange = (pages: number[]) => {
     this.commitLayout(arrangePages(this.getLayout(), pages));
@@ -752,7 +601,7 @@ export class AnalysisCanvasEditor extends Component<
       pages: pages + 1,
     });
     this.setState({ page: pages, selected: null });
-    this.scrollToPage(pages);
+    this.surfaces.scrollToPage(pages);
   }
 
   private removePage = (page: number) => {
@@ -779,7 +628,7 @@ export class AnalysisCanvasEditor extends Component<
   private movePage = (page: number, to: number) => {
     this.commitLayout(swapPagesIn(this.getLayout(), page, to));
     this.setState({ page: to });
-    this.scrollToPage(to);
+    this.surfaces.scrollToPage(to);
   };
 
   private setTheme = (theme: AnalysisCanvasTheme) => {
@@ -799,44 +648,6 @@ export class AnalysisCanvasEditor extends Component<
   };
 
   // ---- Rendering ---------------------------------------------------------
-
-  // The charts and texts on a page, as drawn now: a box being dragged is
-  // drawn on the page it is over.
-  private pageContent(page: number) {
-    const { canvas, items } = this.props;
-    const { drag } = this.state;
-    const frames = this.getFrames();
-    const live = (selection: CanvasSelection, frame: AnalysisFrame) =>
-      drag &&
-      drag.selection.kind === selection.kind &&
-      drag.selection.index === selection.index
-        ? drag.frame
-        : frame;
-    const charts: CanvasPageChart[] = items.flatMap((item, index) => {
-      const frame = frames[index]
-        ? live({ kind: "chart", index }, frames[index])
-        : undefined;
-
-      return frame?.page === page
-        ? [
-            {
-              index,
-              widget: item.widget,
-              dataset: item.dataset,
-              frame,
-              size: frames[index],
-            },
-          ]
-        : [];
-    });
-    const texts: CanvasPageText[] = canvas.texts.flatMap((text, index) => {
-      const frame = live({ kind: "text", index }, text.frame);
-
-      return frame.page === page ? [{ index, text, frame }] : [];
-    });
-
-    return { charts, texts };
-  }
 
   // What a page lets the person do to its charts and texts.
   private pageEditor(page: number): CanvasPageEditor {
@@ -930,7 +741,13 @@ export class AnalysisCanvasEditor extends Component<
         />
         <div ref={this.pagesRef} className="flex min-w-0 flex-col gap-6">
           {Array.from({ length: pages }, (_, page) => {
-            const { charts, texts } = this.pageContent(page);
+            const { charts, texts } = pageContents(
+              page,
+              items,
+              this.getFrames(),
+              canvas.texts,
+              this.state.drag,
+            );
 
             return (
               <CanvasPageSection

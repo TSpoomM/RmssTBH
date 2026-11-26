@@ -8,6 +8,7 @@ import type {
 import { format } from "mysql2";
 import { cache } from "react";
 
+import { rememberedRevision } from "./revisionMemo";
 import { ensureMaterialSummary, readMaterialRevision } from "./summaryTables";
 import {
   districtExpression,
@@ -61,9 +62,11 @@ type AreaOptionRow = RowDataPacket & {
 
 // The import batches live in the shared database, so every app instance sees
 // a new cache key after an import, deletion or data cleaning (which lowers a
-// batch's row count) commits. React deduplicates this
-// check within a server render while each new request reads the current value.
-export const getMaterialRevision = cache(() => readMaterialRevision(dbPool));
+// batch's row count) commits. React deduplicates this check within a server
+// render; across requests it is kept a few seconds (revisionMemo.ts).
+export const getMaterialRevision = cache(() =>
+  rememberedRevision(() => readMaterialRevision(dbPool)),
+);
 
 export class MaterialQueryService {
   constructor(protected readonly filter: DashboardFilter = {}) {}

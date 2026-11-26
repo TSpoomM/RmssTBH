@@ -13,6 +13,11 @@ import { analysisReportTemplates } from "@/src/core/domain/analysis/presets";
 import { presetToWidgets } from "@/src/core/domain/analysis/widgets";
 import { viewHistoryTableName } from "@/src/core/services/activity/log";
 import { buildAnalysisQuery } from "@/src/lib/analysisQuery";
+import {
+  employeeNameJoin,
+  employeeNameSql,
+  fsIdNumber,
+} from "@/src/core/services/auth/employees";
 import { dbPool } from "@/src/lib/db";
 
 export const analysisViewTableName = "tb_analysis_views";
@@ -181,20 +186,22 @@ export class AnalysisViewService {
     language: LanguageMode,
     canManageShared = false,
   ): Promise<AnalysisViewModel[]> {
-    // The maker's name from the employee list, else their username.
+    // The maker's name in the page's language, else their username. Only
+    // an employee id is looked up: old rows may hold a browser's id.
+    const maker = "IF(v.`created_by` REGEXP '^[0-9]+$', v.`created_by`, NULL)";
     const [rows] = await dbPool.query<AnalysisViewRow[]>(
       `
         SELECT v.\`id\`, v.\`name\`, v.\`query\`, v.\`scope\`, v.\`owner\`,
           v.\`created_by\` AS createdBy,
-          COALESCE(
-            (SELECT e.\`Appraisee Name\` FROM \`tb_emp_email\` e
-              WHERE e.\`Code\` = v.\`created_by\` LIMIT 1),
-            (SELECT u.\`userInv\` FROM \`db_tbh_user\` u
-              WHERE CAST(u.\`fs_id\` AS CHAR) = v.\`created_by\` LIMIT 1)
-          ) AS createdByName,
+          ${employeeNameSql(
+            language,
+            `(SELECT u.\`userInv\` FROM \`db_tbh_user\` u
+              WHERE ${fsIdNumber("u.`fs_id`")} = ${fsIdNumber(maker)} LIMIT 1)`,
+          )} AS createdByName,
           v.\`template_key\` AS templateKey, v.\`hidden\`,
           v.\`updated_at\` AS updatedAt
         FROM \`${analysisViewTableName}\` v
+        ${employeeNameJoin(maker)}
         WHERE v.\`scope\` = 'shared'
           OR (v.\`scope\` = 'personal' AND v.\`owner\` = ?)
         ORDER BY v.\`name\` ASC

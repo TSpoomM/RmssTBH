@@ -9,8 +9,18 @@ import type {
   TemplateHistoryEntryModel,
 } from "@/src/core/models/activity";
 import type { AnalysisViewScope } from "@/src/core/models/analysis";
+import type { LanguageMode } from "@/src/lib/navigation";
 
+import {
+  employeeEmailJoin,
+  employeeIdsMatching,
+  employeeNameJoin,
+  employeeNameSql,
+} from "@/src/core/services/auth/employees";
 import { dbPool } from "@/src/lib/db";
+
+// A logged user's id, when it is an employee id (fs_id) to look up.
+const loggedUserId = "IF(`user_id` REGEXP '^[0-9]+$', `user_id`, NULL)";
 
 export const activityLogTableName = "tb_activity_log";
 export const viewHistoryTableName = "tb_analysis_view_history";
@@ -37,12 +47,23 @@ const isoDate = (value: Date | string) => new Date(value).toISOString();
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The employees a log search names, by their names or email now. */
+const matchingUsers = async (filter: LogFilter) => {
+  const search = filter.search?.trim();
+
+  return search ? employeeIdsMatching(search) : [];
+};
+
 // The WHERE clause for the filter: the user, the dates (both days
-// included), and words in any of `searchColumns`.
+// included), and words in any of `searchColumns` (SQL columns of the log).
+// A search finds people by their names and email now too:
+// `matchingUserIds` (see matchingUsers) are looked up by `user_id`, which
+// is indexed, rather than names joined into every row.
 const whereOf = (
   filter: LogFilter,
   searchColumns: string[],
   extra: { sql: string; args: unknown[] }[] = [],
+  matchingUserIds: string[] = [],
 ) => {
   const parts: string[] = [];
   const args: unknown[] = [];
@@ -62,10 +83,14 @@ const whereOf = (
   const search = filter.search?.trim();
 
   if (search) {
-    parts.push(
-      `(${searchColumns.map((column) => `\`${column}\` LIKE ?`).join(" OR ")})`,
-    );
+    const matches = [
+      ...searchColumns.map((column) => `${column} LIKE ?`),
+      ...(matchingUserIds.length ? ["`user_id` IN (?)"] : []),
+    ];
+
+    parts.push(`(${matches.join(" OR ")})`);
     searchColumns.forEach(() => args.push(`%${search}%`));
+    if (matchingUserIds.length) args.push(matchingUserIds);
   }
   extra.forEach((part) => {
     parts.push(part.sql);
@@ -139,21 +164,29 @@ export class ActivityLogService {
     );
   }
 
-  /** A page of the log, newest first. */
-  async list(filter: LogFilter): Promise<LogPage<ActivityEntryModel>> {
+  /**
+   * A page of the log, newest first, each user named in `language` (else as
+   * they were named when it was written).
+   */
+  async list(
+    filter: LogFilter,
+    language: LanguageMode,
+  ): Promise<LogPage<ActivityEntryModel>> {
     const page = pageOf(filter);
     const where = whereOf(
       filter,
-      ["target", "path", "detail", "user_name"],
+      ["`target`", "`path`", "`detail`", "`user_name`"],
       filter.action ? [{ sql: "`action` = ?", args: [filter.action] }] : [],
+      await matchingUsers(filter),
     );
     const [[rows], [[count]]] = await Promise.all([
       dbPool.query<ActivityRow[]>(
         `
           SELECT \`id\`, \`created_at\` AS createdAt, \`user_id\` AS userId,
-            \`user_name\` AS userName, \`action\`, \`path\`, \`target\`,
-            \`detail\`, \`ip\`
+            ${employeeNameSql(language, "\`user_name\`")} AS userName,
+            \`action\`, \`path\`, \`target\`, \`detail\`, \`ip\`
           FROM \`${activityLogTableName}\`
+          ${employeeNameJoin(loggedUserId)}
           ${where.sql}
           ORDER BY \`created_at\` DESC, \`id\` DESC
           LIMIT ? OFFSET ?
@@ -184,13 +217,17 @@ export class ActivityLogService {
     };
   }
 
-  /** Everyone in the activity log or the template history, by name. */
-  async users(): Promise<LogUserOption[]> {
+  /**
+   * Everyone in the activity log or the template history, named in
+   * `language`, by name.
+   */
+  async users(language: LanguageMode): Promise<LogUserOption[]> {
     const [rows] = await dbPool.query<
       (RowDataPacket & { id: string; name: string })[]
     >(
       `
-        SELECT \`user_id\` AS id, MAX(\`user_name\`) AS name FROM (
+        SELECT \`user_id\` AS id,
+          ${employeeNameSql(language, "MAX(\`user_name\`)")} AS name FROM (
           SELECT \`user_id\`, \`user_name\` FROM \`${activityLogTableName}\`
             WHERE \`user_id\` <> ''
             GROUP BY \`user_id\`, \`user_name\`
@@ -198,7 +235,8 @@ export class ActivityLogService {
           SELECT \`user_id\`, \`user_name\` FROM \`${viewHistoryTableName}\`
             GROUP BY \`user_id\`, \`user_name\`
         ) people
-        GROUP BY \`user_id\`
+        ${employeeNameJoin(loggedUserId)}
+        GROUP BY \`user_id\`, e.nameTh, e.nameEn
         ORDER BY name ASC
       `,
     );
@@ -209,8 +247,14 @@ export class ActivityLogService {
 
 /** Who made, changed and deleted the custom page's report templates. */
 export class TemplateHistoryService {
-  /** A page of the history, newest first. */
-  async list(filter: LogFilter): Promise<LogPage<TemplateHistoryEntryModel>> {
+  /**
+   * A page of the history, newest first, each user named in `language` and
+   * with their email now (else as when it was written).
+   */
+  async list(
+    filter: LogFilter,
+    language: LanguageMode,
+  ): Promise<LogPage<TemplateHistoryEntryModel>> {
     const page = pageOf(filter);
     const extra: { sql: string; args: unknown[] }[] = [];
 
@@ -222,8 +266,9 @@ export class TemplateHistoryService {
     }
     const where = whereOf(
       filter,
-      ["name", "previous_name", "user_name", "user_email"],
+      ["`name`", "`previous_name`", "`user_name`", "`user_email`"],
       extra,
+      await matchingUsers(filter),
     );
     const [[rows], [[count]]] = await Promise.all([
       dbPool.query<HistoryRow[]>(
@@ -233,9 +278,12 @@ export class TemplateHistoryService {
             \`previous_name\` AS previousName,
             \`previous_scope\` AS previousScope,
             \`previous_query\` AS previousQuery,
-            \`user_id\` AS userId, \`user_name\` AS userName,
-            \`user_email\` AS userEmail
+            \`user_id\` AS userId,
+            ${employeeNameSql(language, "\`user_name\`")} AS userName,
+            COALESCE(m.email, \`user_email\`) AS userEmail
           FROM \`${viewHistoryTableName}\`
+          ${employeeNameJoin(loggedUserId)}
+          ${employeeEmailJoin(loggedUserId)}
           ${where.sql}
           ORDER BY \`created_at\` DESC, \`id\` DESC
           LIMIT ? OFFSET ?

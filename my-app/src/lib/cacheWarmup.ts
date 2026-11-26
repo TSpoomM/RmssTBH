@@ -1,3 +1,5 @@
+import { forgetMaterialRevision } from "@/src/core/services/dashboard/revisionMemo";
+
 // Pages loaded once, with no filter, so their queries are cached before
 // anyone opens them. A cold page fires many full-table scans at once and can
 // take tens of seconds on the database server.
@@ -33,6 +35,8 @@ const loadPages = async () => {
 // page on demand instead. A call during a warm-up queues one more pass, since
 // the data may have changed after that pass read it.
 export const warmDashboardCache = () => {
+  // The imports changed: every page reads the new revision.
+  forgetMaterialRevision();
   if (process.env.NODE_ENV !== "production") return;
   if (running) {
     queued = true;

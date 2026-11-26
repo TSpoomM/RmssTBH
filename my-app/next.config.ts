@@ -29,7 +29,18 @@ const nextConfig: NextConfig = {
   allowedDevOrigins,
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // The map's shapes and worker change only with `yarn geo:build` and
+    // installs: a day before asking again, a week more while it asks.
+    const longCache = {
+      key: "Cache-Control",
+      value: "public, max-age=86400, stale-while-revalidate=604800",
+    };
+
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/geo/:file*", headers: [longCache] },
+      { source: "/maplibre/:file*", headers: [longCache] },
+    ];
   },
 };
 

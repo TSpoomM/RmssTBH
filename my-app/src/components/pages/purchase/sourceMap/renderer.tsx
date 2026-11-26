@@ -1,11 +1,6 @@
 "use client";
 
-import type {
-  ExpressionSpecification,
-  GeoJSONSource,
-  MapLayerMouseEvent,
-  StyleSpecification,
-} from "maplibre-gl";
+import type { GeoJSONSource, MapLayerMouseEvent } from "maplibre-gl";
 import type { LanguageMode } from "@/src/lib/navigation";
 import type { GeoFeature } from "@/src/lib/geoShapes";
 import type { Bounds } from "./bounds";
@@ -29,20 +24,21 @@ import {
   setWorkerUrl,
 } from "maplibre-gl";
 
-import { basemapStyle, labelsLayerId, localizeLabels } from "./basemaps";
+import { basemapStyle, localizeLabels } from "./basemaps";
 import { boundsOf, pinPointOf } from "./bounds";
 import { moveCamera, type CountryPadding } from "./camera";
-import { pinMarkerElement, topMarkerElement } from "./pinMarker";
 import {
-  borderWidths,
-  busyAreas,
-  dataOpacity,
-  emptyColor,
-  emptyOpacity,
-  hoverOpacity,
-  volumeColor,
-  volumeColors,
-} from "./style";
+  addAreaLayers,
+  blankStyle,
+  layerIds,
+  OutlineLayers,
+  outlineKey,
+  paintAreas,
+  sourceId,
+} from "./mapLayers";
+import { pinMarkerElement, topMarkerElement } from "./pinMarker";
+import { RegionScale } from "./regionScale";
+import { borderWidths, busyAreas, volumeColors } from "./style";
 
 import { getDictionary } from "@/src/i18n/dictionary";
 import { integerFormatter } from "@/src/lib/formatters";
@@ -137,41 +133,8 @@ type LayerShapes = {
 // moves; scripts/copyMaplibreWorker.mjs puts it in public/ on install.
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-// What outlines are drawn, to tell when they change.
-const outlineKey = (outlines: SourceMapOutline[] | undefined) =>
-  (outlines ?? [])
-    .map(
-      (outline) => `${outline.key}:${outline.width}:${outline.labelSize ?? 0}`,
-    )
-    .join("|");
-
 // How long a click waits for a second click (ms).
 const doubleClickWait = 260;
-
-// The map's own source and layers, drawn over the base map.
-const sourceId = "sm-areas";
-const ids = {
-  fill: "sm-fill",
-  line: "sm-line",
-  selected: "sm-selected",
-};
-
-// Shown when the base map cannot be loaded at all (no internet), so the
-// areas are still drawn.
-const blankStyle: StyleSpecification = {
-  version: 8,
-  sources: {},
-  layers: [
-    {
-      id: "background",
-      type: "background",
-      paint: { "background-color": "#e2e8f0" },
-    },
-  ],
-};
-
-// An area's colour.
-const areaColor: ExpressionSpecification = ["get", "color"];
 
 // Areas of Thailand coloured by purchase volume over a real map: every
 // region, province, district or subdistrict. Drag to pan, scroll to zoom,
@@ -250,9 +213,9 @@ export class SourceMapRenderer extends Component<
         map.setStyle(blankStyle, { diff: false });
       }
     });
-    map.on("mousemove", ids.fill, (event) => this.onHover(event));
-    map.on("mouseleave", ids.fill, () => this.onHover(null));
-    map.on("click", ids.fill, (event) => {
+    map.on("mousemove", layerIds.fill, (event) => this.onHover(event));
+    map.on("mouseleave", layerIds.fill, () => this.onHover(null));
+    map.on("click", layerIds.fill, (event) => {
       const code = event.features?.[0]?.properties?.code;
 
       if (typeof code !== "string" || !this.regionsByCode().has(code)) return;
@@ -269,7 +232,7 @@ export class SourceMapRenderer extends Component<
         doubleClickWait,
       );
     });
-    map.on("dblclick", ids.fill, (event) => {
+    map.on("dblclick", layerIds.fill, (event) => {
       const code = event.features?.[0]?.properties?.code;
 
       window.clearTimeout(this.clickTimer);
@@ -530,205 +493,45 @@ export class SourceMapRenderer extends Component<
 
       return;
     }
-    const before = labelsLayerId(map);
-
-    map.addSource(sourceId, {
-      type: "geojson",
-      data: this.buildFeatures(),
-      promoteId: "code",
-    });
-    map.addLayer(
-      {
-        id: ids.fill,
-        type: "fill",
-        source: sourceId,
-        paint: { "fill-color": areaColor },
-      },
-      before,
-    );
-    map.addLayer(
-      {
-        id: ids.line,
-        type: "line",
-        source: sourceId,
-        paint: { "line-color": "rgba(255,255,255,0.85)" },
-      },
-      before,
-    );
-    map.addLayer(
-      {
-        id: ids.selected,
-        type: "line",
-        source: sourceId,
-        filter: ["==", ["get", "code"], ""],
-        paint: { "line-width": 3 },
-      },
-      before,
-    );
+    addAreaLayers(map, this.buildFeatures());
     this.applyColors();
     this.updateSelection();
     this.installOutlines();
   }
 
-  // The outlines drawn now, by key, so a change swaps only what differs.
-  private outlineIds: string[] = [];
-  private outlinePoints = new Map<string, GeoJSON.FeatureCollection>();
+  private outlines = new OutlineLayers();
 
-  // Draws the larger areas' borders over the areas (under the selected
-  // area's outline), the finer ones thinner, and names the areas of those
-  // that ask for labels.
+  // Draws the larger areas' borders and names (see mapLayers.ts).
   private installOutlines() {
     const map = this.map;
 
-    if (!map || !this.isStyleReady || !map.getLayer(ids.selected)) return;
-    const outlines = this.props.outlines ?? [];
-    const isSatellite = this.props.basemap === "satellite";
-
-    this.outlineIds.forEach((id) => {
-      if (map.getLayer(`${id}-label`)) map.removeLayer(`${id}-label`);
-      if (map.getLayer(id)) map.removeLayer(id);
-      if (map.getLayer(`${id}-casing`)) map.removeLayer(`${id}-casing`);
-      if (map.getSource(`${id}-points`)) map.removeSource(`${id}-points`);
-      if (map.getSource(id)) map.removeSource(id);
-    });
-    this.outlineIds = outlines.map((outline) => `sm-outline-${outline.key}`);
-    outlines.forEach((outline, index) => {
-      const id = this.outlineIds[index];
-      const ink = isSatellite ? "#ffffff" : "#0f172a";
-      const halo = isSatellite ? "#0f172a" : "#ffffff";
-
-      map.addSource(id, {
-        type: "geojson",
-        data: outline.shapes as unknown as GeoJSON.FeatureCollection,
-      });
-      // A pale casing under each border lifts it off the coloured areas.
-      map.addLayer(
-        {
-          id: `${id}-casing`,
-          type: "line",
-          source: id,
-          layout: { "line-join": "round", "line-cap": "round" },
-          paint: {
-            "line-color": halo,
-            "line-opacity": 0.9,
-            "line-width": outline.width + 2.5,
-          },
-        },
-        ids.selected,
-      );
-      map.addLayer(
-        {
-          id,
-          type: "line",
-          source: id,
-          layout: { "line-join": "round", "line-cap": "round" },
-          paint: {
-            "line-color": ink,
-            "line-opacity": 0.95,
-            "line-width": outline.width,
-            ...(outline.dashed ? { "line-dasharray": [2, 1.5] } : {}),
-          },
-        },
-        ids.selected,
-      );
-      if (!outline.labelSize) return;
-      map.addSource(`${id}-points`, {
-        type: "geojson",
-        data: this.labelPoints(outline),
-      });
-      map.addLayer({
-        id: `${id}-label`,
-        type: "symbol",
-        source: `${id}-points`,
-        layout: {
-          "text-field": ["get", "label"],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": outline.labelSize,
-          "text-max-width": 8,
-        },
-        paint: {
-          "text-color": isSatellite ? "#ffffff" : "#0f172a",
-          "text-halo-color": isSatellite ? "#0f172a" : "#ffffff",
-          "text-halo-width": 1.6,
-        },
-      });
-    });
+    if (!map || !this.isStyleReady) return;
+    this.outlines.install(
+      map,
+      this.props.outlines ?? [],
+      this.props.basemap === "satellite",
+      this.props.language,
+    );
   }
 
-  // A point in the middle of each area of an outline, with its name in the
-  // page language, worked out once per outline.
-  private labelPoints(outline: SourceMapOutline) {
-    const key = `${outline.key}:${this.props.language}`;
-    let points = this.outlinePoints.get(key);
+  private scale?: RegionScale;
 
-    if (!points) {
-      points = {
-        type: "FeatureCollection",
-        features: outline.shapes.features.map((feature) => ({
-          type: "Feature",
-          geometry: {
-            type: "Point",
-            coordinates: pinPointOf(feature.geometry),
-          },
-          properties: {
-            label:
-              this.props.language === "th"
-                ? feature.properties.th
-                : feature.properties.en,
-          },
-        })),
-      };
-      this.outlinePoints.set(key, points);
+  // The regions' colour scale, worked out once per set of regions.
+  private getScale() {
+    const { regions, colorScale = "sqrt" } = this.props;
+
+    if (
+      this.scale?.regions !== regions ||
+      this.scale.colorScale !== colorScale
+    ) {
+      this.scale = new RegionScale(regions, colorScale);
     }
 
-    return points;
-  }
-
-  private regionIndex?: {
-    regions: SourceMapRegion[];
-    byCode: Map<string, SourceMapRegion>;
-    min: number;
-    max: number;
-  };
-
-  // The regions by code and the largest volume, worked out once per set of
-  // regions rather than for each of thousands of areas.
-  private getRegionIndex() {
-    const { regions } = this.props;
-
-    if (this.regionIndex?.regions !== regions) {
-      this.regionIndex = {
-        regions,
-        byCode: new Map(regions.map((region) => [region.code, region])),
-        min: Math.min(...regions.map((region) => region.totalVolumeTon)),
-        max:
-          this.props.colorScale === "range"
-            ? Math.max(...regions.map((region) => region.totalVolumeTon))
-            : regions.reduce(
-                (max, region) => Math.max(max, region.totalVolumeTon),
-                1,
-              ),
-      };
-    }
-
-    return this.regionIndex;
+    return this.scale;
   }
 
   private regionsByCode() {
-    return this.getRegionIndex().byCode;
-  }
-
-  // How far up the colour scale an area is (0 to 1): the square root keeps
-  // the many small areas apart from the few large ones; the tooltip has the
-  // exact volume.
-  private ratioOf(volume: number) {
-    const { min, max } = this.getRegionIndex();
-
-    if (this.props.colorScale === "range") {
-      return max > min ? (volume - min) / (max - min) : 1;
-    }
-
-    return Math.sqrt(Math.max(volume, 0) / max);
+    return this.getScale().byCode;
   }
 
   private formatValue(value: number) {
@@ -739,42 +542,16 @@ export class SourceMapRenderer extends Component<
       : `${integerFormatter.format(value)}${getDictionary(language).charts.tonSuffix}`;
   }
 
-  // An area's name: the data's where it has data, else the map's own.
   private nameOf(code: string) {
-    const region = this.regionsByCode().get(code);
-    const names = this.shapes?.names.get(code);
-
-    return (
-      region?.name ??
-      (this.props.language === "th" ? names?.th : names?.en) ??
-      code
+    return this.getScale().nameOf(
+      code,
+      this.shapes?.names.get(code),
+      this.props.language,
     );
   }
 
-  // The areas with what the layers draw from: colour and whether they
-  // have data.
-  private buildFeatures(): GeoJSON.FeatureCollection {
-    const regions = this.regionsByCode();
-
-    return {
-      type: "FeatureCollection",
-      features: (this.shapes?.features ?? []).map((feature) => {
-        const code = feature.properties.name;
-        const region = regions.get(code);
-
-        return {
-          type: "Feature",
-          geometry: feature.geometry,
-          properties: {
-            code,
-            hasData: Boolean(region),
-            color: region
-              ? volumeColor(this.ratioOf(region.totalVolumeTon))
-              : emptyColor,
-          },
-        };
-      }),
-    };
+  private buildFeatures() {
+    return this.getScale().features(this.shapes?.features ?? []);
   }
 
   private updateData() {
@@ -793,26 +570,11 @@ export class SourceMapRenderer extends Component<
   private applyColors() {
     const map = this.map;
 
-    if (!map?.getLayer(ids.fill)) return;
-    const isSatellite = this.props.basemap === "satellite";
-
-    map.setPaintProperty(ids.fill, "fill-opacity", [
-      "case",
-      ["boolean", ["feature-state", "hover"], false],
-      hoverOpacity,
-      ["boolean", ["get", "hasData"], false],
-      dataOpacity,
-      isSatellite ? emptyOpacity / 2 : emptyOpacity,
-    ]);
-    map.setPaintProperty(
-      ids.line,
-      "line-width",
+    if (!map) return;
+    paintAreas(
+      map,
+      this.props.basemap === "satellite",
       borderWidths[this.shapes?.key ?? ""] ?? 0.6,
-    );
-    map.setPaintProperty(
-      ids.selected,
-      "line-color",
-      isSatellite ? "#ffffff" : "#0f172a",
     );
   }
 
@@ -823,8 +585,8 @@ export class SourceMapRenderer extends Component<
     const region = code ? this.regionsByCode().get(code) : undefined;
     const point = code ? this.shapes?.pins.get(code) : undefined;
 
-    if (map?.getLayer(ids.selected)) {
-      map.setFilter(ids.selected, [
+    if (map?.getLayer(layerIds.selected)) {
+      map.setFilter(layerIds.selected, [
         "==",
         ["get", "code"],
         region ? (code ?? "") : "",

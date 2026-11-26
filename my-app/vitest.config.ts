@@ -27,7 +27,9 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["src/**/*.test.ts"],
+          // UI tests (*.test.tsx) draw components in jsdom, which each
+          // asks for with a `@vitest-environment jsdom` comment.
+          include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
           exclude: ["src/**/*.db.test.ts"],
         },
       },

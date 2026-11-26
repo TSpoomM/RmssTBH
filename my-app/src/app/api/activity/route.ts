@@ -5,6 +5,8 @@ import { requestIp } from "@/src/lib/activity";
 import { getSession } from "@/src/lib/auth/session";
 import { isSameOrigin } from "@/src/lib/sameOrigin";
 import { isSitePath } from "@/src/lib/sitePath";
+import { takeSharedRateLimit } from "@/src/core/services/rateLimitStore";
+import { tooManyRequests } from "@/src/lib/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -37,6 +39,9 @@ export async function POST(request: Request) {
   const user = await getSession();
 
   if (!user) return Response.json({ error: "Not signed in" }, { status: 401 });
+  const limited = await takeSharedRateLimit("activity", user.fsId);
+
+  if (!limited.ok) return tooManyRequests(limited.retryAfter);
   let events: ClientEvent[];
 
   try {

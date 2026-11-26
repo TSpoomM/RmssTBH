@@ -2,14 +2,16 @@ import { Readable } from "node:stream";
 
 import { MaterialQueryService } from "@/src/core/services/dashboard/materialQuery";
 import { LineExportService } from "@/src/core/services/export/lines";
-import { createReportContext } from "@/src/lib/export/reports/context";
-import { streamLinesWorkbook } from "@/src/lib/export/reports/lines";
+import { createReportContext } from "@/src/lib/export/workbooks/context";
+import { streamLinesWorkbook } from "@/src/lib/export/workbooks/lines";
 import {
   parseFilterRecord,
   searchParamsToRecord,
 } from "@/src/lib/dashboard/filter";
 import { getServerLanguage } from "@/src/lib/language/server";
 import { logActivity } from "@/src/lib/activity";
+import { hasPermission } from "@/src/lib/auth/access";
+import { limitCaller } from "@/src/lib/apiLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +22,13 @@ export const dynamic = "force-dynamic";
  * The reports themselves are templates on the analysis page.
  */
 export async function GET(request: Request) {
+  // Super admins only: it is every purchase line, vendors and prices and all.
+  if (!(await hasPermission("exportRawData"))) {
+    return Response.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const limited = await limitCaller("export");
+
+  if (limited) return limited;
   const url = new URL(request.url);
   const filter = parseFilterRecord(searchParamsToRecord(url.searchParams));
 

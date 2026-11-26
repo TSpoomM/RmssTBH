@@ -198,10 +198,11 @@ export const materialRevisionQuery = `
     COALESCE(SUM(row_count), 0) AS rowCountSum
   FROM tb_material_imports
 `;
-// Changes whenever the batch areas are imported again (each import replaces
-// the rows, so they get new ids).
+// Changes whenever the batch areas are imported again: each import replaces
+// the rows, so they get new ids, and the first and the last both move. Read
+// from the id's index, never a count of the whole table.
 export const materialAreaRevisionQuery = `
-  SELECT COUNT(*) AS areaRowCount,
+  SELECT COALESCE(MIN(rmss_record_id), 0) AS firstAreaRowId,
     COALESCE(MAX(rmss_record_id), 0) AS latestAreaRowId
   FROM \`${materialAreaTableName}\`
 `;

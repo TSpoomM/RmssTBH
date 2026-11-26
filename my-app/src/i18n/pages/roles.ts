@@ -41,7 +41,7 @@ const th = {
     fromEnv: "สิทธิ์ของคนนี้กำหนดใน SUPER_ADMIN_IDS แก้จากหน้านี้ไม่ได้",
     self: "เปลี่ยนสิทธิ์ของตัวเองไม่ได้",
     missingTable:
-      "ยังไม่มีตาราง tb_user_roles ให้รัน db/tb_user_roles.sql ก่อน",
+      "ยังไม่มีตาราง tb_user_roles ในฐานข้อมูล ให้สร้างตามที่ README (Database) บอกไว้ก่อน",
     failed: "บันทึกสิทธิ์ไม่สำเร็จ",
   },
 };
@@ -88,7 +88,7 @@ const en: typeof th = {
     fromEnv: "This person's role is set in SUPER_ADMIN_IDS, not here",
     self: "You cannot change your own role",
     missingTable:
-      "The tb_user_roles table is missing; run db/tb_user_roles.sql",
+      "The tb_user_roles table is missing; create it as the README (Database) says",
     failed: "Could not save the role",
   },
 };

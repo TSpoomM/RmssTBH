@@ -20,6 +20,8 @@ type AnalysisPageViewProps = AnalysisSavedViewActions & {
   savedViews: AnalysisViewModel[];
   /** Admins and above make and change shared templates. */
   canManageShared: boolean;
+  /** Super admins download every purchase line. */
+  canExportRawData: boolean;
 };
 
 export class AnalysisPageView extends Component<AnalysisPageViewProps> {
@@ -31,6 +33,7 @@ export class AnalysisPageView extends Component<AnalysisPageViewProps> {
       language,
       savedViews,
       canManageShared,
+      canExportRawData,
       saveView,
       updateView,
     } = this.props;
@@ -39,6 +42,7 @@ export class AnalysisPageView extends Component<AnalysisPageViewProps> {
       <>
         <PageHeader language={language} pageKey="analysis" />
         <AnalysisWorkspace
+          canExportRawData={canExportRawData}
           canManageShared={canManageShared}
           choices={choices}
           deleteView={deleteView}

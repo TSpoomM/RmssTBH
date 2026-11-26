@@ -61,8 +61,8 @@ export default async function RootLayout({
         >
           <AppShell
             initialLanguage={language}
-            role={access?.role ?? null}
             user={access?.user ?? null}
+            userRole={access?.role ?? null}
           >
             {children}
           </AppShell>

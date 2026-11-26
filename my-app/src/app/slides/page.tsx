@@ -16,7 +16,7 @@ import {
   parseFilterRecord,
   type DashboardSearchParams,
 } from "@/src/lib/dashboard/filter";
-import { describeFilter } from "@/src/lib/export/reports/context";
+import { describeFilter } from "@/src/lib/export/workbooks/context";
 import { getServerLanguage } from "@/src/lib/language/server";
 import { readViewOwner } from "@/src/lib/viewOwner";
 

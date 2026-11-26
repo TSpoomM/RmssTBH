@@ -69,7 +69,7 @@ export default function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // All but Next's own files, the health check, and the public files
-    // (logo, fonts, map shapes, the map's worker).
-    "/((?!_next/static|_next/image|favicon\\.ico|api/health|geo/|font/|maplibre/|.*\\.(?:png|jpe?g|svg|ico|webp|woff2?)$).*)",
+    // (logo, map shapes, the map's worker; fonts come from _next/static).
+    "/((?!_next/static|_next/image|favicon\\.ico|api/health|geo/|maplibre/|.*\\.(?:png|jpe?g|svg|ico|webp|woff2?)$).*)",
   ],
 };

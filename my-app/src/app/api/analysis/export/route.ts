@@ -11,10 +11,11 @@ import {
   searchParamsToRecord,
 } from "@/src/lib/dashboard/filter";
 import { addCharts } from "@/src/lib/export/charts";
-import { buildAnalysisWorkbook } from "@/src/lib/export/reports/analysis";
-import { createReportContext } from "@/src/lib/export/reports/context";
+import { buildAnalysisWorkbook } from "@/src/lib/export/workbooks/analysis";
+import { createReportContext } from "@/src/lib/export/workbooks/context";
 import { getServerLanguage } from "@/src/lib/language/server";
 import { logActivity } from "@/src/lib/activity";
+import { limitCaller } from "@/src/lib/apiLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +26,9 @@ export const dynamic = "force-dynamic";
  * /api/analysis/export?factory=H7&w=volume-monthly.line.6.
  */
 export async function GET(request: Request) {
+  const limited = await limitCaller("export");
+
+  if (limited) return limited;
   const params = searchParamsToRecord(new URL(request.url).searchParams);
   const filter = parseFilterRecord(params);
   const widgets = parseAnalysisWidgets(params[widgetParamKey]);

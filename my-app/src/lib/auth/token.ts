@@ -10,7 +10,13 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export type SessionUser = {
   /** `db_tbh_user.fs_id`, as text: it owns the user's personal templates. */
   fsId: string;
+  /** Their name in Thai (`tb_employee_list.emp_name`), else their username. */
   name: string;
+  /**
+   * Their name in English (`emp_name_en`). Missing from sessions signed in
+   * before it was kept; `displayName` (displayName.ts) then falls back to `name`.
+   */
+  nameEn?: string;
   email: string;
 };
 
@@ -52,6 +58,7 @@ const isSessionUser = (value: unknown): value is SessionUser => {
     typeof user.fsId === "string" &&
     user.fsId.length > 0 &&
     typeof user.name === "string" &&
+    (user.nameEn === undefined || typeof user.nameEn === "string") &&
     typeof user.email === "string"
   );
 };

@@ -16,13 +16,13 @@ const fullScreenPaths = ["/login", "/slides"];
 export function AppShell({
   children,
   initialLanguage,
-  role,
+  userRole,
   user,
 }: {
   children: React.ReactNode;
   initialLanguage: LanguageMode;
   /** The signed-in user's role: the menu shows only what it may open. */
-  role: Role | null;
+  userRole: Role | null;
   /** Who is signed in; null on the login page. */
   user: SessionUser | null;
 }) {
@@ -43,7 +43,11 @@ export function AppShell({
   return (
     <div className="relative flex min-h-screen flex-col lg:flex-row">
       {tracker}
-      <Sidebar initialLanguage={initialLanguage} role={role} user={user} />
+      <Sidebar
+        initialLanguage={initialLanguage}
+        user={user}
+        userRole={userRole}
+      />
       <main className="flex min-w-0 flex-1">
         <div className="mx-auto flex w-full max-w-[88.8889rem] px-4 sm:px-6 lg:px-8">
           {children}

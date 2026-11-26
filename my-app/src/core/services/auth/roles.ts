@@ -5,6 +5,12 @@ import type {
 } from "@/src/core/models/roles";
 import type { LanguageMode } from "@/src/lib/navigation";
 
+import {
+  employeeNameJoin,
+  fsIdNumber,
+  nameOf,
+  type EmployeeNames,
+} from "@/src/core/services/auth/employees";
 import { dbPool } from "@/src/lib/db";
 import { envSuperAdminIds, type Role } from "@/src/lib/auth/roles";
 
@@ -22,7 +28,7 @@ const toRole = (stored: string | null | undefined): Role =>
 const toStored = (role: Role): StoredRole | null =>
   role === "superAdmin" ? "super_admin" : role === "admin" ? "admin" : null;
 
-type NameColumns = { nameTh: string | null; nameEn: string | null };
+type NameColumns = EmployeeNames;
 type RoleRow = RowDataPacket & { role: string };
 type AssignmentRow = RowDataPacket &
   NameColumns & {
@@ -56,23 +62,6 @@ const isMissingTable = (error: unknown) =>
 
 let warnedMissingTable = false;
 
-// An fs_id as a number, to join on. The tables keep it as numbers or as text
-// in different collations (`tb_user_roles` takes the server's default), and
-// text in two collations cannot be compared; numbers always can.
-const fsIdNumber = (column: string) => `CAST(${column} AS UNSIGNED)`;
-
-// Employees' names in Thai and English (`tb_employee_list`), one row per
-// fs_id, joined as `e` on `column` (an fs_id).
-const employeeNameJoin = (column: string) => `
-  LEFT JOIN (
-    SELECT ${fsIdNumber("`fs_id`")} AS fsId,
-      MIN(NULLIF(TRIM(\`emp_name\`), '')) AS nameTh,
-      MIN(NULLIF(TRIM(\`emp_name_en\`), '')) AS nameEn
-    FROM \`tb_employee_list\`
-    GROUP BY ${fsIdNumber("`fs_id`")}
-  ) e ON e.fsId = ${fsIdNumber(column)}
-`;
-
 // A sign-in account (`u`) with its employee's names.
 const accountColumns = `
   CAST(u.\`fs_id\` AS CHAR) AS fsId,
@@ -83,13 +72,6 @@ const accountJoin = `
   FROM \`db_tbh_user\` u
   ${employeeNameJoin("u.`fs_id`")}
 `;
-
-/** The name in the page's language, else the other one, else `fallback`. */
-const nameOf = (
-  { nameTh, nameEn }: NameColumns,
-  language: LanguageMode,
-  fallback: string,
-) => (language === "en" ? nameEn || nameTh : nameTh || nameEn) || fallback;
 
 const toAccount = (row: AccountRow, language: LanguageMode) => ({
   fsId: String(row.fsId),
@@ -125,7 +107,7 @@ export class RoleService {
         if (!warnedMissingTable) {
           warnedMissingTable = true;
           console.error(
-            `${userRoleTableName} is missing; run db/tb_user_roles.sql. Everyone but SUPER_ADMIN_IDS is a user until then.`,
+            `${userRoleTableName} is missing; create it as the README says (Database). Everyone but SUPER_ADMIN_IDS is a user until then.`,
           );
         }
       } else {

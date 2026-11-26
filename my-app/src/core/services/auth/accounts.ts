@@ -3,13 +3,19 @@ import type { SessionUser } from "@/src/lib/auth/token";
 
 import { createHash, timingSafeEqual } from "node:crypto";
 
+import {
+  employeeEmailJoin,
+  employeeNameJoin,
+  nameOf,
+} from "@/src/core/services/auth/employees";
 import { dbPool } from "@/src/lib/db";
 
 type AccountRow = RowDataPacket & {
   fsId: number;
   userName: string;
   passwordHash: string | null;
-  name: string | null;
+  nameTh: string | null;
+  nameEn: string | null;
   email: string | null;
 };
 
@@ -26,8 +32,8 @@ const sameHash = (stored: string, given: string) => {
 
 /**
  * The company's accounts: `db_tbh_user` holds the sign-in (`userInv`,
- * `passwordInv`) and the employee id (`fs_id`), and `tb_emp_email` the
- * employee's name and email by that id (`Code`).
+ * `passwordInv`) and the employee id (`fs_id`); the employee's names and
+ * email come by that id (see employees.ts).
  */
 export class AccountService {
   /** The user with this username and password, or null. */
@@ -41,10 +47,10 @@ export class AccountService {
           u.\`fs_id\` AS fsId,
           u.\`userInv\` AS userName,
           u.\`passwordInv\` AS passwordHash,
-          e.\`Appraisee Name\` AS name,
-          e.\`Email\` AS email
+          e.nameTh, e.nameEn, m.email
         FROM \`db_tbh_user\` u
-        LEFT JOIN \`tb_emp_email\` e ON e.\`Code\` = CAST(u.\`fs_id\` AS CHAR)
+        ${employeeNameJoin("u.`fs_id`")}
+        ${employeeEmailJoin("u.`fs_id`")}
         WHERE u.\`userInv\` = ?
         LIMIT 2
       `,
@@ -61,10 +67,12 @@ export class AccountService {
     }
     if (!sameHash(account.passwordHash, given)) return null;
 
+    // Both names, so every page names them in its own language.
     return {
       fsId: String(account.fsId),
-      name: account.name?.trim() || account.userName,
-      email: account.email?.trim() ?? "",
+      name: nameOf(account, "th", account.userName),
+      nameEn: nameOf(account, "en", account.userName),
+      email: account.email ?? "",
     };
   }
 }

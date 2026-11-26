@@ -5,6 +5,7 @@ import {
   searchParamsToRecord,
 } from "@/src/lib/dashboard/filter";
 import { getServerLanguage } from "@/src/lib/language/server";
+import { limitCaller } from "@/src/lib/apiLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,9 @@ export const dynamic = "force-dynamic";
  * /api/analysis/preview?factory=H7&w=custom.line.2.q=tons~~month~.
  */
 export async function GET(request: Request) {
+  const limited = await limitCaller("preview");
+
+  if (limited) return limited;
   const params = searchParamsToRecord(new URL(request.url).searchParams);
   const [widget] = parseAnalysisWidgets(params[widgetParamKey]);
 

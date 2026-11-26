@@ -34,7 +34,7 @@ type RevisionRow = RowDataPacket & {
 };
 
 type AreaRevisionRow = RowDataPacket & {
-  areaRowCount: number | string;
+  firstAreaRowId: number | string;
   latestAreaRowId: number | string;
 };
 
@@ -161,7 +161,7 @@ export const readMaterialRevision = async (
     db.query<AreaRevisionRow[]>(materialAreaRevisionQuery),
   ]);
 
-  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}:${row.rowCountSum}:a${area.areaRowCount}-${area.latestAreaRowId}:f${summaryFormat}`;
+  return `${row.batchCount}:${row.latestBatchId}:${row.batchIdSum}:${row.rowCountSum}:a${area.firstAreaRowId}-${area.latestAreaRowId}:f${summaryFormat}`;
 };
 
 // Copies each line's area from its batch in `tb_materials_batch` into the

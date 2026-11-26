@@ -58,9 +58,11 @@ export default async function LogsPage({ searchParams }: PageProps) {
     page: Number(one(params.page)) || 1,
   };
   const [users, activity, history] = await Promise.all([
-    new ActivityLogService().users(),
-    tab === "activity" ? new ActivityLogService().list(filter) : null,
-    tab === "history" ? new TemplateHistoryService().list(filter) : null,
+    new ActivityLogService().users(language),
+    tab === "activity" ? new ActivityLogService().list(filter, language) : null,
+    tab === "history"
+      ? new TemplateHistoryService().list(filter, language)
+      : null,
   ]);
 
   return (

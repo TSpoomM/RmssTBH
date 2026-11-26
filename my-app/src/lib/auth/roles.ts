@@ -25,6 +25,11 @@ export const permissions = {
   manageGrades: "admin",
   /** Change or delete shared templates someone else made. */
   manageSharedTemplates: "admin",
+  /**
+   * Every purchase line, as raw data (/api/export/lines): vendors, prices
+   * and all, in one file.
+   */
+  exportRawData: "superAdmin",
   /** The logs page: everyone's activity and the templates' history. */
   viewLogs: "superAdmin",
   /** The roles page: who is an admin or a super admin. */

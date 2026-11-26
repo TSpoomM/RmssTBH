@@ -3,17 +3,17 @@ import localFont from "next/font/local";
 export const fontSans = localFont({
   src: [
     {
-      path: "../../public/font/IBMPlexSansThai-Regular.ttf",
+      path: "../fonts/IBMPlexSansThai-Regular.woff2",
       weight: "400",
       style: "normal",
     },
     {
-      path: "../../public/font/IBMPlexSansThai-Medium.ttf",
+      path: "../fonts/IBMPlexSansThai-Medium.woff2",
       weight: "500",
       style: "normal",
     },
     {
-      path: "../../public/font/IBMPlexSansThai-Bold.ttf",
+      path: "../fonts/IBMPlexSansThai-Bold.woff2",
       weight: "700",
       style: "normal",
     },
@@ -23,7 +23,7 @@ export const fontSans = localFont({
 });
 
 export const fontMono = localFont({
-  src: "../../public/font/IBMPlexSans-Regular.ttf",
+  src: "../fonts/IBMPlexSans-Regular.woff2",
   variable: "--font-mono",
   display: "swap",
 });

@@ -22,31 +22,34 @@ export type ActivityContext = {
   path: string;
 };
 
-// How many reverse proxies stand in front of the server (TRUSTED_PROXY_HOPS,
-// default 1). Each appends the address it was reached from to
-// X-Forwarded-For, so the client is that many entries from the right;
-// anything further left is whatever the client sent, and may be made up.
+// How many reverse proxies stand in front of the app (TRUSTED_PROXY_HOPS,
+// default 0: none, people reach the app directly).
 const trustedProxyHops = () => {
-  const hops = Number(process.env.TRUSTED_PROXY_HOPS ?? 1);
+  const hops = Number(process.env.TRUSTED_PROXY_HOPS ?? 0);
 
-  return Number.isInteger(hops) && hops >= 1 ? hops : 1;
+  return Number.isInteger(hops) && hops >= 0 ? hops : 0;
 };
 
+/** The address the request came from, as server.mjs read it off the socket. */
+export const clientIpHeader = "x-rmss-client-ip";
+
 /**
- * The client's address, as the nearest trusted proxy passes it on: never
- * the leftmost X-Forwarded-For entry, which the client can set itself.
+ * The client's address, which the client cannot make up. With no proxy,
+ * the socket's (server.mjs). Behind proxies, each appends the address it
+ * was reached from to X-Forwarded-For, so the client is that many entries
+ * from the right; anything further left is whatever the client sent.
  */
 export const requestIp = (headerList: Headers) => {
+  const socket = (headerList.get(clientIpHeader) ?? "").trim();
+  const hops = trustedProxyHops();
+
+  if (hops === 0) return socket;
   const chain = (headerList.get("x-forwarded-for") ?? "")
     .split(",")
     .map((entry) => entry.trim())
     .filter(Boolean);
 
-  if (chain.length) {
-    return chain[Math.max(chain.length - trustedProxyHops(), 0)];
-  }
-
-  return (headerList.get("x-real-ip") ?? "").trim();
+  return chain.length >= hops ? chain[chain.length - hops] : socket;
 };
 
 const refererPath = (headerList: Headers) => {

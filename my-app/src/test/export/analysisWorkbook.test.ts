@@ -10,8 +10,8 @@ import {
   getAnalysisMetric,
   getMetricChartTypes,
 } from "@/src/core/domain/analysis/metrics";
-import { buildAnalysisWorkbook } from "@/src/lib/export/reports/analysis";
-import { createReportContext } from "@/src/lib/export/reports/context";
+import { buildAnalysisWorkbook } from "@/src/lib/export/workbooks/analysis";
+import { createReportContext } from "@/src/lib/export/workbooks/context";
 import {
   layoutSheet,
   parseSheetPlace,

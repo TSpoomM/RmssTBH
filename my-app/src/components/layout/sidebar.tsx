@@ -24,6 +24,7 @@ import {
 import { getDictionary } from "@/src/i18n/dictionary";
 import { logout } from "@/src/app/login/actions";
 import { canOpenPage, type Role } from "@/src/lib/auth/roles";
+import { displayName } from "@/src/lib/auth/displayName";
 
 type SidebarProps = {
   language: LanguageMode;
@@ -32,7 +33,7 @@ type SidebarProps = {
   setLanguage: (language: LanguageMode) => void;
   user: SessionUser | null;
   /** The signed-in user's role: the menu shows only what it may open. */
-  role: Role | null;
+  userRole: Role | null;
 };
 
 type SidebarState = {
@@ -144,7 +145,7 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
           const items = siteConfig.navItems.filter(
             (item: MenuItem) =>
               (item.group ?? "dashboard") === group &&
-              canOpenPage(this.props.role, item.key),
+              canOpenPage(this.props.userRole, item.key),
           );
 
           if (items.length === 0) {
@@ -306,7 +307,8 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
     const t = getDictionary(this.props.language).sidebar;
 
     if (!user) return null;
-    const initial = user.name.trim().charAt(0).toUpperCase() || "?";
+    const name = displayName(user, this.props.language);
+    const initial = name.trim().charAt(0).toUpperCase() || "?";
 
     return (
       <form
@@ -319,14 +321,14 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
         <span
           aria-hidden
           className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--sidebar-hover)] text-sm font-bold text-[var(--sidebar-foreground)]"
-          title={isCollapsed ? user.name : undefined}
+          title={isCollapsed ? name : undefined}
         >
           {initial}
         </span>
         {isCollapsed ? null : (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-[var(--sidebar-foreground)]">
-              {user.name}
+              {name}
             </span>
             {user.email ? (
               <span className="block truncate text-xs text-[var(--sidebar-muted)]">
@@ -416,11 +418,11 @@ class SidebarComponent extends Component<SidebarProps, SidebarState> {
 
 export function Sidebar({
   initialLanguage,
-  role,
+  userRole,
   user,
 }: {
   initialLanguage: LanguageMode;
-  role: Role | null;
+  userRole: Role | null;
   user: SessionUser | null;
 }) {
   const pathname = usePathname();
@@ -435,9 +437,9 @@ export function Sidebar({
       filterQuery={filterQuery}
       language={language}
       pathname={pathname}
-      role={role}
       setLanguage={setLanguage}
       user={user}
+      userRole={userRole}
     />
   );
 }

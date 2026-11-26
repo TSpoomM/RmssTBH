@@ -63,6 +63,8 @@ type AnalysisWorkspaceProps = AnalysisSavedViewActions & {
   savedViews: AnalysisViewModel[];
   /** Admins and above make and change shared templates. */
   canManageShared: boolean;
+  /** Super admins download every purchase line. */
+  canExportRawData: boolean;
 };
 
 type WorkspaceComponentProps = AnalysisWorkspaceProps & {
@@ -335,25 +337,30 @@ class WorkspaceComponent extends Component<
                 </Button.Native>
               );
             })}
-            {/* Not a view of the charts: every line, under the page's filter. */}
-            <div className="my-1 h-px bg-separator/70" role="separator" />
-            <a
-              download
-              className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-accent-soft"
-              href={`/api/export/lines${this.props.currentSearch ? `?${this.props.currentSearch}` : ""}`}
-              role="menuitem"
-              onClick={() => this.setState({ isExportMenuOpen: false })}
-            >
-              <Sheet className="mt-0.5 shrink-0 text-accent" size={18} />
-              <span className="min-w-0">
-                <span className="block text-sm font-bold text-foreground">
-                  {t.rawData.label}
-                </span>
-                <span className="block text-xs text-muted">
-                  {t.rawData.menuHint}
-                </span>
-              </span>
-            </a>
+            {/* Not a view of the charts: every line, under the page's
+                filter; super admins only. */}
+            {this.props.canExportRawData ? (
+              <>
+                <div className="my-1 h-px bg-separator/70" role="separator" />
+                <a
+                  download
+                  className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-accent-soft"
+                  href={`/api/export/lines${this.props.currentSearch ? `?${this.props.currentSearch}` : ""}`}
+                  role="menuitem"
+                  onClick={() => this.setState({ isExportMenuOpen: false })}
+                >
+                  <Sheet className="mt-0.5 shrink-0 text-accent" size={18} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-foreground">
+                      {t.rawData.label}
+                    </span>
+                    <span className="block text-xs text-muted">
+                      {t.rawData.menuHint}
+                    </span>
+                  </span>
+                </a>
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>

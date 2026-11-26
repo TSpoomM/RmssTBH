@@ -23,11 +23,13 @@ export default async function AnalysisPage({
 }: {
   searchParams: DashboardSearchParams;
 }) {
-  const [language, owner, canManageShared] = await Promise.all([
-    getServerLanguage(),
-    readViewOwner(),
-    hasPermission("manageSharedTemplates"),
-  ]);
+  const [language, owner, canManageShared, canExportRawData] =
+    await Promise.all([
+      getServerLanguage(),
+      readViewOwner(),
+      hasPermission("manageSharedTemplates"),
+      hasPermission("exportRawData"),
+    ]);
   const params = await searchParams;
   const filter = parseFilterRecord(params);
   // Only the data on screen is queried, once per distinct metric and settings.
@@ -43,6 +45,7 @@ export default async function AnalysisPage({
 
   return (
     <AnalysisPageView
+      canExportRawData={canExportRawData}
       canManageShared={canManageShared}
       choices={{
         factories: options?.factories ?? [],
