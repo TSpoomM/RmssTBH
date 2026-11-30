@@ -76,18 +76,56 @@ export const findOriginPond = (
   return null;
 };
 
-/** A merged batch's lab results from its latest sample. */
-export type MergedBatchTest = {
-  values: StorageQualityValues;
-  quantity: number | null;
-  materialDescription: string | null;
+/**
+ * The factory a merged batch counts for: the one most of its rubber was
+ * bought for, through every layer of closings, by how much of each original
+ * went in. Null when none of its originals has a factory.
+ */
+export const findMergedFactory = (
+  batch: string,
+  sources: Map<string, BatchMergeSource[]>,
+  purchasedFactories: Map<string, string>,
+) => {
+  const tons = new Map<string, number>();
+  const visit = (key: string, share: number, seen: Set<string>) => {
+    const parts = sources.get(key);
+
+    if (!parts) {
+      const factory = purchasedFactories.get(key);
+
+      if (factory) tons.set(factory, (tons.get(factory) ?? 0) + share);
+
+      return;
+    }
+    if (seen.has(key)) return;
+    const total = parts.reduce(
+      (sum, part) => sum + Math.max(part.originalQuantity, 0),
+      0,
+    );
+
+    if (total <= 0) return;
+    parts.forEach((part) => {
+      if (part.originalQuantity <= 0) return;
+      visit(
+        part.originalBatch.trim().toUpperCase(),
+        (share * part.originalQuantity) / total,
+        new Set(seen).add(key),
+      );
+    });
+  };
+
+  visit(batch.trim().toUpperCase(), 1, new Set());
+  const [largest] = [...tons].sort(
+    (first, second) =>
+      second[1] - first[1] || first[0].localeCompare(second[0]),
+  );
+
+  return largest?.[0] ?? null;
 };
 
 type ResolveInput = {
   /** Original batches of each merged batch, keyed by the merged batch in upper case. */
   sources: Map<string, BatchMergeSource[]>;
-  /** Latest lab results of each merged batch, keyed in upper case. */
-  tests: Map<string, MergedBatchTest>;
   /** Quality of purchased (never merged) batches, keyed in upper case. */
   purchased: Map<string, StorageBatchModel>;
 };
@@ -102,17 +140,16 @@ const hasQuality = (batch: StorageBatchModel) =>
   storageQualityKeys.some((key) => batch.values[key] !== null);
 
 /**
- * The quality of the batches made by closing a pond (ปิดบ่อ). A merged batch
- * keeps the values its own latest sample measured; each value it was not
- * tested for is the average of its original batches, weighted by how much of
- * each went in, over only the originals that have that value. An original
+ * The quality of the batches made by closing a pond (ปิดบ่อ). Each value of a
+ * merged batch is the average of its original batches, weighted by how much
+ * of each went in, over only the originals that have that value. An original
  * may itself be a merged batch (a pond closed again), so batches are resolved
  * through every layer. Returns the merged batches among `batches` that have
  * any quality or volume, keyed in upper case.
  */
 export const resolveMergedBatches = (
   batches: string[],
-  { sources, tests, purchased }: ResolveInput,
+  { sources, purchased }: ResolveInput,
 ) => {
   const resolved = new Map<string, StorageBatchModel | null>();
   const resolving = new Set<string>();
@@ -122,14 +159,13 @@ export const resolveMergedBatches = (
 
     if (resolved.has(key)) return resolved.get(key)!;
     const parts = sources.get(key);
-    const test = tests.get(key);
 
-    if (!parts && !test) return purchased.get(key) ?? null;
+    if (!parts) return purchased.get(key) ?? null;
     // A batch listed among its own originals cannot be resolved; leave it out.
     if (resolving.has(key)) return null;
     resolving.add(key);
 
-    const components = (parts ?? []).flatMap((part) => {
+    const components = parts.flatMap((part) => {
       const quality = resolve(part.originalBatch);
 
       return quality && part.originalQuantity > 0
@@ -139,13 +175,6 @@ export const resolveMergedBatches = (
     const values = emptyValues();
 
     storageQualityKeys.forEach((key) => {
-      const tested = test?.values[key] ?? null;
-
-      if (tested !== null) {
-        values[key] = tested;
-
-        return;
-      }
       let weighted = 0;
       let weight = 0;
 
@@ -180,24 +209,18 @@ export const resolveMergedBatches = (
       .map(([name, volumeTon]) => ({ name, volumeTon }))
       .sort((first, second) => second.volumeTon - first.volumeTon);
 
-    const mergedQuantity =
-      parts?.find((part) => part.mergedQuantity !== null)?.mergedQuantity ??
-      null;
     const quantity =
-      mergedQuantity ??
-      (parts?.length
-        ? parts.reduce((sum, part) => sum + part.originalQuantity, 0)
-        : (test?.quantity ?? 0));
-    const dates = (parts ?? [])
+      parts.find((part) => part.mergedQuantity !== null)?.mergedQuantity ??
+      parts.reduce((sum, part) => sum + part.originalQuantity, 0);
+    const dates = parts
       .map((part) => part.grDate)
       .filter((date): date is string => Boolean(date))
       .sort();
     const result: StorageBatchModel = {
       batch: batch.trim(),
       materialDescription:
-        test?.materialDescription ??
         components[0]?.quality.materialDescription ??
-        parts?.find((part) => part.material)?.material ??
+        parts.find((part) => part.material)?.material ??
         "N/A",
       lastDocumentDate: dates.at(-1) ?? null,
       volumeTon: quantity / 1000,
@@ -216,7 +239,7 @@ export const resolveMergedBatches = (
   batches.forEach((batch) => {
     const key = batch.trim().toUpperCase();
 
-    if (!sources.has(key) && !tests.has(key)) return;
+    if (!sources.has(key)) return;
     const quality = resolve(batch);
 
     if (quality && hasQuality(quality)) merged.set(key, quality);

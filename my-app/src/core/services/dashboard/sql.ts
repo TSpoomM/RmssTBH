@@ -30,26 +30,9 @@ export const factoryNameExpression =
   "SUBSTRING_INDEX(SUBSTRING_INDEX(`Name 1`, ' ', 2), ' ', -1)";
 export const materialExpression =
   "COALESCE(NULLIF(TRIM(`Material Description`), ''), 'N/A')";
-// TEMPORARY, until the purchase export's areas are fixed upstream: a line's
-// area (province, district, subdistrict) comes from its Batch in
-// `tb_materials_batch`, a second export of the same columns, rather than from
-// its own `Province Name`, `District Name` and `Origin Name`, which are kept
-// as imported. Every summary rebuild copies each batch's area into these
-// columns of `tb_materials` (see summaryTables.ts); a batch missing from
-// `tb_materials_batch` has no area (N/A). To go back to one file, point
-// `areaColumns` at the file's own columns again, drop the `batch_*` columns,
-// the `materialAreas` import mode and `copyBatchAreas`.
-export const materialAreaTableName = "tb_materials_batch";
+// A line's area (province, district, subdistrict), as imported; the summary
+// tables keep the same columns.
 export const areaColumns = {
-  province: "batch_province_name",
-  provinceLocal: "batch_province_name_local",
-  district: "batch_district_name",
-  districtLocal: "batch_district_name_local",
-  subdistrict: "batch_origin_name",
-  subdistrictLocal: "batch_origin_name_local",
-};
-// Where each area column is read from in `tb_materials_batch`.
-export const areaSourceColumns: Record<keyof typeof areaColumns, string> = {
   province: "Province Name",
   provinceLocal: "Province Name Local",
   district: "District Name",
@@ -178,7 +161,6 @@ export const batchKeyColumnName = "batch_key";
 export const derivedMaterialColumns = [
   drcCancelledColumnName,
   batchKeyColumnName,
-  ...Object.values(areaColumns),
 ];
 
 // Purchase lines for %DRC (`lineDrc`), without merged (193) batches and
@@ -197,14 +179,6 @@ export const materialRevisionQuery = `
     COALESCE(SUM(id), 0) AS batchIdSum,
     COALESCE(SUM(row_count), 0) AS rowCountSum
   FROM tb_material_imports
-`;
-// Changes whenever the batch areas are imported again: each import replaces
-// the rows, so they get new ids, and the first and the last both move. Read
-// from the id's index, never a count of the whole table.
-export const materialAreaRevisionQuery = `
-  SELECT COALESCE(MIN(rmss_record_id), 0) AS firstAreaRowId,
-    COALESCE(MAX(rmss_record_id), 0) AS latestAreaRowId
-  FROM \`${materialAreaTableName}\`
 `;
 export const vendorKeyExpression = "NULLIF(TRIM(`Vendor`), '')";
 export const vendorNameExpression = "MIN(NULLIF(TRIM(`Vendor Name`), ''))";

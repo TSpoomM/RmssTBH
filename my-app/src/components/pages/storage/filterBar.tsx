@@ -1,6 +1,9 @@
 "use client";
 
-import type { CustomerGradeModel } from "@/src/core/models/storage";
+import type {
+  CustomerGradeModel,
+  StorageQualityKey,
+} from "@/src/core/models/storage";
 import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component, useTransition } from "react";
@@ -17,7 +20,7 @@ import {
 
 import { Panel, PanelHeader } from "@/src/components/layout/panel";
 import { PriorityPicker } from "@/src/components/pages/storage/priorityPicker";
-import { RangeInput } from "@/src/components/pages/storage/rangeInput";
+import { RangeTable } from "@/src/components/pages/storage/rangeInput";
 import { Button } from "@/src/components/ui/button";
 import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { getDictionary } from "@/src/i18n/dictionary";
@@ -34,6 +37,10 @@ import {
   storageLimitParamKey,
 } from "@/src/lib/storageQuery";
 import { Toast } from "@/src/components/ui/toast";
+
+// A limit's key in the draft (and the URL), for a quality's row.
+const limitKey = (quality: string, bound: "min" | "max") =>
+  storageLimitParamKey({ key: quality as StorageQualityKey, bound });
 
 type StorageFilterBarProps = {
   factories: { value: string; label: string }[];
@@ -295,37 +302,37 @@ class StorageFilterBarView extends Component<
             {grade ? t.filter.fromGrade(grade.grade) : t.filter.qualityHint}
           </span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {storageGradeKeys.map((quality) => {
-            const minKey = storageLimitParamKey({ key: quality, bound: "min" });
-            const maxKey = storageLimitParamKey({ key: quality, bound: "max" });
-
-            return (
-              <RangeInput
-                key={quality}
-                isDisabled={isPending}
-                label={storageQualityLabels[quality]}
-                max={draft.limits[maxKey]}
-                maxPlaceholder={t.max}
-                min={draft.limits[minKey]}
-                minPlaceholder={t.min}
-                text={t.range}
-                tolerance={draft.tolerances[quality]}
-                toleranceLabel={t.toleranceLabel}
-                onChange={({ min, max }) =>
-                  this.setDraft({
-                    limits: { ...draft.limits, [minKey]: min, [maxKey]: max },
-                  })
-                }
-                onToleranceChange={(tolerance) =>
-                  this.setDraft({
-                    tolerances: { ...draft.tolerances, [quality]: tolerance },
-                  })
-                }
-              />
-            );
-          })}
-        </div>
+        <RangeTable
+          headings={{
+            quality: t.filter.quality,
+            min: t.min,
+            max: t.max,
+            tolerance: t.toleranceLabel,
+          }}
+          isDisabled={isPending}
+          rows={storageGradeKeys.map((quality) => ({
+            key: quality,
+            label: storageQualityLabels[quality],
+            min: draft.limits[limitKey(quality, "min")] ?? "",
+            max: draft.limits[limitKey(quality, "max")] ?? "",
+            tolerance: draft.tolerances[quality] ?? "",
+          }))}
+          text={t.range}
+          onChange={(quality, { min, max }) =>
+            this.setDraft({
+              limits: {
+                ...draft.limits,
+                [limitKey(quality, "min")]: min,
+                [limitKey(quality, "max")]: max,
+              },
+            })
+          }
+          onToleranceChange={(quality, tolerance) =>
+            this.setDraft({
+              tolerances: { ...draft.tolerances, [quality]: tolerance },
+            })
+          }
+        />
         <div className="border-t border-separator/70 pt-3">
           <PriorityPicker
             clearLabel={t.priority.clear}

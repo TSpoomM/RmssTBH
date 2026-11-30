@@ -64,6 +64,7 @@ vi.mock("@/src/core/services/import/storageLocations", () => ({
 
 import { POST } from "../../app/api/import/route";
 
+import { importMaxBytes, importMaxMegabytes } from "@/src/lib/uploadLimit";
 import { UserError } from "@/src/lib/userError";
 
 const request = (mode?: string) => {
@@ -171,8 +172,7 @@ describe("import progress stream", () => {
     expect(response.status).toBe(403);
   });
 
-  // There is no size limit for now (it used to be 50 MB).
-  it("does not refuse a large upload by its size", async () => {
+  it("accepts a 60 MB upload by its size", async () => {
     const response = await POST(
       new Request("http://localhost/api/import", {
         method: "POST",
@@ -182,6 +182,19 @@ describe("import progress stream", () => {
     );
 
     expect(response.status).not.toBe(413);
+  });
+
+  it("refuses an upload over the limit with 413", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/import", {
+        method: "POST",
+        headers: { "content-length": String(importMaxBytes + 1) },
+        body: "x",
+      }),
+    );
+
+    expect(response.status).toBe(413);
+    expect((await response.json()).error).toContain(String(importMaxMegabytes));
   });
 
   it("imports stock balance without a commit name", async () => {

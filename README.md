@@ -64,11 +64,10 @@ The app expects these tables in the database. Who fills each one:
 | `db_tbh_user` | The company's own systems (read only) | Sign-in accounts (`userInv`, `passwordInv`) and employee ids (`fs_id`). |
 | `tb_employee_list` | The company's own systems (read only) | Employees' names in Thai (`emp_name`) and English (`emp_name_en`), by `fs_id`; every page names people in its own language. |
 | `tb_emp_email` | The company's own systems (read only) | Employees' emails (`Email`), by `Code` (their `fs_id`). |
-| `tb_materials` | The import page (materials) | Purchase lines from SAP, plus the app's own columns: `rmss_record_id`, `rmss_import_batch_id`, `batch_key`, `drc_cancelled` and the `batch_*` area columns. |
+| `tb_materials` | The import page (materials) | Purchase lines from SAP, plus the app's own columns: `rmss_record_id`, `rmss_import_batch_id`, `batch_key` and `drc_cancelled`. |
 | `tb_material_imports` | The import page | One row per imported file. |
-| `tb_materials_batch` | The import page (material areas) | Each batch's area, copied into `tb_materials` (temporary; see `core/services/dashboard/sql.ts`). |
 | `tb_storage_location` | The import page (stock balance) | What is stored where, for the storage page. |
-| `tb_batch_merges`, `tb_merged_batch_tests` | The import page (merged batches) | Batches merged from closing a pond, and their lab tests. |
+| `tb_batch_merges` | The import page (pond closing batches) | Batches merged from closing a pond; their quality is worked out from the original batches. |
 | `tb_material_summary`, `tb_material_document_summary`, `tb_material_summary_state` | The app, on its own | The dashboards' summaries; see below. |
 | `tb_customer_grades`, `tb_customer_grade_factories` | The storage page | Customer grades and the factories that approve them. |
 | `tb_analysis_views`, `tb_analysis_view_history` | The analysis page | Saved templates and their history. |

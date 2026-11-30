@@ -11,12 +11,10 @@ import { warmDashboardCache } from "@/src/lib/cacheWarmup";
 import { getServerLanguage } from "@/src/lib/language/server";
 import { hasPermission } from "@/src/lib/auth/access";
 import { isSameOrigin } from "@/src/lib/sameOrigin";
+import { importMaxBytes, importMaxMegabytes } from "@/src/lib/uploadLimit";
 import { UserError, publicErrorMessage } from "@/src/lib/userError";
 
 export const runtime = "nodejs";
-
-// TODO: put a size limit back (it was 50 MB, answered with 413). Files are
-// read whole into memory, so a very large upload uses that much memory.
 
 export async function POST(request: Request) {
   const t = getDictionary(await getServerLanguage()).pages.import.route;
@@ -26,6 +24,12 @@ export async function POST(request: Request) {
   }
   if (!(await hasPermission("importData"))) {
     return Response.json({ error: t.forbidden }, { status: 403 });
+  }
+  if (Number(request.headers.get("content-length") ?? 0) > importMaxBytes) {
+    return Response.json(
+      { error: t.tooLarge(importMaxMegabytes) },
+      { status: 413 },
+    );
   }
   let form: FormData;
 
@@ -58,11 +62,7 @@ export async function POST(request: Request) {
 
           if (mode === "storage") {
             await new StorageLocationImportService().importFile(file, emit);
-          } else if (
-            mode === "batchMerges" ||
-            mode === "mergedTests" ||
-            mode === "materialAreas"
-          ) {
+          } else if (mode === "batchMerges") {
             await new MergedBatchImportService(mode).importFile(file, emit);
           } else if (mode === "materials") {
             if (typeof commitName !== "string")

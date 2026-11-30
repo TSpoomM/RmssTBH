@@ -5,10 +5,8 @@ const th = {
   modesLabel: "ประเภทข้อมูลที่นำเข้า",
   modes: {
     materials: "ข้อมูลการรับยาง",
-    materialAreas: "พื้นที่ของ Batch",
     storage: "สต็อกคงเหลือ",
     batchMerges: "ที่มา Batch ปิดบ่อ",
-    mergedTests: "ผลแล็บหลังปิดบ่อ",
   },
   upload: {
     add: "เพิ่มชุดข้อมูล",
@@ -34,23 +32,11 @@ const th = {
     replaceConfirm: (rows: string) =>
       `แทนที่ข้อมูลเดิม ${rows} แถวด้วยไฟล์นี้ใช่หรือไม่? ข้อมูลเดิมจะถูกลบ`,
     closing: {
-      materialAreas: {
-        add: "นำเข้าพื้นที่ของ Batch",
-        help: "ไฟล์รับยางอีกชุดที่มีหัวคอลัมน์เหมือนกัน ใช้เฉพาะจังหวัด อำเภอ ตำบลของแต่ละ Batch แทนพื้นที่ในข้อมูลการรับยาง (ชั่วคราว จนกว่าต้นทางจะแก้ข้อมูล) Batch ที่ไม่มีในไฟล์นี้จะแสดงเป็น N/A ไฟล์ใหม่จะแทนที่ข้อมูลเดิมทั้งหมด",
-        hint: "รองรับไฟล์ CSV หรือ Excel ต้องมีคอลัมน์ Batch, Province Name, District Name และ Origin Name คอลัมน์ที่ไม่ตรงกับฐานข้อมูลจะถูกข้าม",
-        submit: "แทนที่พื้นที่ของ Batch",
-      },
       batchMerges: {
         add: "นำเข้าที่มา Batch ปิดบ่อ",
         help: "Batch เดิมแต่ละตัว (และบ่อที่มา) ถูกรวมเป็น Batch 193 ตัวไหน ไฟล์ใหม่จะแทนที่ข้อมูลเดิมทั้งหมด",
         hint: "รองรับไฟล์ CSV หรือ Excel ต้องมีคอลัมน์ Merged Batch, Original Batch และ Original Batch Quantity คอลัมน์ที่ไม่ตรงกับฐานข้อมูลจะถูกข้าม",
         submit: "แทนที่ข้อมูลที่มา Batch",
-      },
-      mergedTests: {
-        add: "นำเข้าผลแล็บหลังปิดบ่อ",
-        help: "ค่าคุณภาพของ Batch 193 หลังปิดบ่อ ใช้ Sample Number ล่าสุดของแต่ละ Batch ไฟล์ใหม่จะแทนที่ข้อมูลเดิมทั้งหมด",
-        hint: "รองรับไฟล์ CSV หรือ Excel ต้องมีคอลัมน์ Batch และ Sample Number คอลัมน์ N/A จะถูกข้าม ส่วน %DRC จะบันทึกลง DRC",
-        submit: "แทนที่ผลแล็บหลังปิดบ่อ",
       },
     },
     closingCounts: (rows: string, batches: string) =>
@@ -152,6 +138,8 @@ const th = {
     notSameOrigin: "คำขอไม่ได้มาจากหน้าเว็บนี้",
     forbidden: "นำเข้าข้อมูลได้เฉพาะ admin",
     unreadable: "อ่านไฟล์ที่อัปโหลดไม่ได้",
+    tooLarge: (megabytes: number) =>
+      `ไฟล์ใหญ่เกินไป นำเข้าได้ไม่เกิน ${megabytes} MB`,
     noFile: "กรุณาเลือกไฟล์ CSV หรือ Excel",
     noCommitName: "กรุณาใส่ชื่อ commit",
     badMode: "โหมดนำเข้าไม่ถูกต้อง",
@@ -165,10 +153,8 @@ const en: typeof th = {
   modesLabel: "Data to import",
   modes: {
     materials: "Purchase lines",
-    materialAreas: "Batch areas",
     storage: "Stock balance",
     batchMerges: "Pond closing batches",
-    mergedTests: "Pond closing lab results",
   },
   upload: {
     add: "Add a data set",
@@ -194,23 +180,11 @@ const en: typeof th = {
     replaceConfirm: (rows) =>
       `Replace the current ${rows} rows with this file? The current data will be deleted.`,
     closing: {
-      materialAreas: {
-        add: "Import batch areas",
-        help: "A second purchase export with the same columns, used only for each batch's province, district and subdistrict in place of the purchase lines' own (for now, until the source data is fixed). Batches missing from it show as N/A. A new file replaces all current data.",
-        hint: "Supports CSV or Excel with Batch, Province Name, District Name and Origin Name columns. Unmatched columns are ignored.",
-        submit: "Replace batch areas",
-      },
       batchMerges: {
         add: "Import pond closing batches",
         help: "Which original batches (and storage locations) went into each 193 batch. A new file replaces all current data.",
         hint: "Supports CSV or Excel with Merged Batch, Original Batch and Original Batch Quantity columns. Unmatched columns are ignored.",
         submit: "Replace batch sources",
-      },
-      mergedTests: {
-        add: "Import pond closing lab results",
-        help: "Quality of the 193 batches after closing; each batch uses its latest Sample Number. A new file replaces all current data.",
-        hint: "Supports CSV or Excel with Batch and Sample Number columns. N/A columns are ignored; %DRC maps to DRC.",
-        submit: "Replace lab results",
       },
     },
     closingCounts: (rows, batches) => `${rows} rows · ${batches} batches`,
@@ -310,6 +284,8 @@ const en: typeof th = {
     notSameOrigin: "The request did not come from this site",
     forbidden: "Only admins can import data",
     unreadable: "Could not read the uploaded file",
+    tooLarge: (megabytes) =>
+      `The file is too large; imports may be up to ${megabytes} MB`,
     noFile: "Choose a CSV or Excel file",
     noCommitName: "Enter a commit name",
     badMode: "Unknown import mode",

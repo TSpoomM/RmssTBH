@@ -57,10 +57,10 @@ describe.skipIf(!hasDb)("regions — every page's ภาค view", () => {
     const [rows] = await dbPool.query<
       (RowDataPacket & { province: string; region: string })[]
     >(
-      `SELECT DISTINCT NULLIF(TRIM(\`batch_province_name\`), '') AS province,
+      `SELECT DISTINCT NULLIF(TRIM(\`Province Name\`), '') AS province,
          ${regionExpression} AS region
        FROM tb_materials
-       WHERE NULLIF(TRIM(\`batch_province_name\`), '') IS NOT NULL`,
+       WHERE NULLIF(TRIM(\`Province Name\`), '') IS NOT NULL`,
     );
 
     expect(rows.length).toBeGreaterThan(0);

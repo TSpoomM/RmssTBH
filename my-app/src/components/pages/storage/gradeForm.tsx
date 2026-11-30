@@ -7,11 +7,11 @@ import type {
 } from "@/src/core/models/storage";
 import type { LanguageMode } from "@/src/lib/navigation";
 
-import { Component, type FormEvent } from "react";
-import { Pencil, Plus, SlidersHorizontal } from "lucide-react";
+import { Component, type FormEvent, type ReactNode } from "react";
+import { Building2, Pencil, Plus, SlidersHorizontal } from "lucide-react";
 
 import { PriorityPicker } from "@/src/components/pages/storage/priorityPicker";
-import { RangeInput } from "@/src/components/pages/storage/rangeInput";
+import { RangeTable } from "@/src/components/pages/storage/rangeInput";
 import { Autocomplete } from "@/src/components/ui/autocomplete";
 import { Input } from "@/src/components/ui/input";
 import {
@@ -94,6 +94,11 @@ const fieldProps = {
   wrapperProps: { className: "h-10 bg-field-background" },
 } as const;
 
+// shrink-0: clipped for its rounded corners, a section would otherwise be
+// squeezed to the form's height instead of the form scrolling.
+const sectionClassName =
+  "shrink-0 overflow-hidden rounded-xl border border-separator/70 bg-surface";
+
 /** The form's id, so a button outside it can submit it. */
 export const gradeFormId = "customer-grade-form";
 
@@ -119,108 +124,121 @@ export class GradeForm extends Component<GradeFormProps> {
 
     return (
       <form
-        className="flex flex-col gap-5 p-5 lg:overflow-y-auto"
+        className="flex flex-col gap-4 p-5 lg:overflow-y-auto"
         id={gradeFormId}
         onSubmit={this.props.onSubmit}
       >
-        <h3 className="flex items-center gap-2 text-base font-bold">
-          {draft.id ? <Pencil size={17} /> : <Plus size={17} />}
-          {draft.id ? t.manager.edit : t.manager.add}
-        </h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            {...fieldProps}
-            isRequired
-            inputProps={{ list: "customer-grade-customers", maxLength: 120 }}
-            isDisabled={pending}
-            label={t.manager.customer}
-            value={draft.customer}
-            onChange={(customer) => onChange({ customer })}
-          />
-          <datalist id="customer-grade-customers">
-            {customers.map((customer) => (
-              <option key={customer} value={customer} />
-            ))}
-          </datalist>
-          <Input
-            {...fieldProps}
-            isRequired
-            inputProps={{ maxLength: 80 }}
-            isDisabled={pending}
-            label={t.manager.grade}
-            value={draft.grade}
-            onChange={(grade) => onChange({ grade })}
-          />
-          <Autocomplete
-            bordered
-            borderColor="separator"
-            borderRadius="lg"
-            className="gap-1.5 sm:col-span-2 [&_label]:text-sm [&_label]:font-semibold"
-            emptyContent={t.filter.noResult}
-            formatMultipleSelection={t.manager.factoriesSelected}
-            isDisabled={pending}
-            label={t.manager.factory}
-            options={factories.map((factory) => ({
-              id: factory.value,
-              label: factory.label,
-            }))}
-            placeholder={t.manager.chooseFactory}
-            searchPlaceholder={t.manager.searchFactory}
-            selectionMode="multiple"
-            triggerClassName="bg-field-background text-sm shadow-none"
-            value={draft.factoryCodes}
-            onChange={(keys) =>
-              onChange({
-                factoryCodes: Array.isArray(keys) ? keys.map(String) : [],
-              })
-            }
-          />
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+            {draft.id ? <Pencil size={17} /> : <Plus size={17} />}
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-base font-bold">
+              {draft.id ? t.manager.edit : t.manager.add}
+            </h3>
+            {draft.id ? (
+              <p className="truncate text-xs text-muted">
+                {draft.customer} · {draft.grade}
+              </p>
+            ) : null}
+          </div>
         </div>
-        {/* shrink-0: clipped for its rounded corners, it would otherwise be
-            squeezed to the form's height instead of the form scrolling. */}
-        <section className="shrink-0 overflow-hidden rounded-xl border border-separator/70">
-          <div className="flex items-start gap-2.5 border-b border-separator/70 bg-surface-secondary/60 px-4 py-3">
-            <SlidersHorizontal
-              className="mt-0.5 shrink-0 text-accent"
-              size={17}
+        <section className={sectionClassName}>
+          {this.renderSectionHeader(<Building2 size={16} />, t.manager.details)}
+          <div className="grid gap-4 p-4 sm:grid-cols-2">
+            <Input
+              {...fieldProps}
+              isRequired
+              inputProps={{ list: "customer-grade-customers", maxLength: 120 }}
+              isDisabled={pending}
+              label={t.manager.customer}
+              value={draft.customer}
+              onChange={(customer) => onChange({ customer })}
             />
-            <div>
-              <h4 className="text-sm font-bold">{t.manager.limits}</h4>
-              <p className="text-xs text-muted">{t.manager.limitsHint}</p>
-            </div>
+            <datalist id="customer-grade-customers">
+              {customers.map((customer) => (
+                <option key={customer} value={customer} />
+              ))}
+            </datalist>
+            <Input
+              {...fieldProps}
+              isRequired
+              inputProps={{ maxLength: 80 }}
+              isDisabled={pending}
+              label={t.manager.grade}
+              value={draft.grade}
+              onChange={(grade) => onChange({ grade })}
+            />
+            <Autocomplete
+              bordered
+              borderColor="separator"
+              borderRadius="lg"
+              className="gap-1.5 sm:col-span-2 [&_label]:text-sm [&_label]:font-semibold"
+              emptyContent={t.filter.noResult}
+              formatMultipleSelection={t.manager.factoriesSelected}
+              isDisabled={pending}
+              label={t.manager.factory}
+              options={factories.map((factory) => ({
+                id: factory.value,
+                label: factory.label,
+              }))}
+              placeholder={t.manager.chooseFactory}
+              searchPlaceholder={t.manager.searchFactory}
+              selectionMode="multiple"
+              triggerClassName="bg-field-background text-sm shadow-none"
+              value={draft.factoryCodes}
+              onChange={(keys) =>
+                onChange({
+                  factoryCodes: Array.isArray(keys) ? keys.map(String) : [],
+                })
+              }
+            />
           </div>
-          {/* One block per quality, so MV's two bounds sit side by side. */}
-          <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
-            {storageGradeKeys.map((key) => (
-              <RangeInput
-                key={key}
-                isDisabled={pending}
-                label={storageQualityLabels[key]}
-                max={draft.limits[limitId({ key, bound: "max" })]}
-                maxPlaceholder={t.max}
-                min={draft.limits[limitId({ key, bound: "min" })]}
-                minPlaceholder={t.min}
-                text={t.range}
-                tolerance={draft.tolerances[key]}
-                toleranceLabel={t.toleranceLabel}
-                onChange={({ min, max }) =>
-                  onChange({
-                    limits: {
-                      ...draft.limits,
-                      [limitId({ key, bound: "min" })]: min,
-                      [limitId({ key, bound: "max" })]: max,
-                    },
-                  })
-                }
-                onToleranceChange={(tolerance) =>
-                  onChange({
-                    tolerances: { ...draft.tolerances, [key]: tolerance },
-                  })
-                }
-              />
-            ))}
+        </section>
+        <section className={sectionClassName}>
+          {this.renderSectionHeader(
+            <SlidersHorizontal size={16} />,
+            t.manager.limits,
+            t.manager.limitsHint,
+          )}
+          <div className="p-3">
+            <RangeTable
+              headings={{
+                quality: t.filter.quality,
+                min: t.min,
+                max: t.max,
+                tolerance: t.toleranceLabel,
+              }}
+              isDisabled={pending}
+              rows={storageGradeKeys.map((key) => ({
+                key,
+                label: storageQualityLabels[key],
+                min: draft.limits[limitId({ key, bound: "min" })],
+                max: draft.limits[limitId({ key, bound: "max" })],
+                tolerance: draft.tolerances[key] ?? "",
+              }))}
+              text={t.range}
+              onChange={(key, { min, max }) =>
+                onChange({
+                  limits: {
+                    ...draft.limits,
+                    [limitId({ key: key as StorageQualityKey, bound: "min" })]:
+                      min,
+                    [limitId({ key: key as StorageQualityKey, bound: "max" })]:
+                      max,
+                  },
+                })
+              }
+              onToleranceChange={(key, tolerance) =>
+                onChange({
+                  tolerances: { ...draft.tolerances, [key]: tolerance },
+                })
+              }
+            />
           </div>
-          <div className="border-t border-separator/70 p-4">
+        </section>
+        <section className={sectionClassName}>
+          <div className="p-4">
             <PriorityPicker
               clearLabel={t.priority.clear}
               hint={t.priority.hint}
@@ -233,6 +251,18 @@ export class GradeForm extends Component<GradeFormProps> {
           </div>
         </section>
       </form>
+    );
+  }
+
+  private renderSectionHeader(icon: ReactNode, title: string, hint?: string) {
+    return (
+      <div className="flex items-start gap-2.5 border-b border-separator/70 bg-surface-secondary/60 px-4 py-3">
+        <span className="mt-0.5 shrink-0 text-accent">{icon}</span>
+        <div className="min-w-0">
+          <h4 className="text-sm font-bold">{title}</h4>
+          {hint ? <p className="text-xs text-muted">{hint}</p> : null}
+        </div>
+      </div>
     );
   }
 }

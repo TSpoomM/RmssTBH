@@ -74,22 +74,15 @@ export type DataCleaningGroup = {
 
 /**
  * What the import page imports: purchase lines, or a snapshot replacing a
- * whole table: the storage locations, the batches merged by closing a pond,
- * the merged batches' lab results, or (for now) the areas of each batch.
+ * whole table: the storage locations, or the batches merged by closing a
+ * pond (whose quality comes from their original batches).
  */
-export type ImportMode =
-  | "materials"
-  | "materialAreas"
-  | "storage"
-  | "batchMerges"
-  | "mergedTests";
+export type ImportMode = "materials" | "storage" | "batchMerges";
 
 export const importModes: ImportMode[] = [
   "materials",
-  "materialAreas",
   "storage",
   "batchMerges",
-  "mergedTests",
 ];
 
 /** How much a replaced table holds. */

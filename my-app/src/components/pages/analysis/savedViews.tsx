@@ -8,7 +8,15 @@ import type { LanguageMode } from "@/src/lib/navigation";
 
 import { Component } from "react";
 import clsx from "clsx";
-import { Copy, Plus, Save, Trash2 } from "lucide-react";
+import {
+  Copy,
+  LayoutTemplate,
+  Plus,
+  Save,
+  Trash2,
+  User,
+  Users,
+} from "lucide-react";
 
 import { SearchSelect } from "@/src/components/pages/analysis/searchSelect";
 import {
@@ -346,6 +354,18 @@ export class AnalysisSavedViews extends Component<
     return maker ? `${t.shared} · ${maker}` : t.shared;
   }
 
+  // The kind of template at a glance: standard, shared or personal.
+  private iconOf(view: AnalysisViewModel) {
+    const Icon =
+      view.scope === "personal"
+        ? User
+        : view.templateId
+          ? LayoutTemplate
+          : Users;
+
+    return <Icon aria-hidden size={16} />;
+  }
+
   private renderDialog() {
     const { dialog } = this.state;
     const active = this.getActiveView();
@@ -396,8 +416,11 @@ export class AnalysisSavedViews extends Component<
           options={savedViews.map((view) => ({
             id: String(view.id),
             label: view.name,
+            textValue: view.name,
             description: this.describe(view),
             group: view.scope,
+            icon: this.iconOf(view),
+            badge: view.id === active?.id ? t.open : undefined,
           }))}
           placeholder={
             active
@@ -406,7 +429,8 @@ export class AnalysisSavedViews extends Component<
                 : t.viewing(active.name)
               : t.loadPlaceholder
           }
-          popoverClassName="min-w-[min(26rem,calc(100vw-2rem))]"
+          popoverClassName="min-w-[min(26rem,calc(100vw-2rem))] rounded-2xl"
+          searchPlaceholder={t.searchPlaceholder}
           selectedKey=""
           triggerClassName="bg-field-background"
           onSelectionChange={this.handleSelect}

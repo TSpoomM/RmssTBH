@@ -341,7 +341,7 @@ describe.skipIf(!hasDb)("DrcSummaryService — %DRC page numbers", () => {
           SUM(lineDrc * \`${quantityColumnName}\`) /
             NULLIF(SUM(\`${quantityColumnName}\`), 0) AS averageDrc
         FROM ${drcLineSource} AS drc_lines
-        WHERE ${validDrcFilter} AND NULLIF(TRIM(\`batch_province_name\`), '') = ?
+        WHERE ${validDrcFilter} AND NULLIF(TRIM(\`Province Name\`), '') = ?
       `,
       [province.name],
     );

@@ -6,6 +6,7 @@ import type {
 import { describe, expect, it } from "vitest";
 
 import {
+  findMergedFactory,
   findOriginPond,
   resolveMergedBatches,
   type BatchMergeSource,
@@ -95,23 +96,13 @@ describe("resolveMergedBatches", () => {
     purchase("A2", 20, { p0: 40 }, "Trang"),
   ]);
 
-  it("weights untested values by how much of each original went in, skipping originals without the value", () => {
+  it("weights each value by how much of each original went in, skipping originals without the value", () => {
     const merged = resolveMergedBatches(["1930001"], {
       sources: new Map([["1930001", [source("A1", 1000), source("A2", 3000)]]]),
-      tests: new Map([
-        [
-          "1930001",
-          {
-            values: values({ pri: 80 }),
-            quantity: null,
-            materialDescription: null,
-          },
-        ],
-      ]),
       purchased,
     }).get("1930001")!;
 
-    expect(merged.values.pri).toBe(80);
+    expect(merged.values.pri).toBeNull();
     expect(merged.values.p0).toBe(37.5);
     // Only A1 has Dirt, so it is A1's value rather than diluted by A2.
     expect(merged.values.dirt).toBe(0.1);
@@ -123,37 +114,54 @@ describe("resolveMergedBatches", () => {
     ]);
   });
 
-  it("follows a pond closed again through each layer, keeping each layer's tested values", () => {
+  it("follows a pond closed again through each layer", () => {
     const merged = resolveMergedBatches(["1930002"], {
       sources: new Map([
         ["1930001", [source("A1", 1000), source("A2", 3000)]],
         ["1930002", [source("1930001", 4000), source("A1", 4000)]],
       ]),
-      tests: new Map([
-        [
-          "1930001",
-          {
-            values: values({ p0: 50 }),
-            quantity: null,
-            materialDescription: null,
-          },
-        ],
-      ]),
       purchased,
     }).get("1930002")!;
 
-    expect(merged.values.p0).toBe(40);
+    // Half 1930001 (P0 37.5), half A1 (P0 30).
+    expect(merged.values.p0).toBe(33.75);
     expect(merged.volumeTon).toBe(8);
   });
 
   it("leaves out stored batches that were never merged and survives a cycle", () => {
     const merged = resolveMergedBatches(["A1", "1930003"], {
       sources: new Map([["1930003", [source("1930003", 1000)]]]),
-      tests: new Map(),
       purchased,
     });
 
     expect(merged.has("A1")).toBe(false);
     expect(merged.get("1930003")?.values.p0 ?? null).toBeNull();
+  });
+});
+
+describe("findMergedFactory", () => {
+  const factories = new Map([
+    ["A1", "01"],
+    ["A2", "02"],
+  ]);
+
+  it("takes the factory most of the rubber was bought for", () => {
+    const sources = new Map([
+      ["1930001", [source("A1", 1000), source("A2", 3000)]],
+    ]);
+
+    expect(findMergedFactory("1930001", sources, factories)).toBe("02");
+  });
+
+  it("weights through every layer and survives a cycle", () => {
+    const sources = new Map([
+      ["1930001", [source("A2", 1000)]],
+      // 1930001 is 2,000 kg here, A1 3,000 kg: factory 01 wins.
+      ["1930002", [source("1930001", 2000), source("A1", 3000)]],
+      ["1930003", [source("1930003", 1000)]],
+    ]);
+
+    expect(findMergedFactory("1930002", sources, factories)).toBe("01");
+    expect(findMergedFactory("1930003", sources, factories)).toBeNull();
   });
 });

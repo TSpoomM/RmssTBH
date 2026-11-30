@@ -21,6 +21,10 @@ import { BorderStyles, type BorderProps } from "@/src/lib/borderStyles";
 export type AutocompleteOption = {
   id: string;
   description?: ReactNode;
+  /** A small icon in a tinted tile before the label. */
+  icon?: ReactNode;
+  /** A short tag after the label, such as "open". */
+  badge?: ReactNode;
   /** The group it is listed under, when the list has `groups`. */
   group?: string;
   isDisabled?: boolean;
@@ -115,18 +119,34 @@ class AutocompleteFilterContent extends Component<
       <ListBox.Item
         key={option.id}
         className={clsx(
-          "items-center justify-between",
+          "group/item items-center justify-between gap-3 rounded-lg transition-colors data-[focused=true]:bg-accent-soft/60 data-[hovered=true]:bg-accent-soft/60",
           this.props.itemClassName,
         )}
         id={option.id}
         isDisabled={option.isDisabled}
         textValue={option.textValue ?? String(option.label)}
       >
-        <span className="flex flex-col gap-1">
-          <span className="font-medium">{option.label}</span>
-          {option.description ? (
-            <span className="text-sm text-muted">{option.description}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          {option.icon ? (
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent transition-colors group-data-[focused=true]/item:bg-accent group-data-[focused=true]/item:text-accent-foreground group-data-[hovered=true]/item:bg-accent group-data-[hovered=true]/item:text-accent-foreground">
+              {option.icon}
+            </span>
           ) : null}
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate font-medium">{option.label}</span>
+              {option.badge ? (
+                <span className="shrink-0 rounded-full bg-accent px-2 py-px text-[0.6875rem] font-bold text-accent-foreground">
+                  {option.badge}
+                </span>
+              ) : null}
+            </span>
+            {option.description ? (
+              <span className="truncate text-xs text-muted">
+                {option.description}
+              </span>
+            ) : null}
+          </span>
         </span>
         <ListBox.ItemIndicator />
       </ListBox.Item>
@@ -154,7 +174,8 @@ class AutocompleteFilterContent extends Component<
           aria-label={allGroupsLabel}
           className="w-full"
           options={tabs}
-          size="md"
+          size="sm"
+          tone="quiet"
           value={this.state.group ?? allGroupsKey}
           onChange={(group) =>
             this.setState({ group: group === allGroupsKey ? null : group })
@@ -181,8 +202,10 @@ class AutocompleteFilterContent extends Component<
         return items.length
           ? [
               <ListBox.Section key={group.id} id={group.id}>
-                <Header className="sticky top-0 z-10 -mx-1 border-y border-separator/70 bg-surface-secondary px-3 py-1.5 text-xs font-bold text-muted">
+                <Header className="sticky top-0 z-10 -mx-1 flex items-center gap-2 bg-overlay/95 px-3 pb-1 pt-2.5 text-[0.6875rem] font-bold uppercase tracking-wide text-muted backdrop-blur">
                   {group.label}
+                  <span className="h-px flex-1 bg-separator/70" />
+                  <span className="tabular-nums">{items.length}</span>
                 </Header>
                 {items.map((option) => this.renderItem(option))}
               </ListBox.Section>,
@@ -202,23 +225,29 @@ class AutocompleteFilterContent extends Component<
 
     return (
       <HeroAutocomplete.Filter filter={this.contains}>
-        {/* The search box opens with the list; focusing it lets typing filter at once. */}
-        <SearchField
-          // eslint-disable-next-line jsx-a11y/no-autofocus
-          autoFocus
-          aria-label={searchLabel}
-          name="search"
-          variant="secondary"
-        >
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={searchPlaceholder} />
-            <SearchField.ClearButton aria-label="Clear search" />
-          </SearchField.Group>
-        </SearchField>
-        {groups?.length ? this.renderTabs(groups) : null}
+        {/* The search box and the tabs stay on top while the list scrolls. */}
+        <div className="-mx-1 -mt-1 flex flex-col gap-2 border-b border-separator/70 bg-surface-secondary/60 p-2">
+          {/* The search box opens with the list; focusing it lets typing filter at once. */}
+          <SearchField
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            aria-label={searchLabel}
+            name="search"
+            variant="secondary"
+          >
+            <SearchField.Group className="h-9 rounded-lg border border-field-border bg-field-background shadow-none transition-[border-color,box-shadow] data-[focus-within=true]:border-accent data-[focus-within=true]:ring-2 data-[focus-within=true]:ring-accent/15">
+              <SearchField.SearchIcon className="text-muted" />
+              <SearchField.Input
+                className="text-sm"
+                placeholder={searchPlaceholder}
+              />
+              <SearchField.ClearButton aria-label="Clear search" />
+            </SearchField.Group>
+          </SearchField>
+          {groups?.length ? this.renderTabs(groups) : null}
+        </div>
         <ListBox
-          className={listBoxClassName}
+          className={clsx("pt-1", listBoxClassName)}
           renderEmptyState={() => <EmptyState>{emptyContent}</EmptyState>}
         >
           {this.renderList()}

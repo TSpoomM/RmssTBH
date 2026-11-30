@@ -37,6 +37,7 @@ import {
 } from "@/src/core/domain/storage/recommendation";
 import { toNumber } from "@/src/lib/formatters";
 import {
+  findMergedFactory,
   findOriginPond,
   resolveMergedBatches,
 } from "@/src/core/domain/storage/mergedBatches";
@@ -368,28 +369,42 @@ export class StorageLocationService extends MaterialQueryService {
   }
 
   // Quality and factory of each stored batch: purchased batches from their
-  // purchase lines, merged batches from their tests and original batches.
+  // purchase lines, merged batches from their original batches.
   private async getStoredBatches(batches: string[]) {
     const [qualityByBatch, factoryByBatch, merged] = await Promise.all([
       this.getBatchQuality(batches),
       getBatchFactories(batches),
       readMergedBatches(batches),
     ]);
+    const { sources } = merged;
     const originals = merged.purchasedOriginals.filter(
       (batch) => !qualityByBatch.has(batch),
     );
-    const purchased = originals.length
-      ? new Map([...qualityByBatch, ...(await this.getBatchQuality(originals))])
-      : qualityByBatch;
+    const [originalQuality, originalFactories] = originals.length
+      ? await Promise.all([
+          this.getBatchQuality(originals),
+          getBatchFactories(originals),
+        ])
+      : [new Map<string, StorageBatchModel>(), new Map<string, string>()];
+    const purchased = new Map([...qualityByBatch, ...originalQuality]);
+    const purchasedFactories = new Map([
+      ...factoryByBatch,
+      ...originalFactories,
+    ]);
 
-    resolveMergedBatches(batches, { ...merged, purchased }).forEach(
+    resolveMergedBatches(batches, { sources, purchased }).forEach(
       (quality, key) => qualityByBatch.set(key, quality),
     );
-    merged.factories.forEach((factory, key) => {
-      if (!factoryByBatch.has(key)) factoryByBatch.set(key, factory);
+    batches.forEach((batch) => {
+      const key = batch.toUpperCase();
+
+      if (factoryByBatch.has(key) || !sources.has(key)) return;
+      const factory = findMergedFactory(key, sources, purchasedFactories);
+
+      if (factory) factoryByBatch.set(key, factory);
     });
 
-    return { qualityByBatch, factoryByBatch, sources: merged.sources };
+    return { qualityByBatch, factoryByBatch, sources };
   }
 
   // Batches are passed as constants: MariaDB matches a long IN list quickly,

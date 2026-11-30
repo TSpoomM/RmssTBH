@@ -90,10 +90,8 @@ export class ImportWorkspace extends Component<
     anchor.href = url;
     anchor.download = {
       materials: "rmss-materials-template.csv",
-      materialAreas: "rmss-materials-batch-template.csv",
       storage: "rmss-storage-location-template.csv",
       batchMerges: "rmss-batch-merges-template.csv",
-      mergedTests: "rmss-merged-batch-tests-template.csv",
     }[this.props.mode];
     anchor.click();
     URL.revokeObjectURL(url);
@@ -291,9 +289,7 @@ export class ImportWorkspace extends Component<
     const isStorage = mode === "storage";
     const isSnapshot = mode !== "materials";
     const text =
-      mode === "batchMerges" ||
-      mode === "mergedTests" ||
-      mode === "materialAreas"
+      mode === "batchMerges"
         ? t.closing[mode]
         : isStorage
           ? {

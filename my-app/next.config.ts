@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { importMaxMegabytes } from "./src/lib/uploadLimit";
+
 // Sent with every response. Pages also get their full
 // Content-Security-Policy, with a nonce per response, from proxy.ts
 // (src/lib/csp.ts); this one covers everything else.
@@ -28,6 +30,11 @@ const allowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
 const nextConfig: NextConfig = {
   allowedDevOrigins,
   poweredByHeader: false,
+  experimental: {
+    // Past this, the proxy passes on only the start of the body (default
+    // 10 MB), and the import cannot read the file; see src/lib/uploadLimit.ts.
+    proxyClientMaxBodySize: `${importMaxMegabytes}mb`,
+  },
   async headers() {
     // The map's shapes and worker change only with `yarn geo:build` and
     // installs: a day before asking again, a week more while it asks.

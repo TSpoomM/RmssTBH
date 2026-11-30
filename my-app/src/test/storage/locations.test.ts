@@ -22,8 +22,6 @@ vi.mock("@/src/lib/db", () => ({
 vi.mock("@/src/core/services/storage/mergedBatches", () => ({
   readMergedBatches: async () => ({
     sources: new Map(),
-    tests: new Map(),
-    factories: new Map(),
     purchasedOriginals: [],
   }),
 }));

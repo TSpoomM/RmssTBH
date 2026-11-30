@@ -73,13 +73,13 @@ describe.skipIf(!hasDb)("source map volumes", () => {
     // Written out independently of the service: lines with a factory and a
     // province, leaving out closed ponds' merged batches (Batch 193…).
     const [raw] = await dbPool.query<VolumeRow[]>(`
-      SELECT TRIM(\`batch_province_name\`) AS province,
+      SELECT TRIM(\`Province Name\`) AS province,
         SUM(\`Qty in Un. of Entry\`) / 1000 AS volume
       FROM tb_materials
       WHERE NULLIF(TRIM(RIGHT(\`Name 1\`, 2)), '') IS NOT NULL
-        AND NULLIF(TRIM(\`batch_province_name\`), '') IS NOT NULL
+        AND NULLIF(TRIM(\`Province Name\`), '') IS NOT NULL
         AND COALESCE(NULLIF(TRIM(\`Batch\`), ''), '') NOT LIKE '193%'
-      GROUP BY TRIM(\`batch_province_name\`)
+      GROUP BY TRIM(\`Province Name\`)
     `);
     const expected = new Map<string, number>();
 

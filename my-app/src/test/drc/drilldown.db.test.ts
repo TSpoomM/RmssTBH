@@ -249,7 +249,7 @@ describe.skipIf(!hasDb)("DrcDrilldownService — %DRC page drilldown", () => {
          SUM(${lineDrc} * \`Qty in Un. of Entry\`) / SUM(\`Qty in Un. of Entry\`) AS drc
        ${drcLines}
          AND NULLIF(TRIM(\`Vendor\`), '') = ?
-         AND UPPER(NULLIF(TRIM(\`batch_province_name\`), '')) = UPPER(?)`,
+         AND UPPER(NULLIF(TRIM(\`Province Name\`), '')) = UPPER(?)`,
       [vendorKey, first.partnerName],
     );
 
